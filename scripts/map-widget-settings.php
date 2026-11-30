@@ -247,15 +247,17 @@ foreach ( $widgets as $name => $widget ) {
 					$duplicates[ $name ][] = '"' . $norm . '" in ' . $where . ' and in the shared ' . $shared_labels[ $norm ];
 				}
 
-				$seen[ $norm ][] = $where;
+				// The same part twice (a widget's two buttons: btn_section_style and btn2_section_style) is not a duplicate.
+				$seen[ $norm ][ $where ] = preg_replace( '/^[a-z0-9]+_(section_)/', '$1', (string) $section_id );
 			}
 		}
 	}
 
 	foreach ( $seen as $norm => $wheres ) {
-		$wheres = array_values( array_unique( $wheres ) );
+		$parts = array_unique( array_values( $wheres ) );
+		$wheres = array_keys( $wheres );
 
-		if ( count( $wheres ) > 1 && preg_match( '/anim|effect|hover|reveal|entrance|motion|sticky|parallax|scroll/', $norm ) ) {
+		if ( count( $wheres ) > 1 && count( $parts ) > 1 && preg_match( '/anim|effect|hover|reveal|entrance|motion|sticky|parallax|scroll/', $norm ) ) {
 			$duplicates[ $name ][] = '"' . $norm . '" in ' . implode( ' and ', $wheres );
 		}
 	}

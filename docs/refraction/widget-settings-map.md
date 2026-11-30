@@ -8,7 +8,7 @@ Each line is a section: its name, `id`, then its settings: name `id`. "(per scre
 
 ## Possible duplicates
 
-- `refraction-slides`: "icon color on hover" in Style > Button icon and Style > Second Button icon; "icon background on hover" in Style > Button icon and Style > Second Button icon; "hover transition (ms)" in Style > Button icon and Style > Second Button icon
+None found.
 
 ## Shared by every widget (and, with small differences, containers)
 
