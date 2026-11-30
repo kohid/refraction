@@ -1,6 +1,6 @@
 # Card motion
 
-Module `modules/card-motion` (0.28.0): the **Card stack** of the Image and Image Box widgets, and the script and styles of the Slides widget's **Timed cards** layout.
+Module `modules/card-motion` (0.28.0): the **Card stack** of the Image Box widget (and of Image widgets that already had one: since 0.152.0-foundation.2 new Image widgets do not offer it, the Image Stack widget does, see `image-stack.md`), and the script and styles of the Slides widget's **Timed cards** layout.
 
 ## Card stack (Image, Image Box)
 

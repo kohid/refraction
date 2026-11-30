@@ -11,7 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Card motion: the Card stack of the Image and Image Box widgets (the widget's image plus up to four more, as a fan,
+ * Card motion: the Card stack of the Image Box widget (and of Image widgets that already had one; new ones use the
+ * Image Stack widget) (the widget's image plus up to four more, as a fan,
  * a deck, a carousel or a shuffling stack, with hover and click to bring a card forward), and the script and styles
  * of the Slides widget's "Timed cards" layout (modules/pro-widgets/widgets/slides.php renders its markup).
  */
@@ -60,7 +61,24 @@ class Module extends BaseModule {
 		$on = [ 'rf_stack!' => '' ];
 		$moving = [ 'rf_stack' => [ 'deck', 'carousel', 'shuffle' ] ];
 
-		$element->start_controls_section( 'section_rf_stack', [ 'label' => esc_html__( 'Card stack', 'refraction' ) ] );
+		$section = [ 'label' => esc_html__( 'Card stack', 'refraction' ) ];
+		$moved = 'image' === $element->get_name();
+
+		// The Image widget's Card stack moved to the Image Stack widget (0.152.0-foundation.2): new Image widgets do not
+		// offer it; an Image that already shows a stack keeps it, and its settings, until it is set to Off.
+		if ( $moved ) {
+			$section['condition'] = $on;
+		}
+
+		$element->start_controls_section( 'section_rf_stack', $section );
+
+		if ( $moved ) {
+			$element->add_control( 'rf_stack_moved', [
+				'type' => Controls_Manager::ALERT,
+				'alert_type' => 'info',
+				'content' => esc_html__( 'Card stacks now have a widget of their own, Image Stack, with a container for each picture. This one keeps working; set it to Off and it goes away from this Image.', 'refraction' ),
+			] );
+		}
 
 		$element->add_control( 'rf_stack', [
 			'label' => esc_html__( 'Card stack', 'refraction' ),

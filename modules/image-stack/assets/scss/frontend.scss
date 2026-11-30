@@ -1,0 +1,233 @@
+// Image Stack (modules/image-stack). The cards' places are set by the script (animejs); without it the first
+// picture shows on top of the pile, with its content.
+
+.rf-is {
+	--rf-is-room: 28px;
+	--rf-is-room-bottom: calc(var(--rf-is-room) + var(--rf-is-dots-room, 0px));
+
+	display: flex;
+	flex-direction: row;
+	align-items: stretch;
+	gap: var(--rf-is-gap, 40px);
+	width: 100%;
+}
+
+.rf-is__stage {
+	position: relative;
+	flex: 1 1 0;
+	min-width: 0;
+	padding: var(--rf-is-room) 0 var(--rf-is-room-bottom);
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	// The fan is kept within the stage (the script narrows it); shadows and lifted cards may still go above and below.
+	overflow-x: clip;
+	touch-action: pan-y;
+
+	&:focus-visible {
+		outline: 2px solid var(--rf-is-outline, currentColor);
+		outline-offset: 4px;
+		border-radius: 6px;
+	}
+}
+
+.rf-is__cards {
+	position: relative;
+	width: var(--rf-is-w, 300px);
+	max-width: 100%;
+	aspect-ratio: var(--rf-is-ratio, 1/1);
+	margin: 0 auto;
+	// Each card is turned in its own 3D space, then laid flat in z-index order: the front card always stays on top
+	// (with preserve-3d the turned cards would cut through it).
+	perspective: 1600px;
+}
+
+.rf-is__card {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: var(--rf-is-radius, 14px);
+	overflow: hidden;
+	background: var(--rf-is-card-color, #d9d9d9);
+	box-shadow: 0 calc(var(--rf-is-shadow, 24px) * 0.45) var(--rf-is-shadow, 24px) rgba(0, 0, 0, 0.22);
+	cursor: pointer;
+	transform-origin: 50% 60%;
+	will-change: transform;
+	filter: brightness(calc(100% - var(--rf-is-dim, 0%)));
+	transition: filter 0.4s ease;
+	-webkit-tap-highlight-color: transparent;
+
+	&:not(.is-front) {
+		z-index: 1;
+	}
+
+	&.is-front {
+		z-index: 50;
+		filter: none;
+	}
+
+	// The front card's outline, drawn inside so it follows the corners.
+	&::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		box-shadow: inset 0 0 0 var(--rf-is-outline-w, 2px) var(--rf-is-outline, transparent);
+		opacity: 0;
+		transition: opacity 0.3s ease;
+		pointer-events: none;
+	}
+
+	&.is-front::after {
+		opacity: 1;
+	}
+
+	&:focus-visible {
+		outline: 3px solid var(--rf-is-outline, currentColor);
+		outline-offset: 3px;
+	}
+
+	img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		max-width: none;
+		object-fit: cover;
+		border-radius: 0;
+		pointer-events: none;
+		user-select: none;
+	}
+}
+
+.rf-is__ripple {
+	position: absolute;
+	width: 44px;
+	height: 44px;
+	margin: -22px 0 0 -22px;
+	border-radius: 50%;
+	background: var(--rf-is-ripple, #b8e986);
+	pointer-events: none;
+	z-index: 2;
+}
+
+// ------------------------------------------------------------------ dots
+
+.rf-is__dots {
+	display: none;
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: calc(var(--rf-is-room) * 0.5);
+	justify-content: center;
+	gap: 8px;
+}
+
+.rf-is-dots-yes .rf-is {
+	--rf-is-dots-room: calc(var(--rf-is-dot, 8px) + 16px);
+}
+
+.rf-is-dots-yes .rf-is__dots {
+	display: flex;
+}
+
+.rf-is__dot {
+	width: var(--rf-is-dot, 8px);
+	height: var(--rf-is-dot, 8px);
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background: var(--rf-is-dot-color, rgba(0, 0, 0, 0.22));
+	cursor: pointer;
+	transition: width 0.3s ease, background-color 0.3s ease;
+
+	&.is-active {
+		width: calc(var(--rf-is-dot, 8px) * 3);
+		background: var(--rf-is-dot-active, currentColor);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--rf-is-dot-active, currentColor);
+		outline-offset: 2px;
+	}
+}
+
+// ------------------------------------------------------------------ content
+
+.rf-is__content {
+	min-width: 0;
+
+	> .e-con:not(.is-active) {
+		display: none;
+	}
+}
+
+// Classic: beside (or below, above) the pictures.
+.rf-is-layout-classic .rf-is__content {
+	flex: 0 0 auto;
+	width: var(--rf-is-cw, var(--rf-is-content-w, 42%));
+	align-self: var(--rf-is-align, center);
+}
+
+// Cover: over the front picture, the same size and corners, on a shade.
+.rf-is-layout-cover {
+	.rf-is {
+		display: grid;
+		gap: 0;
+	}
+
+	.rf-is__stage,
+	.rf-is__content {
+		grid-area: 1 / 1;
+	}
+
+	.rf-is__content {
+		position: relative;
+		z-index: 60;
+		justify-self: center;
+		align-self: start;
+		width: var(--rf-is-w, 300px);
+		max-width: 100%;
+		aspect-ratio: var(--rf-is-ratio, 1/1);
+		margin-top: var(--rf-is-room);
+		display: flex;
+		flex-direction: column;
+		justify-content: var(--rf-is-align, flex-end);
+		padding: var(--rf-is-pad, 20px);
+		border-radius: var(--rf-is-radius, 14px);
+		overflow: hidden;
+		background: linear-gradient(var(--rf-is-shade-dir, to top), var(--rf-is-shade, rgba(0, 0, 0, 0.55)), transparent var(--rf-is-shade-stop, 80%));
+		color: var(--rf-is-text, #fff);
+		// Headings and text that keep the site's colors take the cover's text color.
+		--e-global-color-primary: var(--rf-is-text, #fff);
+		--e-global-color-secondary: var(--rf-is-text, #fff);
+		--e-global-color-text: var(--rf-is-text, #fff);
+		// A press on the picture goes through the content to the card; links and buttons in it still work.
+		pointer-events: none;
+
+		> .e-con {
+			flex: 0 0 auto;
+		}
+
+		a,
+		button,
+		input,
+		select,
+		textarea,
+		label {
+			pointer-events: auto;
+		}
+	}
+}
+
+// In the editor the content is always reachable, to select and drop widgets in it.
+.refraction-editor-active .rf-is-layout-cover .rf-is__content,
+.refraction-edit-area .rf-is-layout-cover .rf-is__content {
+	pointer-events: auto;
+}
