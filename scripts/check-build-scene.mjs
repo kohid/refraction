@@ -145,7 +145,7 @@ async function main() {
 		const html = await v.content();
 		check( 'site', 'the scene script and style load only with the widget, from this site', /build-scene-frontend(\.min)?\.js/.test( html ) && /css\/modules\/build-scene\/frontend/.test( html ) && ! /cdn|unpkg|jsdelivr/.test( ( html.match( /<script[^>]+build-scene[^>]+>/ ) || [ '' ] )[ 0 ] ) );
 		const s0 = await scrollTo( v, '.rf3d', 0 );
-		check( 'site', 'the sample house has its parts and starts empty on the first stage', Number( s0.parts ) > 50 && s0.progress < 0.02 && s0.step === '0' && s0.caption === 'Groundwork', JSON.stringify( s0 ) );
+		check( 'site', 'the sample house has its parts and starts empty on the first stage', Number( s0.parts ) > 50 && s0.progress < 0.02 && s0.step === '0' && s0.caption === 'Stage 1', JSON.stringify( s0 ) );
 		await v.screenshot( { path: join( SHOTS, 'house-0.png' ) } );
 		const seen = [];
 		for ( const share of [ 0.2, 0.4, 0.6, 0.75 ] ) {
@@ -153,7 +153,7 @@ async function main() {
 			seen.push( s.caption );
 			await v.screenshot( { path: join( SHOTS, `house-${ Math.round( share * 100 ) }.png` ) } );
 		}
-		check( 'site', 'scrolling down builds it stage by stage: the caption follows', new Set( seen ).size >= 3 && seen[ seen.length - 1 ] !== 'Groundwork', seen.join( ' > ' ) );
+		check( 'site', 'scrolling down builds it stage by stage: the caption follows', new Set( seen ).size >= 3 && seen[ seen.length - 1 ] !== 'Stage 1', seen.join( ' > ' ) );
 		const pinned = await v.evaluate( () => Math.abs( document.querySelector( '.rf3d-stage' ).getBoundingClientRect().top ) < 2 );
 		check( 'site', 'the scene stays pinned while it builds', pinned );
 		const end = await scrollTo( v, '.rf3d', 1 );
@@ -202,7 +202,7 @@ async function main() {
 		await sleep( 600 );
 		const picked = await dataOf();
 		const pickedCaption = await v.evaluate( () => ( { visible: getComputedStyle( document.querySelector( '.rf3d-caps' ) ).visibility, text: document.querySelector( '.rf3d-cap.is-active .rf3d-cap-title' ).textContent, pressed: document.querySelector( '[data-rf3d-go="2"]' ).getAttribute( 'aria-pressed' ) } ) );
-		check( 'stages', 'in Parts a stage name picks that stage out and shows its caption', picked.rf3dFocus === '2' && pickedCaption.visible === 'visible' && pickedCaption.text === 'Stone and walls' && pickedCaption.pressed === 'true', JSON.stringify( [ picked.rf3dFocus, pickedCaption ] ) );
+		check( 'stages', 'in Parts a stage name picks that stage out and shows its caption', picked.rf3dFocus === '2' && pickedCaption.visible === 'visible' && pickedCaption.text === 'Stage 3' && pickedCaption.pressed === 'true', JSON.stringify( [ picked.rf3dFocus, pickedCaption ] ) );
 		await v.screenshot( { path: join( SHOTS, 'house-parts-stage.png' ) } );
 		await v.click( '.rf3d-progress [data-rf3d-go="2"]' );
 		await sleep( 300 );
