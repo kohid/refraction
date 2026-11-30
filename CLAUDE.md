@@ -17,6 +17,12 @@ Always collaborate with all three of `feature-dev:feature-dev`, `frontend-design
 
 Do this without being reminded, on every request, however small: invoke `frontend-design:frontend-design` and `anthropic-skills:fullstack-developer` (and `feature-dev:feature-dev` for features) before starting the work.
 
+**Mobile view rule (set by the owner, never needs repeating): every widget is built for phones first-class.** Each new or changed widget must look and work right on a phone (390 px) and a tablet without being asked: layouts that reflow (per-device settings with sensible `tablet_default` / `mobile_default`), sizes that fit the screen, touch that works (tap, swipe where it makes sense, no hover-only features), nothing wider than the screen. Its `check-*.mjs` checks the phone view (layout, no horizontal overflow, touch) and screenshots it.
+
+**Animation rule (set by the owner): animations use animejs**, through the shared `refraction-anime` script (`import { animate, ... } from 'animejs'` is mapped to it; list `refraction-anime` as a script dependency). See `docs/refraction/settings-tabs.md`. Animations respect reduced motion.
+
+**Releases on the foundation line**: work goes on the `foundation` branch; Claude bumps the version (`0.152.0-foundation.N`), runs the checks, pushes `foundation` and the matching `v...-foundation.N` tag, and confirms the GitHub release has `refraction.zip`. Do not merge into `main` until the owner says so.
+
 **Common sense rule (set by the owner): what you set in the panel must show in Edit Mode.** Every setting that changes how something looks (a layout, a progress style, a button style, an icon, a look) must show in the page builder's editor preview as soon as it is chosen, not only on the published site. When a widget's look is built by a front-end script (Steps layouts, Back/Next buttons, pickers), the editor preview must build it too (`content_template` carrying the same data, plus the script running on `frontend/element_ready`). Check every new setting in the editor preview in the browser, and add that to the feature's `check-*.mjs`. A setting that only works on the site is not finished.
 
 The owner has also said: do not stop to ask what to do next; decide, build and verify, and report. Features requested so far: the whole Elementor free + Pro feature set, rebranded as Refraction (see `docs/refraction/pro-roadmap.md`).

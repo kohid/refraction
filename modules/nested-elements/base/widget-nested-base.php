@@ -77,6 +77,14 @@ abstract class Widget_Nested_Base extends Widget_Base {
 	}
 
 	/**
+	 * What a new item copies, in turn (0.152.0-foundation.4), when it should not be any default child: Ring Diagram's
+	 * new points copy a point, never the hub. Empty: the default children (see new_items_like_defaults()).
+	 */
+	protected function get_new_item_elements(): array {
+		return [];
+	}
+
+	/**
 	 * The content a row with a role starts with (0.144.0): [ role => container element ], e.g. Pin Board's heading and
 	 * footer. A row with a role is added with that role in its model (document/repeater/insert).
 	 */
@@ -107,6 +115,7 @@ abstract class Widget_Nested_Base extends Widget_Base {
 				'child_container_placeholder_selector' => $this->get_default_children_container_placeholder_selector(),
 				'repeater_title_setting' => $this->get_default_repeater_title_setting_key(),
 				'role_elements' => (object) $this->get_default_role_elements(),
+				'new_item_elements' => $this->get_new_item_elements(),
 			],
 			'support_nesting' => true,
 			'new_items_like_defaults' => $this->new_items_like_defaults(),

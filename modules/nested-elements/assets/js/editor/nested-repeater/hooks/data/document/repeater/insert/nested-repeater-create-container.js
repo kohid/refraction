@@ -11,7 +11,9 @@ import Base from '../../../base';
  */
 function newItemContent( container, index, role = '' ) {
 	const config = container.view.model.config;
-	const defaults = config?.defaults?.elements || [];
+	// What new items copy: the widget's own list when it gives one (Ring Diagram: the points, never the hub), else
+	// its default children in turn.
+	const defaults = config?.defaults?.new_item_elements?.length ? config.defaults.new_item_elements : ( config?.defaults?.elements || [] );
 	// A row with a role (Pin Board's heading or footer, 0.144.0) starts with that role's own content.
 	const roleSource = role && config?.defaults?.role_elements?.[ role ];
 

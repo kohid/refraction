@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.152.0-foundation.2
+Stable tag: 0.152.0-foundation.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.152.0-foundation.4 =
+* New widget: Ring Diagram. A round hub in the middle (a picture or a color, with a container for a figure or a title) and points around a ring, each point a container: drop any widgets in them. Layout: Cards, cards floating around a ring cut into one arc per point in the point's color (frosted glass optional); or Markers, a thin ring with an icon marker for each point and its text outside, facing away from the hub. Where the first point sits and how far round they spread (all around, or an open ring). On phones the points become a list under the hub (cards with their color at the side, markers down a line); Arrangement can be set for every screen size. Pointing at or touching a point lights its arc and lifts it. Style > Reveal animation: the ring draws itself and the points come in one by one, or everything grows out of the hub (animejs).
+* Nested widgets can say what a newly added item copies (Ring Diagram: a point, never the hub).
 
 = 0.152.0-foundation.2 =
 * New widget: Image Stack. Pictures stacked as cards, moved with animejs: Fan (the front picture in the middle, the others fanned out at both sides, smaller and turned away), Carousel, Deck (the top card is thrown to the back) or Shuffle (the front card lifts and drops to the back). Pressing the front picture brings the next one (with a ripple where it is pressed), pressing one behind brings it forward; arrow keys, dots and playing by itself are options. Every picture has its own container: drop any widgets in it, and it shows while that picture is in front. Layout: Classic, the content beside the pictures (right, left, below or above, per screen size), or Cover, the content over the front picture on a shade. Style: card width and shape, spacing, tilt, 3D turn, smaller behind, corners, shadow, front card outline, dim behind, ripple and dot colors; Style > Reveal animation: the cards spread out from a pile or are dealt in when it comes into view.
