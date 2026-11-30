@@ -239,8 +239,11 @@ class Chart extends Widget_Base {
 		$this->add_control( 'suffix', [ 'label' => esc_html__( 'After The Numbers', 'refraction' ), 'type' => Controls_Manager::TEXT, 'placeholder' => '%' ] );
 		$this->add_control( 'decimals', [ 'label' => esc_html__( 'Decimals', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'default' => 0, 'min' => 0, 'max' => 4 ] );
 		$this->add_control( 'compact', [ 'label' => esc_html__( 'Short Numbers (1.2K, 3.4M)', 'refraction' ), 'type' => Controls_Manager::SWITCHER ] );
-		$this->add_control( 'animate', [ 'label' => esc_html__( 'Draw In When Shown', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'default' => 'yes' ] );
+		$this->end_controls_section();
 
+		// Style tab, at the top of the element's one Reveal animation section in the panel (0.152.0).
+		$this->start_controls_section( 'section_reveal', [ 'label' => esc_html__( 'Reveal animation', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE, 'rf_reveal_part' => true ] );
+		$this->add_control( 'animate', [ 'label' => esc_html__( 'Draw In When Shown', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'default' => 'yes' ] );
 		$this->end_controls_section();
 
 		$this->add_card_style_controls();

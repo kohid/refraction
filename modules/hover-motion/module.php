@@ -66,7 +66,8 @@ class Module extends BaseModule {
 
 		$element->start_controls_section( 'section_rf_hover_motion', [
 			'label' => esc_html__( 'Hover animation', 'refraction' ),
-			'tab' => Controls_Manager::TAB_ADVANCED,
+			// With the element's looks, after the Reveal animation (0.152.0).
+			'tab' => Controls_Manager::TAB_STYLE,
 		] );
 		$element->add_control( 'rf_hover_fx', [
 			'label' => esc_html__( 'Animation', 'refraction' ),
@@ -155,7 +156,7 @@ class Module extends BaseModule {
 		}
 
 		$min = Utils::is_script_debug() ? '' : '.min';
-		wp_register_script( self::SCRIPT, REFRACTION_ASSETS_URL . 'js/hover-motion-frontend' . $min . '.js', [], REFRACTION_VERSION, true );
+		wp_register_script( self::SCRIPT, REFRACTION_ASSETS_URL . 'js/hover-motion-frontend' . $min . '.js', [ 'refraction-anime' ], REFRACTION_VERSION, true );
 	}
 
 	/** The editor's preview always has it, so a newly chosen animation plays at once. */

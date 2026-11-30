@@ -376,6 +376,16 @@ class Frontend extends App {
 			true
 		);
 
+		// animejs, shared by every animated feature (0.152.0): a script that animates lists this handle as a
+		// dependency, so it loads only on pages that use one.
+		wp_register_script(
+			'refraction-anime',
+			$this->get_js_assets_url( 'vendors-anime' ),
+			[],
+			REFRACTION_VERSION,
+			true
+		);
+
 		wp_register_script(
 			'swiper',
 			$this->get_js_assets_url( 'swiper', 'assets/lib/swiper/v8/' ),

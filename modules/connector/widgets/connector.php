@@ -254,8 +254,8 @@ class Connector extends Pro_Widget {
 
 		$this->end_section();
 
-		// ------------------------------------------------ Animation
-		$this->content_section( 'section_motion', esc_html__( 'Animation', 'refraction' ) );
+		// ------------------------------------------------ Animation (how the line looks as it moves: Style tab, 0.152.0)
+		$this->style_section( 'section_motion', esc_html__( 'Animation', 'refraction' ) );
 
 		$this->add_control( 'animation', $js + [
 			'label' => esc_html__( 'Animation', 'refraction' ),

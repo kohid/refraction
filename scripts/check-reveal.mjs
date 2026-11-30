@@ -341,11 +341,11 @@ async function main() {
 		check( 'editor', 'changing a setting rebuilds it live: letter by letter', ( await preview.locator( '[data-id="endh"] .rf-rv-char[data-rf-rv-piece]' ).count() ) === 'Start tracking'.replace( / /g, '' ).length );
 		await preview.locator( '[data-id="endh"]' ).click();
 		await a.waitForTimeout( 600 );
-		await a.click( '.refraction-panel-navigation-tab:has-text("Advanced")' );
+		await a.click( '.refraction-panel-navigation-tab:has-text("Style")' );
 		await a.waitForTimeout( 500 );
 		const sections = await a.$$eval( '.refraction-section-title', ( els ) => els.filter( ( e ) => e.offsetParent ).map( ( e ) => e.textContent.trim() ) );
-		check( 'editor', 'the Advanced tab has Reveal next to Scrolling Effects', sections.includes( 'Reveal' ) && sections.includes( 'Scrolling Effects' ), sections.join( '|' ) );
-		await a.click( '.refraction-control-section_rf_reveal' );
+		check( 'editor', 'the Style tab has one Reveal animation section (0.152.0), then Hover animation', 1 === sections.filter( ( t ) => 'Reveal animation' === t ).length && sections.includes( 'Hover animation' ), sections.join( '|' ) );
+		await a.click( '.refraction-control-section_effects' );
 		await a.waitForTimeout( 500 );
 		const groups = await a.$$eval( '.refraction-control-rf_reveal select optgroup', ( g ) => g.map( ( x ) => x.label + ':' + x.children.length ) );
 		check( 'editor', 'the effects are listed in groups (26 in all)', groups.length === 5 && groups.reduce( ( n, g ) => n + Number( g.split( ':' )[ 1 ] ), 0 ) === 26, groups.join( ' ' ) );

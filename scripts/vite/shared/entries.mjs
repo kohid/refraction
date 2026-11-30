@@ -91,6 +91,7 @@ export const BASE_ENTRIES = {
 	'slides-cards-frontend': 'modules/card-motion/assets/js/slides-cards.js',
 	'marquee-frontend': 'modules/interactions/assets/js/marquee.js',
 	'interactions-frontend': 'modules/interactions/assets/js/interactions.js',
+	'vendors-anime': 'assets/dev/js/frontend/vendors-anime.js',
 	'hover-motion-frontend': 'modules/hover-motion/assets/js/hover-motion.js',
 	'pages-frontend': 'modules/interactions/assets/js/pages.js',
 	'doors-frontend': 'modules/interactions/assets/js/doors.js',

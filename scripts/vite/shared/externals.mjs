@@ -29,7 +29,12 @@ export const BASE_EXTERNALS = {
 	'@wordpress/api-fetch': 'wp.apiFetch',
 	'@woocommerce/admin-layout': 'wc.adminLayout',
 	'@reduxjs/toolkit': 'refractionVendors.reduxToolkit',
+	animejs: 'refractionVendors.anime',
 };
+
+// animejs and its subpaths (`animejs/animation`, `animejs/easings/spring`...) are all the one shared copy that
+// `vendors-anime` publishes: every subpath's exports are also exports of the package root.
+const ANIME_PATTERN = /^animejs(\/.+)?$/;
 
 const SUBPATH_EXTERNAL_PATTERN = /^@elementor\/(ui|icons)\/(.+)$/;
 
@@ -49,6 +54,7 @@ const SUBPATH_EXTERNAL_PATTERN = /^@elementor\/(ui|icons)\/(.+)$/;
 const SELF_PUBLISHED_REQUESTS = {
 	'app-packages': [ '@refraction/router' ],
 	'vendors-redux': [ '@reduxjs/toolkit' ],
+	'vendors-anime': [ 'animejs' ],
 };
 
 /**
@@ -68,6 +74,10 @@ function resolveSubpathExternal( request ) {
 export function resolveGlobal( request, bundleName ) {
 	if ( SELF_PUBLISHED_REQUESTS[ bundleName ]?.includes( request ) ) {
 		return null;
+	}
+
+	if ( ANIME_PATTERN.test( request ) ) {
+		return 'vendors-anime' === bundleName ? null : BASE_EXTERNALS.animejs;
 	}
 
 	return BASE_EXTERNALS[ request ] ?? resolveSubpathExternal( request );

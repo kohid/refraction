@@ -5,7 +5,7 @@ Roadmap item B2b. Four always-on features in three modules (`modules/motion-effe
 
 ## Motion Effects
 
-Advanced tab of containers, sections, columns and widgets, three sections after "Motion Effects" (the entrance animation):
+Advanced tab of containers, sections, columns and widgets, three sections (Scrolling Effects, Mouse Effects, Sticky). The entrance animation and Reveal are on the Style tab since 0.152.0-foundation.1, in one Reveal animation section (`settings-tabs.md`):
 
 - **Scrolling Effects**: Vertical Scroll, Horizontal Scroll, Transparency, Blur, Rotate, Scale. Each has a direction, a
   speed or level, and a viewport start/end (percent of the viewport height, 0 = element centre at the bottom edge, 100 = at
@@ -27,7 +27,7 @@ reacts only while the pointer is over the element; touch pointers are ignored.
 
 ## Reveal (0.20.0)
 
-Advanced tab of every widget and container, section **Reveal** (before Scrolling Effects). Things come into view on their own:
+Style tab of every widget and container, section **Reveal animation** (was Advanced > Reveal until 0.152.0-foundation.1), above the classic entrance. Things come into view on their own:
 
 - **Whole element / Whole container** (26 effects in groups since 0.77.0):
   - *Fade and move*: fade, fade up, fade down, fade in from either side, soft rise (up and out of blur), drop in, slanted rise, rise and turn.

@@ -1,6 +1,6 @@
 # Hover Motion (0.151.0)
 
-Module `modules/hover-motion`: Advanced > **Hover animation** on every widget (`common`) and container, after the Motion Effects section.
+Module `modules/hover-motion`: Style > **Hover animation** on every widget (`common`) and container, after the Reveal animation section (it was on the Advanced tab until 0.152.0-foundation.1; see `settings-tabs.md`).
 
 ## Settings (all `frontend_available`)
 

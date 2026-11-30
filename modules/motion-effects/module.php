@@ -32,6 +32,9 @@ class Module extends BaseModule {
 		parent::__construct();
 
 		foreach ( [ 'common', 'container', 'section', 'column' ] as $stack ) {
+			// The Reveal effects open the element's one Reveal animation section (Style tab, 0.152.0); the scroll,
+			// mouse and sticky effects follow it as sections of their own on the Advanced tab.
+			add_action( "refraction/element/{$stack}/section_effects/after_section_start", [ $this, 'register_reveal_controls' ] );
 			add_action( "refraction/element/{$stack}/section_effects/after_section_end", [ $this, 'register_controls' ] );
 		}
 
@@ -173,7 +176,6 @@ class Module extends BaseModule {
 	}
 
 	public function register_controls( Element_Base $element ) {
-		$this->register_reveal_controls( $element );
 		$this->register_scrolling_controls( $element );
 		$this->register_mouse_controls( $element );
 		$this->register_sticky_controls( $element );
@@ -279,12 +281,13 @@ class Module extends BaseModule {
 		return $groups;
 	}
 
-	private function register_reveal_controls( Element_Base $element ) {
+	/** Inside the Reveal animation section (`section_effects`), before the classic entrance. */
+	public function register_reveal_controls( Element_Base $element ) {
 		$is_container = in_array( $element->get_type(), [ 'container', 'section', 'column' ], true );
 
-		$element->start_controls_section( 'section_rf_reveal', [
+		$element->add_control( 'rf_reveal_heading', [
 			'label' => esc_html__( 'Reveal', 'refraction' ),
-			'tab' => Controls_Manager::TAB_ADVANCED,
+			'type' => Controls_Manager::HEADING,
 		] );
 
 		$element->add_control( 'rf_reveal', [
@@ -302,7 +305,7 @@ class Module extends BaseModule {
 		$element->add_control( 'rf_reveal_entrance_notice', [
 			'type' => Controls_Manager::ALERT,
 			'alert_type' => 'warning',
-			'content' => esc_html__( 'This element also has an Entrance Animation (Motion Effects), so the Whole element reveal is skipped. Set Entrance Animation to None to use it. Text and inner elements still reveal.', 'refraction' ),
+			'content' => esc_html__( 'This element also has a Classic entrance (below), so the Whole element reveal is skipped. Set Entrance Animation to None to use it. Text and inner elements still reveal.', 'refraction' ),
 			'conditions' => [
 				'relation' => 'and',
 				'terms' => [
@@ -418,8 +421,6 @@ class Module extends BaseModule {
 			'frontend_available' => true,
 			'conditions' => $any,
 		] );
-
-		$element->end_controls_section();
 	}
 
 	// -------------------------------------------------------------- scrolling

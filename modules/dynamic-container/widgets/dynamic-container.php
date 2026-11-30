@@ -237,7 +237,8 @@ class Dynamic_Container extends Widget_Nested_Base {
 		$this->end_controls_section();
 
 		// ------------------------------------------------ Entrance (0.121.0)
-		$this->start_controls_section( 'section_entrance', [ 'label' => esc_html__( 'Entrance', 'refraction' ) ] );
+		// Style tab, at the top of the element's one Reveal animation section in the panel (0.152.0).
+		$this->start_controls_section( 'section_entrance', [ 'label' => esc_html__( 'Reveal animation', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE, 'rf_reveal_part' => true ] );
 
 		$js = [ 'frontend_available' => true, 'render_type' => 'none' ];
 

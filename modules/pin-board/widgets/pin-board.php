@@ -470,7 +470,8 @@ class Pin_Board extends Widget_Nested_Base {
 		$this->end_controls_section();
 
 		// ------------------------------------------------ Reveal
-		$this->start_controls_section( 'section_reveal', [ 'label' => esc_html__( 'Reveal', 'refraction' ) ] );
+		// Style tab, at the top of the element's one Reveal animation section in the panel (0.152.0).
+		$this->start_controls_section( 'section_reveal', [ 'label' => esc_html__( 'Reveal animation', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE, 'rf_reveal_part' => true ] );
 
 		$js = [ 'frontend_available' => true ];
 

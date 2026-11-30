@@ -111,6 +111,19 @@ class Updater {
 	/**
 	 * The GitHub API base URL, without a trailing slash. Defaults to https://api.github.com.
 	 */
+	/**
+	 * The release channel this build follows (0.152.0). A foundation build (version like 0.152.0-foundation.1) is
+	 * only updated by newer foundation releases, which GitHub keeps as pre-releases: it reads the release list and
+	 * never `releases/latest`, so it is not offered the main line's releases, and main builds never see foundation's.
+	 */
+	public static function channel(): string {
+		return preg_match( '/-foundation(?:[.-]|$)/', REFRACTION_VERSION ) ? 'foundation' : '';
+	}
+
+	private static function cache_key(): string {
+		return self::CACHE_KEY . ( self::channel() ? '_' . self::channel() : '' );
+	}
+
 	public static function get_api_base(): string {
 		$base = defined( 'REFRACTION_UPDATE_API_BASE' ) ? (string) REFRACTION_UPDATE_API_BASE : self::DEFAULT_API_BASE;
 
@@ -306,7 +319,7 @@ class Updater {
 		$force = $force || ( is_admin() && isset( $_GET['force-check'] ) && current_user_can( 'update_plugins' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
 		if ( ! $force ) {
-			$cached = get_site_transient( self::CACHE_KEY );
+			$cached = get_site_transient( self::cache_key() );
 
 			if ( is_array( $cached ) && isset( $cached['version'] ) ) {
 				return $cached;
@@ -323,7 +336,7 @@ class Updater {
 			$ttl = (int) $release->get_error_data();
 
 			set_site_transient(
-				self::CACHE_KEY,
+				self::cache_key(),
 				[
 					'error_code' => $release->get_error_code(),
 					'error_message' => $release->get_error_message(),
@@ -334,9 +347,33 @@ class Updater {
 			return $release;
 		}
 
-		set_site_transient( self::CACHE_KEY, $release, self::CACHE_TTL );
+		set_site_transient( self::cache_key(), $release, self::CACHE_TTL );
 
 		return $release;
+	}
+
+	/**
+	 * The highest-versioned published release of this build's channel in a GitHub release list.
+	 *
+	 * @param array $releases GitHub's release list.
+	 * @return array|null
+	 */
+	private static function newest_in_channel( array $releases ) {
+		$best = null;
+
+		foreach ( $releases as $release ) {
+			$tag = is_array( $release ) ? ltrim( (string) ( $release['tag_name'] ?? '' ), 'vV' ) : '';
+
+			if ( '' === $tag || ! empty( $release['draft'] ) || ! preg_match( '/-foundation(?:[.-]|$)/', $tag ) ) {
+				continue;
+			}
+
+			if ( null === $best || version_compare( $tag, ltrim( (string) $best['tag_name'], 'vV' ), '>' ) ) {
+				$best = $release;
+			}
+		}
+
+		return $best;
 	}
 
 	/**
@@ -345,7 +382,7 @@ class Updater {
 	private function fetch_release() {
 		$repository = self::get_repository();
 		$response = wp_remote_get(
-			self::get_api_base() . '/repos/' . $repository . '/releases/latest',
+			self::get_api_base() . '/repos/' . $repository . ( self::channel() ? '/releases?per_page=30' : '/releases/latest' ),
 			[
 				'timeout' => 10,
 				'headers' => [
@@ -412,11 +449,19 @@ class Updater {
 
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 
+		if ( self::channel() && is_array( $data ) && ! isset( $data['tag_name'] ) ) {
+			$data = self::newest_in_channel( $data );
+
+			if ( null === $data ) {
+				return new \WP_Error( 'refraction_no_release', __( 'GitHub has no foundation release yet (a tag like v1.2.3-foundation.1).', 'refraction' ), self::FAILURE_TTL );
+			}
+		}
+
 		if ( ! is_array( $data ) || empty( $data['tag_name'] ) ) {
 			return new \WP_Error( 'refraction_bad_response', __( 'GitHub returned a release that Refraction could not read.', 'refraction' ), self::FAILURE_TTL );
 		}
 
-		if ( ! empty( $data['draft'] ) || ! empty( $data['prerelease'] ) ) {
+		if ( ! empty( $data['draft'] ) || ( ! empty( $data['prerelease'] ) && ! self::channel() ) ) {
 			return new \WP_Error( 'refraction_no_release', __( 'The latest GitHub release is a draft or pre-release, so it is ignored.', 'refraction' ), self::FAILURE_TTL );
 		}
 
@@ -524,7 +569,7 @@ class Updater {
 	 * @return array `type` (success|info|error) and `message` (plain text), `update_url` when an update exists.
 	 */
 	public function run_check(): array {
-		delete_site_transient( self::CACHE_KEY );
+		delete_site_transient( self::cache_key() );
 
 		$release = $this->get_release( true );
 

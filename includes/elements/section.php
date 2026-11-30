@@ -1306,8 +1306,19 @@ class Element_Section extends Element_Base {
 		$this->start_controls_section(
 			'section_effects',
 			[
-				'label' => esc_html__( 'Motion Effects', 'refraction' ),
-				'tab' => Controls_Manager::TAB_ADVANCED,
+				// One Reveal animation section on the Style tab (0.152.0): the Reveal effects (motion-effects module) and
+				// the element's own entrance settings join it; the control ids are unchanged, so saved pages keep theirs.
+				'label' => esc_html__( 'Reveal animation', 'refraction' ),
+				'tab' => Controls_Manager::TAB_STYLE,
+			]
+		);
+
+		$this->add_control(
+			'rf_entrance_heading',
+			[
+				'label' => esc_html__( 'Classic entrance', 'refraction' ),
+				'type' => Controls_Manager::HEADING,
+				'separator' => 'before',
 			]
 		);
 

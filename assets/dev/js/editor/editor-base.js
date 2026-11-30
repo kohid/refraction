@@ -36,6 +36,7 @@ import * as elementTypes from './elements/types';
 import * as hints from './hints';
 import ElementBase from './elements/types/base/element-base';
 import { FontVariables } from './utils/font-variables';
+import joinRevealParts from './utils/reveal-parts';
 
 /**
  * @typedef {import('./container/container')} Container
@@ -309,6 +310,8 @@ export default class EditorBase extends Marionette.Application {
 				}
 
 				this.widgetsCache[ widgetType ].controls = refraction.hooks.applyFilters( 'elements/widget/controls/common', this.widgetsCache[ widgetType ].controls, widgetType, this.widgetsCache[ widgetType ] );
+
+				this.widgetsCache[ widgetType ].controls = joinRevealParts( this.widgetsCache[ widgetType ].controls, this.widgetsCache[ widgetType ].title || '' );
 
 				// TODO: Move this code to own file.
 				if ( this.widgetsCache[ widgetType ].controls?._element_cache ) {

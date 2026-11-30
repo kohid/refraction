@@ -45,6 +45,11 @@ class Before_After extends Pro_Widget {
 		return [ 'widget-before-after' ];
 	}
 
+	/** The shared animejs (its entrance), loaded before the widget's handler runs. */
+	public function get_script_depends(): array {
+		return [ 'refraction-anime' ];
+	}
+
 	protected function is_dynamic_content(): bool {
 		return false;
 	}
@@ -71,6 +76,53 @@ class Before_After extends Pro_Widget {
 		$this->register_divider_style_controls();
 		$this->register_handle_style_controls();
 		$this->register_label_style_controls();
+		$this->register_reveal_controls();
+	}
+
+	/**
+	 * The entrance (0.152.0: Style tab). `rf_reveal_part` puts these at the top of the element's one Reveal animation
+	 * section in the panel (assets/dev/js/editor/utils/reveal-parts.js), next to the effects every element has.
+	 */
+	private function register_reveal_controls(): void {
+		$this->start_controls_section( 'section_intro', [
+			'label' => esc_html__( 'Reveal animation', 'refraction' ),
+			'tab' => Controls_Manager::TAB_STYLE,
+			'rf_reveal_part' => true,
+		] );
+
+		$this->add_control( 'intro', [
+			'label' => esc_html__( 'When it comes into view', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'none',
+			'options' => [
+				'none' => esc_html__( 'Stay still', 'refraction' ),
+				'sweep' => esc_html__( 'Sweep across, then settle', 'refraction' ),
+				'nudge' => esc_html__( 'Nudge back and forth', 'refraction' ),
+				'reveal' => esc_html__( 'Reveal: start on Before, slide to the starting position', 'refraction' ),
+			],
+			'description' => esc_html__( 'Not for visitors who ask for less motion.', 'refraction' ),
+		] );
+		$this->add_control( 'intro_repeat', [
+			'label' => esc_html__( 'Play', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'every',
+			'options' => [
+				'every' => esc_html__( 'Every time it comes into view', 'refraction' ),
+				'once' => esc_html__( 'Only the first time', 'refraction' ),
+			],
+			'condition' => [ 'intro!' => 'none' ],
+		] );
+		$this->add_control( 'intro_duration', [
+			'label' => esc_html__( 'Duration (ms)', 'refraction' ),
+			'type' => Controls_Manager::NUMBER,
+			'min' => 300,
+			'max' => 6000,
+			'step' => 100,
+			'default' => 1600,
+			'condition' => [ 'intro!' => 'none' ],
+		] );
+
+		$this->end_controls_section();
 	}
 
 	private function register_content_controls(): void {
@@ -149,39 +201,6 @@ class Before_After extends Pro_Widget {
 				'click' => esc_html__( 'By clicking where it should go (or dragging)', 'refraction' ),
 			],
 			'description' => esc_html__( 'On touch screens it is always dragged. The keyboard moves it too (arrows, Home, End).', 'refraction' ),
-		] );
-
-		$this->add_control( 'intro', [
-			'label' => esc_html__( 'When it comes into view', 'refraction' ),
-			'type' => Controls_Manager::SELECT,
-			'default' => 'none',
-			'options' => [
-				'none' => esc_html__( 'Stay still', 'refraction' ),
-				'sweep' => esc_html__( 'Sweep across, then settle', 'refraction' ),
-				'nudge' => esc_html__( 'Nudge back and forth', 'refraction' ),
-				'reveal' => esc_html__( 'Reveal: start on Before, slide to the starting position', 'refraction' ),
-			],
-			'separator' => 'before',
-			'description' => esc_html__( 'Not for visitors who ask for less motion.', 'refraction' ),
-		] );
-		$this->add_control( 'intro_repeat', [
-			'label' => esc_html__( 'Play', 'refraction' ),
-			'type' => Controls_Manager::SELECT,
-			'default' => 'every',
-			'options' => [
-				'every' => esc_html__( 'Every time it comes into view', 'refraction' ),
-				'once' => esc_html__( 'Only the first time', 'refraction' ),
-			],
-			'condition' => [ 'intro!' => 'none' ],
-		] );
-		$this->add_control( 'intro_duration', [
-			'label' => esc_html__( 'Duration (ms)', 'refraction' ),
-			'type' => Controls_Manager::NUMBER,
-			'min' => 300,
-			'max' => 6000,
-			'step' => 100,
-			'default' => 1600,
-			'condition' => [ 'intro!' => 'none' ],
 		] );
 
 		$this->add_control( 'handle_icon', [
