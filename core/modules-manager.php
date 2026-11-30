@@ -143,6 +143,7 @@ class Modules_Manager {
 			'connector-steps',
 			'pin-board',
 			'first-screen',
+			'before-after',
 			'woocommerce',
 			'form-builder',
 			'records-dashboard',

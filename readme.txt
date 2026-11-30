@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.149.0
+Stable tag: 0.150.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.150.0 =
+* New widget: Before and After. Two pictures of the same thing, one over the other, split by a handle visitors drag to compare them. Horizontal (side by side) or Vertical (top and bottom), per screen size; a starting position per screen size; moved by dragging anywhere, by the handle only, by pointing (it follows the mouse) or by clicking, and with the keyboard; an entrance when it comes into view (sweep, nudge or reveal, skipped for visitors who ask for less motion). Style: shape or height, focus point, corners, border, shadow and a filter for each picture; the divider's color, thickness, glow and a tint while dragging; the handle's shape (circle, rounded square, pill, diamond, icon only or none), size, icon (or your own), place along the line, colors and scale for normal, hover and dragging, border, shadow and glass blur; labels always, on hover or hidden, where they sit, their type, colors, padding, corners and glass blur; and a short hint that goes once the visitor moves it.
+* Added the animejs library (used by the Before and After entrance).
 
 = 0.149.0 =
 * Display conditions: "404 page" could not be chosen (in the editor, the Theme Builder list and Custom Code): the choice went back to "Entire site". It now stays and is saved.

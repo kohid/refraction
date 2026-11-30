@@ -364,9 +364,9 @@ class Steps extends Widget_Nested_Base {
 			'label' => esc_html__( 'Alignment', 'refraction' ),
 			'type' => Controls_Manager::CHOOSE,
 			'options' => [
-				'flex-start' => [ 'title' => esc_html__( 'Start', 'refraction' ), 'icon' => 'eicon-text-align-left' ],
-				'center' => [ 'title' => esc_html__( 'Center', 'refraction' ), 'icon' => 'eicon-text-align-center' ],
-				'flex-end' => [ 'title' => esc_html__( 'End', 'refraction' ), 'icon' => 'eicon-text-align-right' ],
+				'flex-start' => [ 'title' => esc_html__( 'Start', 'refraction' ), 'icon' => 'rficon-text-align-left' ],
+				'center' => [ 'title' => esc_html__( 'Center', 'refraction' ), 'icon' => 'rficon-text-align-center' ],
+				'flex-end' => [ 'title' => esc_html__( 'End', 'refraction' ), 'icon' => 'rficon-text-align-right' ],
 			],
 			'selectors' => [ '{{WRAPPER}}' => '--rfb-sm-justify: {{VALUE}};' ],
 			'condition' => [ 'side_m_layout!' => 'fit' ],

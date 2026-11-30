@@ -310,8 +310,8 @@ class Form_Canvas extends Widget_Base {
 			'label' => esc_html__( 'Alignment', 'refraction' ),
 			'type' => Controls_Manager::CHOOSE,
 			'options' => [
-				'flex-start' => [ 'title' => esc_html__( 'Left', 'refraction' ), 'icon' => 'eicon-text-align-left' ],
-				'center' => [ 'title' => esc_html__( 'Center', 'refraction' ), 'icon' => 'eicon-text-align-center' ],
+				'flex-start' => [ 'title' => esc_html__( 'Left', 'refraction' ), 'icon' => 'rficon-text-align-left' ],
+				'center' => [ 'title' => esc_html__( 'Center', 'refraction' ), 'icon' => 'rficon-text-align-center' ],
 			],
 			'selectors_dictionary' => [ 'flex-start' => '--rfb-done-align: flex-start; --rfb-done-text-align: left;', 'center' => '--rfb-done-align: center; --rfb-done-text-align: center;' ],
 			'selectors' => [ $done => '{{VALUE}}' ],

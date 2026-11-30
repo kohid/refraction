@@ -1,0 +1,246 @@
+// Before and After (0.150.0). The widget sets, per screen size, --rf-ba-h / --rf-ba-v (1 or 0: which way it is split),
+// --rf-ba-flow (row / column), --rf-ba-cursor, --rf-ba-touch and --rf-ba-turn; every part below is placed from those,
+// so the direction can change between screen sizes without the script. --rf-ba-pos is where the divider is (0% to
+// 100%, set by the script while dragging).
+
+.rf-ba {
+	--rf-ba-h: 1;
+	--rf-ba-v: 0;
+	--rf-ba-flow: row;
+	--rf-ba-cursor: ew-resize;
+	--rf-ba-touch: pan-y;
+	--rf-ba-turn: 0deg;
+	--rf-ba-pos: 50%;
+	--rf-ba-line: 3px;
+	--rf-ba-line-color: #fff;
+	--rf-ba-handle: 52px;
+	--rf-ba-at: 50%;
+	--rf-ba-label-inset: 16px;
+	--rf-ba-label-cross: flex-start;
+	--rf-ba-veil: transparent;
+	// The part of the frame on the After side of the divider.
+	--rf-ba-rest: calc(100% - var(--rf-ba-pos));
+
+	position: relative;
+	display: block;
+	overflow: hidden;
+	width: 100%;
+	cursor: var(--rf-ba-cursor);
+	touch-action: var(--rf-ba-touch);
+	user-select: none;
+	-webkit-user-select: none;
+	isolation: isolate;
+	-webkit-tap-highlight-color: transparent;
+
+	&::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+		background: var(--rf-ba-veil);
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 0.25s ease;
+	}
+
+	&.is-dragging::after {
+		opacity: 1;
+	}
+}
+
+.rf-ba__img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	border-radius: 0;
+	object-fit: cover;
+	pointer-events: none;
+}
+
+// The After picture gives the frame its size when no shape or height is set.
+.rf-ba__after {
+	position: relative;
+	z-index: 0;
+}
+
+.rf-ba__before {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	// Cut at the divider: from the right when side by side, from the bottom when top and bottom.
+	clip-path: inset(0 calc(var(--rf-ba-rest) * var(--rf-ba-h)) calc(var(--rf-ba-rest) * var(--rf-ba-v)) 0);
+
+	.rf-ba__img {
+		position: absolute;
+		inset: 0;
+	}
+}
+
+.rf-ba__labels {
+	position: absolute;
+	inset: var(--rf-ba-label-inset);
+	z-index: 3;
+	display: flex;
+	flex-direction: var(--rf-ba-flow);
+	align-items: var(--rf-ba-label-cross);
+	justify-content: space-between;
+	pointer-events: none;
+}
+
+.rf-ba__label {
+	padding: 6px 12px;
+	border-radius: 999px;
+	background: rgba(18, 18, 18, 0.62);
+	color: #fff;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.01em;
+	transition: opacity 0.25s ease;
+
+	// A label fades when the divider covers its side.
+	&.is-covered {
+		opacity: 0;
+	}
+}
+
+.rf-ba-labels-hover .rf-ba__label {
+	opacity: 0;
+}
+
+.rf-ba-labels-hover .rf-ba:hover .rf-ba__label:not(.is-covered),
+.rf-ba-labels-hover .rf-ba:focus-within .rf-ba__label:not(.is-covered) {
+	opacity: 1;
+}
+
+.rf-ba-labels-none .rf-ba__labels {
+	display: none;
+}
+
+.rf-ba__divider {
+	position: absolute;
+	top: calc(var(--rf-ba-pos) * var(--rf-ba-v));
+	left: calc(var(--rf-ba-pos) * var(--rf-ba-h));
+	z-index: 4;
+	width: calc(var(--rf-ba-line) * var(--rf-ba-h) + 100% * var(--rf-ba-v));
+	height: calc(var(--rf-ba-line) * var(--rf-ba-v) + 100% * var(--rf-ba-h));
+	background: var(--rf-ba-line-color);
+	translate: calc(-50% * var(--rf-ba-h)) calc(-50% * var(--rf-ba-v));
+	pointer-events: none;
+}
+
+.rf-ba__handle {
+	position: absolute;
+	top: calc(var(--rf-ba-at) * var(--rf-ba-h) + 50% * var(--rf-ba-v));
+	left: calc(50% * var(--rf-ba-h) + var(--rf-ba-at) * var(--rf-ba-v));
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: var(--rf-ba-handle);
+	height: var(--rf-ba-handle);
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+	color: #121212;
+	cursor: grab;
+	font-size: calc(var(--rf-ba-handle) * 0.42);
+	pointer-events: auto;
+	translate: -50% -50%;
+	transition: scale 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+
+	&:focus-visible {
+		outline: 3px solid var(--rf-ba-line-color);
+		outline-offset: 3px;
+	}
+
+	.rf-ba__icon {
+		display: inline-flex;
+		rotate: var(--rf-ba-turn);
+	}
+
+	.rf-ba__icon.is-custom svg {
+		width: 1em;
+		height: 1em;
+		fill: currentColor;
+	}
+}
+
+.rf-ba.is-dragging .rf-ba__handle {
+	cursor: grabbing;
+}
+
+.rf-ba-handle-square .rf-ba__handle {
+	border-radius: 12px;
+}
+
+// A pill lies along the line: tall when side by side, wide when top and bottom.
+.rf-ba-handle-pill .rf-ba__handle {
+	width: calc(var(--rf-ba-handle) * (0.62 * var(--rf-ba-h) + 1.6 * var(--rf-ba-v)));
+	height: calc(var(--rf-ba-handle) * (1.6 * var(--rf-ba-h) + 0.62 * var(--rf-ba-v)));
+	border-radius: 999px;
+}
+
+.rf-ba-handle-diamond .rf-ba__handle {
+	width: calc(var(--rf-ba-handle) * 0.8);
+	height: calc(var(--rf-ba-handle) * 0.8);
+	border-radius: 6px;
+	rotate: 45deg;
+
+	.rf-ba__icon {
+		rotate: calc(var(--rf-ba-turn) - 45deg);
+	}
+}
+
+.rf-ba-handle-bare .rf-ba__handle {
+	background: transparent;
+	box-shadow: none;
+	color: #fff;
+	filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5));
+}
+
+.rf-ba-handle-hidden .rf-ba__handle {
+	// An invisible strip along the line keeps it easy to grab.
+	width: calc(24px * var(--rf-ba-h) + 100% * var(--rf-ba-v));
+	height: calc(24px * var(--rf-ba-v) + 100% * var(--rf-ba-h));
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	translate: -50% -50%;
+
+	.rf-ba__icon {
+		display: none;
+	}
+}
+
+.rf-ba__hint {
+	// Just past the handle, below it.
+	position: absolute;
+	top: calc(var(--rf-ba-at) * var(--rf-ba-h) + 50% * var(--rf-ba-v) + var(--rf-ba-handle) * 0.5 + 10px);
+	left: calc(50% * var(--rf-ba-h) + var(--rf-ba-at) * var(--rf-ba-v));
+	padding: 5px 10px;
+	border-radius: 999px;
+	background: rgba(18, 18, 18, 0.72);
+	color: #fff;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.3;
+	white-space: nowrap;
+	translate: -50% 0;
+	transition: opacity 0.3s ease;
+	pointer-events: none;
+}
+
+.rf-ba.is-touched .rf-ba__hint {
+	opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rf-ba__handle,
+	.rf-ba__label,
+	.rf-ba__hint,
+	.rf-ba::after {
+		transition: none;
+	}
+}
