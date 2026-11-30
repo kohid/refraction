@@ -64,7 +64,7 @@ import { stagger } from 'animejs/utils';
 		const own = partEffect( el );
 
 		if ( own ) {
-			return { effect: own, target: 'self', strength: 1, feel: 'spring', duration: 700, stagger: 0 };
+			return { effect: own, target: 'part', strength: 1, feel: 'spring', duration: 700, stagger: 0 };
 		}
 
 		const s = settingsOf( el );
@@ -92,7 +92,8 @@ import { stagger } from 'animejs/utils';
 	 * @param {string}      target Which part moves.
 	 */
 	function targets( el, target ) {
-		if ( 'self' === target ) {
+		// A part's own animation moves the part itself ("self" is the element's whole content, below).
+		if ( 'part' === target ) {
 			return [ el ];
 		}
 

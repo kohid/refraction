@@ -317,7 +317,7 @@ async function main() {
 			const notes = [ ...root.querySelectorAll( ':scope > .rf-pb__note' ) ].map( ( n ) => n.getBoundingClientRect() );
 			return { full: Math.round( h.width ) === Math.round( r.width ) && Math.round( ft.width ) === Math.round( r.width ), above: h.bottom <= Math.min( ...notes.map( ( n ) => n.top ) ) + 2, below: ft.top >= Math.max( ...notes.map( ( n ) => n.bottom ) ) - 2 };
 		}, made );
-		check( 'parts', 'Heading and Footer: containers first and last in the list, across the board above and below the notes, the heading starting with its title; notes still Note #1...', 'heading,note,note,note,note,note,note,footer' === parts.rows && /Our route/.test( parts.first ) && /^Heading\|Note #1\|Note #2/.test( parts.names ) && /Footer$/.test( parts.names ) && partBoxes.full && partBoxes.above && partBoxes.below, JSON.stringify( { parts, partBoxes } ) );
+		check( 'parts', 'Heading and Footer: containers first and last in the list, across the board above and below the notes, the heading starting with its title; notes still Note #1...', 'heading,note,note,note,note,note,note,footer' === parts.rows && /Add your heading here/.test( parts.first ) && /^Heading\|Note #1\|Note #2/.test( parts.names ) && /Footer$/.test( parts.names ) && partBoxes.full && partBoxes.above && partBoxes.below, JSON.stringify( { parts, partBoxes } ) );
 		// Drag the second note by its frame (zigzag: this screen size turns Free, every note staying put).
 		const noteBox = async ( k ) => f.evaluate( ( [ wid, i ] ) => {
 			const n = document.querySelectorAll( `[data-id="${ wid }"] .rf-pb__notes > .rf-pb__note` )[ i ];

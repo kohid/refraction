@@ -15,6 +15,8 @@ Things that went wrong once and how to get them right the first time. Read this 
 - Sample texts (defaults) are neutral, never from one site: headings "Add your heading here", texts "Lorem ipsum dolor sit amet, consectetur adipiscing elit.", steps "Step 1", "Step 2"..., items "Item 1", buttons "Click here". A default that a live page may rely on to work (Address field's address list) is not removed without the owner's say.
 - A part's hover is one list (CSS effects + animejs `rf-...`, hover-motion module): never add a second hover setting for the same part.
 
+- Before giving a value a name in shared code, look for that name already in use (Hover animation's target `self` was taken: reusing it for parts sent the element-wide animation to the wrong node).
+
 ## Phones and tablets
 
 - Refraction's phone breakpoint is **768 px and below** (the editor's views: 1024, 820, 768, 480, 430, 393, 375). Test tablets at 820 and 1024, phones at 390.
