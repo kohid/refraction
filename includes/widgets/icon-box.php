@@ -1299,7 +1299,7 @@ class Widget_Icon_Box extends Widget_Base {
 		$dictionary['none'] = $is_hover ? 'animation-name: none;' : '--rf-ib-anim: none; --rf-ib-wait: 1;';
 
 		$stack->add_control( $p . 'animation', [
-			'label' => $is_hover ? esc_html__( 'Hover Animation', 'refraction' ) : esc_html__( 'Animation', 'refraction' ),
+			'label' => $is_hover ? esc_html__( 'Icon motion while hovered', 'refraction' ) : esc_html__( 'Icon motion (keeps playing)', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
 			'default' => '',
 			'options' => [
@@ -1322,7 +1322,7 @@ class Widget_Icon_Box extends Widget_Base {
 		] );
 
 		$stack->add_control( $p . 'animation_duration', [
-			'label' => esc_html__( 'Animation Duration', 'refraction' ) . ' (ms)',
+			'label' => esc_html__( 'Icon motion duration', 'refraction' ) . ' (ms)',
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 100, 'max' => 5000, 'step' => 50 ] ],
 			'selectors' => [ $on => 'animation-duration: {{SIZE}}ms;' ],
@@ -1331,7 +1331,7 @@ class Widget_Icon_Box extends Widget_Base {
 
 		if ( ! $is_hover ) {
 			$stack->add_control( $p . 'animation_delay', [
-				'label' => esc_html__( 'Animation Delay', 'refraction' ) . ' (ms)',
+				'label' => esc_html__( 'Icon motion delay', 'refraction' ) . ' (ms)',
 				'type' => Controls_Manager::SLIDER,
 				'range' => [ 'px' => [ 'min' => 0, 'max' => 5000, 'step' => 25 ] ],
 				'selectors' => [ $on => 'animation-delay: {{SIZE}}ms;' ],

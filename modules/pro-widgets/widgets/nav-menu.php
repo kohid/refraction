@@ -335,7 +335,7 @@ class Nav_Menu extends Pro_Widget {
 		$this->add_control(
 			'panel_animation',
 			[
-				'label' => esc_html__( 'Open Animation', 'refraction' ),
+				'label' => esc_html__( 'Mobile menu opens with', 'refraction' ),
 				'type' => Controls_Manager::SELECT,
 				'default' => 'slide-down',
 				'options' => [
@@ -509,7 +509,7 @@ class Nav_Menu extends Pro_Widget {
 		$this->add_control(
 			'hover_effect',
 			[
-				'label' => esc_html__( 'Hover Effect', 'refraction' ),
+				'label' => esc_html__( 'Item hover effect', 'refraction' ),
 				'type' => Controls_Manager::SELECT,
 				'default' => 'underline',
 				'options' => [
@@ -536,7 +536,7 @@ class Nav_Menu extends Pro_Widget {
 		$this->add_control(
 			'hover_animation',
 			[
-				'label' => esc_html__( 'Animation', 'refraction' ),
+				'label' => esc_html__( 'Item hover motion', 'refraction' ),
 				'type' => Controls_Manager::SELECT,
 				'default' => 'slide',
 				'options' => [
@@ -555,7 +555,7 @@ class Nav_Menu extends Pro_Widget {
 		$this->add_control(
 			'pointer_color',
 			[
-				'label' => esc_html__( 'Effect Color', 'refraction' ),
+				'label' => esc_html__( 'Item effect color', 'refraction' ),
 				'type' => Controls_Manager::COLOR,
 				'selectors' => [ '{{WRAPPER}}' => '--refraction-nav-pointer: {{VALUE}};' ],
 				'condition' => [ 'hover_effect!' => 'none' ],
@@ -800,7 +800,7 @@ class Nav_Menu extends Pro_Widget {
 		$this->add_control(
 			'sub_hover_effect',
 			[
-				'label' => esc_html__( 'Hover Effect', 'refraction' ),
+				'label' => esc_html__( 'Submenu hover effect', 'refraction' ),
 				'type' => Controls_Manager::SELECT,
 				'default' => 'background',
 				'options' => [
@@ -821,7 +821,7 @@ class Nav_Menu extends Pro_Widget {
 		$this->add_control(
 			'sub_pointer_color',
 			[
-				'label' => esc_html__( 'Effect Color', 'refraction' ),
+				'label' => esc_html__( 'Submenu effect color', 'refraction' ),
 				'type' => Controls_Manager::COLOR,
 				'selectors' => [ '{{WRAPPER}}' => '--refraction-nav-sub-pointer: {{VALUE}};' ],
 				'condition' => [ 'sub_hover_effect!' => [ 'background', 'none' ] ],
@@ -842,7 +842,7 @@ class Nav_Menu extends Pro_Widget {
 		$this->add_control(
 			'sub_animation',
 			[
-				'label' => esc_html__( 'Open Animation', 'refraction' ),
+				'label' => esc_html__( 'Submenu opens with', 'refraction' ),
 				'type' => Controls_Manager::SELECT,
 				'default' => 'fade-up',
 				'options' => [
@@ -1614,7 +1614,7 @@ class Nav_Menu extends Pro_Widget {
 		$this->add_control(
 			'bar_brand_animation',
 			[
-				'label' => esc_html__( 'Animation', 'refraction' ),
+				'label' => esc_html__( 'Logo effect', 'refraction' ),
 				'type' => Controls_Manager::SELECT,
 				'default' => 'fade',
 				'options' => [

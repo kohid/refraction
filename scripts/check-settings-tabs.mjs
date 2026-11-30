@@ -95,6 +95,7 @@ async function main() {
 			box( 'stbx001', [
 				widget( 'sthd001', 'heading', { title: 'A heading' } ),
 				widget( 'stbt001', 'button', { text: 'A button' } ),
+				widget( 'stib001', 'icon-box', { title_text: 'An icon box' } ),
 			], { flex_direction: 'column', flex_align_items: 'center' } ),
 			box( 'stbx002', [ widget( 'stba001', 'refraction-before-after', { ratio: '3 / 2' } ) ] ),
 			box( 'stbx003', [ widget( 'stpb001', 'refraction-pin-board' ) ] ),
@@ -137,7 +138,15 @@ async function main() {
 		};
 		const titles = () => ed.$$eval( '.refraction-control-type-section .refraction-section-title', ( els ) => els.filter( ( e ) => e.offsetParent ).map( ( e ) => e.textContent.trim() ) );
 		const openSection = async ( id ) => {
-			const open = await ed.evaluate( ( s ) => document.querySelector( `.refraction-control-${ s }` )?.classList.contains( 'refraction-open' ), id );
+			// Open when the section's own settings show (the panel keeps the last opened section open).
+			const open = await ed.evaluate( ( s ) => {
+				const section = document.querySelector( `.refraction-control-${ s }` );
+				let next = section && section.nextElementSibling;
+				while ( next && next.classList.contains( 'refraction-hidden-control' ) ) {
+					next = next.nextElementSibling;
+				}
+				return !! ( next && ! next.classList.contains( 'refraction-control-type-section' ) && next.offsetParent );
+			}, id );
 			if ( ! open ) {
 				await ed.click( `.refraction-control-${ id }` );
 				await sleep( 500 );
@@ -221,6 +230,31 @@ async function main() {
 		}
 		check( 'edit mode', 'Button: Hover animation chosen on the Style tab plays once in the preview', moved.some( ( t ) => 'none' !== t && 'matrix(1, 0, 0, 1, 0, 0)' !== t ), moved.join( ' | ' ) );
 		await ed.screenshot( { path: join( SHOTS, 'button-hover-animation.png' ) } );
+
+		// One Hover animation section: the classic CSS effect (Grow, Float...) is shown in it, not in the widget's own style.
+		const hoverPlaces = async ( id ) => {
+			await select( id );
+			await tab( 'style' );
+			const outside = await ed.evaluate( () => [ ...document.querySelectorAll( '#refraction-controls .refraction-control-type-hover_animation' ) ].length );
+			await openSection( 'section_rf_hover_motion' );
+			const order = await visibleControls();
+			const labels = await ed.evaluate( () => [ ...document.querySelectorAll( '#refraction-controls .refraction-control-type-hover_animation' ) ].filter( ( x ) => x.offsetParent ).map( ( x ) => x.querySelector( '.refraction-control-title' )?.textContent.trim() ) );
+			return { outside, order, labels };
+		};
+		let hp = await hoverPlaces( 'stbt001' );
+		check( 'hover', 'Button: one Hover animation section, the classic effect at its top (Quick effect), then the animejs animations', 0 === hp.order.indexOf( 'rf_quick_hover_heading' ) && 1 === hp.order.indexOf( 'hover_animation' ) && hp.order.indexOf( 'rf_hover_fx' ) > 1 && 1 === hp.labels.length, JSON.stringify( hp ) );
+		await ed.selectOption( '.refraction-control-hover_animation select', 'grow' );
+		await sleep( 1200 );
+		const grown = await pv.locator( '.refraction-element-stbt001 .refraction-button' ).evaluate( ( n ) => n.classList.contains( 'refraction-animation-grow' ) );
+		check( 'hover', 'Button: the classic effect chosen there shows in the preview at once', grown );
+		await ed.screenshot( { path: join( SHOTS, 'button-hover-section.png' ) } );
+		await select( 'stbt001' );
+		await tab( 'style' );
+		await openSection( 'section_style' );
+		const inStyle = await ed.evaluate( () => [ ...document.querySelectorAll( '.refraction-control-hover_animation' ) ].some( ( x ) => x.offsetParent ) );
+		check( 'hover', 'Button: Style > Button no longer has its own Hover Animation', ! inStyle );
+		hp = await hoverPlaces( 'stib001' );
+		check( 'hover', 'Icon Box: both classic effects (icon and box) are in Hover animation, named by their part', 2 === hp.labels.length && 2 === new Set( hp.labels ).size, JSON.stringify( hp.labels ) );
 
 		check( 'errors', 'no script errors on the site or in the editor', 0 === errors.length, errors.join( ' || ' ) );
 	} finally {

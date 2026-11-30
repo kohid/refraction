@@ -373,7 +373,7 @@ class Nested_Accordion extends Widget_Nested_Base {
 		$this->add_control(
 			'n_accordion_animation_duration',
 			[
-				'label' => esc_html__( 'Animation Duration', 'refraction' ),
+				'label' => esc_html__( 'Open and close duration', 'refraction' ),
 				'type' => Controls_Manager::SLIDER,
 				'size_units' => [ 's', 'ms' ],
 				'default' => [

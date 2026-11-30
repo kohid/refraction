@@ -872,7 +872,7 @@ class Showcase_Wheel extends Widget_Nested_Base {
 		] );
 
 		$this->add_control( 'content_motion', $js + [
-			'label' => esc_html__( 'Animation', 'refraction' ),
+			'label' => esc_html__( 'Content changes with', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
 			'default' => 'fade-up',
 			'options' => [

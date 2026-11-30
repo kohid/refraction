@@ -1300,6 +1300,7 @@ JS;
 			if ( 'default' == $config['style']['chat_button_section']['hover_animation_type'] ) {
 				$this->add_hover_animation_control(
 					'style_button_color_hover_animation',
+			[ 'label' => esc_html__( 'Chat button hover effect', 'refraction' ) ]
 				);
 			}
 
@@ -1389,7 +1390,7 @@ JS;
 			$this->add_responsive_control(
 				'style_chat_button_animation',
 				[
-					'label' => esc_html__( 'Entrance Animation', 'refraction' ),
+					'label' => esc_html__( 'Button entrance', 'refraction' ),
 					'type' => Controls_Manager::ANIMATION,
 					'frontend_available' => true,
 					'separator' => 'before',
@@ -1399,7 +1400,7 @@ JS;
 			$this->add_control(
 				'style_chat_button_animation_duration',
 				[
-					'label' => esc_html__( 'Animation Duration', 'refraction' ),
+					'label' => esc_html__( 'Button entrance duration', 'refraction' ),
 					'type' => Controls_Manager::SELECT,
 					'default' => 'normal',
 					'options' => [
@@ -1414,7 +1415,7 @@ JS;
 			$this->add_control(
 				'style_chat_button_animation_delay',
 				[
-					'label' => esc_html__( 'Animation Delay', 'refraction' ) . ' (ms)',
+					'label' => esc_html__( 'Button entrance delay', 'refraction' ) . ' (ms)',
 					'type' => Controls_Manager::NUMBER,
 					'min' => 0,
 					'step' => 100,
@@ -1473,7 +1474,7 @@ JS;
 			$this->add_control(
 				'style_chat_button_custom_animation_heading',
 				[
-					'label' => esc_html__( 'Hover Animation', 'refraction' ),
+					'label' => esc_html__( 'Chat button hover effect', 'refraction' ),
 					'type' => Controls_Manager::HEADING,
 					'separator' => 'before',
 				]
@@ -2040,6 +2041,7 @@ JS;
 			if ( $config['style']['contact_section']['has_hover_animation'] ) {
 				$this->add_hover_animation_control(
 					'style_contact_button_hover_animation',
+			[ 'label' => esc_html__( 'Contact button hover effect', 'refraction' ) ]
 				);
 			}
 
@@ -2378,6 +2380,7 @@ JS;
 
 		$this->add_hover_animation_control(
 			'style_resource_links_hover_animation',
+			[ 'label' => esc_html__( 'Resource link hover effect', 'refraction' ) ]
 		);
 
 		$this->end_controls_section();
@@ -2509,7 +2512,7 @@ JS;
 		$this->add_control(
 			'style_info_links_hover_animation',
 			[
-				'label' => esc_html__( 'Hover Animation', 'refraction' ),
+				'label' => esc_html__( 'Info link hover effect', 'refraction' ),
 				'type' => Controls_Manager::HOVER_ANIMATION,
 				'frontend_available' => true,
 			]
@@ -2737,6 +2740,7 @@ JS;
 
 		$this->add_hover_animation_control(
 			'style_send_hover_animation',
+			[ 'label' => esc_html__( 'Send button hover effect', 'refraction' ) ]
 		);
 
 		$this->end_controls_tab();
@@ -2782,7 +2786,7 @@ JS;
 		$this->add_control(
 			'style_chat_box_animation_duration',
 			[
-				'label' => esc_html__( 'Animation Duration', 'refraction' ),
+				'label' => esc_html__( 'Chat box opening duration', 'refraction' ),
 				'type' => Controls_Manager::SELECT,
 				'default' => 'normal',
 				'options' => [

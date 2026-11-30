@@ -899,7 +899,7 @@ class Widget_Video extends Widget_Base {
 		$this->add_responsive_control(
 			'lightbox_content_animation',
 			[
-				'label' => esc_html__( 'Entrance Animation', 'refraction' ),
+				'label' => esc_html__( 'Lightbox entrance', 'refraction' ),
 				'type' => Controls_Manager::ANIMATION,
 				'frontend_available' => true,
 				'separator' => 'before',

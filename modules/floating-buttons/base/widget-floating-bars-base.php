@@ -745,7 +745,7 @@ abstract class Widget_Floating_Bars_Base extends Widget_Base {
 		$this->add_control(
 			'style_cta_button_hover_animation',
 			[
-				'label' => esc_html__( 'Hover Animation', 'refraction' ),
+				'label' => esc_html__( 'Button hover effect', 'refraction' ),
 				'type' => Controls_Manager::HOVER_ANIMATION,
 				'frontend_available' => true,
 			]
@@ -870,7 +870,7 @@ abstract class Widget_Floating_Bars_Base extends Widget_Base {
 		$this->add_responsive_control(
 			'style_cta_button_animation',
 			[
-				'label' => esc_html__( 'Entrance Animation', 'refraction' ),
+				'label' => esc_html__( 'Button entrance', 'refraction' ),
 				'type' => Controls_Manager::ANIMATION,
 				'frontend_available' => true,
 				'separator' => 'before',
@@ -880,7 +880,7 @@ abstract class Widget_Floating_Bars_Base extends Widget_Base {
 		$this->add_control(
 			'style_cta_button_animation_duration',
 			[
-				'label' => esc_html__( 'Animation Duration', 'refraction' ),
+				'label' => esc_html__( 'Button entrance duration', 'refraction' ),
 				'type' => Controls_Manager::SELECT,
 				'default' => '1000',
 				'options' => [
@@ -913,7 +913,7 @@ abstract class Widget_Floating_Bars_Base extends Widget_Base {
 		$this->add_control(
 			'style_cta_button_animation_delay',
 			[
-				'label' => esc_html__( 'Animation Delay', 'refraction' ) . ' (ms)',
+				'label' => esc_html__( 'Button entrance delay', 'refraction' ) . ' (ms)',
 				'type' => Controls_Manager::NUMBER,
 				'min' => 0,
 				'step' => 100,
@@ -1450,7 +1450,7 @@ abstract class Widget_Floating_Bars_Base extends Widget_Base {
 		$this->add_control(
 			'advanced_toggle_sticky',
 			[
-				'label' => esc_html__( 'Sticky', 'refraction' ),
+				'label' => esc_html__( 'Bar stays on screen (sticky)', 'refraction' ),
 				'type' => Controls_Manager::SWITCHER,
 				'label_on' => esc_html__( 'Yes', 'refraction' ),
 				'label_off' => esc_html__( 'No', 'refraction' ),

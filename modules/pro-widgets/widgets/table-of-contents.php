@@ -206,7 +206,7 @@ class Table_Of_Contents extends Pro_Widget {
 		$this->add_control(
 			'sticky',
 			[
-				'label' => esc_html__( 'Sticky', 'refraction' ),
+				'label' => esc_html__( 'Follows the page (sticky)', 'refraction' ),
 				'type' => Controls_Manager::SWITCHER,
 				'return_value' => 'yes',
 				'prefix_class' => 'refraction-toc--sticky-',

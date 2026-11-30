@@ -219,7 +219,7 @@ class Off_Canvas extends Widget_Nested_Base {
 		] );
 
 		$this->add_control( 'panel_animation', [
-			'label' => esc_html__( 'Animation', 'refraction' ),
+			'label' => esc_html__( 'Panel opens with', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
 			'default' => 'slide',
 			'options' => [

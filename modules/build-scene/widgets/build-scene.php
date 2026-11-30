@@ -98,7 +98,7 @@ class Build_Scene extends Widget_Base {
 
 		$this->start_controls_section( 'section_animation', [ 'label' => esc_html__( 'Animation', 'refraction' ) ] );
 		$this->add_control( 'motion', [
-			'label' => esc_html__( 'Animation', 'refraction' ),
+			'label' => esc_html__( 'Model motion', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
 			'default' => 'build',
 			'options' => [

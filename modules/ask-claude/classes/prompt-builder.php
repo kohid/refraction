@@ -205,10 +205,68 @@ class Prompt_Builder {
 		foreach ( $all as $name => $compact ) {
 			if ( ! $only || in_array( $name, $only, true ) ) {
 				$lines[] = $name . ': ' . self::line( array_diff_key( $compact, $shared ) );
+
+				// Asked for by name (the MCP get_widget_controls tool): where each of its own settings is in the panel.
+				if ( $only ) {
+					$widget = \Refraction\Plugin::$instance->widgets_manager->get_widget_types( $name );
+
+					if ( $widget ) {
+						$lines[] = '  where in the panel: ' . self::panel( (array) ( $widget->get_stack( false )['controls'] ?? [] ), array_keys( $compact ) );
+					}
+				}
 			}
 		}
 
+		if ( $only ) {
+			$lines[] = '';
+			$lines[] = 'Where settings go (docs/refraction/settings-tabs.md): Content = what it shows and how it behaves; Style = how it looks, with every element\'s Reveal animation (its own entrance first) and Hover animation (a widget\'s classic hover_animation effect is shown there too); Advanced = place, visibility, code.';
+		}
+
 		return implode( "\n", $lines );
+	}
+
+	/**
+	 * A widget's own settings by tab and section, as the editor shows them: "Tab > Section: id, id | ...". The editor's
+	 * moves are applied: sections marked rf_reveal_part go to Style > Reveal animation, classic hover_animation
+	 * controls to Style > Hover animation.
+	 *
+	 * @param array $controls A widget's own controls (its stack: sections keep their tab and label).
+	 * @param array $listed   The setting names listed for it (no device copies or group sub-fields).
+	 */
+	public static function panel( array $controls, array $listed ): string {
+		$sections = [];
+		$where = [];
+
+		foreach ( $controls as $id => $control ) {
+			if ( 'section' === ( $control['type'] ?? '' ) ) {
+				$sections[ $id ] = $control;
+			}
+		}
+
+		foreach ( $controls as $id => $control ) {
+			$type = (string) ( $control['type'] ?? '' );
+			$section = (string) ( $control['section'] ?? '' );
+
+			if ( ! isset( $sections[ $section ] ) || ! in_array( (string) $id, $listed, true ) ) {
+				continue;
+			}
+
+			$parent = $sections[ $section ];
+
+			if ( ! empty( $parent['rf_reveal_part'] ) ) {
+				$key = 'Style > Reveal animation';
+			} elseif ( 'hover_animation' === $type ) {
+				$key = 'Style > Hover animation';
+			} else {
+				$key = ucfirst( (string) ( $parent['tab'] ?? 'content' ) ) . ' > ' . wp_strip_all_tags( (string) ( $parent['label'] ?? $section ) );
+			}
+
+			$where[ $key ][] = $id;
+		}
+
+		return implode( ' | ', array_map( static function ( $key, $ids ) {
+			return $key . ': ' . implode( ', ', $ids );
+		}, array_keys( $where ), $where ) );
 	}
 
 	/**

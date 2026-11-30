@@ -39,7 +39,7 @@ class Animated_Headline extends Pro_Widget {
 		$this->add_control(
 			'animation_type',
 			[
-				'label' => esc_html__( 'Animation', 'refraction' ),
+				'label' => esc_html__( 'Headline effect', 'refraction' ),
 				'type' => Controls_Manager::SELECT,
 				'default' => 'typing',
 				'options' => [

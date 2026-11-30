@@ -1,0 +1,46 @@
+# Lessons learned
+
+Things that went wrong once and how to get them right the first time. Read this before working on Refraction; add a lesson (short: what happened, what to do) as soon as something new is learned, in the same commit as the fix.
+
+## Before changing a widget
+
+- Read its entry in `widget-settings-map.md` (generated: `scripts/map-widget-settings.php`) first: what it already has on each tab, so a new setting is not a second copy of one it has (the Button had a classic "Hover Animation" in Style > Button and the shared Hover animation section). Regenerate the map after changing controls, and fix anything new under "Possible duplicates".
+- Put each setting on the right tab (`settings-tabs.md`): Content = what it shows and how it behaves; Style = how it looks, including Reveal animation and Hover animation; Advanced = place, visibility, code. A widget's own entrance goes in a Style section marked `rf_reveal_part`; its own hover effects belong in the shared Hover animation section.
+- Name a widget-specific motion by what it animates ("Panel opens with", "Line motion", "Lightbox entrance"), never a bare "Animation" or "Entrance Animation": next to the shared Reveal and Hover animation sections a bare name reads as a duplicate.
+
+## Phones and tablets
+
+- Refraction's phone breakpoint is **768 px and below** (the editor's views: 1024, 820, 768, 480, 430, 393, 375). Test tablets at 820 and 1024, phones at 390.
+- A layout that changes per screen size: one responsive control whose `selectors_dictionary` writes CSS variables, and the other value sets them back to `initial` (the variable's fallback); the panel writes them per device, so no media queries of our own and Edit Mode shows them at once (Ring Diagram's Arrangement).
+- Touch: `pointerout` fires as soon as the finger lifts. A tap that should keep something lit must ignore `pointerout` with `pointerType === 'touch'` and clear on the next tap elsewhere.
+- A check that only measures positions can pass while the layout is broken: always look at the screenshots (Ring Diagram's cards were 40 px wide with every check green), and check sizes, not only places.
+
+## CSS
+
+- `max-width: 100%` on an absolutely placed child of a zero-size box makes the child zero wide. Use `max-width: none` there.
+- `transform-style: preserve-3d` sorts children by depth and ignores `z-index`: turned cards cut through the front one. Put `perspective` on the parent and leave children flat when z-index must decide (Image Stack).
+- CSS `cos()` / `sin()` place items around a circle without script, the same in the editor and on the site.
+- A cover overlay above a clickable card: `pointer-events: none` on the overlay, `auto` on its links and buttons, and `auto` again in the editor (`.refraction-editor-active`) so its widgets can be selected.
+
+## Editor and controls
+
+- WP-CLI runs as the front end: controls are trimmed and every section reports the Content tab. For anything that reads controls, `wp_set_current_user( 1 ); set_current_screen( 'dashboard' );` first.
+- The common controls (shared sections) are one stack merged into every widget; a widget cannot add to a shared section in PHP. Move things in the editor (`assets/dev/js/editor/utils/reveal-parts.js`) and make the move safe to run twice: the editor loads a widget's own controls later and merges them back on top (`addWidgetsCache`).
+- `onElementChange` does not fire for `$e.run( 'document/elements/settings' )`; listen to the container's settings model (`settings.on( 'change' )`) for settings drawn by a script.
+- Nested widgets: a new item copies the default children in turn, so a special child (Ring Diagram's hub) would be copied; give `get_new_item_elements()`. Slots: `get_default_children_container_placeholder_selector()` plus an editor view whose `attachBuffer` puts each child in its own slot.
+- A control without a `label` shows its type's default name (every HOVER_ANIMATION control says "Hover Animation"): give each one its own label, naming its part (`add_hover_animation_control( $id, [ 'label' => ... ] )`).
+- The panel keeps the last opened section open when another element is selected: a check that clicks a section header to open it can close it instead. Check whether its settings are visible first.
+- `render_type => 'none'` plus a script reading the live settings avoids redrawing a widget (and replaying its entrance) on every change; play the entrance in the editor only when the entrance setting itself changes.
+
+## Scripts and animation
+
+- animejs is one shared file (`refraction-anime`, `window.refractionVendors.anime`); every `animejs` import is mapped to it. Add `refraction-anime` to a widget's `get_script_depends()`. Frontend handler chunks are ~30 KB anyway (the base handler): check `refractionVendors` is in a chunk, not its size.
+- animejs v4: `svg.createDrawable()` + `draw: ['0 0', '0 1']` draws a stroke; `utils.set()` puts the start state at once; `stagger( ms, { start } )`.
+- Every new JS entry and module stylesheet must be registered (`scripts/vite/shared/entries.mjs`, handlers in `elements-handlers-manager.js`, the module in `core/modules-manager.php`).
+
+## Process
+
+- Never run `php -S 127.0.0.1:PORT` in the same command as the site setup or a check script (it kills the shell). Start the server in its own call; a check that starts its own server stops it when it ends.
+- Check the latest tag before choosing a version (`git tag --sort=-v:refname`). On the foundation line the cloud session cannot push tags (GitHub 403): give the owner the one tag command. `v0.152.0-foundation.3` is a stray tag without a release.
+- ESLint here wants JSDoc `@param {type} name`, parentheses around mixed `*` and `-`, and capitalised comments: run `npx eslint --fix` and then fix the rest by hand.
+- PHP 7.4 is supported: no `array_is_list()`, `str_contains()` or other PHP 8 functions.

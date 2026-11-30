@@ -229,7 +229,7 @@ class Connector_Steps extends Widget_Nested_Base {
 			'condition' => [ 'head' => 'icon' ],
 		] );
 		$this->add_control( 'motion', [
-			'label' => esc_html__( 'Animation', 'refraction' ),
+			'label' => esc_html__( 'Arrow motion', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
 			'default' => '',
 			'options' => [

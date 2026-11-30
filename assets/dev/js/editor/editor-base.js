@@ -36,7 +36,7 @@ import * as elementTypes from './elements/types';
 import * as hints from './hints';
 import ElementBase from './elements/types/base/element-base';
 import { FontVariables } from './utils/font-variables';
-import joinRevealParts from './utils/reveal-parts';
+import joinRevealParts, { joinHoverParts } from './utils/reveal-parts';
 
 /**
  * @typedef {import('./container/container')} Container
@@ -311,7 +311,7 @@ export default class EditorBase extends Marionette.Application {
 
 				this.widgetsCache[ widgetType ].controls = refraction.hooks.applyFilters( 'elements/widget/controls/common', this.widgetsCache[ widgetType ].controls, widgetType, this.widgetsCache[ widgetType ] );
 
-				this.widgetsCache[ widgetType ].controls = joinRevealParts( this.widgetsCache[ widgetType ].controls, this.widgetsCache[ widgetType ].title || '' );
+				this.widgetsCache[ widgetType ].controls = joinHoverParts( joinRevealParts( this.widgetsCache[ widgetType ].controls, this.widgetsCache[ widgetType ].title || '' ) );
 
 				// TODO: Move this code to own file.
 				if ( this.widgetsCache[ widgetType ].controls?._element_cache ) {
@@ -342,6 +342,11 @@ export default class EditorBase extends Marionette.Application {
 		}
 
 		const elementConfig = structuredClone( this.config.elements[ elType ] );
+
+		// A container's classic hover effect joins its Hover animation section too.
+		if ( elementConfig.controls ) {
+			elementConfig.controls = joinHoverParts( elementConfig.controls );
+		}
 
 		if ( 'section' === elType && model.get( 'isInner' ) ) {
 			elementConfig.title = __( 'Inner Section', 'refraction' );
@@ -1495,7 +1500,7 @@ export default class EditorBase extends Marionette.Application {
 			// Controls loaded after the common ones were merged come back in their own sections: move a widget's own
 			// entrance into its Reveal animation section again.
 			if ( this.widgetsCache[ widgetName ].commonMerged ) {
-				this.widgetsCache[ widgetName ].controls = joinRevealParts( this.widgetsCache[ widgetName ].controls, this.widgetsCache[ widgetName ].title || '' );
+				this.widgetsCache[ widgetName ].controls = joinHoverParts( joinRevealParts( this.widgetsCache[ widgetName ].controls, this.widgetsCache[ widgetName ].title || '' ) );
 			}
 		} );
 	}
