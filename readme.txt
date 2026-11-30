@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.150.0
+Stable tag: 0.151.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.151.0 =
+* New: Advanced > Hover animation on every widget and container, played with animejs when the pointer comes onto it (a tap on touch screens): lift, pop, press, tilt toward the pointer, wobble, jelly, shake, swing, tada, heartbeat, spin, flip, or pulse and float while the pointer stays. What moves: Auto (its button, icon or picture), the whole element, its button, icons, pictures or title; with strength, duration, feel (springy, smooth, snappy, elastic) and a delay between parts, so an icon list's icons go one after another. It shows in the editor's preview (hover it, and a newly chosen animation plays once at once), loads only on pages that use it, and nothing plays for visitors who ask for less motion.
+* Before and After: the entrance now plays every time the widget comes into view (it went back to its first frame when out of view); "Play: Only the first time" keeps the old way.
 
 = 0.150.0 =
 * New widget: Before and After. Two pictures of the same thing, one over the other, split by a handle visitors drag to compare them. Horizontal (side by side) or Vertical (top and bottom), per screen size; a starting position per screen size; moved by dragging anywhere, by the handle only, by pointing (it follows the mouse) or by clicking, and with the keyboard; an entrance when it comes into view (sweep, nudge or reveal, skipped for visitors who ask for less motion). Style: shape or height, focus point, corners, border, shadow and a filter for each picture; the divider's color, thickness, glow and a tint while dragging; the handle's shape (circle, rounded square, pill, diamond, icon only or none), size, icon (or your own), place along the line, colors and scale for normal, hover and dragging, border, shadow and glass blur; labels always, on hover or hidden, where they sit, their type, colors, padding, corners and glass blur; and a short hint that goes once the visitor moves it.

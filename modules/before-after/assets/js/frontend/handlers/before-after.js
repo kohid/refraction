@@ -188,59 +188,89 @@ export default class BeforeAfter extends Base {
 		const kind = this.config.intro || 'none';
 		const reduced = window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
 
-		if ( 'none' === kind || reduced || ! ( 'IntersectionObserver' in window ) ) {
+		if ( ! [ 'sweep', 'nudge', 'reveal' ].includes( kind ) || reduced || ! ( 'IntersectionObserver' in window ) ) {
 			return;
 		}
 
-		if ( ! [ 'sweep', 'nudge', 'reveal' ].includes( kind ) ) {
-			return;
-		}
-
-		const start = this.start();
-		const keyframes = {
-			sweep: [ start, 92, 8, start ],
-			nudge: [ start, Math.min( 100, start + 14 ), Math.max( 0, start - 14 ), start ],
-			reveal: [ 100, start ],
-		}[ kind ];
+		// Every time it comes into view (0.151.0), unless set to play only the first time.
+		const repeat = false !== this.config.repeat;
 		const duration = Math.max( 300, Number( this.config.duration ) || 1600 );
+		const keyframes = () => {
+			const start = this.start();
 
-		if ( 'reveal' === kind ) {
-			this.set( 100 );
-		}
+			return {
+				sweep: [ start, 92, 8, start ],
+				nudge: [ start, Math.min( 100, start + 14 ), Math.max( 0, start - 14 ), start ],
+				reveal: [ 100, start ],
+			}[ kind ];
+		};
+		let armed = true;
 
-		this.seen = new IntersectionObserver( ( entries ) => {
-			if ( ! entries.some( ( entry ) => entry.isIntersecting ) ) {
-				return;
-			}
+		const ready = () => {
+			const frames = keyframes();
 
-			this.seen.disconnect();
+			this.set( frames[ 0 ] );
+			armed = true;
+		};
 
-			const state = { pos: keyframes[ 0 ] };
+		const play = () => {
+			const frames = keyframes();
+			const state = { pos: frames[ 0 ] };
 
+			armed = false;
 			this.animation = animate( state, {
-				pos: keyframes.slice( 1 ),
+				pos: frames.slice( 1 ),
 				duration,
 				ease: 'inOutQuad',
 				onUpdate: () => this.set( state.pos ),
 			} );
-		}, { threshold: 0.45 } );
+		};
+
+		ready();
+
+		this.seen = new IntersectionObserver( ( entries ) => {
+			const entry = entries[ entries.length - 1 ];
+
+			if ( entry.isIntersecting && entry.intersectionRatio >= 0.45 ) {
+				if ( armed ) {
+					play();
+
+					if ( ! repeat ) {
+						this.seen.disconnect();
+					}
+				}
+			} else if ( ! entry.isIntersecting && repeat && ! armed ) {
+				// Out of view: back to the first frame, ready to play again when it comes back.
+				this.stopAnimation();
+				ready();
+			}
+		}, { threshold: [ 0, 0.45 ] } );
 
 		this.seen.observe( this.elements.frame );
 	}
 
-	stopIntro() {
-		if ( this.seen ) {
-			this.seen.disconnect();
-		}
-
+	stopAnimation() {
 		if ( this.animation ) {
 			this.animation.pause();
 			this.animation = null;
 		}
 	}
 
+	/** The visitor took over: the entrance stops (and, when it plays only once, will not play again). */
+	stopIntro() {
+		this.stopAnimation();
+
+		if ( this.seen && false === this.config.repeat ) {
+			this.seen.disconnect();
+		}
+	}
+
 	onDestroy() {
-		this.stopIntro();
+		this.stopAnimation();
+
+		if ( this.seen ) {
+			this.seen.disconnect();
+		}
 
 		if ( this.onResize ) {
 			window.removeEventListener( 'resize', this.onResize );

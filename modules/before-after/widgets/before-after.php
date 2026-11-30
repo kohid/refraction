@@ -162,7 +162,17 @@ class Before_After extends Pro_Widget {
 				'reveal' => esc_html__( 'Reveal: start on Before, slide to the starting position', 'refraction' ),
 			],
 			'separator' => 'before',
-			'description' => esc_html__( 'Plays once, and not for visitors who ask for less motion.', 'refraction' ),
+			'description' => esc_html__( 'Not for visitors who ask for less motion.', 'refraction' ),
+		] );
+		$this->add_control( 'intro_repeat', [
+			'label' => esc_html__( 'Play', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'every',
+			'options' => [
+				'every' => esc_html__( 'Every time it comes into view', 'refraction' ),
+				'once' => esc_html__( 'Only the first time', 'refraction' ),
+			],
+			'condition' => [ 'intro!' => 'none' ],
 		] );
 		$this->add_control( 'intro_duration', [
 			'label' => esc_html__( 'Duration (ms)', 'refraction' ),
@@ -455,6 +465,7 @@ class Before_After extends Pro_Widget {
 			'move' => in_array( $s['move'] ?? '', [ 'drag', 'handle', 'hover', 'click' ], true ) ? $s['move'] : 'drag',
 			'intro' => in_array( $s['intro'] ?? '', [ 'none', 'sweep', 'nudge', 'reveal' ], true ) ? $s['intro'] : 'none',
 			'duration' => max( 300, min( 6000, (int) ( $s['intro_duration'] ?? 1600 ) ) ),
+			'repeat' => 'once' !== ( $s['intro_repeat'] ?? 'every' ),
 		];
 		/* translators: 1: before label, 2: after label. */
 		$slider_label = sprintf( __( 'Compare %1$s and %2$s', 'refraction' ), '' !== $before_label ? $before_label : __( 'Before', 'refraction' ), '' !== $after_label ? $after_label : __( 'After', 'refraction' ) );

@@ -144,6 +144,7 @@ class Modules_Manager {
 			'pin-board',
 			'first-screen',
 			'before-after',
+			'hover-motion',
 			'woocommerce',
 			'form-builder',
 			'records-dashboard',

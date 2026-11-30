@@ -130,6 +130,7 @@ async function main() {
 		const widget = ( id, settings ) => ( { id, elType: 'widget', widgetType: 'refraction-before-after', settings: { before_image: img( red ), after_image: img( blue ), ratio: '3 / 2', ...settings }, elements: [] } );
 		const box = ( id, el ) => ( { id, elType: 'container', settings: { content_width: 'boxed', boxed_width: { unit: 'px', size: 900 }, padding: { unit: 'px', top: '30', right: '0', bottom: '30', left: '0', isLinked: false } }, elements: [ el ] } );
 		const spacer = { id: 'basp001', elType: 'container', settings: { min_height: { unit: 'px', size: 1400 } }, elements: [] };
+		const spacer2 = { id: 'basp002', elType: 'container', settings: { min_height: { unit: 'px', size: 1400 } }, elements: [] };
 
 		const demo = page( 'Before and after', [
 			box( 'babx001', widget( 'bah0001', { start: { unit: '%', size: 30 }, hint: 'Drag to compare' } ) ),
@@ -138,6 +139,8 @@ async function main() {
 			box( 'babx004', widget( 'bao0001', { move: 'hover' } ) ),
 			spacer,
 			box( 'babx005', widget( 'bai0001', { intro: 'reveal', intro_duration: 1200, start: { unit: '%', size: 40 } } ) ),
+			spacer2,
+			box( 'babx006', widget( 'bai0002', { intro: 'reveal', intro_repeat: 'once', intro_duration: 1200, start: { unit: '%', size: 40 } } ) ),
 		] );
 
 		const ctx = await browser.newContext( { viewport: { width: 1200, height: 900 } } );
@@ -170,7 +173,8 @@ async function main() {
 		c = colours( s.png, [ [ s.box.width * 0.7, s.box.height * 0.5 ], [ s.box.width * 0.8, s.box.height * 0.5 ] ] );
 		const dragged = Number( await valueOf( 'bah0001' ) );
 		check( 'horizontal', 'dragging the handle to 75% moves the split there', Math.abs( dragged - 75 ) <= 1 && 'red,blue' === c.join(), `${ dragged } ${ c.join() }` );
-		check( 'horizontal', 'the hint is gone once it has been moved', '0' === await hint.evaluate( ( n ) => getComputedStyle( n ).opacity ) );
+		const hintGone = await p.waitForFunction( () => '0' === getComputedStyle( document.querySelector( '.refraction-element-bah0001 .rf-ba__hint' ) ).opacity, null, { timeout: 3000 } ).then( () => true, () => false );
+		check( 'horizontal', 'the hint is gone once it has been moved', hintGone );
 
 		// A press anywhere on the picture jumps there (the default "drag anywhere").
 		await p.mouse.click( s.box.x + s.box.width * 0.05, s.box.y + s.box.height * 0.9 );
@@ -221,6 +225,26 @@ async function main() {
 		await sleep( 1200 );
 		const settled = Number( await valueOf( 'bai0001' ) );
 		check( 'entrance', 'in view it slides to the starting position (animejs): part way, then 40%', mid < 100 && mid > 40 && 40 === settled, `${ mid } ${ settled }` );
+
+		// 0.151.0: it plays again every time it comes into view; "Only the first time" does not.
+		const once = p.locator( '.refraction-element-bai0002 .rf-ba' );
+		await once.scrollIntoViewIfNeeded();
+		await sleep( 1700 );
+		const onceFirst = await valueOf( 'bai0002' );
+		await p.evaluate( () => window.scrollTo( 0, 0 ) );
+		await sleep( 500 );
+		const reset = await valueOf( 'bai0001' );
+		check( 'entrance', 'out of view it goes back to its first frame (all Before), ready to play again', '100' === reset, reset );
+		await frame( 'bai0001' ).scrollIntoViewIfNeeded();
+		await sleep( 500 );
+		const again = Number( await valueOf( 'bai0001' ) );
+		await sleep( 1200 );
+		check( 'entrance', 'back in view it plays again (part way, then 40%)', again < 100 && again > 40 && '40' === await valueOf( 'bai0001' ), `${ again } ${ await valueOf( 'bai0001' ) }` );
+		await p.evaluate( () => window.scrollTo( 0, 0 ) );
+		await sleep( 400 );
+		await once.scrollIntoViewIfNeeded();
+		await sleep( 400 );
+		check( 'entrance', '"Play: Only the first time" stays where it ended', '40' === onceFirst && '40' === await valueOf( 'bai0002' ), `${ onceFirst } ${ await valueOf( 'bai0002' ) }` );
 		await ctx.close();
 
 		const calm = await browser.newContext( { viewport: { width: 1200, height: 900 }, reducedMotion: 'reduce' } );
