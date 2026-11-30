@@ -278,7 +278,7 @@ SECTIONS.slides = async ( { browser, admin, pages } ) => {
 	check( k, 'renders 3 slides with a labelled carousel region', ( await a.locator( '.refraction-slide:not(.swiper-slide-duplicate)' ).count() ) === 3 && ( await a.locator( '[role="region"][aria-roledescription="carousel"]' ).getAttribute( 'aria-label' ) ) === 'Hero slider' );
 	check( k, 'slides carry "n of total" labels', ( await a.locator( '.refraction-slide' ).first().getAttribute( 'aria-label' ) ) !== null && /\d+ (of|\/) 3/.test( ( await a.locator( '.refraction-slide' ).first().getAttribute( 'aria-label' ) ) || '' ) );
 	check( k, 'title is escaped text inside the configured heading tag', ( await a.locator( 'h2.refraction-slide__title' ).first().innerHTML() ).includes( '&lt;b&gt;title&lt;/b&gt;' ) );
-	check( k, 'button opens in a new tab with noopener', await a.locator( '.refraction-slide .refraction-pro-button' ).first().evaluate( ( e ) => e.getAttribute( 'target' ) === '_blank' && /noopener/.test( e.rel ) ) );
+	check( k, 'button opens in a new tab with noopener', await a.locator( '.refraction-slide .rf-part .refraction-button' ).first().evaluate( ( e ) => e.getAttribute( 'target' ) === '_blank' && /noopener/.test( e.rel ) ) );
 	check( k, 'three pagination bullets and two arrows', ( await a.locator( '.swiper-pagination-bullet' ).count() ) === 3 && ( await a.locator( '.refraction-swiper-button' ).count() ) === 2 );
 	const idx = () => a.evaluate( ( el ) => jQuery( el ).find( '.swiper' ).addBack( '.swiper' ).first().data( 'swiper' )?.realIndex ?? jQuery( el ).find( '.refraction-slides-wrapper' ).data( 'swiper' )?.realIndex );
 	const i0 = await idx();
@@ -358,7 +358,7 @@ SECTIONS[ 'price-table' ] = async ( { browser, admin, pages } ) => {
 	check( k, 'price with euro sign and a struck-out original price', ( await a.locator( '.refraction-price-table__price' ).innerText() ).replace( /\s/g, '' ) === '\u20ac49' && ( await a.locator( 'del.refraction-price-table__original' ).innerText() ).includes( '79' ) );
 	check( k, 'period is shown', ( await a.locator( '.refraction-price-table__period' ).innerText() ) === 'per month' );
 	check( k, 'features list: included and excluded (with screen reader text)', ( await a.locator( '.refraction-price-table__feature' ).count() ) === 2 && ( await a.locator( '.refraction-price-table__feature--excluded .refraction-visually-hidden' ).count() ) === 1 );
-	check( k, 'button links to the target', ( await a.locator( 'a.refraction-pro-button' ).getAttribute( 'href' ) ) === 'https://example.com/buy' );
+	check( k, 'button links to the target', ( await a.locator( '.rf-part a.refraction-button' ).getAttribute( 'href' ) ) === 'https://example.com/buy' );
 	const rib = a.locator( '.refraction-price-table__ribbon-inner' );
 	check( k, 'ribbon shows and sits at the right corner', ( await rib.innerText() ) === 'Best value' && await rib.evaluate( ( e ) => e.closest( '.refraction-price-table' ).getBoundingClientRect().right - e.getBoundingClientRect().right < 60 ) );
 	const b = v.page.locator( '[data-id="ptab0002"]' );
@@ -381,7 +381,7 @@ SECTIONS[ 'flip-box' ] = async ( { browser, admin, pages } ) => {
 	const p = v.page;
 	const a = p.locator( '[data-id="flip0001"]' );
 	const box = a.locator( '.refraction-flip-box' );
-	check( k, 'front title escaped; focusable box; button link on the back', ( await a.locator( '.refraction-flip-box__front .refraction-flip-box__title' ).innerHTML() ) === 'Front &lt;b&gt;title&lt;/b&gt;' && ( await box.getAttribute( 'tabindex' ) ) === '0' && ( await a.locator( '.refraction-flip-box__back a.refraction-pro-button' ).getAttribute( 'href' ) ) === 'https://example.com/back' );
+	check( k, 'front title escaped; focusable box; button link on the back', ( await a.locator( '.refraction-flip-box__front .refraction-flip-box__title' ).innerHTML() ) === 'Front &lt;b&gt;title&lt;/b&gt;' && ( await box.getAttribute( 'tabindex' ) ) === '0' && ( await a.locator( '.refraction-flip-box__back .rf-part a.refraction-button' ).getAttribute( 'href' ) ) === 'https://example.com/back' );
 	const tf = ( sel ) => a.locator( sel ).evaluate( ( e ) => getComputedStyle( e ).transform );
 	const frontBefore = await tf( '.refraction-flip-box__front' );
 	await box.hover();
@@ -442,13 +442,13 @@ SECTIONS[ 'call-to-action' ] = async ( { browser, admin, pages } ) => {
 	check( k, 'title escaped in the chosen tag, description printed', ( await a.locator( 'h2.refraction-cta__title' ).innerHTML() ) === 'Join &lt;b&gt;us&lt;/b&gt;' && ( await a.locator( '.refraction-cta__description' ).innerText() ) === 'Short pitch' );
 	check( k, 'classic skin: image beside the text', await a.evaluate( ( el ) => { const i = el.querySelector( '.refraction-cta__image' ).getBoundingClientRect(), c = el.querySelector( '.refraction-cta__content' ).getBoundingClientRect(); return i.right <= c.left + 2 && Math.abs( i.top - c.top ) < c.height; } ) );
 	check( k, 'the image is decorative (empty alt)', ( await a.locator( '.refraction-cta__image img' ).getAttribute( 'alt' ) ) === '' );
-	check( k, 'whole-box link: the button covers the box', await a.locator( 'a.refraction-pro-button' ).evaluate( ( e ) => { const r = e.closest( '.refraction-cta' ).getBoundingClientRect(), x = r.left + 10, y = r.top + 10; return document.elementFromPoint( x, y ) === e || e.contains( document.elementFromPoint( x, y ) ); } ) );
+	check( k, 'whole-box link: the button covers the box', await a.locator( '.rf-part a.refraction-button' ).evaluate( ( e ) => { const r = e.closest( '.refraction-cta' ).getBoundingClientRect(), x = r.left + 10, y = r.top + 10; return document.elementFromPoint( x, y ) === e || e.contains( document.elementFromPoint( x, y ) ); } ) );
 	check( k, 'ribbon shows its title', ( await a.locator( '.refraction-cta__ribbon-inner' ).innerText() ) === 'New' );
 	const b = p.locator( '[data-id="cta00002"] .refraction-cta' );
 	check( k, 'cover skin: has a background image and keeps its minimum height', await b.evaluate( ( e ) => getComputedStyle( e.querySelector( '.refraction-cta__bg' ) ).backgroundImage.includes( 'url(' ) && e.getBoundingClientRect().height >= 319 ) );
 	check( k, 'button-only link: the button is the only link', ( await p.locator( '[data-id="cta00002"] a' ).count() ) === 1 );
 	const c = p.locator( '[data-id="cta00003"]' );
-	check( k, 'no button text and empty description print nothing extra', ( await c.locator( '.refraction-pro-button, .refraction-cta__description' ).count() ) === 0 && ( await c.locator( 'h4.refraction-cta__title' ).count() ) === 1 );
+	check( k, 'no button text and empty description print nothing extra', ( await c.locator( '.rf-part .refraction-button, .refraction-cta__description' ).count() ) === 0 && ( await c.locator( 'h4.refraction-cta__title' ).count() ) === 1 );
 	await p.screenshot( { path: join( SHOTS, 'call-to-action.png' ), fullPage: true } );
 	const box = await a.locator( '.refraction-cta' ).boundingBox();
 	await p.route( /example\.com/, ( r ) => r.fulfill( { status: 200, contentType: 'text/html', body: 'ok' } ) );

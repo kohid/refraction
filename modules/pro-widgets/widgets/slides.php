@@ -540,7 +540,17 @@ class Slides extends Pro_Widget {
 		// The Button widget's own settings for both buttons (0.152.0-foundation.6); each slide keeps its own texts and links.
 		$own = [ 'exclude' => [ 'text', 'link', 'button_css_id' ] ];
 		$this->button_part( 'btn', '', $own + [ 'which' => 'style' ] );
-		$this->button_part( 'btn2', '', $own + [ 'which' => 'style', 'label' => esc_html__( 'Second Button', 'refraction' ) ] );
+		// The second button starts as an outline (see-through, a 1 px border in the text's color): its own settings.
+		$this->button_part( 'btn2', '', $own + [
+			'which' => 'style',
+			'label' => esc_html__( 'Second Button', 'refraction' ),
+			'defaults' => [
+				'background_background' => 'classic',
+				'background_color' => 'rgba(0, 0, 0, 0)',
+				'border_border' => 'solid',
+				'border_width' => [ 'unit' => 'px', 'top' => '1', 'right' => '1', 'bottom' => '1', 'left' => '1', 'isLinked' => true ],
+			],
+		] );
 
 		$this->style_section( 'style_buttons', esc_html__( 'Buttons', 'refraction' ) );
 		$this->add_responsive_control(

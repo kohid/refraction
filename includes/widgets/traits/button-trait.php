@@ -536,6 +536,11 @@ trait Button_Trait {
 
 		if ( ! empty( $settings['link']['url'] ) ) {
 			$instance->add_link_attributes( 'button', $settings['link'] );
+
+			// A link opening in a new tab cannot reach back to this page (0.152.0-foundation.6).
+			if ( ! empty( $settings['link']['is_external'] ) ) {
+				$instance->add_render_attribute( 'button', 'rel', 'noopener' );
+			}
 			$instance->add_render_attribute( 'button', 'class', 'refraction-button-link' );
 		} else {
 			$instance->add_render_attribute( 'button', 'role', 'button' );
