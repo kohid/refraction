@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.152.0-foundation.7
+Stable tag: 0.152.0-foundation.8
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.152.0-foundation.8 =
+* Container: Style > Texture on main containers: lined, grid or dotted paper (the Pin Board's paper), drawn over the container's background and under its content, with its color, spacing (per screen size), line width and opacity. More textures will follow.
+* Main and inner containers are kept apart for features meant for page sections: Texture shows only in the panel of a main container (one at the top of the page), and an inner container never draws one, nor inherits its parent's.
 
 = 0.152.0-foundation.7 =
 * One hover choice per part: a button's (an icon's, a picture's...) hover list now holds both the classic CSS effects and the animejs animations (marked "smooth"), so there is no separate effect and animation to pick. Style > Hover animation shows each part's choice under "Each part", named by its part (Phone Showcase: "First button" and "Second button", which can differ), and the element's own animation under "Whole element".

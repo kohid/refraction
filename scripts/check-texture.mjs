@@ -1,0 +1,187 @@
+#!/usr/bin/env node
+/**
+ * Texture on main containers (0.152.0-foundation.8), SQLite test site, Chromium.
+ * - a main container with Lined, Grid or Dotted paper draws it over its background and under its content (the
+ *   background color still shows between the lines, the heading stays on top and can be selected);
+ * - an inner container with a texture pasted onto it draws none, and does not inherit its parent's;
+ * - phone: the phone spacing applies, nothing wider than the screen;
+ * - Edit Mode: Style > Texture is in a main container's panel and not in an inner one's; a texture chosen there
+ *   shows at once.
+ *
+ * Usage: node scripts/check-texture.mjs [--site /tmp/rf-tx-site] [--port 8983] [--shots /tmp/texture-shots]
+ */
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire( fileURLToPath( import.meta.url ) );
+const { chromium } = require( 'playwright' );
+
+const arg = ( n, d ) => ( process.argv.includes( `--${ n }` ) ? process.argv[ process.argv.indexOf( `--${ n }` ) + 1 ] : d );
+const SITE = arg( 'site', '/tmp/rf-tx-site' );
+const PORT = arg( 'port', '8983' );
+const SHOTS = arg( 'shots', '/tmp/texture-shots' );
+const WPCLI = arg( 'wpcli', '/tmp/rsite-dl/wpcli.phar' );
+const BASE = `http://127.0.0.1:${ PORT }`;
+const WPDIR = join( SITE, 'wordpress' );
+
+let failures = 0;
+const check = ( area, name, pass, evidence = '' ) => {
+	if ( ! pass ) {
+		failures++;
+	}
+	console.log( `${ pass ? 'ok  ' : 'FAIL' }  ${ area } / ${ name }${ pass || ! evidence ? '' : ` -- ${ String( evidence ).slice( 0, 700 ) }` }` );
+};
+const sleep = ( ms ) => new Promise( ( r ) => setTimeout( r, ms ) );
+
+function findChromium() {
+	const root = '/opt/pw-browsers';
+	if ( ! existsSync( root ) ) {
+		return undefined;
+	}
+	for ( const d of readdirSync( root ).filter( ( x ) => /^chromium-\d+$/.test( x ) ).sort().reverse() ) {
+		for ( const sub of [ 'chrome-linux64/chrome', 'chrome-linux/chrome' ] ) {
+			if ( existsSync( join( root, d, sub ) ) ) {
+				return join( root, d, sub );
+			}
+		}
+	}
+	return undefined;
+}
+
+const wp = ( args ) => execFileSync( 'php', [ '-d', 'memory_limit=512M', WPCLI, `--path=${ WPDIR }`, '--allow-root', ...args ], { encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'pipe' ] } ).trim();
+const up = async () => {
+	try {
+		await fetch( `${ BASE }/wp-login.php` );
+		return true;
+	} catch {
+		return false;
+	}
+};
+
+function page( title, elements ) {
+	const id = wp( [ 'post', 'create', '--post_type=page', '--post_status=publish', `--post_title=${ title }`, '--porcelain' ] );
+	wp( [ 'post', 'meta', 'update', id, '_refraction_edit_mode', 'builder' ] );
+	wp( [ 'post', 'meta', 'update', id, '_refraction_template_type', 'wp-page' ] );
+	wp( [ 'post', 'meta', 'update', id, '_refraction_data', JSON.stringify( elements ) ] );
+	wp( [ 'post', 'update', id, '--page_template=refraction_canvas' ] );
+	return { id, url: `${ BASE }/?page_id=${ id }` };
+}
+
+const heading = ( id, title ) => ( { id, elType: 'widget', widgetType: 'heading', settings: { title, header_size: 'h2' }, elements: [] } );
+const con = ( id, settings, elements ) => ( { id, elType: 'container', settings: { content_width: 'boxed', min_height: { unit: 'px', size: 260 }, background_background: 'classic', background_color: '#FFF4D6', ...settings }, elements } );
+
+async function main() {
+	if ( ! existsSync( join( WPDIR, 'wp-config.php' ) ) ) {
+		throw new Error( `no WordPress at ${ WPDIR }; run scripts/setup-menu-test-site.sh` );
+	}
+	mkdirSync( SHOTS, { recursive: true } );
+	let server;
+	if ( ! ( await up() ) ) {
+		server = spawn( 'php', [ '-S', `127.0.0.1:${ PORT }`, '-t', WPDIR ], { stdio: 'ignore', env: { ...process.env, PHP_CLI_SERVER_WORKERS: '4' } } );
+		for ( let i = 0; i < 50 && ! ( await up() ); i++ ) {
+			await sleep( 200 );
+		}
+	}
+
+	const browser = await chromium.launch( { executablePath: findChromium(), args: [ '--no-sandbox' ] } );
+	const errors = [];
+
+	try {
+		const demo = page( 'Texture', [
+			con( 'txmain1', { rf_texture: 'lined', rf_texture_color: '#3366CC', rf_texture_gap: { unit: 'px', size: 40 }, rf_texture_gap_mobile: { unit: 'px', size: 20 } }, [
+				heading( 'txhd001', 'On lined paper' ),
+				{ id: 'txinner', elType: 'container', isInner: true, settings: { rf_texture: 'grid', min_height: { unit: 'px', size: 80 } }, elements: [ heading( 'txhd002', 'Inside' ) ] },
+			] ),
+			con( 'txmain2', { rf_texture: 'grid' }, [ heading( 'txhd003', 'Grid' ) ] ),
+			con( 'txmain3', { rf_texture: 'dots' }, [ heading( 'txhd004', 'Dots' ) ] ),
+			con( 'txmain4', {}, [ heading( 'txhd005', 'None' ) ] ),
+		] );
+
+		const ctx = await browser.newContext( { viewport: { width: 1300, height: 900 } } );
+		const p = await ctx.newPage();
+		p.on( 'pageerror', ( e ) => errors.push( 'site: ' + e.message ) );
+		await p.goto( demo.url, { waitUntil: 'load' } );
+		await sleep( 800 );
+		const layer = ( id ) => p.evaluate( ( el ) => {
+			const n = document.querySelector( `.refraction-element-${ el }` );
+			const s = getComputedStyle( n, '::after' );
+			return { image: s.backgroundImage, z: s.zIndex, gap: getComputedStyle( n ).getPropertyValue( '--rf-texture-gap' ).trim(), parent: n.classList.contains( 'e-parent' ) };
+		}, id );
+		const lined = await layer( 'txmain1' );
+		check( 'site', 'a main container draws Lined paper under its content', lined.parent && /repeating-linear-gradient/.test( lined.image ) && '-1' === lined.z, JSON.stringify( lined ) );
+		check( 'site', 'Grid and Dotted paper draw too; no texture draws nothing', /linear-gradient/.test( ( await layer( 'txmain2' ) ).image ) && /radial-gradient/.test( ( await layer( 'txmain3' ) ).image ) && 'none' === ( await layer( 'txmain4' ) ).image );
+		const inner = await layer( 'txinner' );
+		check( 'site', 'an inner container with a texture pasted onto it draws none (and does not inherit its parent\'s)', ! inner.parent && 'none' === inner.image, JSON.stringify( inner ) );
+		const top = await p.evaluate( () => {
+			const h = document.querySelector( '.refraction-element-txhd001 .refraction-heading-title' );
+			const r = h.getBoundingClientRect();
+			const hit = document.elementFromPoint( r.left + 5, r.top + ( r.height / 2 ) );
+			return !! hit && h.contains( hit );
+		} );
+		check( 'site', 'the content stays on top of the texture', top );
+		await p.locator( '.refraction-element-txmain1' ).screenshot( { path: join( SHOTS, 'lined.png' ) } );
+		const bg = await p.locator( '.refraction-element-txmain1' ).evaluate( ( n ) => getComputedStyle( n ).backgroundColor );
+		check( 'site', 'the container\'s own background still shows under the lines', 'rgb(255, 244, 214)' === bg, bg );
+		await ctx.close();
+
+		const phone = await browser.newContext( { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } );
+		const ph = await phone.newPage();
+		await ph.goto( demo.url, { waitUntil: 'load' } );
+		await sleep( 800 );
+		const pm = await ph.evaluate( () => ( { gap: getComputedStyle( document.querySelector( '.refraction-element-txmain1' ) ).getPropertyValue( '--rf-texture-gap' ).trim(), overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth } ) );
+		check( 'phone', 'the phone spacing applies (20 px); nothing wider than the screen', '20px' === pm.gap && pm.overflow <= 1, JSON.stringify( pm ) );
+		await ph.locator( '.refraction-element-txmain1' ).screenshot( { path: join( SHOTS, 'phone-lined.png' ) } );
+		await phone.close();
+
+		// ---------------------------------------------------------------- Edit Mode
+		const ed = await ( await browser.newContext( { viewport: { width: 1600, height: 1000 } } ) ).newPage();
+		ed.on( 'pageerror', ( e ) => ! /Transition was (skipped|aborted because of invalid state)/.test( e.message ) && errors.push( 'editor: ' + e.message ) );
+		await ed.goto( `${ BASE }/wp-login.php` );
+		await ed.fill( '#user_login', 'admin' );
+		await ed.fill( '#user_pass', 'admin' );
+		await Promise.all( [ ed.waitForURL( /wp-admin/, { timeout: 120000, waitUntil: 'commit' } ), ed.click( '#wp-submit' ) ] );
+		await ed.goto( `${ BASE }/wp-admin/post.php?post=${ demo.id }&action=refraction`, { timeout: 120000 } );
+		await ed.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '#refraction-panel' ), null, { timeout: 120000 } );
+		await sleep( 3000 );
+		const pv = ed.frameLocator( '#refraction-preview-iframe' );
+		const hasTexture = async ( id ) => {
+			await ed.evaluate( ( el ) => $e.run( 'document/elements/select', { container: refraction.getContainer( el ) } ), id );
+			await sleep( 800 );
+			await ed.click( '.refraction-panel-navigation-tab.refraction-tab-control-style' );
+			await sleep( 500 );
+			return ed.evaluate( () => [ ...document.querySelectorAll( '.refraction-control-section_rf_texture' ) ].some( ( x ) => x.offsetParent ) );
+		};
+		const mainHas = await hasTexture( 'txmain4' );
+		const innerHas = await hasTexture( 'txinner' );
+		check( 'edit mode', 'Style > Texture is in a main container\'s panel, not in an inner container\'s', mainHas && ! innerHas, `${ mainHas } ${ innerHas }` );
+		await ed.evaluate( () => {
+			$e.run( 'document/elements/settings', { container: refraction.getContainer( 'txmain4' ), settings: { rf_texture: 'dots' } } );
+		} );
+		await sleep( 1200 );
+		const live = await pv.locator( '.refraction-element-txmain4' ).evaluate( ( n ) => getComputedStyle( n, '::after' ).backgroundImage );
+		check( 'edit mode', 'a texture chosen in the panel shows at once', /radial-gradient/.test( live ), live );
+		await ed.evaluate( () => $e.run( 'document/elements/select', { container: refraction.getContainer( 'txmain4' ) } ) );
+		await sleep( 600 );
+		await ed.click( '.refraction-control-section_rf_texture' ).catch( () => {} );
+		await sleep( 500 );
+		await ed.screenshot( { path: join( SHOTS, 'editor-texture.png' ) } );
+
+		check( 'errors', 'no script errors on the site or in the editor', 0 === errors.length, errors.join( ' || ' ) );
+	} finally {
+		await browser.close();
+		if ( server ) {
+			server.kill();
+		}
+	}
+
+	console.log( failures ? `\n${ failures } check(s) failed` : '\nall checks passed' );
+	process.exit( failures ? 1 : 0 );
+}
+
+main().catch( ( e ) => {
+	console.error( e );
+	process.exit( 1 );
+} );

@@ -146,6 +146,7 @@ class Modules_Manager {
 			'before-after',
 			'image-stack',
 			'ring-diagram',
+			'texture',
 			'hover-motion',
 			'woocommerce',
 			'form-builder',

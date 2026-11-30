@@ -36,6 +36,13 @@ $this->start_controls_section( 'section_intro', [
 
 In the editor, `assets/dev/js/editor/utils/reveal-parts.js` moves those controls to the top of `section_effects` once the common controls are merged in, and drops their own section. Elsewhere (Ask Claude, MCP `get_widget_controls`) they still show as that Style-tab section, which is also called Reveal animation.
 
+## Main and inner containers
+
+A main container is one at the top of the page; an inner container is one inside another (the editor's `isInner`, the classes `e-parent` and `e-child`). A feature meant for main containers only (a page section's look, such as Style > Texture) is kept off inner containers in two ways, so an inner container neither shows it nor inherits it:
+
+1. Its section and controls have `hide_in_inner => true`: the panel of an inner container does not show them.
+2. Its CSS is scoped to `.e-con.e-parent`, so a value pasted or copied onto an inner container draws nothing, and the CSS variables an inner container inherits from its parent are not used by it.
+
 ## Hover animation
 
 **Style > Hover animation** (`section_rf_hover_motion`, `modules/hover-motion`), after Reveal animation. The per-state CSS hover animations some widgets have (Button's "Hover Animation" in its Hover tab) stay where they are, inside the style they belong to.

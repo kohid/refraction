@@ -17,6 +17,9 @@ Things that went wrong once and how to get them right the first time. Read this 
 
 - Before giving a value a name in shared code, look for that name already in use (Hover animation's target `self` was taken: reusing it for parts sent the element-wide animation to the wrong node).
 
+- Main-container-only features: `hide_in_inner => true` on the section and every control, and CSS scoped to `.e-con.e-parent` (never inherited by inner containers: `settings-tabs.md`, "Main and inner containers").
+- A layer between a container's background and its content: `::after` with `z-index: -1` and `isolation: isolate` on the container (Elementor's background overlay uses `::before`). Children are not touched, so absolutely placed ones keep their place.
+
 ## Phones and tablets
 
 - Refraction's phone breakpoint is **768 px and below** (the editor's views: 1024, 820, 768, 480, 430, 393, 375). Test tablets at 820 and 1024, phones at 390.

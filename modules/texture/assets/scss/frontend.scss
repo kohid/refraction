@@ -1,0 +1,33 @@
+// Texture (modules/texture): a layer between a main container's background and its content. Only `.e-parent`
+// (a container at the top of the page) draws it, so an inner container never has one, nor inherits its parent's.
+
+.e-con.e-parent[class*="rf-texture-"] {
+	// The layer sits under the content (z-index -1) but over the container's own background: isolate the container.
+	isolation: isolate;
+
+	&::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+		border-radius: inherit;
+		opacity: var(--rf-texture-opacity, 1);
+	}
+}
+
+.e-con.e-parent.rf-texture-lined::after {
+	background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--rf-texture-gap, 34px) - var(--rf-texture-line, 1px)), var(--rf-texture-color, #e4e4e7) calc(var(--rf-texture-gap, 34px) - var(--rf-texture-line, 1px)), var(--rf-texture-color, #e4e4e7) var(--rf-texture-gap, 34px));
+}
+
+.e-con.e-parent.rf-texture-grid::after {
+	background-image:
+		linear-gradient(to bottom, var(--rf-texture-color, #e4e4e7) var(--rf-texture-line, 1px), transparent var(--rf-texture-line, 1px)),
+		linear-gradient(to right, var(--rf-texture-color, #e4e4e7) var(--rf-texture-line, 1px), transparent var(--rf-texture-line, 1px));
+	background-size: var(--rf-texture-gap, 34px) var(--rf-texture-gap, 34px);
+}
+
+.e-con.e-parent.rf-texture-dots::after {
+	background-image: radial-gradient(circle, var(--rf-texture-color, #e4e4e7) calc(var(--rf-texture-line, 1px) * 1.6), transparent calc(var(--rf-texture-line, 1px) * 1.6 + 0.5px));
+	background-size: var(--rf-texture-gap, 34px) var(--rf-texture-gap, 34px);
+}
