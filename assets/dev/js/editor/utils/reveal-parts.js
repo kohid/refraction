@@ -6,7 +6,8 @@
  * registers it in a section of its own marked `rf_reveal_part`, because the shared section comes from the common
  * controls and a widget cannot add to it in PHP. Here, once the common controls are merged in, those settings are
  * moved to the top of the shared section, under a heading with the widget's name, and their own section is dropped.
- * Only where the panel shows them changes: the control ids, values and conditions stay as they are.
+ * Only where the panel shows them changes: the control ids, values and conditions stay as they are. It can run again
+ * on controls it has already sorted (the editor loads a widget's own controls later and merges them back in).
  *
  * @param {Object} controls The widget's controls, common ones included, in panel order.
  * @param {string} title    The widget's name, for the heading.
@@ -26,7 +27,7 @@ export default function joinRevealParts( controls, title ) {
 
 	Object.keys( controls ).forEach( ( id ) => {
 		// Already placed, with its line, right after the widget's own settings.
-		if ( own.includes( id ) || moved.includes( id ) || ( template && 'rf_reveal_heading' === id ) ) {
+		if ( own.includes( id ) || moved.includes( id ) || 'rf_own_reveal_heading' === id || ( template && 'rf_reveal_heading' === id ) ) {
 			return;
 		}
 

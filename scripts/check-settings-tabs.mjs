@@ -180,7 +180,7 @@ async function main() {
 			await openSection( 'section_effects' );
 			const order = await visibleControls();
 			const at = ( c ) => order.indexOf( c );
-			const heading = await ed.evaluate( () => document.querySelector( '.refraction-control-rf_own_reveal_heading .refraction-heading-title' )?.textContent.trim() );
+			const heading = await ed.evaluate( () => document.querySelector( '.refraction-control-rf_own_reveal_heading .refraction-control-title' )?.textContent.trim() );
 			check( name, `its own entrance (${ control }) is off the Content tab`, ! content );
 			check( name, 'Reveal animation: the widget\'s own entrance under its name, then Reveal, then the classic entrance', 0 === at( 'rf_own_reveal_heading' ) && at( control ) > 0 && at( control ) < at( 'rf_reveal_heading' ) && at( 'rf_reveal_heading' ) < at( 'rf_reveal' ) && at( 'rf_reveal' ) < at( 'rf_entrance_heading' ) && at( 'rf_entrance_heading' ) < at( '_animation' ) && name === heading, `${ heading } / ${ order.join( ' ' ) }` );
 			if ( 'stba001' === id ) {

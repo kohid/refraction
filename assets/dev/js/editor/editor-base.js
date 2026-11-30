@@ -1491,6 +1491,12 @@ export default class EditorBase extends Marionette.Application {
 			}
 
 			this.widgetsCache[ widgetName ] = jQuery.extend( true, {}, this.widgetsCache[ widgetName ], widgetConfig );
+
+			// Controls loaded after the common ones were merged come back in their own sections: move a widget's own
+			// entrance into its Reveal animation section again.
+			if ( this.widgetsCache[ widgetName ].commonMerged ) {
+				this.widgetsCache[ widgetName ].controls = joinRevealParts( this.widgetsCache[ widgetName ].controls, this.widgetsCache[ widgetName ].title || '' );
+			}
 		} );
 	}
 
