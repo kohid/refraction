@@ -40,6 +40,7 @@ Things that went wrong once and how to get them right the first time. Read this 
 
 ## Process
 
+- Check scripts that create fixed names (a menu "Main") fail on a site another check already used: run such a check on a fresh site (`/tmp/fresh.sh PORT`).
 - Never run `php -S 127.0.0.1:PORT` in the same command as the site setup or a check script (it kills the shell). Start the server in its own call; a check that starts its own server stops it when it ends.
 - Check the latest tag before choosing a version (`git tag --sort=-v:refname`). On the foundation line the cloud session cannot push tags (GitHub 403): give the owner the one tag command. `v0.152.0-foundation.3` is a stray tag without a release.
 - ESLint here wants JSDoc `@param {type} name`, parentheses around mixed `*` and `-`, and capitalised comments: run `npx eslint --fix` and then fix the rest by hand.
