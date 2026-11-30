@@ -136,7 +136,7 @@ class Steps extends Widget_Nested_Base {
 			'label' => esc_html__( 'Steps', 'refraction' ),
 			'type' => Control_Nested_Repeater::CONTROL_TYPE,
 			'fields' => $step->get_controls(),
-			'default' => [ [ 'step_title' => esc_html__( 'Your details', 'refraction' ) ], [ 'step_title' => esc_html__( 'Your booking', 'refraction' ) ] ],
+			'default' => [ [ 'step_title' => esc_html__( 'Step 1', 'refraction' ) ], [ 'step_title' => esc_html__( 'Step 2', 'refraction' ) ] ],
 			'title_field' => '{{{ step_title }}}',
 			'button_text' => esc_html__( 'Add step', 'refraction' ),
 		] );

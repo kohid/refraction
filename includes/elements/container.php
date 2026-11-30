@@ -645,7 +645,7 @@ class Container extends Element_Base {
 			[
 				'label' => esc_html__( 'Link text for screen readers', 'refraction' ),
 				'type' => Controls_Manager::TEXT,
-				'placeholder' => esc_html__( 'Airport transfers', 'refraction' ),
+				'placeholder' => esc_html__( 'Add your text here', 'refraction' ),
 				'description' => esc_html__( 'What a screen reader says for the link. Empty: "Open".', 'refraction' ),
 				'condition' => [
 					'html_tag' => '',

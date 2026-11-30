@@ -94,7 +94,7 @@ class Record_Details extends Widget_Base {
 		$this->add_control( 'booked_label', [
 			'label' => esc_html__( 'Words before the date', 'refraction' ),
 			'type' => Controls_Manager::TEXT,
-			'default' => esc_html__( 'Booked', 'refraction' ),
+			'default' => esc_html__( 'Created', 'refraction' ),
 			'condition' => [ 'show_booked' => 'yes' ],
 		] );
 
@@ -107,7 +107,7 @@ class Record_Details extends Widget_Base {
 		$this->add_control( 'empty_text', [
 			'label' => esc_html__( 'Before a record is chosen', 'refraction' ),
 			'type' => Controls_Manager::TEXT,
-			'default' => esc_html__( 'Choose a booking to see its details.', 'refraction' ),
+			'default' => esc_html__( 'Choose a record to see its details.', 'refraction' ),
 			'label_block' => true,
 			'dynamic' => [ 'active' => true ],
 		] );
@@ -199,7 +199,7 @@ class Record_Details extends Widget_Base {
 				[ 'sec_type' => 'status', 'sec_label' => esc_html__( 'Status', 'refraction' ) ],
 				[ 'sec_type' => 'journey', 'sec_label' => esc_html__( 'Journey', 'refraction' ) ],
 				[ 'sec_type' => 'person', 'sec_label' => esc_html__( 'Customer', 'refraction' ) ],
-				[ 'sec_type' => 'heading', 'sec_label' => esc_html__( 'Fare', 'refraction' ) ],
+				[ 'sec_type' => 'heading', 'sec_label' => esc_html__( 'Amount', 'refraction' ) ],
 				[ 'sec_type' => 'field', 'sec_label' => esc_html__( 'Total', 'refraction' ), 'sec_look' => 'total' ],
 			],
 		] );

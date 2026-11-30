@@ -60,8 +60,9 @@ export default function joinRevealParts( controls, title ) {
  * Some widgets have the classic CSS hover effect (Grow, Float, Pulse...: a `hover_animation` control) inside one of
  * their own style sections, often in the Hover tab of a Normal / Hover pair, next to the shared Style > Hover
  * animation section: the panel showed "Hover Animation" twice. Here those controls move to the top of the shared
- * section, under "Quick effect (CSS)", with the name of the part they move when a widget has more than one (Icon,
- * Box...). Only where the panel shows them changes: the ids, values and the CSS they write stay the same. Safe to run
+ * section, under "Each part" (or "Its part"), each named by its part (First button, Icon, Box...); their list holds
+ * the CSS effects and the animejs animations (rf-..., hover-motion module), so a part has one hover choice. The
+ * element's own animation follows under "Whole element". Only where the panel shows them changes: the ids, values and the CSS they write stay the same. Safe to run
  * again on controls it has already sorted.
  *
  * @param {Object} controls The element's controls, common ones included, in panel order.
@@ -77,14 +78,16 @@ export function joinHoverParts( controls ) {
 
 	const template = controls.rf_reveal_heading;
 	const result = {};
+	// A part's name: its own label when it says which part (First button), else its section's (Icon, Box...).
 	const partName = ( id ) => {
+		const own = controls[ id ].label || '';
 		const section = controls[ controls[ id ].section ];
 
-		return ( section && section.label ) || controls[ id ].label;
+		return own && ! /^hover animation$/i.test( own ) ? own : ( ( section && section.label ) || own );
 	};
 
 	Object.keys( controls ).forEach( ( id ) => {
-		if ( moved.includes( id ) || 'rf_quick_hover_heading' === id ) {
+		if ( moved.includes( id ) || 'rf_quick_hover_heading' === id || 'rf_whole_hover_heading' === id ) {
 			return;
 		}
 
@@ -95,11 +98,11 @@ export function joinHoverParts( controls ) {
 		}
 
 		if ( template ) {
-			result.rf_quick_hover_heading = { ...template, name: 'rf_quick_hover_heading', section: id, tab: shared.tab, label: __( 'Quick effect (CSS)', 'refraction' ), separator: 'default' };
+			result.rf_quick_hover_heading = { ...template, name: 'rf_quick_hover_heading', section: id, tab: shared.tab, label: moved.length > 1 ? __( 'Each part', 'refraction' ) : __( 'Its part', 'refraction' ), separator: 'default' };
 		}
 
 		moved.forEach( ( movedId ) => {
-			const control = { ...controls[ movedId ], section: id, tab: shared.tab, label: moved.length > 1 ? partName( movedId ) : __( 'Effect', 'refraction' ) };
+			const control = { ...controls[ movedId ], section: id, tab: shared.tab, label: partName( movedId ) };
 
 			// Out of the Normal / Hover tabs it sat in.
 			delete control.tabs_wrapper;
@@ -108,9 +111,21 @@ export function joinHoverParts( controls ) {
 		} );
 	} );
 
-	// The animejs animations start under a line of their own.
-	if ( result.rf_hover_fx ) {
-		result.rf_hover_fx = { ...result.rf_hover_fx, separator: 'before' };
+	// Then the animation of the whole element, under its own heading (one list per part above, this one below).
+	if ( result.rf_hover_fx && template ) {
+		const ordered = {};
+
+		Object.keys( result ).forEach( ( key ) => {
+			if ( 'rf_hover_fx' === key ) {
+				ordered.rf_whole_hover_heading = { ...template, name: 'rf_whole_hover_heading', section: 'section_rf_hover_motion', tab: shared.tab, label: __( 'Whole element', 'refraction' ), separator: 'before' };
+			}
+
+			if ( 'rf_whole_hover_heading' !== key ) {
+				ordered[ key ] = result[ key ];
+			}
+		} );
+
+		return ordered;
 	}
 
 	return result;

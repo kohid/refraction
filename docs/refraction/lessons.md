@@ -12,6 +12,9 @@ Things that went wrong once and how to get them right the first time. Read this 
 
 - On the site (`Performance::should_optimize_controls()`) a widget's controls that write CSS are kept in `get_stack()['style_controls']`, apart from `['controls']`. Anything that reads a widget's controls on the site must merge both, or CSS settings go missing (the button parts lost their colors and radius on the site while the editor showed them).
 
+- Sample texts (defaults) are neutral, never from one site: headings "Add your heading here", texts "Lorem ipsum dolor sit amet, consectetur adipiscing elit.", steps "Step 1", "Step 2"..., items "Item 1", buttons "Click here". A default that a live page may rely on to work (Address field's address list) is not removed without the owner's say.
+- A part's hover is one list (CSS effects + animejs `rf-...`, hover-motion module): never add a second hover setting for the same part.
+
 ## Phones and tablets
 
 - Refraction's phone breakpoint is **768 px and below** (the editor's views: 1024, 820, 768, 480, 430, 393, 375). Test tablets at 820 and 1024, phones at 390.

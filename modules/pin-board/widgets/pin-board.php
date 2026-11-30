@@ -140,8 +140,8 @@ class Pin_Board extends Widget_Nested_Base {
 
 		return [
 			'heading' => $part( esc_html__( 'Heading', 'refraction' ), [
-				self::widget( 'heading', [ 'title' => esc_html__( 'Our route', 'refraction' ), 'header_size' => 'h2', 'align' => 'center' ] ),
-				self::widget( 'text-editor', [ 'editor' => '<p style="text-align:center">' . esc_html__( 'A few words about what follows.', 'refraction' ) . '</p>' ] ),
+				self::widget( 'heading', [ 'title' => esc_html__( 'Add your heading here', 'refraction' ), 'header_size' => 'h2', 'align' => 'center' ] ),
+				self::widget( 'text-editor', [ 'editor' => '<p style="text-align:center">' . esc_html__( 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', 'refraction' ) . '</p>' ] ),
 			] ),
 			'footer' => $part( esc_html__( 'Footer', 'refraction' ), [
 				self::widget( 'text-editor', [ 'editor' => '<p style="text-align:center">' . esc_html__( 'A closing line, or a button.', 'refraction' ) . '</p>' ] ),

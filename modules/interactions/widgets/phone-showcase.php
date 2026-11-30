@@ -231,10 +231,10 @@ class Phone_Showcase extends Widget_Base {
 			'fields' => $steps->get_controls(),
 			'max_items' => self::MAX_STEPS,
 			'default' => [
-				[ 'title' => esc_html__( 'Browse the branded page', 'refraction' ), 'text' => esc_html__( 'Services, reviews, hours and contact, all in one place.', 'refraction' ), 'icon' => [ 'value' => 'fas fa-store', 'library' => 'fa-solid' ] ],
-				[ 'title' => esc_html__( 'Pick a service', 'refraction' ), 'text' => esc_html__( 'Grooming or boarding with live pricing and durations.', 'refraction' ), 'icon' => [ 'value' => 'fas fa-cut', 'library' => 'fa-solid' ] ],
-				[ 'title' => esc_html__( 'Choose the pet', 'refraction' ), 'text' => esc_html__( 'Multiple pets, profiles and vaccination records on file.', 'refraction' ), 'icon' => [ 'value' => 'far fa-calendar', 'library' => 'fa-regular' ] ],
-				[ 'title' => esc_html__( 'Confirm and earn points', 'refraction' ), 'text' => esc_html__( 'Instant confirmation, loyalty rewards credited.', 'refraction' ), 'icon' => [ 'value' => 'fas fa-gift', 'library' => 'fa-solid' ] ],
+				[ 'title' => esc_html__( 'Step 1', 'refraction' ), 'text' => esc_html__( 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', 'refraction' ), 'icon' => [ 'value' => 'fas fa-store', 'library' => 'fa-solid' ] ],
+				[ 'title' => esc_html__( 'Step 2', 'refraction' ), 'text' => esc_html__( 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', 'refraction' ), 'icon' => [ 'value' => 'fas fa-cut', 'library' => 'fa-solid' ] ],
+				[ 'title' => esc_html__( 'Step 3', 'refraction' ), 'text' => esc_html__( 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', 'refraction' ), 'icon' => [ 'value' => 'far fa-calendar', 'library' => 'fa-regular' ] ],
+				[ 'title' => esc_html__( 'Step 4', 'refraction' ), 'text' => esc_html__( 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', 'refraction' ), 'icon' => [ 'value' => 'fas fa-gift', 'library' => 'fa-solid' ] ],
 			],
 			'title_field' => '{{{ title }}}',
 		] );
@@ -242,7 +242,7 @@ class Phone_Showcase extends Widget_Base {
 		$this->add_control( 'label', [
 			'label' => esc_html__( 'Text Above The Steps', 'refraction' ),
 			'type' => Controls_Manager::TEXT,
-			'default' => esc_html__( 'Click a step, or tap inside the phone', 'refraction' ),
+			'default' => esc_html__( 'Add your text here', 'refraction' ),
 			'label_block' => true,
 			'separator' => 'before',
 		] );
@@ -296,7 +296,7 @@ class Phone_Showcase extends Widget_Base {
 			'label' => esc_html__( 'Button Under The Steps', 'refraction' ),
 			'type' => Controls_Manager::TEXT,
 			'dynamic' => [ 'active' => true ],
-			'placeholder' => esc_html__( 'Open full demo', 'refraction' ),
+			'placeholder' => esc_html__( 'Click here', 'refraction' ),
 			'description' => esc_html__( 'Empty: no button.', 'refraction' ),
 			'separator' => 'before',
 		] );
@@ -314,7 +314,7 @@ class Phone_Showcase extends Widget_Base {
 			'label' => esc_html__( 'Second Button', 'refraction' ),
 			'type' => Controls_Manager::TEXT,
 			'dynamic' => [ 'active' => true ],
-			'placeholder' => esc_html__( 'Call us', 'refraction' ),
+			'placeholder' => esc_html__( 'Learn more', 'refraction' ),
 			'description' => esc_html__( 'Beside the first one, as an outline button. Empty: no second button.', 'refraction' ),
 		] );
 
@@ -490,7 +490,7 @@ class Phone_Showcase extends Widget_Base {
 		$cards->add_control( 'title', [
 			'label' => esc_html__( 'Title', 'refraction' ),
 			'type' => Controls_Manager::TEXT,
-			'default' => esc_html__( 'Booked!', 'refraction' ),
+			'default' => esc_html__( 'Add your heading here', 'refraction' ),
 		] );
 
 		$cards->add_control( 'text', [
@@ -645,8 +645,8 @@ class Phone_Showcase extends Widget_Base {
 			'prevent_empty' => false,
 			'default' => [
 				[ 'title' => '4.9', 'stars' => 5, 'icon' => [ 'value' => '', 'library' => '' ], 'x' => [ 'size' => 100 ], 'y' => [ 'size' => 8 ] ],
-				[ 'title' => esc_html__( 'Booked!', 'refraction' ), 'text' => esc_html__( 'Full grooming, 10:00 AM', 'refraction' ), 'x' => [ 'size' => -12 ], 'y' => [ 'size' => 24 ] ],
-				[ 'title' => esc_html__( '+250 pts', 'refraction' ), 'text' => esc_html__( 'Loyalty rewards', 'refraction' ), 'icon' => [ 'value' => 'fas fa-gift', 'library' => 'fa-solid' ], 'x' => [ 'size' => 108 ], 'y' => [ 'size' => 72 ] ],
+				[ 'title' => esc_html__( 'Add your heading here', 'refraction' ), 'text' => esc_html__( 'Lorem ipsum dolor sit amet', 'refraction' ), 'x' => [ 'size' => -12 ], 'y' => [ 'size' => 24 ] ],
+				[ 'title' => esc_html__( 'Add your heading here', 'refraction' ), 'text' => esc_html__( 'Lorem ipsum dolor sit amet', 'refraction' ), 'icon' => [ 'value' => 'fas fa-gift', 'library' => 'fa-solid' ], 'x' => [ 'size' => 108 ], 'y' => [ 'size' => 72 ] ],
 			],
 			'title_field' => '{{{ title }}}',
 		] );
@@ -1266,12 +1266,12 @@ class Phone_Showcase extends Widget_Base {
 		$this->add_control( 'button_hover_color', [ 'label' => esc_html__( 'Hover Text Color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $button . ':hover, ' . $button . ':focus-visible' => 'color: {{VALUE}}; fill: {{VALUE}};' ] ] );
 		$this->add_control( 'button_hover_bg', [ 'label' => esc_html__( 'Hover Background', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $button . ':hover, ' . $button . ':focus-visible' => 'background-color: {{VALUE}};' ] ] );
 		$this->add_control( 'button_hover_border', [ 'label' => esc_html__( 'Hover Border Color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $button . ':hover, ' . $button . ':focus-visible' => 'border-color: {{VALUE}};' ] ] );
-		$this->add_control( 'button_hover_animation', [ 'label' => esc_html__( 'Hover Animation', 'refraction' ), 'type' => Controls_Manager::HOVER_ANIMATION ] );
+		$this->add_control( 'button_hover_animation', [ 'label' => esc_html__( 'First button', 'refraction' ), 'type' => Controls_Manager::HOVER_ANIMATION ] );
 		$this->category( 'button_cat_second_hover', esc_html__( 'Second Button', 'refraction' ) );
 		$this->add_control( 'button2_hover_color', [ 'label' => esc_html__( 'Hover Text Color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $second . ':hover, ' . $second . ':focus-visible' => 'color: {{VALUE}}; fill: {{VALUE}};' ] ] );
 		$this->add_control( 'button2_hover_bg', [ 'label' => esc_html__( 'Hover Background', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $second . ':hover, ' . $second . ':focus-visible' => 'background-color: {{VALUE}};' ] ] );
 		$this->add_control( 'button2_hover_border', [ 'label' => esc_html__( 'Hover Border Color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $second . ':hover, ' . $second . ':focus-visible' => 'border-color: {{VALUE}};' ] ] );
-		$this->add_control( 'button2_hover_animation', [ 'label' => esc_html__( 'Hover Animation', 'refraction' ), 'type' => Controls_Manager::HOVER_ANIMATION ] );
+		$this->add_control( 'button2_hover_animation', [ 'label' => esc_html__( 'Second button', 'refraction' ), 'type' => Controls_Manager::HOVER_ANIMATION ] );
 		$this->category( 'button_cat_both_hover', esc_html__( 'Both Buttons', 'refraction' ) );
 		$this->add_control( 'button_hover_lift', [
 			'label' => esc_html__( 'Lift On Hover', 'refraction' ),

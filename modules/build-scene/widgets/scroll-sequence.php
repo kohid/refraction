@@ -128,8 +128,8 @@ class Scroll_Sequence extends Widget_Base {
 			'fields' => $overlays->get_controls(),
 			'title_field' => '{{{ title }}} ({{{ from }}}–{{{ to }}}%)',
 			'default' => [
-				[ 'title' => esc_html__( 'The living space', 'refraction' ), 'text' => esc_html__( 'Where the day gathers.', 'refraction' ), 'from' => 0, 'to' => 30, 'place' => 'left' ],
-				[ 'title' => esc_html__( 'Light first', 'refraction' ), 'text' => esc_html__( 'Every room is planned around the view.', 'refraction' ), 'from' => 40, 'to' => 70, 'place' => 'right' ],
+				[ 'title' => esc_html__( 'Add your heading here', 'refraction' ), 'text' => esc_html__( 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', 'refraction' ), 'from' => 0, 'to' => 30, 'place' => 'left' ],
+				[ 'title' => esc_html__( 'Add your heading here', 'refraction' ), 'text' => esc_html__( 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', 'refraction' ), 'from' => 40, 'to' => 70, 'place' => 'right' ],
 			],
 		] );
 		$this->end_controls_section();

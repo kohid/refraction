@@ -41,7 +41,7 @@ class Summary extends Widget_Base {
 
 	protected function register_controls() {
 		$this->start_controls_section( 'section_summary', [ 'label' => esc_html__( 'Summary', 'refraction' ) ] );
-		$this->add_control( 'title', [ 'label' => esc_html__( 'Title', 'refraction' ), 'type' => Controls_Manager::TEXT, 'default' => esc_html__( 'Your booking', 'refraction' ), 'label_block' => true ] );
+		$this->add_control( 'title', [ 'label' => esc_html__( 'Title', 'refraction' ), 'type' => Controls_Manager::TEXT, 'default' => esc_html__( 'Summary', 'refraction' ), 'label_block' => true ] );
 		$this->add_control( 'empty', [ 'label' => esc_html__( 'Text before any answer', 'refraction' ), 'type' => Controls_Manager::TEXT, 'default' => esc_html__( 'Your answers will show here.', 'refraction' ), 'label_block' => true ] );
 		$this->end_controls_section();
 

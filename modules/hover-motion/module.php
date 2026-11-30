@@ -37,6 +37,33 @@ class Module extends BaseModule {
 		add_action( 'refraction/frontend/after_register_scripts', [ $this, 'register_assets' ] );
 		add_action( 'refraction/preview/enqueue_scripts', [ $this, 'enqueue_for_preview' ] );
 		add_action( 'refraction/frontend/before_render', [ $this, 'maybe_enqueue' ] );
+
+		// One list per part (0.152.0-foundation.7): a button's (or an icon's, a picture's...) hover setting offers the
+		// animejs animations next to the classic CSS effects, so a part has one hover choice, not two.
+		add_filter( 'refraction/controls/hover_animations/additional_animations', [ $this, 'add_part_animations' ] );
+	}
+
+	/** The animejs animations in every part's hover list, as `rf-<effect>` (the class refraction-animation-rf-<effect>). */
+	public function add_part_animations( $animations ) {
+		foreach ( self::effects() as $effect => $label ) {
+			if ( '' !== $effect ) {
+				/* translators: %s: An animation's name ("Lift: rises a little"). */
+				$animations[ 'rf-' . $effect ] = sprintf( esc_html__( '%s (smooth)', 'refraction' ), $label );
+			}
+		}
+
+		return $animations;
+	}
+
+	/** Whether an element's parts use one of the animejs animations (a hover setting holding `rf-...`). */
+	private static function part_uses_motion( array $settings ): bool {
+		foreach ( $settings as $key => $value ) {
+			if ( is_string( $value ) && 0 === strpos( $value, 'rf-' ) && false !== strpos( (string) $key, 'hover_animation' ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/** The effects, by what they feel like. */
@@ -169,7 +196,7 @@ class Module extends BaseModule {
 	public function maybe_enqueue( $element ) {
 		$effect = (string) ( $element->get_settings( 'rf_hover_fx' ) ?? '' );
 
-		if ( '' !== $effect && isset( self::effects()[ $effect ] ) ) {
+		if ( ( '' !== $effect && isset( self::effects()[ $effect ] ) ) || self::part_uses_motion( (array) $element->get_settings() ) ) {
 			$this->register_assets();
 			wp_enqueue_script( self::SCRIPT );
 		}

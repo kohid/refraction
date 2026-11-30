@@ -91,7 +91,7 @@ class Records_Table extends Widget_Base {
 		$this->add_control( 'title', [
 			'label' => esc_html__( 'Title', 'refraction' ),
 			'type' => Controls_Manager::TEXT,
-			'default' => esc_html__( 'Bookings', 'refraction' ),
+			'default' => esc_html__( 'Records', 'refraction' ),
 			'dynamic' => [ 'active' => true ],
 		] );
 
@@ -126,7 +126,7 @@ class Records_Table extends Widget_Base {
 		$this->add_control( 'empty_text', [
 			'label' => esc_html__( 'When nothing matches', 'refraction' ),
 			'type' => Controls_Manager::TEXT,
-			'default' => esc_html__( 'No bookings match.', 'refraction' ),
+			'default' => esc_html__( 'No records match.', 'refraction' ),
 			'label_block' => true,
 			'dynamic' => [ 'active' => true ],
 		] );
@@ -218,7 +218,7 @@ class Records_Table extends Widget_Base {
 			'title_field' => '{{{ col_label }}}',
 			'default' => [
 				[ 'col_label' => esc_html__( 'Reference', 'refraction' ), 'col_type' => 'reference', 'col_field' => '' ],
-				[ 'col_label' => esc_html__( 'Booked', 'refraction' ), 'col_type' => 'created' ],
+				[ 'col_label' => esc_html__( 'Created', 'refraction' ), 'col_type' => 'created' ],
 				[ 'col_label' => esc_html__( 'Status', 'refraction' ), 'col_type' => 'badge', 'col_field' => '_status' ],
 			],
 		] );
@@ -254,7 +254,7 @@ class Records_Table extends Widget_Base {
 		$this->add_control( 'search_placeholder', [
 			'label' => esc_html__( 'Search placeholder', 'refraction' ),
 			'type' => Controls_Manager::TEXT,
-			'default' => esc_html__( 'Search bookings', 'refraction' ),
+			'default' => esc_html__( 'Search records', 'refraction' ),
 			'condition' => [ 'tool_search' => 'yes' ],
 		] );
 

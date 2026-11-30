@@ -77,7 +77,7 @@ class Timed_Slides extends Widget_Nested_Base {
 			],
 			'elements' => [
 				$widget( 'heading', [
-					'title' => esc_html__( 'Your city', 'refraction' ),
+					'title' => esc_html__( 'Add your text here', 'refraction' ),
 					'header_size' => 'p',
 					'title_color' => $white,
 					'typography_typography' => 'custom',

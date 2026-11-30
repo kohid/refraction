@@ -75,7 +75,7 @@ class Showcase_Wheel extends Widget_Nested_Base {
 
 	/** A slide: its main container (a soft background to change) holding the Content container with an example. */
 	private function slide_container( int $index ): array {
-		$names = [ 1 => __( 'Saloon', 'refraction' ), 2 => __( 'Estate', 'refraction' ), 3 => __( 'People carrier', 'refraction' ) ];
+		$names = [];
 		$tints = [ 1 => '#F2F4F7', 2 => '#F4F2EE', 3 => '#EEF3F1' ];
 		$name = $names[ $index ] ?? sprintf( /* translators: %d: Slide index. */ __( 'Slide %d', 'refraction' ), $index );
 
@@ -107,7 +107,7 @@ class Showcase_Wheel extends Widget_Nested_Base {
 					'elements' => [
 						self::widget( 'heading', [ 'title' => $name, 'header_size' => 'h2', 'typography_typography' => 'custom', 'typography_font_size' => [ 'unit' => 'px', 'size' => 44 ], 'typography_font_weight' => '700' ] ),
 						self::widget( 'text-editor', [ 'editor' => '<p>' . esc_html__( 'Describe this slide here: what it is and why it suits. Its picture, thumbnail and label are set in the slide list.', 'refraction' ) . '</p>' ] ),
-						self::widget( 'button', [ 'text' => __( 'Book now', 'refraction' ), 'size' => 'sm' ] ),
+						self::widget( 'button', [ 'text' => __( 'Click here', 'refraction' ), 'size' => 'sm' ] ),
 					],
 				],
 			],
@@ -693,9 +693,9 @@ class Showcase_Wheel extends Widget_Nested_Base {
 			'type' => Control_Nested_Repeater::CONTROL_TYPE,
 			'fields' => $repeater->get_controls(),
 			'default' => [
-				[ 'slide_title' => esc_html__( 'Saloon', 'refraction' ), 'deco' => 'corner' ],
-				[ 'slide_title' => esc_html__( 'Estate', 'refraction' ), 'deco' => 'blob' ],
-				[ 'slide_title' => esc_html__( 'People carrier', 'refraction' ), 'deco' => 'blob', 'sw_blob_pick' => 'blob-3' ],
+				[ 'slide_title' => esc_html__( 'Slide 1', 'refraction' ), 'deco' => 'corner' ],
+				[ 'slide_title' => esc_html__( 'Slide 2', 'refraction' ), 'deco' => 'blob' ],
+				[ 'slide_title' => esc_html__( 'Slide 3', 'refraction' ), 'deco' => 'blob', 'sw_blob_pick' => 'blob-3' ],
 			],
 			'title_field' => '{{{ slide_title }}}',
 			'button_text' => esc_html__( 'Add Slide', 'refraction' ),

@@ -68,7 +68,7 @@ class Marquee extends Widget_Base {
 			'label' => esc_html__( 'Text', 'refraction' ),
 			'type' => Controls_Manager::TEXT,
 			'dynamic' => [ 'active' => true ],
-			'default' => esc_html__( 'Airport transfers', 'refraction' ),
+			'default' => esc_html__( 'Add your text here', 'refraction' ),
 			'label_block' => true,
 			'condition' => [ 'type' => 'text' ],
 		] );
@@ -111,10 +111,10 @@ class Marquee extends Widget_Base {
 			'type' => Controls_Manager::REPEATER,
 			'fields' => $items->get_controls(),
 			'default' => [
-				[ 'type' => 'text', 'text' => esc_html__( 'Airport transfers', 'refraction' ) ],
-				[ 'type' => 'text', 'text' => esc_html__( 'Highland tours', 'refraction' ), 'outline' => 'yes' ],
-				[ 'type' => 'text', 'text' => esc_html__( 'Corporate travel', 'refraction' ) ],
-				[ 'type' => 'text', 'text' => esc_html__( 'Open every day', 'refraction' ), 'outline' => 'yes' ],
+				[ 'type' => 'text', 'text' => esc_html__( 'Text 1', 'refraction' ) ],
+				[ 'type' => 'text', 'text' => esc_html__( 'Text 2', 'refraction' ), 'outline' => 'yes' ],
+				[ 'type' => 'text', 'text' => esc_html__( 'Text 3', 'refraction' ) ],
+				[ 'type' => 'text', 'text' => esc_html__( 'Text 4', 'refraction' ), 'outline' => 'yes' ],
 			],
 			'title_field' => '{{{ "text" === type ? text : ( label || type ) }}}',
 		] );

@@ -59,12 +59,12 @@ class Build_Scene extends Widget_Base {
 		};
 
 		return [
-			$stage( esc_html__( 'Groundwork', 'refraction' ), esc_html__( 'The site is levelled and the concrete slab is poured.', 'refraction' ), 'foundation*' ),
-			$stage( esc_html__( 'Structure', 'refraction' ), esc_html__( 'Steel posts, beams and rafters set the shape of the house.', 'refraction' ), 'frame*' ),
-			$stage( esc_html__( 'Stone and walls', 'refraction' ), esc_html__( 'The chimney and piers go up in natural stone, then the walls close the house.', 'refraction' ), 'stone*, wall*' ),
-			$stage( esc_html__( 'Roof', 'refraction' ), esc_html__( 'Slate roof and the terrace canopy keep the weather out.', 'refraction' ), 'roof*' ),
-			$stage( esc_html__( 'Glass and timber', 'refraction' ), esc_html__( 'Full-height glazing and vertical timber cladding finish the facade.', 'refraction' ), 'glass*, cladding*' ),
-			$stage( esc_html__( 'Terrace', 'refraction' ), esc_html__( 'The terrace is laid and the house is ready to live in.', 'refraction' ), 'terrace*, furniture*' ),
+			$stage( esc_html__( 'Stage 1', 'refraction' ), esc_html__( 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', 'refraction' ), 'foundation*' ),
+			$stage( esc_html__( 'Stage 2', 'refraction' ), esc_html__( 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', 'refraction' ), 'frame*' ),
+			$stage( esc_html__( 'Stage 3', 'refraction' ), esc_html__( 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', 'refraction' ), 'stone*, wall*' ),
+			$stage( esc_html__( 'Stage 4', 'refraction' ), esc_html__( 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', 'refraction' ), 'roof*' ),
+			$stage( esc_html__( 'Stage 5', 'refraction' ), esc_html__( 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', 'refraction' ), 'glass*, cladding*' ),
+			$stage( esc_html__( 'Stage 6', 'refraction' ), esc_html__( 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', 'refraction' ), 'terrace*, furniture*' ),
 		];
 	}
 
@@ -86,7 +86,7 @@ class Build_Scene extends Widget_Base {
 		$this->add_control( 'label', [
 			'label' => esc_html__( 'Description for screen readers', 'refraction' ),
 			'type' => Controls_Manager::TEXT,
-			'default' => esc_html__( 'A 3D model that builds up as you scroll', 'refraction' ),
+			'default' => esc_html__( 'Add your text here', 'refraction' ),
 			'label_block' => true,
 		] );
 		$this->add_control( 'poster', [

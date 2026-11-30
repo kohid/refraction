@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.152.0-foundation.6
+Stable tag: 0.152.0-foundation.7
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.152.0-foundation.7 =
+* One hover choice per part: a button's (an icon's, a picture's...) hover list now holds both the classic CSS effects and the animejs animations (marked "smooth"), so there is no separate effect and animation to pick. Style > Hover animation shows each part's choice under "Each part", named by its part (Phone Showcase: "First button" and "Second button", which can differ), and the element's own animation under "Whole element".
+* Neutral sample texts in Refraction's own widgets: steps are "Step 1", "Step 2"..., headings "Add your heading here", texts "Lorem ipsum..." (Phone Showcase, Marquee, Build Scene, Scroll Sequence, Showcase Wheel, Pin Board, Timed Slides, Form Steps and Summary, Records Table and Record Details). Pages that kept a widget's old sample text now show the new one.
 
 = 0.152.0-foundation.6 =
 * Buttons inside widgets are now the Button widget itself: Call to Action, Flip Box, Price Table and Slides (both buttons) have every setting of the Button widget for their button: Content > Button (type, text, link, size, icon, icon position and spacing, ID) and Style > Button and Button icon (alignment, typography, text shadow, Normal / Hover colors and backgrounds, shadows, hover effect, border, radius, padding, the icon's look), and draw the same button. Whatever the Button widget gains later, they gain too. Saved pages keep their button's look: the old settings move to the new ones. Slides keep each slide's own button texts and links; their second button starts as an outline in its own settings. Every Button (and every button made from it) adds rel="noopener" to a link that opens in a new tab.

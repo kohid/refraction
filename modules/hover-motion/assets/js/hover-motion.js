@@ -49,7 +49,24 @@ import { stagger } from 'animejs/utils';
 		}
 	}
 
+	/**
+	 * A part's own animation (0.152.0-foundation.7): its hover setting holds an animejs one, rendered as the class
+	 * refraction-animation-rf-<effect> on the part (a button, an icon...). It plays on the part, with the usual feel.
+	 * @param {HTMLElement} el The part.
+	 */
+	function partEffect( el ) {
+		const found = ( el && el.className && el.className.toString().match( /(?:^|\s)refraction-animation-rf-([a-z]+)/ ) ) || null;
+
+		return found ? found[ 1 ] : '';
+	}
+
 	function config( el ) {
+		const own = partEffect( el );
+
+		if ( own ) {
+			return { effect: own, target: 'self', strength: 1, feel: 'spring', duration: 700, stagger: 0 };
+		}
+
 		const s = settingsOf( el );
 		const effect = s.rf_hover_fx || '';
 
@@ -75,6 +92,10 @@ import { stagger } from 'animejs/utils';
 	 * @param {string}      target Which part moves.
 	 */
 	function targets( el, target ) {
+		if ( 'self' === target ) {
+			return [ el ];
+		}
+
 		// Only this element's own parts, not those of elements inside it with their own animation.
 		const own = ( selector ) => Array.from( el.querySelectorAll( selector ) ).filter( ( node ) => {
 			const owner = node.closest( '.refraction-element' );
@@ -283,6 +304,12 @@ import { stagger } from 'animejs/utils';
 	 */
 	function animated( node ) {
 		const found = [];
+		const part = node && node.closest ? node.closest( '[class*="refraction-animation-rf-"]' ) : null;
+
+		if ( part && partEffect( part ) ) {
+			found.push( part );
+		}
+
 		let el = node && node.closest ? node.closest( '.refraction-element' ) : null;
 
 		while ( el ) {
@@ -371,7 +398,22 @@ import { stagger } from 'animejs/utils';
 
 				container.settings.rfHoverWatched = true;
 				container.settings.on( 'change', ( model ) => {
-					if ( ! Object.keys( model.changed || {} ).some( ( key ) => 0 === key.indexOf( 'rf_hover_' ) ) ) {
+					const changed = Object.keys( model.changed || {} );
+
+					// A part's hover setting: the element is drawn again, then its parts with an animejs one play once.
+					if ( changed.some( ( key ) => -1 !== key.indexOf( 'hover_animation' ) && 0 === String( model.changed[ key ] || '' ).indexOf( 'rf-' ) ) ) {
+						window.setTimeout( () => {
+							const drawn = document.querySelector( `.refraction-element[data-id="${ el.getAttribute( 'data-id' ) }"]` );
+
+							( drawn ? drawn.querySelectorAll( '[class*="refraction-animation-rf-"]' ) : [] ).forEach( ( part ) => {
+								active.delete( part );
+								start( part );
+								window.setTimeout( () => end( part ), 900 );
+							} );
+						}, 700 );
+					}
+
+					if ( ! changed.some( ( key ) => 0 === key.indexOf( 'rf_hover_' ) ) ) {
 						return;
 					}
 
