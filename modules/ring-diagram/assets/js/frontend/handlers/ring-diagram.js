@@ -202,6 +202,11 @@ export default class RingDiagram extends Base {
 			}
 		};
 		this.onOut = ( event ) => {
+			// A touch "leaves" as soon as the finger lifts: a tapped point stays lit until the next tap.
+			if ( 'touch' === event.pointerType ) {
+				return;
+			}
+
 			const point = event.target.closest( '.rf-rd__point' );
 
 			if ( point && point === this.lit && ! point.contains( event.relatedTarget ) ) {
@@ -209,6 +214,14 @@ export default class RingDiagram extends Base {
 			}
 		};
 
+		// A tap outside the points puts the light out.
+		this.onDown = ( event ) => {
+			if ( 'touch' === event.pointerType && this.lit && ! event.target.closest( '.rf-rd__point' ) ) {
+				this.light( null );
+			}
+		};
+
+		root.addEventListener( 'pointerdown', this.onDown );
 		root.addEventListener( 'pointerover', this.onOver );
 		root.addEventListener( 'pointerout', this.onOut );
 		root.addEventListener( 'focusin', this.onOver );
@@ -293,6 +306,7 @@ export default class RingDiagram extends Base {
 		const root = this.elements.root;
 
 		if ( root && this.onOver ) {
+			root.removeEventListener( 'pointerdown', this.onDown );
 			root.removeEventListener( 'pointerover', this.onOver );
 			root.removeEventListener( 'pointerout', this.onOut );
 			root.removeEventListener( 'focusin', this.onOver );

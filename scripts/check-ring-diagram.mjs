@@ -161,6 +161,7 @@ async function main() {
 		let m = await measure( p, 'rdca001' );
 		check( 'cards', 'the hub has its container and five points sit around the ring (each about the ring\'s radius from the hub)', ! m.list && /Hub \(rdca001\)/.test( m.hubText ) && 5 === m.points.length && m.points.every( ( x ) => Math.abs( x.dist - ( m.ringW / 2 ) ) <= 4 ), JSON.stringify( m.points.map( ( x ) => x.dist ) ) + ' ring ' + m.ringW );
 		check( 'cards', 'one arc per point, each in its own color', 5 === m.arcs.length && 5 === new Set( m.arcs ).size, m.arcs.join( ' ' ) );
+		check( 'cards', 'every card has its width (270 px) around the ring', m.points.every( ( x ) => Math.abs( x.body.width - 270 ) <= 2 ), m.points.map( ( x ) => Math.round( x.body.width ) ).join( ' ' ) );
 		check( 'cards', 'every point shows its own container', m.points.every( ( x, i ) => x.text.includes( `Point ${ i + 1 } (rdca001)` ) ) );
 		check( 'cards', 'nothing is wider than the screen', m.overflow <= 1, String( m.overflow ) );
 		await p.locator( '.refraction-element-rdca001' ).screenshot( { path: join( SHOTS, 'cards.png' ) } );
@@ -178,6 +179,7 @@ async function main() {
 		m = await measure( p, 'rdma001' );
 		const left = m.points.find( ( x ) => 'rf-rd__point--left' === x.side );
 		const right = m.points.find( ( x ) => 'rf-rd__point--right' === x.side );
+		check( 'markers', 'every text has its width (270 px) beside its marker', m.points.every( ( x ) => Math.abs( x.body.width - 270 ) <= 2 ), m.points.map( ( x ) => Math.round( x.body.width ) ).join( ' ' ) );
 		check( 'markers', 'every marker sits on the ring', m.points.every( ( x ) => Math.abs( x.nodeDist - ( m.ringW / 2 ) ) <= 4 ), JSON.stringify( m.points.map( ( x ) => x.nodeDist ) ) + ' ring ' + m.ringW );
 		check( 'markers', 'the text is outside and faces away from the hub (right-aligned on the left, left-aligned on the right)', !! left && !! right && 'right' === left.align && 'left' === right.align && left.body.right <= left.node.left + 2 && right.body.left >= right.node.right - 2, JSON.stringify( { left, right } ) );
 		await p.locator( '.refraction-element-rdma001' ).scrollIntoViewIfNeeded();
@@ -195,18 +197,20 @@ async function main() {
 		check( 'site', 'it runs on the one shared animejs file', 1 === vendors, String( vendors ) );
 		await ctx.close();
 
-		// ---------------------------------------------------------------- tablet
-		const tab = await ( await browser.newContext( { viewport: { width: 768, height: 1024 } } ) ).newPage();
-		tab.on( 'pageerror', ( e ) => errors.push( 'tablet: ' + e.message ) );
-		await tab.goto( demo.url, { waitUntil: 'load' } );
-		await sleep( 1200 );
-		for ( const id of [ 'rdca001', 'rdma001' ] ) {
-			const t = await measure( tab, id );
-			const inside = t.points.every( ( x ) => x.body.left >= -1 && x.body.right <= 769 );
-			check( 'tablet', `${ id }: still around the ring, every point on the screen, nothing wider than it`, ! t.list && inside && t.overflow <= 1, JSON.stringify( t.points.map( ( x ) => [ Math.round( x.body.left ), Math.round( x.body.right ) ] ) ) );
+		// ---------------------------------------------------------------- tablet (phones are up to 768 px here)
+		for ( const width of [ 1024, 820 ] ) {
+			const tab = await ( await browser.newContext( { viewport: { width, height: 1100 } } ) ).newPage();
+			tab.on( 'pageerror', ( err ) => errors.push( `tablet ${ width }: ` + err.message ) );
+			await tab.goto( demo.url, { waitUntil: 'load' } );
+			await sleep( 1200 );
+			for ( const id of [ 'rdca001', 'rdma001' ] ) {
+				const t = await measure( tab, id );
+				const inside = t.points.every( ( x ) => x.body.left >= -1 && x.body.right <= width + 1 );
+				check( 'tablet', `${ width } px, ${ id }: still around the ring, every point on the screen, nothing wider than it`, ! t.list && inside && t.overflow <= 1, JSON.stringify( t.points.map( ( x ) => [ Math.round( x.body.left ), Math.round( x.body.right ) ] ) ) );
+			}
+			await tab.locator( '.refraction-element-rdca001' ).screenshot( { path: join( SHOTS, `tablet-${ width }-cards.png` ) } );
+			await tab.close();
 		}
-		await tab.locator( '.refraction-element-rdca001' ).screenshot( { path: join( SHOTS, 'tablet-cards.png' ) } );
-		await tab.close();
 
 		// ---------------------------------------------------------------- phone
 		const phone = await browser.newContext( { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } );
@@ -256,7 +260,7 @@ async function main() {
 		const before = e.points[ 0 ].node;
 		await set( 'rdca001', { start: 0 } );
 		e = await measure( pv, 'rdca001' );
-		check( 'edit mode', 'a new start angle (0, on the right) moves the first point at once', e.points[ 0 ].node.left > before.left + 40 && /right/.test( e.points[ 0 ].side ), JSON.stringify( [ before, e.points[ 0 ].node, e.points[ 0 ].side ] ) );
+		check( 'edit mode', 'a new start angle (0, on the right) moves the first point at once', e.points[ 0 ].node.top > before.top + 40 && /right/.test( e.points[ 0 ].side ), JSON.stringify( [ before, e.points[ 0 ].node, e.points[ 0 ].side ] ) );
 
 		await set( 'rdca001', { arrange: 'list' } );
 		e = await measure( pv, 'rdca001' );

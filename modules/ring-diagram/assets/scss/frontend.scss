@@ -181,7 +181,8 @@
 	translate: var(--rf-rd-tr, calc(-50% + cos(var(--a)) * 50% * var(--rf-rd-out, 0.55)) calc(-50% + sin(var(--a)) * 50% * var(--rf-rd-out, 0.55)));
 	flex: 1 1 auto;
 	width: var(--rf-rd-body-w, var(--rf-rd-w, 270px));
-	max-width: 100%;
+	// Around the ring the point has no size, so a max-width in % would shrink the body to nothing.
+	max-width: var(--rf-rd-body-max, none);
 	min-width: 0;
 
 	> .e-con {
@@ -203,8 +204,24 @@
 	backdrop-filter: blur(14px) saturate(1.2);
 }
 
-// Markers: the text faces away from the hub.
+// Markers: the text faces away from the hub, wholly on its side of the marker (left, right, above or below).
 .rf-rd-layout-markers {
+	.rf-rd__point--left .rf-rd__body {
+		translate: var(--rf-rd-tr, -100% -50%);
+	}
+
+	.rf-rd__point--right .rf-rd__body {
+		translate: var(--rf-rd-tr, 0 -50%);
+	}
+
+	.rf-rd__point--top .rf-rd__body {
+		translate: var(--rf-rd-tr, -50% -100%);
+	}
+
+	.rf-rd__point--bottom .rf-rd__body {
+		translate: var(--rf-rd-tr, -50% 0);
+	}
+
 	.rf-rd__point--left .rf-rd__body {
 		text-align: var(--rf-rd-side, right);
 	}
