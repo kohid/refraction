@@ -175,8 +175,8 @@ async function main() {
 		check( 'cards', 'a Custom Width from Advanced > Layout still wins', 400 === custom, String( custom ) );
 		check( 'cards', 'Card shape 1/1 and Card corners shape the cards', shape.card[ 0 ] === shape.card[ 1 ] && '22px' === shape.radius, JSON.stringify( shape ) );
 		const twoStyles = await p.evaluate( () => {
-			const a = getComputedStyle( document.querySelector( '.refraction-slide__button--1' ) );
-			const b = getComputedStyle( document.querySelector( '.refraction-slide__button--2' ) );
+			const a = getComputedStyle( document.querySelector( '.refraction-slide__button--1 .refraction-button' ) );
+			const b = getComputedStyle( document.querySelector( '.refraction-slide__button--2 .refraction-button' ) );
 			return { a: a.backgroundColor, b: b.backgroundColor, border: b.borderTopWidth };
 		} );
 		check( 'cards', 'the second button is an outline button by default', twoStyles.a !== twoStyles.b && 'rgba(0, 0, 0, 0)' === twoStyles.b && '1px' === twoStyles.border, JSON.stringify( twoStyles ) );
