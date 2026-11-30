@@ -30,7 +30,7 @@ class Slides extends Pro_Widget {
 	}
 
 	public function get_style_depends(): array {
-		return [ 'e-swiper', 'widget-slides', 'refraction-card-motion' ];
+		return array_merge( [ 'e-swiper', 'widget-slides', 'refraction-card-motion' ], \Refraction\Includes\Widgets\Parts\Part_Controls::style_depends( 'button' ) );
 	}
 
 	public function get_script_depends(): array {
@@ -237,6 +237,11 @@ class Slides extends Pro_Widget {
 		);
 
 		$this->end_section();
+
+		// Both buttons' Button widget content settings (type, size, icon...); each slide has its own texts and links.
+		$own = [ 'exclude' => [ 'text', 'link', 'button_css_id' ], 'which' => 'content' ];
+		$this->button_part( 'btn', '', $own );
+		$this->button_part( 'btn2', '', $own + [ 'label' => esc_html__( 'Second Button', 'refraction' ) ] );
 
 		$this->content_section( 'section_options', esc_html__( 'Slider Options', 'refraction' ) );
 
@@ -532,12 +537,12 @@ class Slides extends Pro_Widget {
 		$this->space_control( 'description_space', esc_html__( 'Spacing', 'refraction' ), '{{WRAPPER}} .refraction-slide__description' );
 		$this->end_section();
 
-		$this->style_section( 'style_button', esc_html__( 'Button', 'refraction' ) );
-		$this->button_style_controls( 'button', '{{WRAPPER}} .refraction-slide__content .refraction-pro-button' );
-		$this->end_section();
+		// The Button widget's own settings for both buttons (0.152.0-foundation.6); each slide keeps its own texts and links.
+		$own = [ 'exclude' => [ 'text', 'link', 'button_css_id' ] ];
+		$this->button_part( 'btn', '', $own + [ 'which' => 'style' ] );
+		$this->button_part( 'btn2', '', $own + [ 'which' => 'style', 'label' => esc_html__( 'Second Button', 'refraction' ) ] );
 
-		$this->style_section( 'style_button2', esc_html__( 'Second Button', 'refraction' ) );
-		$this->button_style_controls( 'button2', '{{WRAPPER}} .refraction-slide__content .refraction-slide__button--2' );
+		$this->style_section( 'style_buttons', esc_html__( 'Buttons', 'refraction' ) );
 		$this->add_responsive_control(
 			'buttons_gap',
 			[
@@ -663,6 +668,11 @@ class Slides extends Pro_Widget {
 	}
 
 	/** The slide's one or two buttons. */
+	/** Its buttons' style settings from before 0.152.0-foundation.6, under the Button widget's names. */
+	protected function settings_renames(): array {
+		return self::button_style_renames( 'button2', 'btn2' ) + self::button_style_renames( 'button', 'btn' );
+	}
+
 	private function render_buttons( array $slide, string $suffix ): void {
 		$first = ! Utils::is_empty( $slide['button_text'] ?? '' );
 		$second = ! Utils::is_empty( $slide['button2_text'] ?? '' );
@@ -672,8 +682,15 @@ class Slides extends Pro_Widget {
 		}
 
 		echo '<div class="refraction-slide__buttons">';
-		$this->render_button( [ 'btn_text' => $slide['button_text'] ?? '', 'btn_link' => $slide['button_link'] ?? [] ], 'btn', 'refraction-slide__button--1', $suffix );
-		$this->render_button( [ 'btn2_text' => $slide['button2_text'] ?? '', 'btn2_link' => $slide['button2_link'] ?? [] ], 'btn2', 'refraction-slide__button--2', $suffix );
+		$settings = $this->get_settings_for_display();
+
+		if ( $first ) {
+			$this->render_button_part( $settings, 'btn', [ 'refraction-slide__button--1' ], [ 'text' => $slide['button_text'], 'link' => $slide['button_link'] ?? [] ] );
+		}
+
+		if ( $second ) {
+			$this->render_button_part( $settings, 'btn2', [ 'refraction-slide__button--2' ], [ 'text' => $slide['button2_text'], 'link' => $slide['button2_link'] ?? [] ] );
+		}
 		echo '</div>';
 	}
 

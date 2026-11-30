@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.152.0-foundation.5
+Stable tag: 0.152.0-foundation.6
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.152.0-foundation.6 =
+* Buttons inside widgets are now the Button widget itself: Call to Action, Flip Box, Price Table and Slides (both buttons) have every setting of the Button widget for their button: Content > Button (type, text, link, size, icon, icon position and spacing, ID) and Style > Button and Button icon (alignment, typography, text shadow, Normal / Hover colors and backgrounds, shadows, hover effect, border, radius, padding, the icon's look), and draw the same button. Whatever the Button widget gains later, they gain too. Saved pages keep their button's look: the old settings move to the new ones. Slides keep each slide's own button texts and links.
+* For contributors: shared parts (includes/widgets/parts, docs/refraction/shared-parts.md) give any widget a core widget's settings and markup under a prefix; the plan to bring the other widgets' buttons, headings, texts and boxes over is in that document.
 
 = 0.152.0-foundation.5 =
 * One Hover animation section per element: a widget's classic hover effect (Grow, Float, Pulse...; on the Button, Icon, Image, Image Box, Icon Box, Social Icons, Call to Action and others) is now at the top of Style > Hover animation, as "Quick effect (CSS)", instead of a second "Hover Animation" inside the widget's own style. Where a widget has more than one (Icon Box: the icon and the box), each is named by its part. Saved pages keep their effect.

@@ -30,8 +30,13 @@ class Flip_Box extends Pro_Widget {
 		return [ 'flip', 'box', 'card', 'hover', 'rotate' ];
 	}
 
+	/** Its button's style settings from before 0.152.0-foundation.6, under the Button widget's names. */
+	protected function settings_renames(): array {
+		return self::button_style_renames( 'button', 'btn' );
+	}
+
 	public function get_style_depends(): array {
-		return [ 'widget-flip-box' ];
+		return array_merge( [ 'widget-flip-box' ], \Refraction\Includes\Widgets\Parts\Part_Controls::style_depends( 'button' ) );
 	}
 
 	private function side_controls( string $side, array $defaults ): void {
@@ -110,8 +115,10 @@ class Flip_Box extends Pro_Widget {
 			'title' => esc_html__( 'This is the back', 'refraction' ),
 			'description' => esc_html__( 'More detail about the thing you are showing off.', 'refraction' ),
 		] );
-		$this->button_content_controls( 'btn', esc_html__( 'Click Here', 'refraction' ) );
 		$this->end_section();
+
+		// The Button widget's own settings (0.152.0-foundation.6): Content > Button here, Style > Button below.
+		$this->button_part( 'btn', esc_html__( 'Click Here', 'refraction' ), [ 'which' => 'content' ] );
 
 		$this->content_section( 'section_settings', esc_html__( 'Settings', 'refraction' ) );
 
@@ -317,9 +324,7 @@ class Flip_Box extends Pro_Widget {
 			$this->end_section();
 		}
 
-		$this->style_section( 'style_button', esc_html__( 'Button', 'refraction' ) );
-		$this->button_style_controls( 'button', '{{WRAPPER}} .refraction-flip-box__back .refraction-pro-button' );
-		$this->end_section();
+		$this->button_part( 'btn', esc_html__( 'Click Here', 'refraction' ), [ 'which' => 'style' ] );
 
 		$this->style_section( 'style_box_radius', esc_html__( 'Box', 'refraction' ) );
 		$this->add_responsive_control(
@@ -385,7 +390,7 @@ class Flip_Box extends Pro_Widget {
 			<div class="refraction-flip-box__layer refraction-flip-box__back">
 				<div class="refraction-flip-box__inner">
 					<?php $this->render_side( 'back', $settings, $tag ); ?>
-					<?php $this->render_button( $settings, 'btn' ); ?>
+					<?php $this->render_button_part( $settings, 'btn', [ 'refraction-flip-box__button' ] ); ?>
 				</div>
 			</div>
 		</div>

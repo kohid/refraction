@@ -1,0 +1,38 @@
+# Shared parts: a widget's button, heading, text and container are the core widgets
+
+Owner's rule (0.152.0-foundation.6): every widget that has a button gives it the Button widget's settings, on the Content, Style and Advanced tabs; the same for headings (the Heading widget), descriptions and texts (the Text Editor widget) and boxes (the Container). When a core widget gets a new feature or a fix, every widget using it gets it too, with no change to them.
+
+## How it works
+
+`includes/widgets/parts/`:
+
+- `Part_Controls::add( $widget, $core, $prefix, $sections, $args )` reads the core widget's registered controls at run time (its own stack: its code and every module's hooks on it) and adds the chosen sections to the widget under a prefix: same types, options, defaults, per-device copies, Normal / Hover tabs and popovers. Ids, conditions, tabs and parents are prefixed; selectors are scoped to the part (`{{WRAPPER}}` becomes `{{WRAPPER}} .rf-part-<prefix>`); a class the core widget puts on its wrapper (`prefix_class`) goes on the part's wrapper. `exclude` leaves settings out (a slide's own text and link), `defaults` changes starting values, `condition` shows the sections only when needed.
+- `Part_Render::html()` / `print()` draws the part with the core widget's own markup: a hidden instance of the core widget gets the part's settings without the prefix (plus `override`, such as a slide's own text and link) and renders inside `<div class="rf-part rf-part--<core> rf-part-<prefix>">`, so the CSS the scoped selectors write styles it exactly like the core widget. The core widget needs a public `render_part()` (the Button has it).
+- `Controls_Stack::migrate_settings()` renames saved settings on load (editor and site read the element through it); `Pro_Widget::settings_renames()` and `button_style_renames( old, new )` map a widget's old button style settings to the part's names, so saved pages keep their look.
+- Pro widgets: `button_part( $prefix, $text, [ 'which' => 'content' | 'style', 'label', 'exclude', 'defaults', 'condition' ] )` and `render_button_part( $settings, $prefix, $classes, $override )`. Add `Part_Controls::style_depends( 'button' )` to the widget's style dependencies.
+
+Never write a button's, heading's or text's controls by hand again: use a part, so it keeps up with the core widget.
+
+## Done
+
+| Widget | Part | Notes |
+| --- | --- | --- |
+| Call to Action | `btn` (Content + Style) | old `button_*` style settings migrated |
+| Flip Box | `btn` | back side's button; old styles migrated |
+| Price Table | `btn` | footer's button; old styles migrated |
+| Slides | `btn`, `btn2` | each slide keeps its own texts and links; type, size, icon and every style setting shared; old styles migrated |
+
+## Still to convert (by phase)
+
+Buttons (Button widget):
+
+- Form Builder buttons (`modules/form-builder/classes/form-buttons.php`: Submit, Steps Back / Next / Submit, Repeater Add / Remove) are a hand-made copy of the Button's settings: replace with parts and migrate.
+- Image Box, Icon Box (their buttons), Phone Showcase (`button_html`), Login, Search Form, Off-Canvas and Sidebar Panel triggers, Event Button and event fields, Link in Bio, Floating Bars and Contact Buttons (keep their special floating looks as extra settings), Share Buttons and Facebook Button (keep their network looks), Gallery filters and Blockquote's tweet button (buttons in a row: style part only), Mega Menu / Nav Menu toggles.
+
+Headings (Heading widget, a `render_part()` to add): Call to Action, Flip Box, Price Table, Slides, Price List, Testimonial, Counter, Alert, Accordion / Toggle titles, Posts and archive titles, Phone Showcase, Pin Board, Table of Contents, Image Box, Icon Box, and the widgets with "Title" sections in `widget-settings-map.md`.
+
+Descriptions and texts (Text Editor widget): the "Description" / "Text" style sections in `widget-settings-map.md` (about a hundred widgets): typography, color, columns, drop cap, Text Display effects.
+
+Containers (Container element): widgets whose boxes have their own background, border, radius, padding and shadow (`box_style()`, `Box_Style`): give them the Container's Style settings as a part (the Container is an element, not a widget: Part_Controls reads its stack the same way).
+
+Each phase: convert, migrate the old settings (`settings_renames()`), check the panel, Edit Mode and the site at desktop and phone width (`scripts/check-button-parts.mjs`), regenerate `widget-settings-map.md`.

@@ -8,6 +8,10 @@ Things that went wrong once and how to get them right the first time. Read this 
 - Put each setting on the right tab (`settings-tabs.md`): Content = what it shows and how it behaves; Style = how it looks, including Reveal animation and Hover animation; Advanced = place, visibility, code. A widget's own entrance goes in a Style section marked `rf_reveal_part`; its own hover effects belong in the shared Hover animation section.
 - Name a widget-specific motion by what it animates ("Panel opens with", "Line motion", "Lightbox entrance"), never a bare "Animation" or "Entrance Animation": next to the shared Reveal and Hover animation sections a bare name reads as a duplicate.
 
+- A widget's button, heading or text: use a shared part (`Part_Controls` / `Part_Render`, `shared-parts.md`), never copied controls. Every control of a widget's final stack already carries its `responsive` key and its device copies, Normal / Hover tabs and popovers: replaying them with `add_control()` and that key kept makes no new device copies. Moving settings to new names: `migrate_settings()` (Controls_Stack::init) so the editor and the site both get the new names.
+
+- On the site (`Performance::should_optimize_controls()`) a widget's controls that write CSS are kept in `get_stack()['style_controls']`, apart from `['controls']`. Anything that reads a widget's controls on the site must merge both, or CSS settings go missing (the button parts lost their colors and radius on the site while the editor showed them).
+
 ## Phones and tablets
 
 - Refraction's phone breakpoint is **768 px and below** (the editor's views: 1024, 820, 768, 480, 430, 393, 375). Test tablets at 820 and 1024, phones at 390.

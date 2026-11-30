@@ -237,7 +237,8 @@
 	gap: 12px;
 }
 
-.refraction-slide__content .refraction-slide__button--2 {
+// The second button starts as an outline; its Style > Second Button settings (the Button widget's) win.
+.refraction-slide__content .refraction-slide__button--2 .refraction-button {
 	border: 1px solid currentColor;
 	background: transparent;
 	color: inherit;

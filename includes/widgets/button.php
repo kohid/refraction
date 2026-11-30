@@ -182,6 +182,11 @@ class Widget_Button extends Widget_Base {
 		$this->end_controls_section();
 	}
 
+	/** Draws the button for a shared part (Includes\Widgets\Parts\Part_Render): the same markup as the widget. */
+	public function render_part(): void {
+		$this->render();
+	}
+
 	/**
 	 * Render button widget output on the frontend.
 	 *

@@ -2663,9 +2663,25 @@ abstract class Controls_Stack extends Base_Object {
 	 * @param array $data Initial data.
 	 */
 	protected function init( $data ) {
+		// Saved settings under names the element no longer uses (0.152.0-foundation.6): see migrate_settings().
+		if ( isset( $data['settings'] ) && is_array( $data['settings'] ) ) {
+			$data['settings'] = $this->migrate_settings( $data['settings'] );
+		}
+
 		$this->data = array_merge( $this->get_default_data(), $data );
 
 		$this->id = $data['id'];
+	}
+
+	/**
+	 * Saved settings an element renames on load (an old setting moved to a shared part's name, for example). The editor
+	 * and the site both read the element through here, so the renamed settings are what gets saved next time.
+	 *
+	 * @param array $settings Saved settings.
+	 * @return array
+	 */
+	protected function migrate_settings( array $settings ): array {
+		return $settings;
 	}
 
 	/**

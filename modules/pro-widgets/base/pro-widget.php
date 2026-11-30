@@ -6,6 +6,8 @@ use Refraction\Group_Control_Background;
 use Refraction\Group_Control_Border;
 use Refraction\Group_Control_Box_Shadow;
 use Refraction\Group_Control_Typography;
+use Refraction\Includes\Widgets\Parts\Part_Controls;
+use Refraction\Includes\Widgets\Parts\Part_Render;
 use Refraction\Modules\ProWidgets\Module;
 use Refraction\Utils;
 use Refraction\Widget_Base;
@@ -182,6 +184,99 @@ abstract class Pro_Widget extends Widget_Base {
 	}
 
 	/* --------------------------------------------------------------- buttons */
+
+	/**
+	 * The Button widget as a part of this widget (0.152.0-foundation.6): its Content section (type, text, link, size,
+	 * icon, icon position and spacing, ID) and its Style sections (alignment, typography, Normal / Hover colors and
+	 * backgrounds, shadow, hover effect, border, radius, padding; the icon), the very settings of the Button widget,
+	 * under the prefix. Call it outside any section. See Includes\Widgets\Parts\Part_Controls.
+	 *
+	 * @param string $prefix       Setting prefix (`btn`: `btn_text`, `btn_link`...).
+	 * @param string $default_text The button's text to start with.
+	 * @param array  $args         `condition`, `label` (the sections' name, "Button"), `defaults` [ Button setting => value ],
+	 *                             `which`: 'content', 'style' or 'all' (call it twice to put each where it belongs),
+	 *                             `exclude`: Button settings left out (`text`, `link` when each item has its own).
+	 */
+	protected function button_part( string $prefix, string $default_text, array $args = [] ): void {
+		$label = $args['label'] ?? esc_html__( 'Button', 'refraction' );
+		$which = $args['which'] ?? 'all';
+		$sections = [];
+
+		if ( 'style' !== $which ) {
+			$sections['section_button'] = [ 'label' => $label ];
+		}
+
+		if ( 'content' !== $which ) {
+			$sections['section_style'] = [ 'label' => $label ];
+			/* translators: %s: The button's name ("Button"). */
+			$sections['section_style_icon'] = [ 'label' => sprintf( esc_html__( '%s icon', 'refraction' ), $label ) ];
+		}
+
+		Part_Controls::add( $this, 'button', $prefix, $sections, [
+			'condition' => $args['condition'] ?? [],
+			'defaults' => array_merge( [ 'text' => $default_text ], $args['defaults'] ?? [] ),
+			// Settings the widget gives each button itself (a slide's own text and link).
+			'exclude' => $args['exclude'] ?? [],
+		] );
+	}
+
+	/** Prints a button part (button_part()). `$override`: settings without the prefix (a slide's own text and link). */
+	protected function render_button_part( array $settings, string $prefix, array $classes = [], array $override = [] ): void {
+		Part_Render::print( $this, 'button', $prefix, $settings, $override, $classes );
+	}
+
+	/**
+	 * Old names of a button's style settings (button_style_controls()) and their names in a button part, as prefix
+	 * rules for migrate_settings(). Longest first.
+	 */
+	protected static function button_style_renames( string $old, string $part ): array {
+		return [
+			$old . '_text_color_normal' => $part . '_button_text_color',
+			$old . '_text_color_hover' => $part . '_hover_color',
+			$old . '_border_color_normal' => $part . '_border_color',
+			$old . '_border_color_hover' => $part . '_button_hover_border_color',
+			$old . '_bg_normal_' => $part . '_background_',
+			$old . '_bg_hover_' => $part . '_button_background_hover_',
+			$old . '_typography_' => $part . '_typography_',
+			$old . '_border_' => $part . '_border_',
+			$old . '_radius' => $part . '_border_radius',
+			$old . '_padding' => $part . '_text_padding',
+			$old . '_shadow_' => $part . '_button_box_shadow_',
+		];
+	}
+
+	/** Prefix renames of saved settings (old => new), see migrate_settings(). */
+	protected function settings_renames(): array {
+		return [];
+	}
+
+	/** Moves saved settings from their old names (settings_renames()), never over a value saved under the new one. */
+	protected function migrate_settings( array $settings ): array {
+		$rules = $this->settings_renames();
+
+		if ( ! $rules ) {
+			return $settings;
+		}
+
+		foreach ( $settings as $key => $value ) {
+			foreach ( $rules as $old => $new ) {
+				if ( 0 !== strpos( (string) $key, $old ) ) {
+					continue;
+				}
+
+				$target = $new . substr( (string) $key, strlen( $old ) );
+
+				if ( ! array_key_exists( $target, $settings ) ) {
+					$settings[ $target ] = $value;
+				}
+
+				unset( $settings[ $key ] );
+				break;
+			}
+		}
+
+		return $settings;
+	}
 
 	/**
 	 * Content controls of a button: text + link.

@@ -29,8 +29,13 @@ class Price_Table extends Pro_Widget {
 		return [ 'pricing', 'table', 'plan', 'product', 'package', 'ribbon' ];
 	}
 
+	/** Its button's style settings from before 0.152.0-foundation.6, under the Button widget's names. */
+	protected function settings_renames(): array {
+		return self::button_style_renames( 'button', 'btn' );
+	}
+
 	public function get_style_depends(): array {
-		return [ 'widget-price-table' ];
+		return array_merge( [ 'widget-price-table' ], \Refraction\Includes\Widgets\Parts\Part_Controls::style_depends( 'button' ) );
 	}
 
 	protected function register_controls() {
@@ -219,8 +224,10 @@ class Price_Table extends Pro_Widget {
 
 		$this->end_section();
 
+		// The Button widget's own settings (0.152.0-foundation.6): Content > Button here, Style > Button after Footer.
+		$this->button_part( 'btn', esc_html__( 'Choose Plan', 'refraction' ), [ 'which' => 'content' ] );
+
 		$this->content_section( 'section_footer', esc_html__( 'Footer', 'refraction' ) );
-		$this->button_content_controls( 'btn', esc_html__( 'Choose Plan', 'refraction' ) );
 
 		$this->add_control(
 			'footer_additional_info',
@@ -403,11 +410,11 @@ class Price_Table extends Pro_Widget {
 				'selectors' => [ '{{WRAPPER}} .refraction-price-table__footer' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
 			]
 		);
-		$this->add_control( 'heading_btn', [ 'label' => esc_html__( 'Button', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before' ] );
-		$this->button_style_controls( 'button', '{{WRAPPER}} .refraction-price-table__footer .refraction-pro-button' );
 		$this->add_control( 'heading_info', [ 'label' => esc_html__( 'Additional Info', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before' ] );
 		$this->text_style( 'info', '{{WRAPPER}} .refraction-price-table__additional' );
 		$this->end_section();
+
+		$this->button_part( 'btn', esc_html__( 'Choose Plan', 'refraction' ), [ 'which' => 'style' ] );
 
 		$this->style_section( 'style_ribbon', esc_html__( 'Ribbon', 'refraction' ), [ 'show_ribbon' => 'yes' ] );
 		$this->add_control(
@@ -510,7 +517,7 @@ class Price_Table extends Pro_Widget {
 
 			<?php if ( ! Utils::is_empty( $settings['btn_text'] ) || ! Utils::is_empty( $settings['footer_additional_info'] ) ) : ?>
 				<div class="refraction-price-table__footer">
-					<?php $this->render_button( $settings, 'btn' ); ?>
+					<?php $this->render_button_part( $settings, 'btn', [ 'refraction-price-table__button' ] ); ?>
 					<?php if ( ! Utils::is_empty( $settings['footer_additional_info'] ) ) : ?>
 						<p class="refraction-price-table__additional"><?php echo esc_html( $settings['footer_additional_info'] ); ?></p>
 					<?php endif; ?>

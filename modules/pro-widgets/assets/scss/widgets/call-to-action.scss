@@ -50,10 +50,6 @@
 	box-sizing: border-box;
 	padding: 32px;
 	text-align: center;
-
-	.refraction-pro-button {
-		align-self: center;
-	}
 }
 
 .refraction-cta__title {
@@ -100,18 +96,18 @@
 }
 
 // Whole box is clickable through the button's stretched hit area.
-.refraction-cta--box-link .refraction-pro-button::after {
+.refraction-cta--box-link .refraction-cta__button .refraction-button::after {
 	content: "";
 	position: absolute;
 	inset: 0;
 	z-index: 2;
 }
 
-.refraction-cta--box-link .refraction-pro-button:focus-visible {
+.refraction-cta--box-link .refraction-cta__button .refraction-button:focus-visible {
 	outline: none;
 }
 
-.refraction-cta--box-link .refraction-pro-button:focus-visible::after {
+.refraction-cta--box-link .refraction-cta__button .refraction-button:focus-visible::after {
 	outline: 3px solid currentColor;
 	outline-offset: -6px;
 }

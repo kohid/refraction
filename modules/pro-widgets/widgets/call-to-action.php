@@ -31,7 +31,7 @@ class Call_To_Action extends Pro_Widget {
 	}
 
 	public function get_style_depends(): array {
-		return [ 'widget-call-to-action' ];
+		return array_merge( [ 'widget-call-to-action' ], \Refraction\Includes\Widgets\Parts\Part_Controls::style_depends( 'button' ) );
 	}
 
 	protected function register_controls() {
@@ -118,8 +118,6 @@ class Call_To_Action extends Pro_Widget {
 				'default' => 'h2',
 			]
 		);
-
-		$this->button_content_controls( 'btn', esc_html__( 'Click Here', 'refraction' ) );
 
 		$this->add_control(
 			'link_click',
@@ -242,6 +240,9 @@ class Call_To_Action extends Pro_Widget {
 
 		$this->end_section();
 
+		// The Button widget's own settings (0.152.0-foundation.6): Content > Button here, Style > Button below.
+		$this->button_part( 'btn', esc_html__( 'Click Here', 'refraction' ), [ 'which' => 'content' ] );
+
 		$this->style_section( 'style_title', esc_html__( 'Title', 'refraction' ) );
 		$this->text_style( 'title', '{{WRAPPER}} .refraction-cta__title' );
 		$this->space_control( 'title_space', esc_html__( 'Spacing', 'refraction' ), '{{WRAPPER}} .refraction-cta__title' );
@@ -252,9 +253,7 @@ class Call_To_Action extends Pro_Widget {
 		$this->space_control( 'description_space', esc_html__( 'Spacing', 'refraction' ), '{{WRAPPER}} .refraction-cta__description' );
 		$this->end_section();
 
-		$this->style_section( 'style_button', esc_html__( 'Button', 'refraction' ) );
-		$this->button_style_controls( 'button', '{{WRAPPER}} .refraction-cta .refraction-pro-button' );
-		$this->end_section();
+		$this->button_part( 'btn', esc_html__( 'Click Here', 'refraction' ), [ 'which' => 'style' ] );
 
 		$this->style_section( 'style_ribbon', esc_html__( 'Ribbon', 'refraction' ), [ 'show_ribbon' => 'yes' ] );
 		$this->add_control(
@@ -280,6 +279,11 @@ class Call_To_Action extends Pro_Widget {
 		$this->end_section();
 
 		$this->add_text_display_style_controls();
+	}
+
+	/** Its button's style settings from before 0.152.0-foundation.6, under the Button widget's names. */
+	protected function settings_renames(): array {
+		return self::button_style_renames( 'button', 'btn' );
 	}
 
 	protected function render() {
@@ -315,7 +319,7 @@ class Call_To_Action extends Pro_Widget {
 					<div class="<?php echo esc_attr( implode( ' ', array_merge( [ 'refraction-cta__description' ], 'text' !== $this->text_display_mode( $settings ) ? $this->text_display_classes( $settings ) : [] ) ) ); ?>"><?php echo $description; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above. ?></div>
 					<?php echo $this->text_display_after_html( $settings, $description ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts. ?>
 				<?php endif; ?>
-				<?php $this->render_button( $settings, 'btn' ); ?>
+				<?php $this->render_button_part( $settings, 'btn', [ 'refraction-cta__button' ] ); ?>
 			</div>
 			<?php if ( 'yes' === $settings['show_ribbon'] && ! Utils::is_empty( $settings['ribbon_title'] ) ) : ?>
 				<div class="refraction-cta__ribbon"><div class="refraction-cta__ribbon-inner"><?php echo esc_html( $settings['ribbon_title'] ); ?></div></div>
