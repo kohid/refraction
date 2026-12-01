@@ -149,6 +149,8 @@ async function main() {
 		check( 'site', 'the container\'s own background still shows under the lines', 'rgb(255, 244, 214)' === bg, bg );
 		// Placement over the content.
 		const over = await layer( 'txover1' );
+		await p.locator( '.refraction-element-txbtn01' ).scrollIntoViewIfNeeded();
+		await sleep( 200 );
 		const clickable = await p.evaluate( () => {
 			const b = document.querySelector( '.refraction-element-txbtn01 .refraction-button' );
 			const r = b.getBoundingClientRect();

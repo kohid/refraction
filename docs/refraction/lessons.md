@@ -20,6 +20,10 @@ Things that went wrong once and how to get them right the first time. Read this 
 - Main-container-only features: `hide_in_inner => true` on the section and every control, and CSS scoped to `.e-con.e-parent` (never inherited by inner containers: `settings-tabs.md`, "Main and inner containers").
 - A layer between a container's background and its content: `::after` with `z-index: -1` and `isolation: isolate` on the container (Elementor's background overlay uses `::before`). Children are not touched, so absolutely placed ones keep their place.
 
+- An SVG in a CSS `url("data:image/svg+xml,...")`: single quotes inside the SVG and `#` encoded (`%23`), or the url is broken and the property silently becomes `none`. For a pattern whose lines must stay the same width at any tile size: `vector-effect='non-scaling-stroke'` on each shape. Colour a pattern with `background-color` and the SVG as a mask (a CSS variable cannot reach inside a data URI).
+- A `mask-image` layer of `none` hides everything when masks are combined (`mask-composite: intersect`): use `linear-gradient(#000 0 0)` for "no mask".
+- `document.elementFromPoint()` returns null outside the viewport: scroll the element into view before testing what is on top of it.
+
 ## Phones and tablets
 
 - Refraction's phone breakpoint is **768 px and below** (the editor's views: 1024, 820, 768, 480, 430, 393, 375). Test tablets at 820 and 1024, phones at 390.
@@ -54,6 +58,7 @@ Things that went wrong once and how to get them right the first time. Read this 
 
 - Check scripts that create fixed names (a menu "Main") fail on a site another check already used: run such a check on a fresh site (`/tmp/fresh.sh PORT`).
 - `check-records-dashboard.mjs` does not start its own server, and it adds sample records: run it on a fresh site with the server started in its own call, or rows show twice.
+- The build deletes the tracked `assets/dev/scss/direction/` files (and they stay deleted when it ends): after every build run `git checkout -- assets/dev/scss/direction` before committing, and never commit while a build runs (`git add -A` would commit their deletion).
 - Never run `php -S 127.0.0.1:PORT` in the same command as the site setup or a check script (it kills the shell). Start the server in its own call; a check that starts its own server stops it when it ends.
 - Check the latest tag before choosing a version (`git tag --sort=-v:refname`). On the foundation line the cloud session cannot push tags (GitHub 403): give the owner the one tag command. `v0.152.0-foundation.3` is a stray tag without a release.
 - ESLint here wants JSDoc `@param {type} name`, parentheses around mixed `*` and `-`, and capitalised comments: run `npx eslint --fix` and then fix the rest by hand.
