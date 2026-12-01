@@ -64,6 +64,6 @@ Things that went wrong once and how to get them right the first time. Read this 
 - `check-records-dashboard.mjs` does not start its own server, and it adds sample records: run it on a fresh site with the server started in its own call, or rows show twice.
 - The build deletes the tracked `assets/dev/scss/direction/` files (and they stay deleted when it ends): after every build run `git checkout -- assets/dev/scss/direction` before committing, and never commit while a build runs (`git add -A` would commit their deletion).
 - Never run `php -S 127.0.0.1:PORT` in the same command as the site setup or a check script (it kills the shell). Start the server in its own call; a check that starts its own server stops it when it ends.
-- Check the latest tag before choosing a version (`git tag --sort=-v:refname`). On the foundation line the cloud session cannot push tags (GitHub 403): give the owner the one tag command. `v0.152.0-foundation.3` is a stray tag without a release.
+- Check the latest tag before choosing a version (`git tag --sort=-v:refname`). The cloud session cannot push tags (GitHub 403): give the owner the one tag command. `v0.152.0-foundation.3` is a stray tag without a release.
 - ESLint here wants JSDoc `@param {type} name`, parentheses around mixed `*` and `-`, and capitalised comments: run `npx eslint --fix` and then fix the rest by hand.
 - PHP 7.4 is supported: no `array_is_list()`, `str_contains()` or other PHP 8 functions.

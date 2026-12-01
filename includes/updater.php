@@ -113,8 +113,9 @@ class Updater {
 	 */
 	/**
 	 * The release channel this build follows (0.152.0). A foundation build (version like 0.152.0-foundation.1) is
-	 * only updated by newer foundation releases, which GitHub keeps as pre-releases: it reads the release list and
-	 * never `releases/latest`, so it is not offered the main line's releases, and main builds never see foundation's.
+	 * updated by newer foundation releases, which GitHub keeps as pre-releases: it reads the release list instead of
+	 * `releases/latest`. A newer main-line release (0.152.0 is newer than 0.152.0-foundation.N) is offered too, so a
+	 * foundation site goes back to the main line once foundation is merged; main builds never see foundation's.
 	 */
 	public static function channel(): string {
 		return preg_match( '/-foundation(?:[.-]|$)/', REFRACTION_VERSION ) ? 'foundation' : '';
@@ -364,7 +365,11 @@ class Updater {
 		foreach ( $releases as $release ) {
 			$tag = is_array( $release ) ? ltrim( (string) ( $release['tag_name'] ?? '' ), 'vV' ) : '';
 
-			if ( '' === $tag || ! empty( $release['draft'] ) || ! preg_match( '/-foundation(?:[.-]|$)/', $tag ) ) {
+			// A foundation release, or a main-line (stable) one: when the foundation line is merged into main
+			// (0.152.0), its sites move back to the main line with it.
+			$stable = empty( $release['prerelease'] ) && preg_match( '/^\d+\.\d+\.\d+$/', $tag );
+
+			if ( '' === $tag || ! empty( $release['draft'] ) || ( ! $stable && ! preg_match( '/-foundation(?:[.-]|$)/', $tag ) ) ) {
 				continue;
 			}
 

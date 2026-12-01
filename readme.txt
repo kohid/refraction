@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.152.0-foundation.10
+Stable tag: 0.152.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.152.0 =
+* The foundation line (0.152.0-foundation.1 to .10, below) joins the main line: settings on the right tabs (one Reveal animation and one Hover animation section per element), animejs everywhere, Image Stack, Ring Carousel, Texture on main containers, shared button parts, neutral sample texts.
+* Sites on a foundation build are offered this release and follow the main line from now on.
 
 = 0.152.0-foundation.10 =
 * Ring Diagram is now Ring Carousel: the hub in the middle shows the current point's container (Point 1 first), and the points around the ring choose it (tap, click, arrow keys, a swipe on the hub, or the new Previous and next arrows). Existing widgets keep their settings; a hub made before this version is no longer shown.
