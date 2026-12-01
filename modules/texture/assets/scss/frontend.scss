@@ -15,8 +15,10 @@
 		border-radius: inherit;
 		opacity: var(--rf-texture-opacity, 1);
 		// Two masks: the pattern (patterns only) and the fade (Fade From, Fade Reach); full when not set.
-		-webkit-mask-image: var(--rf-tx-pattern, linear-gradient(#000 0 0)), var(--rf-tx-mask, linear-gradient(#000 0 0));
-		mask-image: var(--rf-tx-pattern, linear-gradient(#000 0 0)), var(--rf-tx-mask, linear-gradient(#000 0 0));
+		// The fade: none (--rf-tx-off, Default), else the shape picked (--rf-tx-pick: Linear or Radial), else the place's
+		// automatic one (--rf-tx-mask). All set on the container by Fade From and Fade shape (module.php).
+		-webkit-mask-image: var(--rf-tx-pattern, linear-gradient(#000 0 0)), var(--rf-tx-off, var(--rf-tx-pick, var(--rf-tx-mask, linear-gradient(#000 0 0))));
+		mask-image: var(--rf-tx-pattern, linear-gradient(#000 0 0)), var(--rf-tx-off, var(--rf-tx-pick, var(--rf-tx-mask, linear-gradient(#000 0 0))));
 		-webkit-mask-size: var(--rf-tx-psize, 100% 100%), 100% 100%;
 		mask-size: var(--rf-tx-psize, 100% 100%), 100% 100%;
 		-webkit-mask-repeat: repeat, no-repeat;
@@ -24,6 +26,29 @@
 		-webkit-mask-composite: source-in;
 		mask-composite: intersect;
 	}
+}
+
+// Under the background picture: the texture (::after, z-index -2) sits on the container's background color and
+// picture, and a copy of the picture (::before, z-index -1: the Background Overlay's layer) is drawn over it, the same
+// picture, size and place (inherited), so only the picture's see-through parts show the texture.
+.e-con.e-parent.rf-tx-place-behind[class*="rf-texture-"]::before {
+	content: "";
+	display: block;
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	border-radius: inherit;
+	opacity: 1;
+	mix-blend-mode: normal;
+	background-color: transparent;
+	background-image: inherit;
+	background-size: inherit;
+	background-position: inherit;
+	background-repeat: inherit;
+	background-attachment: inherit;
+	background-origin: inherit;
+	background-clip: inherit;
 }
 
 .e-con.e-parent.rf-texture-lined::after {

@@ -2,6 +2,9 @@
 namespace Refraction\Modules\RingDiagram\Widgets;
 
 use Refraction\Controls_Manager;
+use Refraction\Group_Control_Background;
+use Refraction\Group_Control_Border;
+use Refraction\Group_Control_Box_Shadow;
 use Refraction\Group_Control_Typography;
 use Refraction\Icons_Manager;
 use Refraction\Modules\NestedElements\Base\Widget_Nested_Base;
@@ -128,6 +131,52 @@ class Ring_Diagram extends Widget_Nested_Base {
 		return [ self::point_container( 1 ) ];
 	}
 
+	/**
+	 * Settings saved before 0.152.2 under their old names: the hub's two colors become its Background (Color or
+	 * Gradient); a card's color, border color, corners and shadow size become the Container-style box settings.
+	 *
+	 * @param array $settings Saved settings.
+	 * @return array
+	 */
+	protected function migrate_settings( array $settings ): array {
+		$hub = (string) ( $settings['hub_color'] ?? '' );
+		$hub2 = (string) ( $settings['hub_color_2'] ?? '' );
+
+		if ( ( '' !== $hub || '' !== $hub2 ) && ! isset( $settings['hub_background_background'] ) ) {
+			$settings['hub_background_background'] = 'gradient';
+			$settings['hub_background_color'] = '' !== $hub ? $hub : $hub2;
+			$settings['hub_background_color_b'] = '' !== $hub2 ? $hub2 : $hub;
+		}
+
+		if ( '' !== (string) ( $settings['card_bg'] ?? '' ) && ! isset( $settings['card_background_background'] ) ) {
+			$settings['card_background_background'] = 'classic';
+			$settings['card_background_color'] = $settings['card_bg'];
+		}
+
+		if ( '' !== (string) ( $settings['card_border'] ?? '' ) && ! isset( $settings['card_frame_border'] ) ) {
+			$settings['card_frame_border'] = 'solid';
+			$settings['card_frame_width'] = [ 'unit' => 'px', 'top' => '1', 'right' => '1', 'bottom' => '1', 'left' => '1', 'isLinked' => true ];
+			$settings['card_frame_color'] = $settings['card_border'];
+		}
+
+		$radius = $settings['card_radius']['size'] ?? '';
+
+		if ( is_numeric( $radius ) && ! isset( $settings['card_corners'] ) ) {
+			$settings['card_corners'] = [ 'unit' => 'px', 'top' => (string) $radius, 'right' => (string) $radius, 'bottom' => (string) $radius, 'left' => (string) $radius, 'isLinked' => true ];
+		}
+
+		$shadow = $settings['card_shadow']['size'] ?? '';
+
+		if ( is_numeric( $shadow ) && ! isset( $settings['card_box_shadow_box_shadow_type'] ) ) {
+			$settings['card_box_shadow_box_shadow_type'] = 'yes';
+			$settings['card_box_shadow_box_shadow'] = [ 'horizontal' => 0, 'vertical' => round( (float) $shadow * 0.4 ), 'blur' => (float) $shadow, 'spread' => 0, 'color' => 'rgba(20, 40, 30, 0.12)' ];
+		}
+
+		unset( $settings['hub_color'], $settings['hub_color_2'], $settings['card_bg'], $settings['card_border'], $settings['card_radius'], $settings['card_shadow'] );
+
+		return $settings;
+	}
+
 	// ---------------------------------------------------------------- controls
 
 	protected function register_controls() {
@@ -183,6 +232,21 @@ class Ring_Diagram extends Widget_Nested_Base {
 			'label' => esc_html__( 'Picture', 'refraction' ),
 			'type' => Controls_Manager::MEDIA,
 			'condition' => [ 'role' => '', 'media' => 'image' ],
+		] );
+
+		$repeater->add_control( 'hub_show', [
+			'label' => esc_html__( 'Picture in the hub', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => '',
+			'description' => esc_html__( 'While this point is the current one, the hub shows a picture, under its content. With any mark on the ring: its number, an icon or a picture.', 'refraction' ),
+			'condition' => [ 'role' => '' ],
+		] );
+
+		$repeater->add_control( 'hub_pic', [
+			'label' => esc_html__( 'Hub picture', 'refraction' ),
+			'type' => Controls_Manager::MEDIA,
+			'description' => esc_html__( 'Empty: the picture on the ring (when the ring shows a picture).', 'refraction' ),
+			'condition' => [ 'role' => '', 'hub_show' => 'yes' ],
 		] );
 
 		$repeater->add_control( 'color', [
@@ -478,16 +542,91 @@ class Ring_Diagram extends Widget_Nested_Base {
 			'description' => esc_html__( 'Keeps the current point\'s content inside the round hub.', 'refraction' ),
 		] );
 
-		$this->add_control( 'hub_color', [
-			'label' => esc_html__( 'Color', 'refraction' ),
-			'type' => Controls_Manager::COLOR,
-			'selectors' => [ '{{WRAPPER}} .rf-rd' => '--rf-rd-hub-c: {{VALUE}};' ],
+		// The Container's own background settings (Color or Gradient), on the round hub (0.152.2; replaces two colors).
+		$this->add_group_control( Group_Control_Background::get_type(), [
+			'name' => 'hub_background',
+			'types' => [ 'classic', 'gradient' ],
+			'exclude' => [ 'image' ],
+			'selector' => '{{WRAPPER}} .rf-rd__hub-fill',
+			'fields_options' => [
+				'background' => [ 'label' => esc_html__( 'Background', 'refraction' ), 'default' => 'gradient' ],
+				'color' => [ 'default' => '#3F8F5A' ],
+				'color_b' => [ 'default' => '#1F5A39' ],
+				'gradient_angle' => [ 'default' => [ 'unit' => 'deg', 'size' => 150 ] ],
+			],
 		] );
 
-		$this->add_control( 'hub_color_2', [
-			'label' => esc_html__( 'Second color (a gradient)', 'refraction' ),
-			'type' => Controls_Manager::COLOR,
-			'selectors' => [ '{{WRAPPER}} .rf-rd' => '--rf-rd-hub-c2: {{VALUE}};' ],
+		$this->add_control( 'hub_overlay_heading', [
+			'label' => esc_html__( 'Background Overlay', 'refraction' ),
+			'type' => Controls_Manager::HEADING,
+			'separator' => 'before',
+		] );
+
+		// Over the hub's background and the points' hub pictures, under the content (as on a Container).
+		$this->add_group_control( Group_Control_Background::get_type(), [
+			'name' => 'hub_overlay',
+			'types' => [ 'classic', 'gradient' ],
+			'exclude' => [ 'image' ],
+			'selector' => '{{WRAPPER}} .rf-rd__hub-overlay',
+			'fields_options' => [
+				'background' => [ 'label' => esc_html__( 'Overlay Type', 'refraction' ) ],
+			],
+		] );
+
+		$this->add_responsive_control( 'hub_overlay_opacity', [
+			'label' => esc_html__( 'Opacity', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'default' => [ 'size' => 0.5 ],
+			'range' => [ 'px' => [ 'max' => 1, 'step' => 0.01 ] ],
+			'selectors' => [ '{{WRAPPER}} .rf-rd__hub-overlay' => 'opacity: {{SIZE}};' ],
+			'condition' => [ 'hub_overlay_background' => [ 'classic', 'gradient' ] ],
+		] );
+
+		$this->add_control( 'hub_overlay_blend', [
+			'label' => esc_html__( 'Blend Mode', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'Normal', 'refraction' ),
+				'multiply' => esc_html__( 'Multiply', 'refraction' ),
+				'screen' => esc_html__( 'Screen', 'refraction' ),
+				'overlay' => esc_html__( 'Overlay', 'refraction' ),
+				'darken' => esc_html__( 'Darken', 'refraction' ),
+				'lighten' => esc_html__( 'Lighten', 'refraction' ),
+				'color' => esc_html__( 'Color', 'refraction' ),
+				'luminosity' => esc_html__( 'Luminosity', 'refraction' ),
+			],
+			'selectors' => [ '{{WRAPPER}} .rf-rd__hub-overlay' => 'mix-blend-mode: {{VALUE}};' ],
+			'condition' => [ 'hub_overlay_background' => [ 'classic', 'gradient' ] ],
+		] );
+
+		$this->add_control( 'hub_pic_effect', [
+			'label' => esc_html__( 'Hub picture changes with', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'fade',
+			'options' => [
+				'fade' => esc_html__( 'Fade', 'refraction' ),
+				'zoom' => esc_html__( 'Zoom (the new one settles in)', 'refraction' ),
+				'slide' => esc_html__( 'Slide (the way the points go)', 'refraction' ),
+				'blur' => esc_html__( 'Blur', 'refraction' ),
+				'none' => esc_html__( 'At once', 'refraction' ),
+			],
+			'frontend_available' => true,
+			'render_type' => 'none',
+			'separator' => 'before',
+			'description' => esc_html__( 'For the points\' hub pictures. How the content changes is in Content > Carousel.', 'refraction' ),
+		] );
+
+		$this->add_control( 'hub_pic_speed', [
+			'label' => esc_html__( 'Its duration (ms)', 'refraction' ),
+			'type' => Controls_Manager::NUMBER,
+			'min' => 100,
+			'max' => 3000,
+			'step' => 50,
+			'default' => 700,
+			'frontend_available' => true,
+			'render_type' => 'none',
+			'condition' => [ 'hub_pic_effect!' => 'none' ],
 		] );
 
 		$this->add_control( 'hub_text', [
@@ -540,12 +679,23 @@ class Ring_Diagram extends Widget_Nested_Base {
 			'condition' => [ 'layout' => 'cards' ],
 		] );
 
-		$this->add_control( 'card_bg', [
-			'label' => esc_html__( 'Card background', 'refraction' ),
-			'type' => Controls_Manager::COLOR,
-			'selectors' => [ '{{WRAPPER}} .rf-rd' => '--rf-rd-card: {{VALUE}};' ],
-			'condition' => [ 'layout' => 'cards' ],
+		// The card is a box with the Container's own settings: Background (Color or Gradient), Border, Border Radius,
+		// Box Shadow and Padding (0.152.2; replaces a color, a border color, corners and a shadow size).
+		$card = '{{WRAPPER}}.rf-rd-layout-cards .rf-rd__body';
+
+		$this->add_control( 'card_box_heading', [
+			'label' => esc_html__( 'Cards', 'refraction' ),
+			'type' => Controls_Manager::HEADING,
 			'separator' => 'before',
+			'condition' => [ 'layout' => 'cards' ],
+		] );
+
+		$this->add_group_control( Group_Control_Background::get_type(), [
+			'name' => 'card_background',
+			'types' => [ 'classic', 'gradient' ],
+			'exclude' => [ 'image' ],
+			'selector' => $card,
+			'condition' => [ 'layout' => 'cards' ],
 		] );
 
 		$this->add_control( 'card_glass', [
@@ -557,37 +707,33 @@ class Ring_Diagram extends Widget_Nested_Base {
 			'condition' => [ 'layout' => 'cards' ],
 		] );
 
-		$this->add_control( 'card_border', [
-			'label' => esc_html__( 'Card border', 'refraction' ),
-			'type' => Controls_Manager::COLOR,
-			'selectors' => [ '{{WRAPPER}} .rf-rd' => '--rf-rd-card-border: {{VALUE}};' ],
+		$this->add_group_control( Group_Control_Border::get_type(), [
+			'name' => 'card_frame',
+			'selector' => $card,
 			'condition' => [ 'layout' => 'cards' ],
 		] );
 
-		$this->add_control( 'card_radius', [
-			'label' => esc_html__( 'Card corners', 'refraction' ),
-			'type' => Controls_Manager::SLIDER,
-			'range' => [ 'px' => [ 'min' => 0, 'max' => 40 ] ],
-			'default' => [ 'size' => 16 ],
-			'selectors' => [ '{{WRAPPER}} .rf-rd' => '--rf-rd-radius: {{SIZE}}px;' ],
+		$this->add_responsive_control( 'card_corners', [
+			'label' => esc_html__( 'Border Radius', 'refraction' ),
+			'type' => Controls_Manager::DIMENSIONS,
+			'size_units' => [ 'px', '%', 'em' ],
+			'selectors' => [ '{{WRAPPER}} .rf-rd' => '--rf-rd-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
+			'description' => esc_html__( 'Empty: 16 px. On phones the points are round-ended chips.', 'refraction' ),
+			'condition' => [ 'layout' => 'cards' ],
+		] );
+
+		$this->add_group_control( Group_Control_Box_Shadow::get_type(), [
+			'name' => 'card_box_shadow',
+			'selector' => $card,
 			'condition' => [ 'layout' => 'cards' ],
 		] );
 
 		$this->add_responsive_control( 'card_padding', [
-			'label' => esc_html__( 'Card padding', 'refraction' ),
+			'label' => esc_html__( 'Padding', 'refraction' ),
 			'type' => Controls_Manager::DIMENSIONS,
 			'size_units' => [ 'px', 'em' ],
 			'default' => [ 'unit' => 'px', 'top' => '12', 'right' => '14', 'bottom' => '12', 'left' => '12', 'isLinked' => false ],
 			'selectors' => [ '{{WRAPPER}} .rf-rd' => '--rf-rd-pad: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
-			'condition' => [ 'layout' => 'cards' ],
-		] );
-
-		$this->add_control( 'card_shadow', [
-			'label' => esc_html__( 'Card shadow', 'refraction' ),
-			'type' => Controls_Manager::SLIDER,
-			'range' => [ 'px' => [ 'min' => 0, 'max' => 60 ] ],
-			'default' => [ 'size' => 24 ],
-			'selectors' => [ '{{WRAPPER}} .rf-rd' => '--rf-rd-shadow: {{SIZE}}px;' ],
 			'condition' => [ 'layout' => 'cards' ],
 		] );
 
@@ -785,6 +931,26 @@ class Ring_Diagram extends Widget_Nested_Base {
 		return '<span class="rf-rd__num">' . ( $n + 1 ) . '</span>';
 	}
 
+	/**
+	 * The picture a point shows in the hub while it is current ('' for none): its own Hub picture, else its picture
+	 * on the ring.
+	 *
+	 * @param array $item The point's row.
+	 */
+	public static function hub_pic_url( array $item ): string {
+		if ( 'yes' !== ( $item['hub_show'] ?? '' ) ) {
+			return '';
+		}
+
+		$own = (string) ( $item['hub_pic']['url'] ?? '' );
+
+		if ( '' !== $own ) {
+			return $own;
+		}
+
+		return 'image' === ( $item['media'] ?? 'icon' ) ? (string) ( $item['image']['url'] ?? '' ) : '';
+	}
+
 	private static function arrow( string $way ): string {
 		$d = 'prev' === $way ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6';
 
@@ -835,6 +1001,16 @@ class Ring_Diagram extends Widget_Nested_Base {
 						<?php if ( '' !== $hub_url ) : ?>
 							<img src="<?php echo esc_url( $hub_url ); ?>" alt="<?php echo esc_attr( (string) ( $settings['hub_alt'] ?? '' ) ); ?>" loading="lazy" decoding="async">
 						<?php endif; ?>
+						<?php foreach ( $points as $i => $item ) :
+							$pic = self::hub_pic_url( (array) $item );
+
+							if ( '' === $pic ) {
+								continue;
+							}
+							?>
+							<img class="rf-rd__hub-pic<?php echo $start === $i ? ' is-active' : ''; ?>" data-index="<?php echo (int) $i; ?>" src="<?php echo esc_url( $pic ); ?>" alt="" loading="lazy" decoding="async">
+						<?php endforeach; ?>
+						<span class="rf-rd__hub-overlay"></span>
 					</span>
 					<div class="rf-rd__panels" aria-live="<?php echo 'yes' === ( $settings['autoplay'] ?? '' ) ? 'off' : 'polite'; ?>">
 						<?php foreach ( $items as $index => $item ) :
@@ -955,7 +1131,13 @@ class Ring_Diagram extends Widget_Nested_Base {
 					<# } ); #>
 				</div>
 				<div class="rf-rd__hub">
-					<span class="rf-rd__hub-fill" aria-hidden="true"><# if ( hubUrl ) { #><img src="{{ hubUrl }}" alt=""><# } #></span>
+					<span class="rf-rd__hub-fill" aria-hidden="true"><# if ( hubUrl ) { #><img src="{{ hubUrl }}" alt=""><# } #>
+						<# points.forEach( ( item, i ) => {
+							const pic = 'yes' !== item.hub_show ? '' : ( item.hub_pic && item.hub_pic.url ? item.hub_pic.url : ( 'image' === ( item.media || 'icon' ) && item.image && item.image.url ? item.image.url : '' ) );
+							if ( pic ) { #><img class="rf-rd__hub-pic<# if ( startAt === i ) { #> is-active<# } #>" data-index="{{ i }}" src="{{ pic }}" alt=""><# }
+						} ); #>
+						<span class="rf-rd__hub-overlay"></span>
+					</span>
 					<div class="rf-rd__panels">
 						<# items.forEach( ( item, index ) => {
 							const retired = 'hub' === item.role;

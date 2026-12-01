@@ -83,7 +83,8 @@ const box = ( id, elements, settings = {} ) => ( { id, elType: 'container', sett
 
 const point = ( id, i ) => ( { id: nextId( 'c' ), elType: 'container', settings: { content_width: 'full' }, elements: [ heading( `Point ${ i } (${ id })` ) ] } );
 const PIC = '/wp-includes/images/w-logo-blue.png';
-const diagram = ( id, settings = {}, count = 5, { oldHub = false, media = [] } = {} ) => ( {
+const PIC2 = '/wp-includes/images/w-logo-gray-white-bg.png';
+const diagram = ( id, settings = {}, count = 5, { oldHub = false, media = [], rows = [] } = {} ) => ( {
 	id,
 	elType: 'widget',
 	widgetType: 'refraction-ring-diagram',
@@ -94,6 +95,7 @@ const diagram = ( id, settings = {}, count = 5, { oldHub = false, media = [] } =
 			media: media[ i ] || 'icon',
 			icon: { value: 'fas fa-star', library: 'fa-solid' },
 			image: { url: PIC, id: '' },
+			...( rows[ i ] || {} ),
 		} ) ) ),
 		...settings,
 	},
@@ -177,6 +179,11 @@ async function main() {
 			box( 'rdbx004', [ diagram( 'rdol001', { intro: 'none', start_at: 2 }, 5, { oldHub: true } ) ] ),
 			box( 'rdbx005', [ diagram( 'rdau001', { intro: 'none', autoplay: 'yes', interval: 1500, speed: 300 } ) ] ),
 			box( 'rdbx006', [ diagram( 'rdtu001', { intro: 'none', turn: 'top', layout: 'markers', show_names: '' } ) ] ),
+			// Hub pictures: Point 1 its number on the ring and its own hub picture; Point 2 a picture on the ring, shown
+			// in the hub too; Point 3 an icon and no hub picture. An overlay, and a card border from the Container's settings.
+			box( 'rdbx007', [ diagram( 'rdhp001', { intro: 'none', hub_overlay_background: 'classic', hub_overlay_color: '#000000', hub_overlay_opacity: { size: 0.4 }, card_frame_border: 'solid', card_frame_width: { unit: 'px', top: '3', right: '3', bottom: '3', left: '3', isLinked: true }, card_frame_color: '#FF0000', hub_pic_speed: 300 }, 3, { media: [ 'number', 'image', 'icon' ], rows: [ { hub_show: 'yes', hub_pic: { url: PIC2, id: '' } }, { hub_show: 'yes' }, {} ] } ) ] ),
+			// Saved before 0.152.2: hub colors and a card color are carried over.
+			box( 'rdbx008', [ diagram( 'rdmg001', { intro: 'none', hub_color: '#123456', hub_color_2: '#654321', card_bg: '#FFEEDD' }, 3 ) ] ),
 			{ id: 'rdspace', elType: 'container', settings: { min_height: { unit: 'px', size: 1400 } }, elements: [] },
 			box( 'rdbx003', [ diagram( 'rdin001', { intro: 'draw' } ) ] ),
 		] );
@@ -264,6 +271,30 @@ async function main() {
 		check( 'carousel', 'Names by the points off: no names', m.points.every( ( x ) => '' === x.name ) );
 		await p.locator( '.refraction-element-rdtu001' ).screenshot( { path: join( SHOTS, 'turned.png' ) } );
 
+		// Pictures in the hub, the hub's background and overlay, the cards' Container settings.
+		const hubState = ( id ) => p.locator( `.refraction-element-${ id } .rf-rd` ).evaluate( ( root ) => {
+			const fill = root.querySelector( '.rf-rd__hub-fill' );
+			const pic = [ ...root.querySelectorAll( '.rf-rd__hub-pic' ) ].find( ( x ) => '1' === getComputedStyle( x ).opacity );
+			const ov = getComputedStyle( root.querySelector( '.rf-rd__hub-overlay' ) );
+			const body = getComputedStyle( root.querySelector( '.rf-rd__body' ) );
+			return { pic: pic && pic.complete && pic.naturalWidth > 0 ? new URL( pic.src ).pathname : ( pic ? 'not loaded: ' + pic.src : '' ), fill: getComputedStyle( fill ).backgroundImage + ' / ' + getComputedStyle( fill ).backgroundColor, overlay: [ ov.backgroundColor, ov.opacity ], border: [ body.borderTopWidth, body.borderTopColor ], card: body.backgroundColor };
+		} );
+		await p.locator( '.refraction-element-rdhp001' ).scrollIntoViewIfNeeded();
+		await sleep( 400 );
+		let hs = await hubState( 'rdhp001' );
+		check( 'hub', 'Point 1 (its number on the ring) shows its own picture in the hub', PIC2 === hs.pic, JSON.stringify( hs ) );
+		check( 'hub', 'the hub\'s background is the default gradient; the overlay (black, 0.4) lies over the picture', /linear-gradient/.test( hs.fill ) && 'rgb(0, 0, 0)' === hs.overlay[ 0 ] && '0.4' === hs.overlay[ 1 ], JSON.stringify( hs ) );
+		check( 'cards', 'a card takes the Container\'s Border settings (3 px red)', '3px' === hs.border[ 0 ] && 'rgb(255, 0, 0)' === hs.border[ 1 ], JSON.stringify( hs.border ) );
+		await p.locator( '.refraction-element-rdhp001' ).screenshot( { path: join( SHOTS, 'hub-picture.png' ) } );
+		await click( p, 'rdhp001', 1 );
+		hs = await hubState( 'rdhp001' );
+		check( 'hub', 'Point 2 (a picture on the ring) shows that picture in the hub', PIC === hs.pic, JSON.stringify( hs ) );
+		await click( p, 'rdhp001', 2 );
+		hs = await hubState( 'rdhp001' );
+		check( 'hub', 'Point 3 (no hub picture) shows the hub\'s own background', '' === hs.pic, JSON.stringify( hs ) );
+		const mg = await hubState( 'rdmg001' );
+		check( 'older widget', 'hub colors and a card color saved before 0.152.2 are carried over', /rgb\(18, 52, 86\)/.test( mg.fill ) && /rgb\(101, 67, 33\)/.test( mg.fill ) && 'rgb(255, 238, 221)' === mg.card, JSON.stringify( mg ) );
+
 		// The entrance.
 		m = await measure( p, 'rdin001' );
 		const hidden = m.points.every( ( x ) => x.opacity < 0.05 );
@@ -341,11 +372,18 @@ async function main() {
 			await sleep( 1400 );
 		};
 
+		const edHub = await pv.locator( '.refraction-element-rdhp001 .rf-rd' ).evaluate( ( root ) => [ ...root.querySelectorAll( '.rf-rd__hub-pic' ) ].map( ( x ) => new URL( x.src ).pathname + ( x.classList.contains( 'is-active' ) ? '*' : '' ) ) );
+		check( 'edit mode', 'the preview has the points\' hub pictures, Point 1\'s shown', 2 === edHub.length && edHub[ 0 ] === PIC2 + '*', JSON.stringify( edHub ) );
+		await set( 'rdhp001', { hub_background_background: 'classic', hub_background_color: '#AA0000', hub_overlay_opacity: { size: 0.8 } } );
+		const edFill = await pv.locator( '.refraction-element-rdhp001 .rf-rd' ).evaluate( ( root ) => [ getComputedStyle( root.querySelector( '.rf-rd__hub-fill' ) ).backgroundColor, getComputedStyle( root.querySelector( '.rf-rd__hub-overlay' ) ).opacity ] );
+		check( 'edit mode', 'the hub\'s Background (a color) and the overlay\'s opacity show at once', 'rgb(170, 0, 0)' === edFill[ 0 ] && '0.8' === edFill[ 1 ], JSON.stringify( edFill ) );
+
 		let e = await measure( pv, 'rdca001' );
 		check( 'edit mode', 'the preview draws Point 1 in the hub and the five points around the ring, with their marks', /^Point 1 \(rdca001\)/.test( e.hubText ) && 5 === e.points.length && e.points.every( ( x ) => Math.abs( x.dist - ( e.ringW / 2 ) ) <= 4 ) && 'number:2' === e.points[ 1 ].mark && 'image' === e.points[ 2 ].mark, JSON.stringify( { hub: e.hubText, p: e.points.map( ( x ) => [ x.dist, x.mark ] ) } ) );
 
 		await ed.evaluate( () => $e.run( 'document/elements/select', { container: refraction.getContainer( 'rdca001' ) } ) );
 		await sleep( 900 );
+		await ed.waitForSelector( '#refraction-panel-state-loading', { state: 'hidden', timeout: 60000 } ).catch( () => {} );
 		await ed.locator( '.refraction-control-items .refraction-repeater-row-item-title' ).nth( 3 ).click();
 		await sleep( 1200 );
 		e = await measure( pv, 'rdca001' );
@@ -387,6 +425,7 @@ async function main() {
 		await sleep( 1500 );
 		await ed.evaluate( () => $e.run( 'document/elements/select', { container: refraction.getContainer( 'rdca001' ) } ) );
 		await sleep( 900 );
+		await ed.waitForSelector( '#refraction-panel-state-loading', { state: 'hidden', timeout: 60000 } ).catch( () => {} );
 		await ed.locator( '.refraction-control-items .refraction-repeater-row-item-title' ).nth( 0 ).click();
 		await sleep( 1200 );
 		e = await measure( pv, 'rdca001' );

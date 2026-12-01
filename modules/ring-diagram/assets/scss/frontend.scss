@@ -136,7 +136,8 @@
 	inset: 0;
 	overflow: hidden;
 	border-radius: inherit;
-	background: linear-gradient(150deg, var(--rf-rd-hub-c, #3f8f5a), var(--rf-rd-hub-c2, var(--rf-rd-hub-c, #1f5a39)));
+	// Its look comes from Style > Hub > Background (the Container's settings; a green gradient by default).
+	background-color: #2f7a4b;
 
 	img {
 		display: block;
@@ -146,6 +147,24 @@
 		object-fit: cover;
 		border-radius: 0;
 	}
+}
+
+// A point's hub picture (Picture in the hub), over the hub's background; only the current point's is seen.
+.rf-rd__hub-fill img.rf-rd__hub-pic {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+
+	&.is-active {
+		opacity: 1;
+	}
+}
+
+// Background Overlay: over the background and the pictures, under the content.
+.rf-rd__hub-overlay {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
 }
 
 // Every point's container, one on top of the other; only the current one is seen.
@@ -317,15 +336,17 @@
 // Cards: a card in the point's color around the ring, a chip in a list.
 .rf-rd-layout-cards .rf-rd__body {
 	padding: var(--rf-rd-list-pad, var(--rf-rd-pad, 12px 14px));
-	border: 1px solid var(--rf-rd-card-border, rgba(20, 40, 30, 0.08));
+	// Defaults; Style > Points > Cards (the Container's Background, Border, Box Shadow) writes over them.
+	border: 1px solid rgba(20, 40, 30, 0.08);
 	border-radius: var(--rf-rd-list-radius, var(--rf-rd-radius, 16px));
-	background: var(--rf-rd-card, #fff);
-	box-shadow: 0 calc(var(--rf-rd-shadow, 24px) * 0.4) var(--rf-rd-shadow, 24px) rgba(20, 40, 30, 0.12);
+	background-color: #fff;
+	box-shadow: 0 10px 24px rgba(20, 40, 30, 0.12);
 }
 
+// The current point's card: an outline in its color (follows the corners), whatever its own border and shadow.
 .rf-rd-layout-cards .is-active > .rf-rd__body {
-	border-color: var(--c);
-	box-shadow: 0 0 0 2px var(--c), 0 calc(var(--rf-rd-shadow, 24px) * 0.5) var(--rf-rd-shadow, 24px) rgba(20, 40, 30, 0.16);
+	outline: 2px solid var(--c);
+	outline-offset: 0;
 }
 
 .rf-rd-glass-yes .rf-rd__body {

@@ -13,6 +13,7 @@ Content
 - **Points**: one row per point; each has its own container in the Structure, under the widget.
   - Name: by the point, and in the panel and Structure.
   - **On the ring**: its number, an icon or a picture.
+  - **Picture in the hub** (0.152.2): while the point is current, the hub shows a picture under its content: its own **Hub picture**, or, when that is empty, its picture on the ring. Any mark on the ring goes with it (number, icon or picture). A point without one shows the hub's own background.
   - Color: its arc and its marker. Empty: greens in turn.
   - **Add point** adds a point that starts like the first ones (`get_new_item_elements()`).
   - Hub picture and its description: these fill the hub under the content.
@@ -40,12 +41,14 @@ Style
 - **Hub**:
   - size, per screen size;
   - **Space around the content**, as a % of the hub;
-  - color and a second color (a gradient);
+  - **Background** (0.152.2): the Container's own background settings, Color or Gradient (two colors with their locations, Linear or Radial, angle or position); a green gradient by default. Hub colors saved before 0.152.2 are carried over (`migrate_settings()`).
+  - **Background Overlay**: color or gradient, opacity, blend mode; over the background and the points' hub pictures, under the content;
+  - **Hub picture changes with**: Fade, Zoom, Slide (the way the points go), Blur or At once, and its duration (how the content changes stays in Content > Carousel);
   - text color: headings and text that keep the site's colors take it;
   - halo and its color.
 - **Points**:
   - width;
-  - cards: how far they stand out of the ring, background, frosted glass, border, corners, padding, shadow;
+  - cards: how far they stand out of the ring, and the Container's box settings (0.152.2): Background (Color or Gradient), Frosted glass, Border, Border Radius, Box Shadow and Padding. The current card has an outline in its point's color over them. Card settings saved before 0.152.2 are carried over;
   - markers: size, background, icon color, space to the name;
   - pointing at a point dims the other arcs.
 - **Reveal animation**: at the top, its own entrance. Either the ring draws itself and the points come in one by one, or everything grows out of the hub.

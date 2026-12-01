@@ -50,28 +50,49 @@ class Module extends BaseModule {
 	/** The textures drawn with CSS lines (Line width applies to them; the others are patterns). */
 	const LINED = [ 'lined', 'grid', 'dots' ];
 
-	/** Where the fade starts (its fullest point), as the mask that draws it. */
+	/** No fade: a mask that keeps all of it ("none" as a mask layer would hide it all). */
+	const FULL = 'linear-gradient(#000 0 0)';
+
+	/**
+	 * Where the fade starts (its fullest point): [ label, CSS ]. The CSS sets the three masks of the place: the
+	 * automatic one (round from the middle and the corners, straight from the edges), a straight one and a round one;
+	 * Fade shape picks between them (rf_texture_fade_shape), see frontend.scss.
+	 */
 	public static function fades(): array {
-		$radial = static function ( string $at ): string {
-			return 'radial-gradient(circle farthest-corner at ' . $at . ', #000 0, transparent var(--rf-tx-reach, 70%))';
+		$reach = 'var(--rf-tx-reach, 70%)';
+		$radial = static function ( string $at ) use ( $reach ): string {
+			return 'radial-gradient(circle farthest-corner at ' . $at . ', #000 0, transparent ' . $reach . ')';
 		};
-		$linear = static function ( string $to ): string {
-			return 'linear-gradient(' . $to . ', #000 0, transparent var(--rf-tx-reach, 70%))';
+		$linear = static function ( string $to ) use ( $reach ): string {
+			return 'linear-gradient(' . $to . ', #000 0, transparent ' . $reach . ')';
 		};
+		// From a line through the middle (or through a custom place), fading both ways.
+		$band = static function ( string $at ) use ( $reach ): string {
+			return 'linear-gradient(to bottom, transparent calc(' . $at . ' - ' . $reach . ' / 2), #000 ' . $at . ', transparent calc(' . $at . ' + ' . $reach . ' / 2))';
+		};
+		$place = static function ( string $auto, string $lin, string $rad ): string {
+			return '--rf-tx-off: initial; --rf-tx-mask: ' . $auto . '; --rf-tx-lin: ' . $lin . '; --rf-tx-rad: ' . $rad . ';';
+		};
+		$edge = static function ( string $to, string $at ) use ( $linear, $radial, $place ): string {
+			return $place( $linear( $to ), $linear( $to ), $radial( $at ) );
+		};
+		$corner = static function ( string $to, string $at ) use ( $linear, $radial, $place ): string {
+			return $place( $radial( $at ), $linear( $to ), $radial( $at ) );
+		};
+		$custom = 'var(--rf-tx-fx, 50%) var(--rf-tx-fy, 50%)';
 
 		return [
-			// No fade: a mask that keeps all of it ("none" as a mask layer would hide it all).
-			'' => [ esc_html__( 'Default (no fade)', 'refraction' ), 'linear-gradient(#000 0 0)' ],
-			'center center' => [ esc_html__( 'Center Center', 'refraction' ), $radial( '50% 50%' ) ],
-			'center left' => [ esc_html__( 'Center Left', 'refraction' ), $linear( 'to right' ) ],
-			'center right' => [ esc_html__( 'Center Right', 'refraction' ), $linear( 'to left' ) ],
-			'top center' => [ esc_html__( 'Top Center', 'refraction' ), $linear( 'to bottom' ) ],
-			'top left' => [ esc_html__( 'Top Left', 'refraction' ), $radial( '0 0' ) ],
-			'top right' => [ esc_html__( 'Top Right', 'refraction' ), $radial( '100% 0' ) ],
-			'bottom center' => [ esc_html__( 'Bottom Center', 'refraction' ), $linear( 'to top' ) ],
-			'bottom left' => [ esc_html__( 'Bottom Left', 'refraction' ), $radial( '0 100%' ) ],
-			'bottom right' => [ esc_html__( 'Bottom Right', 'refraction' ), $radial( '100% 100%' ) ],
-			'custom' => [ esc_html__( 'Custom', 'refraction' ), $radial( 'var(--rf-tx-fx, 50%) var(--rf-tx-fy, 50%)' ) ],
+			'' => [ esc_html__( 'Default (no fade)', 'refraction' ), '--rf-tx-off: ' . self::FULL . ';' ],
+			'center center' => [ esc_html__( 'Center Center', 'refraction' ), $place( $radial( '50% 50%' ), $band( '50%' ), $radial( '50% 50%' ) ) ],
+			'center left' => [ esc_html__( 'Center Left', 'refraction' ), $edge( 'to right', '0 50%' ) ],
+			'center right' => [ esc_html__( 'Center Right', 'refraction' ), $edge( 'to left', '100% 50%' ) ],
+			'top center' => [ esc_html__( 'Top Center', 'refraction' ), $edge( 'to bottom', '50% 0' ) ],
+			'top left' => [ esc_html__( 'Top Left', 'refraction' ), $corner( 'to bottom right', '0 0' ) ],
+			'top right' => [ esc_html__( 'Top Right', 'refraction' ), $corner( 'to bottom left', '100% 0' ) ],
+			'bottom center' => [ esc_html__( 'Bottom Center', 'refraction' ), $edge( 'to top', '50% 100%' ) ],
+			'bottom left' => [ esc_html__( 'Bottom Left', 'refraction' ), $corner( 'to top right', '0 100%' ) ],
+			'bottom right' => [ esc_html__( 'Bottom Right', 'refraction' ), $corner( 'to top left', '100% 100%' ) ],
+			'custom' => [ esc_html__( 'Custom', 'refraction' ), $place( $radial( $custom ), $band( 'var(--rf-tx-fy, 50%)' ), $radial( $custom ) ) ],
 		];
 	}
 
@@ -126,12 +147,14 @@ class Module extends BaseModule {
 			'type' => Controls_Manager::SELECT,
 			'default' => 'under',
 			'options' => [
+				'behind' => esc_html__( 'Under the background picture', 'refraction' ),
 				'under' => esc_html__( 'Under the content (over the background)', 'refraction' ),
 				'over' => esc_html__( 'Over the content', 'refraction' ),
 			],
-			'selectors_dictionary' => [ 'under' => '-1', 'over' => '3' ],
+			'selectors_dictionary' => [ 'behind' => '-2', 'under' => '-1', 'over' => '3' ],
 			'selectors' => [ '{{WRAPPER}}' => '--rf-tx-z: {{VALUE}};' ],
-			'description' => esc_html__( 'Over the content it lies across pictures and text too; links and buttons under it still work.', 'refraction' ),
+			'prefix_class' => 'rf-tx-place-',
+			'description' => esc_html__( 'Under the background picture: between the background color and the picture, so the texture shows only where the picture is see-through (a cut-out). It uses the Background Overlay\'s layer, so the container shows no overlay then. Over the content it lies across pictures and text too; links and buttons under it still work.', 'refraction' ),
 			'condition' => $on,
 		] );
 
@@ -183,10 +206,25 @@ class Module extends BaseModule {
 			'selectors_dictionary' => array_map( static function ( $fade ) {
 				return $fade[1];
 			}, $fades ),
-			'selectors' => [ '{{WRAPPER}}' => '--rf-tx-mask: {{VALUE}};' ],
+			'selectors' => [ '{{WRAPPER}}' => '{{VALUE}}' ],
 			'description' => esc_html__( 'The texture is fullest here and fades out across the Fade Reach.', 'refraction' ),
 			'separator' => 'before',
 			'condition' => $on,
+		] );
+
+		$element->add_control( 'rf_texture_fade_shape', $main + [
+			'label' => esc_html__( 'Fade shape', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'Auto (round from the middle and corners, straight from the edges)', 'refraction' ),
+				'linear' => esc_html__( 'Linear', 'refraction' ),
+				'radial' => esc_html__( 'Radial', 'refraction' ),
+			],
+			'selectors_dictionary' => [ 'linear' => 'var(--rf-tx-lin)', 'radial' => 'var(--rf-tx-rad)' ],
+			'selectors' => [ '{{WRAPPER}}' => '--rf-tx-pick: {{VALUE}};' ],
+			'description' => esc_html__( 'Linear fades in straight lines (from the middle: a band across); Radial in circles around the place.', 'refraction' ),
+			'condition' => $on + [ 'rf_texture_fade!' => '' ],
 		] );
 
 		foreach ( [ 'x' => esc_html__( 'Fade From: across', 'refraction' ), 'y' => esc_html__( 'Fade From: down', 'refraction' ) ] as $axis => $label ) {

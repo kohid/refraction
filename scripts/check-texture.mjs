@@ -90,6 +90,7 @@ print(sum(1 for v in px if v < 128) / max(1, len(px)))
 `, file, String( from ), String( to ) ], { encoding: 'utf8' } ).trim() );
 }
 
+const HALF = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='100' viewBox='0 0 200 100' preserveAspectRatio='none'%3E%3Crect width='100' height='100' fill='%23ffcc00'/%3E%3C/svg%3E";
 const heading = ( id, title ) => ( { id, elType: 'widget', widgetType: 'heading', settings: { title, header_size: 'h2' }, elements: [] } );
 const con = ( id, settings, elements ) => ( { id, elType: 'container', settings: { content_width: 'boxed', min_height: { unit: 'px', size: 260 }, background_background: 'classic', background_color: '#FFF4D6', ...settings }, elements } );
 
@@ -119,6 +120,12 @@ async function main() {
 			con( 'txmain3', { rf_texture: 'dots' }, [ heading( 'txhd004', 'Dots' ) ] ),
 			con( 'txmain4', {}, [ heading( 'txhd005', 'None' ) ] ),
 			con( 'txover1', { rf_texture: 'diagonal', rf_texture_place: 'over', background_color: '#FFFFFF' }, [ { id: 'txbtn01', elType: 'widget', widgetType: 'button', settings: { text: 'Under the lines', link: { url: '#clicked' } }, elements: [] } ] ),
+			// A picture whose left half is yellow and right half see-through, over a white background.
+			con( 'txbehind', { rf_texture: 'grid', rf_texture_place: 'behind', rf_texture_color: '#000000', rf_texture_line: { size: 2 }, rf_texture_gap: { unit: 'px', size: 12 }, background_color: '#FFFFFF', background_image: { url: HALF, id: '' }, background_size: 'cover', background_position: 'center left' }, [] ),
+			con( 'txundr1', { rf_texture: 'grid', rf_texture_place: 'under', rf_texture_color: '#000000', rf_texture_line: { size: 2 }, rf_texture_gap: { unit: 'px', size: 12 }, background_color: '#FFFFFF', background_image: { url: HALF, id: '' }, background_size: 'cover', background_position: 'center left' }, [] ),
+			con( 'txshape1', { rf_texture: 'grid', rf_texture_fade: 'center left', rf_texture_fade_shape: 'radial' }, [] ),
+			con( 'txshape2', { rf_texture: 'grid', rf_texture_fade: 'top left', rf_texture_fade_shape: 'linear' }, [] ),
+			con( 'txshape3', { rf_texture: 'grid', rf_texture_fade: 'top left' }, [] ),
 			con( 'txfade1', { rf_texture: 'grid', rf_texture_color: '#000000', rf_texture_line: { size: 2 }, rf_texture_gap: { unit: 'px', size: 12 }, rf_texture_fade: 'center left', rf_texture_reach: { size: 50 }, background_color: '#FFFFFF' }, [] ),
 		].concat( PATTERNS.map( ( name, i ) => con( `txpat${ String( i ).padStart( 2, '0' ) }`, { rf_texture: name, rf_texture_color: '#1F4FB3', rf_texture_gap: { unit: 'px', size: 40 }, min_height: { unit: 'px', size: 140 }, background_color: '#FFFFFF' }, [ heading( `txph${ String( i ).padStart( 3, '0' ) }`, name ) ] ) ) ) );
 
@@ -159,6 +166,22 @@ async function main() {
 		} );
 		check( 'placement', 'Over the content: the texture lies over the button (above it), which can still be clicked', '3' === over.z && clickable, JSON.stringify( { over, clickable } ) );
 		await p.locator( '.refraction-element-txover1' ).screenshot( { path: join( SHOTS, 'over.png' ) } );
+
+		// Under the background picture: the grid shows only where the picture is see-through (right half).
+		await p.locator( '.refraction-element-txbehind' ).scrollIntoViewIfNeeded();
+		const behindPng = await p.locator( '.refraction-element-txbehind' ).screenshot( { path: join( SHOTS, 'behind.png' ) } );
+		const underPng = await p.locator( '.refraction-element-txundr1' ).screenshot( { path: join( SHOTS, 'under-picture.png' ) } );
+		const behind = { onPicture: darkShare( behindPng, 0.05, 0.45 ), seeThrough: darkShare( behindPng, 0.55, 0.95 ) };
+		const under = { onPicture: darkShare( underPng, 0.05, 0.45 ) };
+		const layers = await p.locator( '.refraction-element-txbehind' ).evaluate( ( n ) => ( { after: getComputedStyle( n, '::after' ).zIndex, before: getComputedStyle( n, '::before' ).zIndex, copy: getComputedStyle( n, '::before' ).backgroundImage.slice( 0, 30 ) } ) );
+		check( 'placement', 'Under the background picture: no lines on the picture, lines where it is see-through (Under the content: lines on the picture too)', behind.onPicture < 0.005 && behind.seeThrough > 0.05 && under.onPicture > 0.05 && '-2' === layers.after && '-1' === layers.before && /url/.test( layers.copy ), JSON.stringify( { behind, under, layers } ) );
+
+		// Fade shape.
+		const masks = await p.evaluate( () => [ 'txshape1', 'txshape2', 'txshape3' ].map( ( id ) => {
+			const s = getComputedStyle( document.querySelector( `.refraction-element-${ id }` ), '::after' );
+			return ( s.maskImage || s.webkitMaskImage ).replace( /farthest-corner /g, '' );
+		} ) );
+		check( 'fade', 'Fade shape: Radial from Center Left, Linear from Top Left, Auto from Top Left (round)', /radial-gradient\(circle at 0(px|%)? 50%/.test( masks[ 0 ] ) && /linear-gradient\(to right bottom|linear-gradient\(to bottom right/.test( masks[ 1 ] ) && /radial-gradient\(circle at 0(px|%)? 0/.test( masks[ 2 ] ), JSON.stringify( masks ).slice( 0, 600 ) );
 
 		// Fade From Center Left, reach 50 %: lines on the left, none past the middle.
 		const fadePng = await p.locator( '.refraction-element-txfade1' ).screenshot( { path: join( SHOTS, 'fade-left.png' ) } );
@@ -226,6 +249,12 @@ async function main() {
 		const live2 = await pv.locator( '.refraction-element-txmain4' ).evaluate( ( n ) => {
 			const s = getComputedStyle( n, '::after' ); return { z: s.zIndex, mask: s.maskImage || s.webkitMaskImage };
 		} );
+		await ed.evaluate( () => {
+			$e.run( 'document/elements/settings', { container: refraction.getContainer( 'txshape3' ), settings: { rf_texture_place: 'behind', rf_texture_fade_shape: 'linear' } } );
+		} );
+		await sleep( 1200 );
+		const live3 = await pv.locator( '.refraction-element-txshape3' ).evaluate( ( n ) => ( { after: getComputedStyle( n, '::after' ).zIndex, before: getComputedStyle( n, '::before' ).zIndex, mask: getComputedStyle( n, '::after' ).maskImage || getComputedStyle( n, '::after' ).webkitMaskImage } ) );
+		check( 'edit mode', 'Under the background picture and Fade shape Linear show at once', '-2' === live3.after && '-1' === live3.before && /linear-gradient\(to (right bottom|bottom right)/.test( live3.mask ), JSON.stringify( live3 ).slice( 0, 300 ) );
 		check( 'edit mode', 'Honeycomb, Over the content and Fade From Top Right show at once', '3' === live2.z && /data:image\/svg/.test( live2.mask ) && /radial-gradient\(circle at 100% 0/.test( live2.mask.replace( 'farthest-corner ', '' ) ), JSON.stringify( live2 ).slice( 0, 300 ) );
 		await ed.evaluate( () => $e.run( 'document/elements/select', { container: refraction.getContainer( 'txmain4' ) } ) );
 		await sleep( 600 );

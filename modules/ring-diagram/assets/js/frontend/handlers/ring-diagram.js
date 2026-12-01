@@ -56,6 +56,8 @@ export default class RingDiagram extends Base {
 			effect: [ 'fade', 'slide', 'zoom', 'none' ].includes( s.effect ) ? s.effect : 'fade',
 			speed: num( s.speed, 600, 100, 3000 ),
 			turn: Object.prototype.hasOwnProperty.call( TURN_TO, s.turn ) ? s.turn : '',
+			picEffect: [ 'fade', 'zoom', 'slide', 'blur', 'none' ].includes( s.hub_pic_effect ) ? s.hub_pic_effect : 'fade',
+			picSpeed: num( s.hub_pic_speed, 700, 100, 3000 ),
 		};
 	}
 
@@ -92,6 +94,8 @@ export default class RingDiagram extends Base {
 		// Every row's slot in the hub, in row order (a retired hub row of an older widget has data-index -1).
 		this.slots = this.own( '.rf-rd__panel' );
 		this.panels = this.slots.filter( ( panel ) => Number( panel.dataset.index ) >= 0 );
+		// The points' hub pictures (Picture in the hub), by point.
+		this.pics = this.own( '.rf-rd__hub-pic' );
 		this.angles = this.points.map( ( point ) => parseFloat( point.style.getPropertyValue( '--a' ) ) || 0 );
 	}
 
@@ -154,6 +158,7 @@ export default class RingDiagram extends Base {
 			}
 		}
 
+		this.changePicture( next, still, dir );
 		this.turnTo( next, still );
 	}
 
@@ -197,6 +202,50 @@ export default class RingDiagram extends Base {
 		}
 
 		this.contentMotion.push( animate( to, { opacity: [ 0, 1 ], ...enter, duration: speed, delay: from ? speed * 0.25 : 0, ease: 'outCubic', onComplete: () => clear( to ) } ) );
+	}
+
+	/**
+	 * The hub picture of the new point comes in (Style > Hub > Hub picture changes with) and the old one goes; a
+	 * point without one shows the hub's own background.
+	 * @param {number}  index The new point.
+	 * @param {boolean} still No motion.
+	 * @param {number}  dir   1 or -1.
+	 */
+	changePicture( index, still, dir ) {
+		if ( ! this.pics.length ) {
+			return;
+		}
+
+		const o = this.options();
+		const to = this.pics.find( ( pic ) => Number( pic.dataset.index ) === index );
+		const from = this.pics.find( ( pic ) => pic.classList.contains( 'is-active' ) && pic !== to );
+		const quiet = still || 'none' === o.picEffect || this.reduced();
+		const clear = ( el ) => [ 'opacity', 'transform', 'filter' ].forEach( ( prop ) => el.style.removeProperty( prop ) );
+
+		( this.picMotion || [] ).forEach( ( a ) => a && a.pause && a.pause() );
+		this.picMotion = [];
+		this.pics.forEach( ( pic ) => {
+			clear( pic );
+			pic.classList.toggle( 'is-active', pic === to );
+		} );
+
+		if ( quiet || from === to ) {
+			return;
+		}
+
+		const d = o.picSpeed;
+		const enter = { fade: {}, zoom: { scale: [ 1.12, 1 ] }, slide: { x: [ `${ 30 * dir }%`, '0%' ] }, blur: { filter: [ 'blur(14px)', 'blur(0px)' ] } }[ o.picEffect ] || {};
+		const away = { fade: {}, zoom: { scale: [ 1, 0.96 ] }, slide: { x: [ '0%', `${ -30 * dir }%` ] }, blur: { filter: [ 'blur(0px)', 'blur(14px)' ] } }[ o.picEffect ] || {};
+
+		// The old picture stays seen while it goes (it is no longer is-active).
+		if ( from ) {
+			from.style.opacity = '1';
+			this.picMotion.push( animate( from, { opacity: [ 1, 0 ], ...away, duration: d, ease: 'inOutQuad', onComplete: () => clear( from ) } ) );
+		}
+
+		if ( to ) {
+			this.picMotion.push( animate( to, { opacity: [ 0, 1 ], ...enter, duration: d, ease: 'outCubic', onComplete: () => clear( to ) } ) );
+		}
 	}
 
 	/**
@@ -594,7 +643,7 @@ export default class RingDiagram extends Base {
 			this.activate( this.options().start );
 		} else if ( 'turn' === propertyName ) {
 			this.turnTo( this.current, false );
-		} else if ( [ 'effect', 'speed' ].includes( propertyName ) ) {
+		} else if ( [ 'effect', 'speed', 'hub_pic_effect', 'hub_pic_speed' ].includes( propertyName ) ) {
 			// Shows the change it makes, to the next point and back.
 			this.activate( this.current + 1, { dir: 1 } );
 		}

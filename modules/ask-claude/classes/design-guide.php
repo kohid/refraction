@@ -264,8 +264,9 @@ class Design_Guide {
 						'autoplay' => 'yes',
 						'effect' => 'slide',
 						'arrows' => 'yes',
-						'hub_color' => '#1F3A2C',
-						'hub_color_2' => '#3F8F5A',
+						'hub_background_background' => 'gradient',
+						'hub_background_color' => '#1F3A2C',
+						'hub_background_color_b' => '#3F8F5A',
 					],
 					'elements' => [
 						$point( '[Step one]', '[One or two sentences.]' ),

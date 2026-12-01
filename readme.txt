@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.152.1
+Stable tag: 0.152.2
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.152.2 =
+* Ring Carousel: each point can show a picture in the hub while it is the current one (Picture in the hub: its own, or its picture on the ring), whatever the ring shows (its number, an icon or a picture). Style > Hub: the Container's Background settings (Color or Gradient: colors, locations, Linear or Radial, angle) and a Background Overlay (color or gradient, opacity, blend mode), and Hub picture changes with (Fade, Zoom, Slide, Blur or At once, and its duration). The cards around the ring have the Container's box settings: Background, Border, Border Radius, Box Shadow and Padding. Saved hub colors and card settings are carried over.
+* Texture: Placement "Under the background picture" (between the background color and the picture: the texture shows only where the picture is see-through), and Fade shape (Auto, Linear or Radial) for every Fade From place.
 
 = 0.152.1 =
 * Ask Claude and MCP: the Image widget's old Card stack is no longer offered for new work (Image Stack replaces it; pages that use it keep it, and changing such an element keeps its stack). New section recipes for Image Stack and Ring Carousel, each with a container per picture or point.
