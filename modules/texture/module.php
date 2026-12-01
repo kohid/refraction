@@ -10,8 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Texture (0.152.0-foundation.8): Style > Texture on a main container (one at the top of the page, not one inside
- * another): lined, grid or dotted paper (the Pin Board's paper) drawn between the container's background and its
- * content, in a color, spacing, line width and opacity of its own. More textures are added to TEXTURES.
+ * another): papers (the Pin Board's lined, grid and dotted) and patterns (honeycomb, waves, bricks...), under the
+ * content (over the background) or over it, in a color, spacing, line width and opacity of its own, fading from a
+ * point over a reach (0.152.0-foundation.9). More textures: add to textures() and to frontend.scss.
  *
  * Main container only (docs/refraction/settings-tabs.md, "Main and inner containers"): the section is hidden on inner
  * containers (`hide_in_inner`) and the CSS draws it only on `.e-con.e-parent`, so an inner container never shows a
@@ -32,6 +33,45 @@ class Module extends BaseModule {
 			'lined' => esc_html__( 'Lined paper', 'refraction' ),
 			'grid' => esc_html__( 'Grid paper', 'refraction' ),
 			'dots' => esc_html__( 'Dotted paper', 'refraction' ),
+			'honeycomb' => esc_html__( 'Honeycomb', 'refraction' ),
+			'diagonal' => esc_html__( 'Diagonal lines', 'refraction' ),
+			'crosshatch' => esc_html__( 'Crosshatch', 'refraction' ),
+			'waves' => esc_html__( 'Waves', 'refraction' ),
+			'zigzag' => esc_html__( 'Zigzag', 'refraction' ),
+			'triangles' => esc_html__( 'Triangles', 'refraction' ),
+			'diamonds' => esc_html__( 'Diamonds', 'refraction' ),
+			'plus' => esc_html__( 'Plus signs', 'refraction' ),
+			'rings' => esc_html__( 'Rings', 'refraction' ),
+			'bricks' => esc_html__( 'Bricks', 'refraction' ),
+			'checker' => esc_html__( 'Checkerboard', 'refraction' ),
+		];
+	}
+
+	/** The textures drawn with CSS lines (Line width applies to them; the others are patterns). */
+	const LINED = [ 'lined', 'grid', 'dots' ];
+
+	/** Where the fade starts (its fullest point), as the mask that draws it. */
+	public static function fades(): array {
+		$radial = static function ( string $at ): string {
+			return 'radial-gradient(circle farthest-corner at ' . $at . ', #000 0, transparent var(--rf-tx-reach, 70%))';
+		};
+		$linear = static function ( string $to ): string {
+			return 'linear-gradient(' . $to . ', #000 0, transparent var(--rf-tx-reach, 70%))';
+		};
+
+		return [
+			// No fade: a mask that keeps all of it ("none" as a mask layer would hide it all).
+			'' => [ esc_html__( 'Default (no fade)', 'refraction' ), 'linear-gradient(#000 0 0)' ],
+			'center center' => [ esc_html__( 'Center Center', 'refraction' ), $radial( '50% 50%' ) ],
+			'center left' => [ esc_html__( 'Center Left', 'refraction' ), $linear( 'to right' ) ],
+			'center right' => [ esc_html__( 'Center Right', 'refraction' ), $linear( 'to left' ) ],
+			'top center' => [ esc_html__( 'Top Center', 'refraction' ), $linear( 'to bottom' ) ],
+			'top left' => [ esc_html__( 'Top Left', 'refraction' ), $radial( '0 0' ) ],
+			'top right' => [ esc_html__( 'Top Right', 'refraction' ), $radial( '100% 0' ) ],
+			'bottom center' => [ esc_html__( 'Bottom Center', 'refraction' ), $linear( 'to top' ) ],
+			'bottom left' => [ esc_html__( 'Bottom Left', 'refraction' ), $radial( '0 100%' ) ],
+			'bottom right' => [ esc_html__( 'Bottom Right', 'refraction' ), $radial( '100% 100%' ) ],
+			'custom' => [ esc_html__( 'Custom', 'refraction' ), $radial( 'var(--rf-tx-fx, 50%) var(--rf-tx-fy, 50%)' ) ],
 		];
 	}
 
@@ -78,7 +118,21 @@ class Module extends BaseModule {
 			'default' => '',
 			'options' => self::textures(),
 			'prefix_class' => 'rf-texture-',
-			'description' => esc_html__( 'Drawn over the background, under the content. Main containers only: one inside another has none.', 'refraction' ),
+			'description' => esc_html__( 'Main containers only: one inside another has none.', 'refraction' ),
+		] );
+
+		$element->add_control( 'rf_texture_place', $main + [
+			'label' => esc_html__( 'Placement', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'under',
+			'options' => [
+				'under' => esc_html__( 'Under the content (over the background)', 'refraction' ),
+				'over' => esc_html__( 'Over the content', 'refraction' ),
+			],
+			'selectors_dictionary' => [ 'under' => '-1', 'over' => '3' ],
+			'selectors' => [ '{{WRAPPER}}' => '--rf-tx-z: {{VALUE}};' ],
+			'description' => esc_html__( 'Over the content it lies across pictures and text too; links and buttons under it still work.', 'refraction' ),
+			'condition' => $on,
 		] );
 
 		$element->add_control( 'rf_texture_color', $main + [
@@ -105,7 +159,7 @@ class Module extends BaseModule {
 			'range' => [ 'px' => [ 'min' => 1, 'max' => 6, 'step' => 0.5 ] ],
 			'default' => [ 'size' => 1 ],
 			'selectors' => [ '{{WRAPPER}}' => '--rf-texture-line: {{SIZE}}px;' ],
-			'condition' => $on,
+			'condition' => [ 'rf_texture' => self::LINED ],
 		] );
 
 		$element->add_control( 'rf_texture_opacity', $main + [
@@ -115,6 +169,45 @@ class Module extends BaseModule {
 			'default' => [ 'size' => 1 ],
 			'selectors' => [ '{{WRAPPER}}' => '--rf-texture-opacity: {{SIZE}};' ],
 			'condition' => $on,
+		] );
+
+		$fades = self::fades();
+
+		$element->add_control( 'rf_texture_fade', $main + [
+			'label' => esc_html__( 'Fade From', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => array_map( static function ( $fade ) {
+				return $fade[0];
+			}, $fades ),
+			'selectors_dictionary' => array_map( static function ( $fade ) {
+				return $fade[1];
+			}, $fades ),
+			'selectors' => [ '{{WRAPPER}}' => '--rf-tx-mask: {{VALUE}};' ],
+			'description' => esc_html__( 'The texture is fullest here and fades out across the Fade Reach.', 'refraction' ),
+			'separator' => 'before',
+			'condition' => $on,
+		] );
+
+		foreach ( [ 'x' => esc_html__( 'Fade From: across', 'refraction' ), 'y' => esc_html__( 'Fade From: down', 'refraction' ) ] as $axis => $label ) {
+			$element->add_responsive_control( 'rf_texture_fade_' . $axis, $main + [
+				'label' => $label . ' (%)',
+				'type' => Controls_Manager::SLIDER,
+				'range' => [ 'px' => [ 'min' => 0, 'max' => 100 ] ],
+				'default' => [ 'size' => 50 ],
+				'selectors' => [ '{{WRAPPER}}' => '--rf-tx-f' . $axis . ': {{SIZE}}%;' ],
+				'condition' => $on + [ 'rf_texture_fade' => 'custom' ],
+			] );
+		}
+
+		$element->add_responsive_control( 'rf_texture_reach', $main + [
+			'label' => esc_html__( 'Fade Reach', 'refraction' ) . ' (%)',
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 5, 'max' => 150 ] ],
+			'default' => [ 'size' => 70 ],
+			'selectors' => [ '{{WRAPPER}}' => '--rf-tx-reach: {{SIZE}}%;' ],
+			'description' => esc_html__( 'How far the fade goes before the texture is gone, across the container.', 'refraction' ),
+			'condition' => $on + [ 'rf_texture_fade!' => '' ],
 		] );
 
 		$element->end_controls_section();

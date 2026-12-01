@@ -9,10 +9,20 @@
 		content: "";
 		position: absolute;
 		inset: 0;
-		z-index: -1;
+		// Placement: -1 under the content (over the background), 3 over the content.
+		z-index: var(--rf-tx-z, -1);
 		pointer-events: none;
 		border-radius: inherit;
 		opacity: var(--rf-texture-opacity, 1);
+		// Two masks: the pattern (patterns only) and the fade (Fade From, Fade Reach); full when not set.
+		-webkit-mask-image: var(--rf-tx-pattern, linear-gradient(#000 0 0)), var(--rf-tx-mask, linear-gradient(#000 0 0));
+		mask-image: var(--rf-tx-pattern, linear-gradient(#000 0 0)), var(--rf-tx-mask, linear-gradient(#000 0 0));
+		-webkit-mask-size: var(--rf-tx-psize, 100% 100%), 100% 100%;
+		mask-size: var(--rf-tx-psize, 100% 100%), 100% 100%;
+		-webkit-mask-repeat: repeat, no-repeat;
+		mask-repeat: repeat, no-repeat;
+		-webkit-mask-composite: source-in;
+		mask-composite: intersect;
 	}
 }
 
@@ -30,4 +40,64 @@
 .e-con.e-parent.rf-texture-dots::after {
 	background-image: radial-gradient(circle, var(--rf-texture-color, #e4e4e7) calc(var(--rf-texture-line, 1px) * 1.6), transparent calc(var(--rf-texture-line, 1px) * 1.6 + 0.5px));
 	background-size: var(--rf-texture-gap, 34px) var(--rf-texture-gap, 34px);
+}
+
+// Patterns: the container's texture color, cut out by the pattern (a mask), one tile per Spacing.
+.e-con.e-parent:is(.rf-texture-honeycomb, .rf-texture-diagonal, .rf-texture-crosshatch, .rf-texture-waves, .rf-texture-zigzag, .rf-texture-triangles, .rf-texture-diamonds, .rf-texture-plus, .rf-texture-rings, .rf-texture-bricks, .rf-texture-checker)::after {
+	background-color: var(--rf-texture-color, #e4e4e7);
+}
+
+.e-con.e-parent.rf-texture-honeycomb::after {
+	--rf-tx-pattern: url("data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 100" fill="none" stroke="#000" stroke-width="1.4"%3E%3Cpath d="M28 66L0 50V16L28 0l28 16v34L28 66v34M0 50v50M56 50v50"/%3E%3C/svg%3E");
+	--rf-tx-psize: calc(var(--rf-texture-gap, 34px) * 1) calc(var(--rf-texture-gap, 34px) * 1.7857);
+}
+
+.e-con.e-parent.rf-texture-diagonal::after {
+	--rf-tx-pattern: url("data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" fill="none" stroke="#000" stroke-width="1.4"%3E%3Cpath d="M-1 1l2-2M0 10L10 0M9 11l2-2"/%3E%3C/svg%3E");
+	--rf-tx-psize: calc(var(--rf-texture-gap, 34px) * 1) calc(var(--rf-texture-gap, 34px) * 1);
+}
+
+.e-con.e-parent.rf-texture-crosshatch::after {
+	--rf-tx-pattern: url("data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" fill="none" stroke="#000" stroke-width="1.4"%3E%3Cpath d="M-1 1l2-2M0 10L10 0M9 11l2-2M-1 9l2 2M0 0l10 10M9-1l2 2"/%3E%3C/svg%3E");
+	--rf-tx-psize: calc(var(--rf-texture-gap, 34px) * 1) calc(var(--rf-texture-gap, 34px) * 1);
+}
+
+.e-con.e-parent.rf-texture-waves::after {
+	--rf-tx-pattern: url("data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20" fill="none" stroke="#000" stroke-width="1.4"%3E%3Cpath d="M0 10q10-10 20 0t20 0"/%3E%3C/svg%3E");
+	--rf-tx-psize: calc(var(--rf-texture-gap, 34px) * 1.2) calc(var(--rf-texture-gap, 34px) * 0.6);
+}
+
+.e-con.e-parent.rf-texture-zigzag::after {
+	--rf-tx-pattern: url("data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20" fill="none" stroke="#000" stroke-width="1.4"%3E%3Cpath d="M0 15l10-10 10 10 10-10 10 10"/%3E%3C/svg%3E");
+	--rf-tx-psize: calc(var(--rf-texture-gap, 34px) * 1.2) calc(var(--rf-texture-gap, 34px) * 0.6);
+}
+
+.e-con.e-parent.rf-texture-triangles::after {
+	--rf-tx-pattern: url("data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 35" fill="none" stroke="#000" stroke-width="1.4"%3E%3Cpath d="M20 2l18 31H2z"/%3E%3C/svg%3E");
+	--rf-tx-psize: calc(var(--rf-texture-gap, 34px) * 1) calc(var(--rf-texture-gap, 34px) * 0.875);
+}
+
+.e-con.e-parent.rf-texture-diamonds::after {
+	--rf-tx-pattern: url("data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="1.4"%3E%3Cpath d="M10 1l9 9-9 9-9-9z"/%3E%3C/svg%3E");
+	--rf-tx-psize: calc(var(--rf-texture-gap, 34px) * 1) calc(var(--rf-texture-gap, 34px) * 1);
+}
+
+.e-con.e-parent.rf-texture-plus::after {
+	--rf-tx-pattern: url("data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="1.4"%3E%3Cpath d="M10 6v8M6 10h8"/%3E%3C/svg%3E");
+	--rf-tx-psize: calc(var(--rf-texture-gap, 34px) * 1) calc(var(--rf-texture-gap, 34px) * 1);
+}
+
+.e-con.e-parent.rf-texture-rings::after {
+	--rf-tx-pattern: url("data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="1.4"%3E%3Ccircle cx="10" cy="10" r="5"/%3E%3C/svg%3E");
+	--rf-tx-psize: calc(var(--rf-texture-gap, 34px) * 1) calc(var(--rf-texture-gap, 34px) * 1);
+}
+
+.e-con.e-parent.rf-texture-bricks::after {
+	--rf-tx-pattern: url("data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20" fill="none" stroke="#000" stroke-width="1.4"%3E%3Cpath d="M0 .7h40M0 10.7h40M.7 0v10.7M20.7 10.7V20"/%3E%3C/svg%3E");
+	--rf-tx-psize: calc(var(--rf-texture-gap, 34px) * 1.2) calc(var(--rf-texture-gap, 34px) * 0.6);
+}
+
+.e-con.e-parent.rf-texture-checker::after {
+	--rf-tx-pattern: conic-gradient(#000 25%, transparent 0 50%, #000 0 75%, transparent 0);
+	--rf-tx-psize: var(--rf-texture-gap, 34px) var(--rf-texture-gap, 34px);
 }

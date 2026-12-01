@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.152.0-foundation.8
+Stable tag: 0.152.0-foundation.9
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,9 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.152.0-foundation.9 =
+* Texture: Placement (under the content, over the background, or over the content: lines across pictures and text, links still work), Fade From (Default, the nine places Center Center to Bottom Right, or Custom with across / down) and Fade Reach (how far it fades before it is gone). New textures: Honeycomb, Diagonal lines, Crosshatch, Waves, Zigzag, Triangles, Diamonds, Plus signs, Rings, Bricks and Checkerboard, in the texture's color and at its spacing.
 
 = 0.152.0-foundation.8 =
 * Container: Style > Texture on main containers: lined, grid or dotted paper (the Pin Board's paper), drawn over the container's background and under its content, with its color, spacing (per screen size), line width and opacity. More textures will follow.

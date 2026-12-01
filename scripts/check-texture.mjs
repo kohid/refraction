@@ -4,6 +4,9 @@
  * - a main container with Lined, Grid or Dotted paper draws it over its background and under its content (the
  *   background color still shows between the lines, the heading stays on top and can be selected);
  * - an inner container with a texture pasted onto it draws none, and does not inherit its parent's;
+ * - Placement over the content: the texture lies over the heading, which can still be clicked;
+ * - Fade From and Fade Reach: the texture is there at the start of the fade and gone past its reach (pixels);
+ * - every pattern (Honeycomb, Waves, Bricks...) draws, in the texture's color;
  * - phone: the phone spacing applies, nothing wider than the screen;
  * - Edit Mode: Style > Texture is in a main container's panel and not in an inner one's; a texture chosen there
  *   shows at once.
@@ -11,7 +14,7 @@
  * Usage: node scripts/check-texture.mjs [--site /tmp/rf-tx-site] [--port 8983] [--shots /tmp/texture-shots]
  */
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -70,6 +73,23 @@ function page( title, elements ) {
 	return { id, url: `${ BASE }/?page_id=${ id }` };
 }
 
+const PATTERNS = [ 'honeycomb', 'diagonal', 'crosshatch', 'waves', 'zigzag', 'triangles', 'diamonds', 'plus', 'rings', 'bricks', 'checker' ];
+
+/** Share of dark pixels in a PNG between two fractions of its width (Python reads the pixels). */
+function darkShare( png, from, to ) {
+	const file = join( SHOTS, '_probe.png' );
+	writeFileSync( file, png );
+	return Number( execFileSync( 'python3', [ '-c', `
+import sys
+from PIL import Image
+im = Image.open(sys.argv[1]).convert('L')
+w, h = im.size
+a, b = int(w * float(sys.argv[2])), int(w * float(sys.argv[3]))
+px = [im.getpixel((x, y)) for x in range(a, b) for y in range(0, h, 2)]
+print(sum(1 for v in px if v < 128) / max(1, len(px)))
+`, file, String( from ), String( to ) ], { encoding: 'utf8' } ).trim() );
+}
+
 const heading = ( id, title ) => ( { id, elType: 'widget', widgetType: 'heading', settings: { title, header_size: 'h2' }, elements: [] } );
 const con = ( id, settings, elements ) => ( { id, elType: 'container', settings: { content_width: 'boxed', min_height: { unit: 'px', size: 260 }, background_background: 'classic', background_color: '#FFF4D6', ...settings }, elements } );
 
@@ -98,7 +118,9 @@ async function main() {
 			con( 'txmain2', { rf_texture: 'grid' }, [ heading( 'txhd003', 'Grid' ) ] ),
 			con( 'txmain3', { rf_texture: 'dots' }, [ heading( 'txhd004', 'Dots' ) ] ),
 			con( 'txmain4', {}, [ heading( 'txhd005', 'None' ) ] ),
-		] );
+			con( 'txover1', { rf_texture: 'diagonal', rf_texture_place: 'over', background_color: '#FFFFFF' }, [ { id: 'txbtn01', elType: 'widget', widgetType: 'button', settings: { text: 'Under the lines', link: { url: '#clicked' } }, elements: [] } ] ),
+			con( 'txfade1', { rf_texture: 'grid', rf_texture_color: '#000000', rf_texture_line: { size: 2 }, rf_texture_gap: { unit: 'px', size: 12 }, rf_texture_fade: 'center left', rf_texture_reach: { size: 50 }, background_color: '#FFFFFF' }, [] ),
+		].concat( PATTERNS.map( ( name, i ) => con( `txpat${ String( i ).padStart( 2, '0' ) }`, { rf_texture: name, rf_texture_color: '#1F4FB3', rf_texture_gap: { unit: 'px', size: 40 }, min_height: { unit: 'px', size: 140 }, background_color: '#FFFFFF' }, [ heading( `txph${ String( i ).padStart( 3, '0' ) }`, name ) ] ) ) ) );
 
 		const ctx = await browser.newContext( { viewport: { width: 1300, height: 900 } } );
 		const p = await ctx.newPage();
@@ -125,6 +147,38 @@ async function main() {
 		await p.locator( '.refraction-element-txmain1' ).screenshot( { path: join( SHOTS, 'lined.png' ) } );
 		const bg = await p.locator( '.refraction-element-txmain1' ).evaluate( ( n ) => getComputedStyle( n ).backgroundColor );
 		check( 'site', 'the container\'s own background still shows under the lines', 'rgb(255, 244, 214)' === bg, bg );
+		// Placement over the content.
+		const over = await layer( 'txover1' );
+		const clickable = await p.evaluate( () => {
+			const b = document.querySelector( '.refraction-element-txbtn01 .refraction-button' );
+			const r = b.getBoundingClientRect();
+			const hit = document.elementFromPoint( r.left + ( r.width / 2 ), r.top + ( r.height / 2 ) );
+			return !! hit && b.contains( hit );
+		} );
+		check( 'placement', 'Over the content: the texture lies over the button (above it), which can still be clicked', '3' === over.z && clickable, JSON.stringify( { over, clickable } ) );
+		await p.locator( '.refraction-element-txover1' ).screenshot( { path: join( SHOTS, 'over.png' ) } );
+
+		// Fade From Center Left, reach 50 %: lines on the left, none past the middle.
+		const fadePng = await p.locator( '.refraction-element-txfade1' ).screenshot( { path: join( SHOTS, 'fade-left.png' ) } );
+		const left = darkShare( fadePng, 0.02, 0.15 );
+		const right = darkShare( fadePng, 0.6, 0.98 );
+		check( 'fade', 'Fade From Center Left with a 50 % reach: the grid shows on the left and is gone past the middle', left > 0.05 && right < 0.005, `${ left } ${ right }` );
+
+		// Every pattern draws, in the texture's color.
+		const patterns = await p.evaluate( ( names ) => names.map( ( name, i ) => {
+			const n = document.querySelector( `.refraction-element-txpat${ String( i ).padStart( 2, '0' ) }` );
+			const s = getComputedStyle( n, '::after' );
+			return { name, mask: s.maskImage || s.webkitMaskImage, color: s.backgroundColor };
+		} ), PATTERNS );
+		const drawn = patterns.filter( ( x ) => /(data:image\/svg|conic-gradient)/.test( x.mask ) && 'rgb(31, 79, 179)' === x.color );
+		check( 'patterns', `all ${ PATTERNS.length } patterns draw in the texture's color`, drawn.length === PATTERNS.length, JSON.stringify( patterns.filter( ( x ) => ! drawn.includes( x ) ) ).slice( 0, 400 ) );
+		for ( let i = 0; i < PATTERNS.length; i++ ) {
+			const shot = await p.locator( `.refraction-element-txpat${ String( i ).padStart( 2, '0' ) }` ).screenshot( { path: join( SHOTS, `pattern-${ PATTERNS[ i ] }.png` ) } );
+			const share = darkShare( shot, 0.4, 0.98 );
+			if ( share < 0.01 ) {
+				check( 'patterns', `${ PATTERNS[ i ] } is visible`, false, String( share ) );
+			}
+		}
 		await ctx.close();
 
 		const phone = await browser.newContext( { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } );
@@ -163,6 +217,14 @@ async function main() {
 		await sleep( 1200 );
 		const live = await pv.locator( '.refraction-element-txmain4' ).evaluate( ( n ) => getComputedStyle( n, '::after' ).backgroundImage );
 		check( 'edit mode', 'a texture chosen in the panel shows at once', /radial-gradient/.test( live ), live );
+		await ed.evaluate( () => {
+			$e.run( 'document/elements/settings', { container: refraction.getContainer( 'txmain4' ), settings: { rf_texture: 'honeycomb', rf_texture_place: 'over', rf_texture_fade: 'top right' } } );
+		} );
+		await sleep( 1200 );
+		const live2 = await pv.locator( '.refraction-element-txmain4' ).evaluate( ( n ) => {
+			const s = getComputedStyle( n, '::after' ); return { z: s.zIndex, mask: s.maskImage || s.webkitMaskImage };
+		} );
+		check( 'edit mode', 'Honeycomb, Over the content and Fade From Top Right show at once', '3' === live2.z && /data:image\/svg/.test( live2.mask ) && /radial-gradient\(circle at 100% 0/.test( live2.mask.replace( 'farthest-corner ', '' ) ), JSON.stringify( live2 ).slice( 0, 300 ) );
 		await ed.evaluate( () => $e.run( 'document/elements/select', { container: refraction.getContainer( 'txmain4' ) } ) );
 		await sleep( 600 );
 		await ed.click( '.refraction-control-section_rf_texture' ).catch( () => {} );
