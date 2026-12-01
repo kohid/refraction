@@ -131,6 +131,8 @@ async function main() {
 			con( 'txgrad1', { background_background: 'gradient', background_color: '#000000', background_color_b: '#000000', background_gradient_image: { url: HALF, id: '' }, background_gradient_image_position: 'center left', background_gradient_image_size: 'cover' }, [
 				{ id: 'txgrad2', elType: 'container', isInner: true, settings: { background_background: 'gradient', background_color: '#000000', background_color_b: '#000000', min_height: { unit: 'px', size: 60 }, width: { unit: '%', size: 100 } }, elements: [] },
 			] ),
+			// The classic Image's options on the Image over the gradient: Custom position, Fixed, Repeat-x, Custom width.
+			con( 'txgrad3', { background_background: 'gradient', background_color: '#000000', background_color_b: '#222222', background_gradient_image: { url: HALF, id: '' }, background_gradient_image_position: 'initial', background_gradient_image_xpos: { unit: '%', size: 30 }, background_gradient_image_ypos: { unit: 'px', size: 10 }, background_gradient_image_attachment: 'fixed', background_gradient_image_repeat: 'repeat-x', background_gradient_image_size: 'initial', background_gradient_image_bg_width: { unit: '%', size: 30 } }, [] ),
 			con( 'txfade1', { rf_texture: 'grid', rf_texture_color: '#000000', rf_texture_line: { size: 2 }, rf_texture_gap: { unit: 'px', size: 12 }, rf_texture_fade: 'center left', rf_texture_reach: { size: 50 }, background_color: '#FFFFFF' }, [] ),
 		].concat( PATTERNS.map( ( name, i ) => con( `txpat${ String( i ).padStart( 2, '0' ) }`, { rf_texture: name, rf_texture_color: '#1F4FB3', rf_texture_gap: { unit: 'px', size: 40 }, min_height: { unit: 'px', size: 140 }, background_color: '#FFFFFF' }, [ heading( `txph${ String( i ).padStart( 3, '0' ) }`, name ) ] ) ) ) );
 
@@ -187,6 +189,12 @@ async function main() {
 		const grad = { picture: darkShare( gradPng, 0.05, 0.4 ), gradient: darkShare( gradPng, 0.6, 0.95 ) };
 		const gradCss = await p.evaluate( () => [ 'txgrad1', 'txgrad2' ].map( ( id ) => getComputedStyle( document.querySelector( `.refraction-element-${ id }` ) ).backgroundImage.slice( 0, 60 ) ) );
 		check( 'background', 'Gradient with an Image over the gradient: the picture over it, the gradient through its see-through part; a child\'s own gradient does not get the picture', grad.picture < 0.5 && grad.gradient > 0.9 && /^url/.test( gradCss[ 0 ] ) && /^linear-gradient/.test( gradCss[ 1 ] ), JSON.stringify( { grad, gradCss } ) );
+
+		const custom = await p.locator( '.refraction-element-txgrad3' ).evaluate( ( n ) => {
+			const c = getComputedStyle( n );
+			return [ c.backgroundPosition, c.backgroundAttachment, c.backgroundRepeat, c.backgroundSize ];
+		} );
+		check( 'background', 'the Image over the gradient has the classic options: Custom position (30% 10px), Fixed, Repeat-x, Custom width (30%); the gradient keeps its own', '30% 10px, 0% 0%' === custom[ 0 ] && 'fixed, scroll' === custom[ 1 ] && 'repeat-x, no-repeat' === custom[ 2 ] && '30% auto, auto' === custom[ 3 ], JSON.stringify( custom ) );
 
 		// Fade shape.
 		const masks = await p.evaluate( () => [ 'txshape1', 'txshape2', 'txshape3' ].map( ( id ) => {

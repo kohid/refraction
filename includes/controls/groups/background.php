@@ -309,74 +309,6 @@ class Group_Control_Background extends Group_Control_Base {
 			'of_type' => 'gradient',
 		];
 
-		$fields['gradient_image_position'] = [
-			'label' => esc_html__( 'Image position', 'refraction' ),
-			'type' => Controls_Manager::SELECT,
-			'default' => 'center center',
-			'responsive' => true,
-			'options' => [
-				'center center' => esc_html__( 'Center Center', 'refraction' ),
-				'center left' => esc_html__( 'Center Left', 'refraction' ),
-				'center right' => esc_html__( 'Center Right', 'refraction' ),
-				'top center' => esc_html__( 'Top Center', 'refraction' ),
-				'top left' => esc_html__( 'Top Left', 'refraction' ),
-				'top right' => esc_html__( 'Top Right', 'refraction' ),
-				'bottom center' => esc_html__( 'Bottom Center', 'refraction' ),
-				'bottom left' => esc_html__( 'Bottom Left', 'refraction' ),
-				'bottom right' => esc_html__( 'Bottom Right', 'refraction' ),
-			],
-			// Two layers: the picture, then the gradient (which keeps its own place and size).
-			'selectors' => [
-				'{{SELECTOR}}' => 'background-position: {{VALUE}}, 0% 0%;',
-			],
-			'condition' => [
-				'background' => [ 'gradient' ],
-				'gradient_image[url]!' => '',
-			],
-			'of_type' => 'gradient',
-		];
-
-		$fields['gradient_image_size'] = [
-			'label' => esc_html__( 'Image size', 'refraction' ),
-			'type' => Controls_Manager::SELECT,
-			'default' => 'cover',
-			'responsive' => true,
-			'options' => [
-				'auto' => esc_html__( 'Auto', 'refraction' ),
-				'cover' => esc_html__( 'Cover', 'refraction' ),
-				'contain' => esc_html__( 'Contain', 'refraction' ),
-			],
-			'selectors' => [
-				'{{SELECTOR}}' => 'background-size: {{VALUE}}, auto;',
-			],
-			'condition' => [
-				'background' => [ 'gradient' ],
-				'gradient_image[url]!' => '',
-			],
-			'of_type' => 'gradient',
-		];
-
-		$fields['gradient_image_repeat'] = [
-			'label' => esc_html__( 'Image repeat', 'refraction' ),
-			'type' => Controls_Manager::SELECT,
-			'default' => 'no-repeat',
-			'responsive' => true,
-			'options' => [
-				'no-repeat' => esc_html__( 'No-repeat', 'refraction' ),
-				'repeat' => esc_html__( 'Repeat', 'refraction' ),
-				'repeat-x' => esc_html__( 'Repeat-x', 'refraction' ),
-				'repeat-y' => esc_html__( 'Repeat-y', 'refraction' ),
-			],
-			'selectors' => [
-				'{{SELECTOR}}' => 'background-repeat: {{VALUE}}, no-repeat;',
-			],
-			'condition' => [
-				'background' => [ 'gradient' ],
-				'gradient_image[url]!' => '',
-			],
-			'of_type' => 'gradient',
-		];
-
 		$fields['image'] = [
 			'label' => esc_html__( 'Image', 'refraction' ),
 			'type' => Controls_Manager::MEDIA,
@@ -609,6 +541,44 @@ class Group_Control_Background extends Group_Control_Base {
 				'image[url]!' => '',
 			],
 		];
+
+		// The Image over the gradient gets the classic Image's own options (0.152.4): Position (with Custom X and Y),
+		// Attachment, Repeat, Display Size (with Custom width), made from them so they stay the same. Each writes two
+		// layers: the picture's value, then the gradient's (which keeps its own place and size).
+		$layer_tail = [ 'background-position' => '0% 0%', 'background-attachment' => 'scroll', 'background-repeat' => 'no-repeat', 'background-size' => 'auto' ];
+		$copies = [];
+
+		foreach ( [ 'position', 'xpos', 'ypos', 'attachment', 'attachment_alert', 'repeat', 'size', 'bg_width' ] as $key ) {
+			$field = $fields[ $key ];
+			$condition = [ 'background' => [ 'gradient' ], 'gradient_image[url]!' => '' ];
+
+			foreach ( [ 'position', 'size', 'attachment' ] as $on ) {
+				if ( isset( $field['condition'][ $on ] ) ) {
+					$condition[ 'gradient_image_' . $on ] = $field['condition'][ $on ];
+				}
+			}
+
+			$field['condition'] = $condition;
+			$field['of_type'] = 'gradient';
+
+			foreach ( (array) ( $field['selectors'] ?? [] ) as $selector => $css ) {
+				$css = str_replace( [ '{{xpos.', '{{ypos.' ], [ '{{gradient_image_xpos.', '{{gradient_image_ypos.' ], rtrim( trim( $css ), ';' ) );
+				list( $property ) = array_map( 'trim', explode( ':', $css, 2 ) );
+				$field['selectors'][ $selector ] = $css . ( isset( $layer_tail[ $property ] ) ? ', ' . $layer_tail[ $property ] : '' ) . ';';
+			}
+
+			$copies[ 'gradient_image_' . $key ] = $field;
+		}
+
+		// Friendlier starting values for a picture over a gradient: centred, not repeated, covering.
+		$copies['gradient_image_position']['default'] = 'center center';
+		$copies['gradient_image_repeat']['default'] = 'no-repeat';
+		$copies['gradient_image_size']['default'] = 'cover';
+		$copies['gradient_image_position']['separator'] = 'default';
+
+		// Right after the Image over the gradient, in the panel.
+		$at = array_search( 'gradient_image', array_keys( $fields ), true ) + 1;
+		$fields = array_slice( $fields, 0, $at, true ) + $copies + array_slice( $fields, $at, null, true );
 
 		$fields['video_link'] = [
 			'label' => esc_html__( 'Video Link', 'refraction' ),

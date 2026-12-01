@@ -81,10 +81,10 @@ const nextId = ( prefix ) => `${ prefix }${ String( ++uid ).padStart( 7 - prefix
 const heading = ( title ) => ( { id: nextId( 'h' ), elType: 'widget', widgetType: 'heading', settings: { title, header_size: 'h3' }, elements: [] } );
 const box = ( id, elements, settings = {} ) => ( { id, elType: 'container', settings: { content_width: 'boxed', boxed_width: { unit: 'px', size: 1100 }, padding: { unit: 'px', top: '30', right: '0', bottom: '30', left: '0', isLinked: false }, ...settings }, elements } );
 
-const point = ( id, i ) => ( { id: nextId( 'c' ), elType: 'container', settings: { content_width: 'full' }, elements: [ heading( `Point ${ i } (${ id })` ) ] } );
+const point = ( id, i, boxes = {} ) => ( { id: nextId( 'c' ), elType: 'container', settings: { content_width: 'full', flex_direction: 'column', ...boxes }, elements: [ heading( `Point ${ i } (${ id })` ) ] } );
 const PIC = '/wp-includes/images/w-logo-blue.png';
 const PIC2 = '/wp-includes/images/w-logo-gray-white-bg.png';
-const diagram = ( id, settings = {}, count = 5, { oldHub = false, media = [], rows = [] } = {} ) => ( {
+const diagram = ( id, settings = {}, count = 5, { oldHub = false, media = [], rows = [], boxes = {} } = {} ) => ( {
 	id,
 	elType: 'widget',
 	widgetType: 'refraction-ring-diagram',
@@ -99,7 +99,7 @@ const diagram = ( id, settings = {}, count = 5, { oldHub = false, media = [], ro
 		} ) ) ),
 		...settings,
 	},
-	elements: ( oldHub ? [ { id: nextId( 'c' ), elType: 'container', settings: { content_width: 'full' }, elements: [ heading( `Hub (${ id })` ) ] } ] : [] ).concat( Array.from( { length: count }, ( _, i ) => point( id, i + 1 ) ) ),
+	elements: ( oldHub ? [ { id: nextId( 'c' ), elType: 'container', settings: { content_width: 'full' }, elements: [ heading( `Hub (${ id })` ) ] } ] : [] ).concat( Array.from( { length: count }, ( _, i ) => point( id, i + 1, boxes ) ) ),
 } );
 
 /** The carousel's parts, measured in the page. */
@@ -185,7 +185,7 @@ async function main() {
 			// Saved before 0.152.2: hub colors and a card color are carried over.
 			box( 'rdbx008', [ diagram( 'rdmg001', { intro: 'none', hub_color: '#123456', hub_color_2: '#654321', card_bg: '#FFEEDD' }, 3 ) ] ),
 			// Content at the bottom of the hub; on phones the circle with the points under it.
-			box( 'rdbx009', [ diagram( 'rdbl001', { intro: 'none', hub_content_v: 'flex-end', arrange_mobile: 'below', arrows: 'yes' }, 4 ) ] ),
+			box( 'rdbx009', [ diagram( 'rdbl001', { intro: 'none', arrange_mobile: 'below', arrows: 'yes' }, 4, { boxes: { flex_justify_content: 'flex-end' } } ) ] ),
 			{ id: 'rdspace', elType: 'container', settings: { min_height: { unit: 'px', size: 1400 } }, elements: [] },
 			box( 'rdbx003', [ diagram( 'rdin001', { intro: 'draw' } ) ] ),
 		] );
@@ -302,10 +302,12 @@ async function main() {
 		await p.locator( '.refraction-element-rdbl001' ).scrollIntoViewIfNeeded();
 		const bottomed = await p.locator( '.refraction-element-rdbl001 .rf-rd' ).evaluate( ( root ) => {
 			const hub = root.querySelector( '.rf-rd__hub' ).getBoundingClientRect();
-			const panel = root.querySelector( '.rf-rd__panel.is-active' ).getBoundingClientRect();
-			return { hubMid: hub.top + ( hub.height / 2 ), hubBottom: hub.bottom, top: panel.top, bottom: panel.bottom };
+			const holder = root.querySelector( '.rf-rd__panel.is-active > .e-con' ).getBoundingClientRect();
+			const panel = root.querySelector( '.rf-rd__panel.is-active .refraction-heading-title' ).getBoundingClientRect();
+			const pad = parseFloat( getComputedStyle( root.querySelector( '.rf-rd__hub' ) ).paddingTop );
+			return { hubMid: hub.top + ( hub.height / 2 ), hubBottom: hub.bottom, top: panel.top, bottom: panel.bottom, fills: Math.abs( holder.height - ( hub.height - ( 2 * pad ) ) ) <= 2 };
 		} );
-		check( 'hub', 'Content position Bottom: the content sits in the lower part of the hub', bottomed.top > bottomed.hubMid && bottomed.bottom <= bottomed.hubBottom, JSON.stringify( bottomed ) );
+		check( 'hub', 'the point\'s container fills the hub: its Justify Content End puts the content in the lower part of the hub', bottomed.fills && bottomed.top > bottomed.hubMid && bottomed.bottom <= bottomed.hubBottom, JSON.stringify( bottomed ) );
 		await p.locator( '.refraction-element-rdbl001' ).screenshot( { path: join( SHOTS, 'content-bottom.png' ) } );
 
 		// The entrance.
@@ -402,24 +404,37 @@ async function main() {
 		const edFill = await pv.locator( '.refraction-element-rdhp001 .rf-rd' ).evaluate( ( root ) => [ getComputedStyle( root.querySelector( '.rf-rd__hub-fill' ) ).backgroundColor, getComputedStyle( root.querySelector( '.rf-rd__hub-overlay' ) ).opacity ] );
 		check( 'edit mode', 'the hub\'s Background (a color) and the overlay\'s opacity show at once', 'rgb(170, 0, 0)' === edFill[ 0 ] && '0.8' === edFill[ 1 ], JSON.stringify( edFill ) );
 
-		await set( 'rdbl001', { hub_content_v: 'flex-start' } );
+		const boxId = await ed.evaluate( () => refraction.getContainer( 'rdbl001' ).children[ 0 ].id );
+		await set( boxId, { flex_justify_content: 'flex-start' } );
 		const topped = await pv.locator( '.refraction-element-rdbl001 .rf-rd' ).evaluate( ( root ) => {
 			const hub = root.querySelector( '.rf-rd__hub' ).getBoundingClientRect();
-			return root.querySelector( '.rf-rd__panel.is-active' ).getBoundingClientRect().bottom < hub.top + ( hub.height / 2 );
+			return root.querySelector( '.rf-rd__panel.is-active .refraction-heading-title' ).getBoundingClientRect().bottom < hub.top + ( hub.height / 2 );
 		} );
-		check( 'edit mode', 'Content position Top shows at once', topped );
+		check( 'edit mode', 'the container in the hub set to Justify Content Start puts its content at the top at once', topped );
 		await set( 'rdbl001', { arrange: 'below' } );
 		const edBelow = await measure( pv, 'rdbl001' );
 		check( 'edit mode', 'Arrangement "The circle, the points under it" shows at once', edBelow.ringShown && edBelow.points.every( ( x ) => x.body.top >= edBelow.hub.bottom - 1 ), JSON.stringify( edBelow.points.map( ( x ) => x.body.top ) ) + ' ' + edBelow.hub.bottom );
 		await set( 'rdbl001', { arrange: 'ring' } );
 
+		// The panel can show its loading cover again just after it went: wait for it, try, and try again.
+		const clickRow = async ( index ) => {
+			for ( let attempt = 0; attempt < 6; attempt++ ) {
+				await ed.waitForSelector( '#refraction-panel-state-loading', { state: 'hidden', timeout: 30000 } ).catch( () => {} );
+				try {
+					await ed.locator( '.refraction-control-items .refraction-repeater-row-item-title' ).nth( index ).click( { timeout: 5000 } );
+					return;
+				} catch ( err ) {
+					await sleep( 1000 );
+				}
+			}
+			throw new Error( `could not click row ${ index } of the panel` );
+		};
 		let e = await measure( pv, 'rdca001' );
 		check( 'edit mode', 'the preview draws Point 1 in the hub and the five points around the ring, with their marks', /^Point 1 \(rdca001\)/.test( e.hubText ) && 5 === e.points.length && e.points.every( ( x ) => Math.abs( x.dist - ( e.ringW / 2 ) ) <= 4 ) && 'number:2' === e.points[ 1 ].mark && 'image' === e.points[ 2 ].mark, JSON.stringify( { hub: e.hubText, p: e.points.map( ( x ) => [ x.dist, x.mark ] ) } ) );
 
 		await ed.evaluate( () => $e.run( 'document/elements/select', { container: refraction.getContainer( 'rdca001' ) } ) );
 		await sleep( 900 );
-		await ed.waitForSelector( '#refraction-panel-state-loading', { state: 'hidden', timeout: 60000 } ).catch( () => {} );
-		await ed.locator( '.refraction-control-items .refraction-repeater-row-item-title' ).nth( 3 ).click();
+		await clickRow( 3 );
 		await sleep( 1200 );
 		e = await measure( pv, 'rdca001' );
 		check( 'edit mode', 'the row chosen in the panel (Point 4) shows in the hub', /^Point 4 \(rdca001\)/.test( e.hubText ) && 3 === e.current, e.hubText );
@@ -460,8 +475,7 @@ async function main() {
 		await sleep( 1500 );
 		await ed.evaluate( () => $e.run( 'document/elements/select', { container: refraction.getContainer( 'rdca001' ) } ) );
 		await sleep( 900 );
-		await ed.waitForSelector( '#refraction-panel-state-loading', { state: 'hidden', timeout: 60000 } ).catch( () => {} );
-		await ed.locator( '.refraction-control-items .refraction-repeater-row-item-title' ).nth( 0 ).click();
+		await clickRow( 0 );
 		await sleep( 1200 );
 		e = await measure( pv, 'rdca001' );
 		check( 'edit mode', 'a widget dropped into Point 1\'s container shows in the hub', /In the hub/.test( e.hubText ), e.hubText );

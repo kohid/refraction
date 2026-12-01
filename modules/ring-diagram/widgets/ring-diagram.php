@@ -535,19 +535,6 @@ class Ring_Diagram extends Widget_Nested_Base {
 			'selectors' => [ '{{WRAPPER}} .rf-rd' => '--rf-rd-hub: {{SIZE}}{{UNIT}};' ],
 		] );
 
-		$this->add_responsive_control( 'hub_content_v', [
-			'label' => esc_html__( 'Content position', 'refraction' ),
-			'type' => Controls_Manager::CHOOSE,
-			'options' => [
-				'flex-start' => [ 'title' => esc_html__( 'Top', 'refraction' ), 'icon' => 'rficon-v-align-top' ],
-				'center' => [ 'title' => esc_html__( 'Middle', 'refraction' ), 'icon' => 'rficon-v-align-middle' ],
-				'flex-end' => [ 'title' => esc_html__( 'Bottom', 'refraction' ), 'icon' => 'rficon-v-align-bottom' ],
-			],
-			'default' => 'center',
-			'selectors' => [ '{{WRAPPER}} .rf-rd' => '--rf-rd-hub-v: {{VALUE}};' ],
-			'description' => esc_html__( 'Where the current point\'s content sits in the hub: at the top, in the middle or at the bottom (inside the space around it).', 'refraction' ),
-		] );
-
 		$this->add_responsive_control( 'hub_padding', [
 			'label' => esc_html__( 'Space around the content', 'refraction' ) . ' (%)',
 			'type' => Controls_Manager::SLIDER,
@@ -555,7 +542,7 @@ class Ring_Diagram extends Widget_Nested_Base {
 			'default' => [ 'size' => 14 ],
 			// A % padding would be of the stage's width (the hub's containing block), not the hub's: worked out from its size.
 			'selectors' => [ '{{WRAPPER}} .rf-rd' => '--rf-rd-hub-pad: calc(var(--rf-rd-hub, 340px) * {{SIZE}} / 100);' ],
-			'description' => esc_html__( 'Keeps the current point\'s content inside the round hub.', 'refraction' ),
+			'description' => esc_html__( 'Keeps the current point\'s container inside the round hub. The container fills the rest: place its content with the container\'s own settings (Justify Content, Align Items, padding).', 'refraction' ),
 		] );
 
 		// The Container's own background settings (Color or Gradient), on the round hub (0.152.2; replaces two colors).

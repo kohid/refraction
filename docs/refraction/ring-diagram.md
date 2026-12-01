@@ -41,7 +41,7 @@ Style
 - **Hub**:
   - size, per screen size;
   - **Space around the content**, as a % of the hub;
-  - **Content position** (0.152.3, per screen size): Top, Middle or Bottom of the hub (inside the space around it);
+  - **The point's container fills the hub** (0.152.4; inside the space around the content), so its own settings (Justify Content, Align Items, padding) place what is in it: at the top, the middle or the bottom. This replaced the Content position setting of 0.152.3;
   - **Background** (0.152.2): the Container's own background settings, Color or Gradient (two colors with their locations, Linear or Radial, angle or position); a green gradient by default. Hub colors saved before 0.152.2 are carried over (`migrate_settings()`).
   - **Background Overlay**: color or gradient, opacity, blend mode; over the background and the points' hub pictures, under the content;
   - **Hub picture changes with**: Fade, Zoom, Slide (the way the points go), Blur or At once, and its duration (how the content changes stays in Content > Carousel);
