@@ -31,8 +31,10 @@
 }
 
 .rf-rd__orbit {
-	position: var(--rf-rd-pos, absolute);
+	position: var(--rf-rd-orbit-pos, var(--rf-rd-pos, absolute));
 	inset: 0;
+	// The circle with the points under it: the ring and hub are in the room left at the top, the chips below it.
+	padding-top: var(--rf-rd-orbit-pt, 0);
 	display: var(--rf-rd-orbit-d, block);
 	flex-wrap: wrap;
 	justify-content: center;
@@ -45,7 +47,7 @@
 .rf-rd__ring {
 	position: absolute;
 	left: 50%;
-	top: 50%;
+	top: var(--rf-rd-cy, 50%);
 	display: var(--rf-rd-ring-d, block);
 	width: var(--rf-rd-ring, 440px);
 	height: var(--rf-rd-ring, 440px);
@@ -85,7 +87,7 @@
 	display: none;
 	position: absolute;
 	left: 50%;
-	top: 50%;
+	top: var(--rf-rd-cy, 50%);
 	width: calc(var(--rf-rd-ring, 440px) * 0.84);
 	aspect-ratio: 1;
 	translate: -50% -50%;
@@ -102,15 +104,17 @@
 // ------------------------------------------------------------------ hub: the current point's content
 
 .rf-rd__hub {
-	position: var(--rf-rd-pos, absolute);
-	left: var(--rf-rd-x, 50%);
-	top: var(--rf-rd-y, 50%);
-	translate: var(--rf-rd-tr, -50% -50%);
+	// The hub's own place first (the circle with the points under it), else the arrangement's.
+	position: var(--rf-rd-hub-pos, var(--rf-rd-pos, absolute));
+	left: var(--rf-rd-hub-x, var(--rf-rd-x, 50%));
+	top: var(--rf-rd-hub-y, var(--rf-rd-y, 50%));
+	translate: var(--rf-rd-hub-tr, var(--rf-rd-tr, -50% -50%));
 	order: var(--rf-rd-hub-order, 0);
 	align-self: center;
 	flex: 0 0 auto;
 	display: flex;
-	align-items: center;
+	// Style > Hub > Content position: top, middle or bottom of the hub.
+	align-items: var(--rf-rd-hub-v, center);
 	justify-content: center;
 	box-sizing: border-box;
 	width: var(--rf-rd-hub-w, var(--rf-rd-hub, 340px));
@@ -178,7 +182,7 @@
 
 .rf-rd__panel {
 	grid-area: 1 / 1;
-	align-self: center;
+	align-self: var(--rf-rd-hub-v, center);
 	min-width: 0;
 	visibility: hidden;
 

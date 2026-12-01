@@ -2,6 +2,14 @@
 // Global selectors for Refraction Front-End
 //
 
+// A Background's "Image over the gradient" (includes/controls/groups/background.php) is a layer of the gradient's
+// background-image, passed by this variable. Not inherited: a child with a gradient of its own never gets its
+// parent's picture.
+@property --rf-bg-gradient-image {
+	syntax: "*";
+	inherits: false;
+}
+
 .refraction {
 
 	* {

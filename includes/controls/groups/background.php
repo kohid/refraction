@@ -252,7 +252,7 @@ class Group_Control_Background extends Group_Control_Base {
 			'device_args' => $angel_device_args,
 			'responsive' => true,
 			'selectors' => [
-				'{{SELECTOR}}' => 'background-color: transparent; background-image: linear-gradient({{SIZE}}{{UNIT}}, {{color.VALUE}} {{color_stop.SIZE}}{{color_stop.UNIT}}, {{color_b.VALUE}} {{color_b_stop.SIZE}}{{color_b_stop.UNIT}})',
+				'{{SELECTOR}}' => 'background-color: transparent; background-image: var(--rf-bg-gradient-image,) linear-gradient({{SIZE}}{{UNIT}}, {{color.VALUE}} {{color_stop.SIZE}}{{color_stop.UNIT}}, {{color_b.VALUE}} {{color_b_stop.SIZE}}{{color_b_stop.UNIT}})',
 			],
 			'condition' => [
 				'background' => [ 'gradient' ],
@@ -279,11 +279,100 @@ class Group_Control_Background extends Group_Control_Base {
 			'device_args' => $position_device_args,
 			'responsive' => true,
 			'selectors' => [
-				'{{SELECTOR}}' => 'background-color: transparent; background-image: radial-gradient(at {{VALUE}}, {{color.VALUE}} {{color_stop.SIZE}}{{color_stop.UNIT}}, {{color_b.VALUE}} {{color_b_stop.SIZE}}{{color_b_stop.UNIT}})',
+				'{{SELECTOR}}' => 'background-color: transparent; background-image: var(--rf-bg-gradient-image,) radial-gradient(at {{VALUE}}, {{color.VALUE}} {{color_stop.SIZE}}{{color_stop.UNIT}}, {{color_b.VALUE}} {{color_b_stop.SIZE}}{{color_b_stop.UNIT}})',
 			],
 			'condition' => [
 				'background' => [ 'gradient' ],
 				'gradient_type' => 'radial',
+			],
+			'of_type' => 'gradient',
+		];
+
+		// A picture over the gradient (0.152.3): see-through parts of it show the gradient. It is a layer of the
+		// gradient's own background-image (the variable above, registered as not inherited in frontend/_global.scss),
+		// so the classic Image's background-image and this one never overwrite each other.
+		$fields['gradient_image'] = [
+			'label' => esc_html__( 'Image over the gradient', 'refraction' ),
+			'type' => Controls_Manager::MEDIA,
+			'dynamic' => [
+				'active' => true,
+			],
+			'separator' => 'before',
+			'description' => esc_html__( 'Shown over the gradient: a picture with see-through parts lets the gradient show through.', 'refraction' ),
+			'selectors' => [
+				'{{SELECTOR}}' => '--rf-bg-gradient-image: url("{{URL}}"),;',
+			],
+			'render_type' => 'template',
+			'condition' => [
+				'background' => [ 'gradient' ],
+			],
+			'of_type' => 'gradient',
+		];
+
+		$fields['gradient_image_position'] = [
+			'label' => esc_html__( 'Image position', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'center center',
+			'responsive' => true,
+			'options' => [
+				'center center' => esc_html__( 'Center Center', 'refraction' ),
+				'center left' => esc_html__( 'Center Left', 'refraction' ),
+				'center right' => esc_html__( 'Center Right', 'refraction' ),
+				'top center' => esc_html__( 'Top Center', 'refraction' ),
+				'top left' => esc_html__( 'Top Left', 'refraction' ),
+				'top right' => esc_html__( 'Top Right', 'refraction' ),
+				'bottom center' => esc_html__( 'Bottom Center', 'refraction' ),
+				'bottom left' => esc_html__( 'Bottom Left', 'refraction' ),
+				'bottom right' => esc_html__( 'Bottom Right', 'refraction' ),
+			],
+			// Two layers: the picture, then the gradient (which keeps its own place and size).
+			'selectors' => [
+				'{{SELECTOR}}' => 'background-position: {{VALUE}}, 0% 0%;',
+			],
+			'condition' => [
+				'background' => [ 'gradient' ],
+				'gradient_image[url]!' => '',
+			],
+			'of_type' => 'gradient',
+		];
+
+		$fields['gradient_image_size'] = [
+			'label' => esc_html__( 'Image size', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'cover',
+			'responsive' => true,
+			'options' => [
+				'auto' => esc_html__( 'Auto', 'refraction' ),
+				'cover' => esc_html__( 'Cover', 'refraction' ),
+				'contain' => esc_html__( 'Contain', 'refraction' ),
+			],
+			'selectors' => [
+				'{{SELECTOR}}' => 'background-size: {{VALUE}}, auto;',
+			],
+			'condition' => [
+				'background' => [ 'gradient' ],
+				'gradient_image[url]!' => '',
+			],
+			'of_type' => 'gradient',
+		];
+
+		$fields['gradient_image_repeat'] = [
+			'label' => esc_html__( 'Image repeat', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'no-repeat',
+			'responsive' => true,
+			'options' => [
+				'no-repeat' => esc_html__( 'No-repeat', 'refraction' ),
+				'repeat' => esc_html__( 'Repeat', 'refraction' ),
+				'repeat-x' => esc_html__( 'Repeat-x', 'refraction' ),
+				'repeat-y' => esc_html__( 'Repeat-y', 'refraction' ),
+			],
+			'selectors' => [
+				'{{SELECTOR}}' => 'background-repeat: {{VALUE}}, no-repeat;',
+			],
+			'condition' => [
+				'background' => [ 'gradient' ],
+				'gradient_image[url]!' => '',
 			],
 			'of_type' => 'gradient',
 		];

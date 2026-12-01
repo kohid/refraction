@@ -27,7 +27,7 @@ Content
 - **Layout**:
   - **Cards**: cards around a ring cut into one arc per point.
   - **Markers**: a round marker on a thin ring for each point, with the name outside it, facing away from the hub.
-  - **Arrangement**, per screen size: around the ring, or a list (the default on phones).
+  - **Arrangement**, per screen size: around the ring; a list (the default on phones: the hub a card, the points chips under it); or **the circle, the points under it** (0.152.3: the ring and the round hub kept, the points a row of chips under the ring that work the carousel).
   - **First point at** (degrees: 0 right, 90 bottom, -90 top).
   - **Spread over**: 360 means all around. Less gives an open ring.
 
@@ -41,6 +41,7 @@ Style
 - **Hub**:
   - size, per screen size;
   - **Space around the content**, as a % of the hub;
+  - **Content position** (0.152.3, per screen size): Top, Middle or Bottom of the hub (inside the space around it);
   - **Background** (0.152.2): the Container's own background settings, Color or Gradient (two colors with their locations, Linear or Radial, angle or position); a green gradient by default. Hub colors saved before 0.152.2 are carried over (`migrate_settings()`).
   - **Background Overlay**: color or gradient, opacity, blend mode; over the background and the points' hub pictures, under the content;
   - **Hub picture changes with**: Fade, Zoom, Slide (the way the points go), Blur or At once, and its duration (how the content changes stays in Content > Carousel);
@@ -64,6 +65,8 @@ Style
 ## Phones and tablets
 
 The **Arrangement** values are sets of CSS variables (`--rf-rd-*` in `assets/scss/frontend.scss`). The panel writes them per screen size, so neither the ring nor the list needs a media query, and Edit Mode shows them at once. `ring` sets every variable back to `initial`.
+
+With **the circle, the points under it**, the orbit gets room for the ring at its top (`--rf-rd-orbit-pt`), the ring and hub are centred in that room (`--rf-rd-cy`, `--rf-rd-hub-y`), and the points are the same chips as in a list, under it.
 
 In a list, the hub becomes a rounded card the whole width, on top. The points sit under it as a row of chips (picture, icon or number, and name), wrapped and centred, at least 40 px high. The arrows sit under them. Tablets (820, 1024) stay around the ring with a smaller ring, hub and points.
 

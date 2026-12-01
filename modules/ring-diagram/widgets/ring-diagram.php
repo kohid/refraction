@@ -410,13 +410,16 @@ class Ring_Diagram extends Widget_Nested_Base {
 			'options' => [
 				'ring' => esc_html__( 'Around the ring', 'refraction' ),
 				'list' => esc_html__( 'A list under the hub', 'refraction' ),
+				'below' => esc_html__( 'The circle, the points under it', 'refraction' ),
 			],
 			'selectors_dictionary' => [
-				'ring' => '--rf-rd-list: initial; --rf-rd-pos: initial; --rf-rd-x: initial; --rf-rd-y: initial; --rf-rd-tr: initial; --rf-rd-stage-d: initial; --rf-rd-stage-h: initial; --rf-rd-ring-d: initial; --rf-rd-orbit-d: initial; --rf-rd-body-pos: initial; --rf-rd-body-w: initial; --rf-rd-body-max: initial; --rf-rd-point-d: initial; --rf-rd-point-w: initial; --rf-rd-point-h: initial; --rf-rd-side: initial; --rf-rd-hub-w: initial; --rf-rd-hub-ar: initial; --rf-rd-hub-r: initial; --rf-rd-hub-order: initial; --rf-rd-hub-pad-l: initial; --rf-rd-list-hide: initial; --rf-rd-list-show: initial; --rf-rd-list-pad: initial; --rf-rd-list-radius: initial; --rf-rd-list-bg: initial; --rf-rd-list-border: initial;',
-				'list' => '--rf-rd-list: 1; --rf-rd-pos: relative; --rf-rd-x: auto; --rf-rd-y: auto; --rf-rd-tr: none; --rf-rd-stage-d: flex; --rf-rd-stage-h: auto; --rf-rd-ring-d: none; --rf-rd-orbit-d: flex; --rf-rd-body-pos: static; --rf-rd-body-w: auto; --rf-rd-body-max: 100%; --rf-rd-point-d: flex; --rf-rd-point-w: auto; --rf-rd-point-h: auto; --rf-rd-side: left; --rf-rd-hub-w: 100%; --rf-rd-hub-ar: auto; --rf-rd-hub-r: 24px; --rf-rd-hub-order: -1; --rf-rd-hub-pad-l: 32px 20px; --rf-rd-list-hide: none; --rf-rd-list-show: flex; --rf-rd-list-pad: 5px 14px 5px 5px; --rf-rd-list-radius: 999px; --rf-rd-list-bg: var(--rf-rd-card, #fff); --rf-rd-list-border: 1px solid var(--rf-rd-card-border, rgba(20, 40, 30, 0.1));',
+				'ring' => '--rf-rd-list: initial; --rf-rd-pos: initial; --rf-rd-x: initial; --rf-rd-y: initial; --rf-rd-tr: initial; --rf-rd-stage-d: initial; --rf-rd-stage-h: initial; --rf-rd-ring-d: initial; --rf-rd-orbit-d: initial; --rf-rd-body-pos: initial; --rf-rd-body-w: initial; --rf-rd-body-max: initial; --rf-rd-point-d: initial; --rf-rd-point-w: initial; --rf-rd-point-h: initial; --rf-rd-side: initial; --rf-rd-hub-w: initial; --rf-rd-hub-ar: initial; --rf-rd-hub-r: initial; --rf-rd-hub-order: initial; --rf-rd-hub-pad-l: initial; --rf-rd-list-hide: initial; --rf-rd-list-show: initial; --rf-rd-list-pad: initial; --rf-rd-list-radius: initial; --rf-rd-list-bg: initial; --rf-rd-list-border: initial; --rf-rd-orbit-pos: initial; --rf-rd-orbit-pt: initial; --rf-rd-cy: initial; --rf-rd-hub-pos: initial; --rf-rd-hub-x: initial; --rf-rd-hub-y: initial; --rf-rd-hub-tr: initial;',
+				'list' => '--rf-rd-list: 1; --rf-rd-pos: relative; --rf-rd-x: auto; --rf-rd-y: auto; --rf-rd-tr: none; --rf-rd-stage-d: flex; --rf-rd-stage-h: auto; --rf-rd-ring-d: none; --rf-rd-orbit-d: flex; --rf-rd-body-pos: static; --rf-rd-body-w: auto; --rf-rd-body-max: 100%; --rf-rd-point-d: flex; --rf-rd-point-w: auto; --rf-rd-point-h: auto; --rf-rd-side: left; --rf-rd-hub-w: 100%; --rf-rd-hub-ar: auto; --rf-rd-hub-r: 24px; --rf-rd-hub-order: -1; --rf-rd-hub-pad-l: 32px 20px; --rf-rd-list-hide: none; --rf-rd-list-show: flex; --rf-rd-list-pad: 5px 14px 5px 5px; --rf-rd-list-radius: 999px; --rf-rd-list-bg: var(--rf-rd-card, #fff); --rf-rd-list-border: 1px solid var(--rf-rd-card-border, rgba(20, 40, 30, 0.1)); --rf-rd-orbit-pos: initial; --rf-rd-orbit-pt: initial; --rf-rd-cy: initial; --rf-rd-hub-pos: initial; --rf-rd-hub-x: initial; --rf-rd-hub-y: initial; --rf-rd-hub-tr: initial;',
+				// The circle as around the ring (ring and hub), the points under it as a row of chips: the carousel's controls.
+				'below' => '--rf-rd-list: 1; --rf-rd-pos: relative; --rf-rd-x: auto; --rf-rd-y: auto; --rf-rd-tr: none; --rf-rd-stage-d: block; --rf-rd-stage-h: auto; --rf-rd-ring-d: initial; --rf-rd-orbit-d: flex; --rf-rd-body-pos: static; --rf-rd-body-w: auto; --rf-rd-body-max: 100%; --rf-rd-point-d: flex; --rf-rd-point-w: auto; --rf-rd-point-h: auto; --rf-rd-side: left; --rf-rd-hub-w: initial; --rf-rd-hub-ar: initial; --rf-rd-hub-r: initial; --rf-rd-hub-order: initial; --rf-rd-hub-pad-l: initial; --rf-rd-list-hide: none; --rf-rd-list-show: flex; --rf-rd-list-pad: 5px 14px 5px 5px; --rf-rd-list-radius: 999px; --rf-rd-list-bg: var(--rf-rd-card, #fff); --rf-rd-list-border: 1px solid var(--rf-rd-card-border, rgba(20, 40, 30, 0.1)); --rf-rd-orbit-pos: relative; --rf-rd-orbit-pt: calc(var(--rf-rd-ring, 440px) + 24px); --rf-rd-cy: calc(var(--rf-rd-ring, 440px) / 2); --rf-rd-hub-pos: absolute; --rf-rd-hub-x: 50%; --rf-rd-hub-y: calc(var(--rf-rd-ring, 440px) / 2); --rf-rd-hub-tr: -50% -50%;',
 			],
 			'selectors' => [ '{{WRAPPER}} .rf-rd' => '{{VALUE}}' ],
-			'description' => esc_html__( 'On phones a list reads best: the hub on top, the points under it as a row to tap.', 'refraction' ),
+			'description' => esc_html__( 'Around the ring needs room; on phones choose a list (the hub a card, the points under it) or the circle with the points under it (the ring and round hub kept, the points a row to tap under them).', 'refraction' ),
 		] );
 
 		$this->add_control( 'start', [
@@ -530,6 +533,19 @@ class Ring_Diagram extends Widget_Nested_Base {
 			'tablet_default' => [ 'unit' => 'px', 'size' => 270 ],
 			'mobile_default' => [ 'unit' => 'px', 'size' => 220 ],
 			'selectors' => [ '{{WRAPPER}} .rf-rd' => '--rf-rd-hub: {{SIZE}}{{UNIT}};' ],
+		] );
+
+		$this->add_responsive_control( 'hub_content_v', [
+			'label' => esc_html__( 'Content position', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'options' => [
+				'flex-start' => [ 'title' => esc_html__( 'Top', 'refraction' ), 'icon' => 'rficon-v-align-top' ],
+				'center' => [ 'title' => esc_html__( 'Middle', 'refraction' ), 'icon' => 'rficon-v-align-middle' ],
+				'flex-end' => [ 'title' => esc_html__( 'Bottom', 'refraction' ), 'icon' => 'rficon-v-align-bottom' ],
+			],
+			'default' => 'center',
+			'selectors' => [ '{{WRAPPER}} .rf-rd' => '--rf-rd-hub-v: {{VALUE}};' ],
+			'description' => esc_html__( 'Where the current point\'s content sits in the hub: at the top, in the middle or at the bottom (inside the space around it).', 'refraction' ),
 		] );
 
 		$this->add_responsive_control( 'hub_padding', [

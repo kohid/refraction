@@ -126,6 +126,11 @@ async function main() {
 			con( 'txshape1', { rf_texture: 'grid', rf_texture_fade: 'center left', rf_texture_fade_shape: 'radial' }, [] ),
 			con( 'txshape2', { rf_texture: 'grid', rf_texture_fade: 'top left', rf_texture_fade_shape: 'linear' }, [] ),
 			con( 'txshape3', { rf_texture: 'grid', rf_texture_fade: 'top left' }, [] ),
+			// A gradient (black) with an Image over the gradient (yellow left half, see-through right half); inside it, a
+			// container with a gradient of its own and no image (it must not get its parent's picture).
+			con( 'txgrad1', { background_background: 'gradient', background_color: '#000000', background_color_b: '#000000', background_gradient_image: { url: HALF, id: '' }, background_gradient_image_position: 'center left', background_gradient_image_size: 'cover' }, [
+				{ id: 'txgrad2', elType: 'container', isInner: true, settings: { background_background: 'gradient', background_color: '#000000', background_color_b: '#000000', min_height: { unit: 'px', size: 60 }, width: { unit: '%', size: 100 } }, elements: [] },
+			] ),
 			con( 'txfade1', { rf_texture: 'grid', rf_texture_color: '#000000', rf_texture_line: { size: 2 }, rf_texture_gap: { unit: 'px', size: 12 }, rf_texture_fade: 'center left', rf_texture_reach: { size: 50 }, background_color: '#FFFFFF' }, [] ),
 		].concat( PATTERNS.map( ( name, i ) => con( `txpat${ String( i ).padStart( 2, '0' ) }`, { rf_texture: name, rf_texture_color: '#1F4FB3', rf_texture_gap: { unit: 'px', size: 40 }, min_height: { unit: 'px', size: 140 }, background_color: '#FFFFFF' }, [ heading( `txph${ String( i ).padStart( 3, '0' ) }`, name ) ] ) ) ) );
 
@@ -175,6 +180,13 @@ async function main() {
 		const under = { onPicture: darkShare( underPng, 0.05, 0.45 ) };
 		const layers = await p.locator( '.refraction-element-txbehind' ).evaluate( ( n ) => ( { after: getComputedStyle( n, '::after' ).zIndex, before: getComputedStyle( n, '::before' ).zIndex, copy: getComputedStyle( n, '::before' ).backgroundImage.slice( 0, 30 ) } ) );
 		check( 'placement', 'Under the background picture: no lines on the picture, lines where it is see-through (Under the content: lines on the picture too)', behind.onPicture < 0.005 && behind.seeThrough > 0.05 && under.onPicture > 0.05 && '-2' === layers.after && '-1' === layers.before && /url/.test( layers.copy ), JSON.stringify( { behind, under, layers } ) );
+
+		// Background Gradient with an Image over the gradient.
+		await p.locator( '.refraction-element-txgrad1' ).scrollIntoViewIfNeeded();
+		const gradPng = await p.locator( '.refraction-element-txgrad1' ).screenshot( { path: join( SHOTS, 'gradient-image.png' ) } );
+		const grad = { picture: darkShare( gradPng, 0.05, 0.4 ), gradient: darkShare( gradPng, 0.6, 0.95 ) };
+		const gradCss = await p.evaluate( () => [ 'txgrad1', 'txgrad2' ].map( ( id ) => getComputedStyle( document.querySelector( `.refraction-element-${ id }` ) ).backgroundImage.slice( 0, 60 ) ) );
+		check( 'background', 'Gradient with an Image over the gradient: the picture over it, the gradient through its see-through part; a child\'s own gradient does not get the picture', grad.picture < 0.5 && grad.gradient > 0.9 && /^url/.test( gradCss[ 0 ] ) && /^linear-gradient/.test( gradCss[ 1 ] ), JSON.stringify( { grad, gradCss } ) );
 
 		// Fade shape.
 		const masks = await p.evaluate( () => [ 'txshape1', 'txshape2', 'txshape3' ].map( ( id ) => {
@@ -254,6 +266,12 @@ async function main() {
 		} );
 		await sleep( 1200 );
 		const live3 = await pv.locator( '.refraction-element-txshape3' ).evaluate( ( n ) => ( { after: getComputedStyle( n, '::after' ).zIndex, before: getComputedStyle( n, '::before' ).zIndex, mask: getComputedStyle( n, '::after' ).maskImage || getComputedStyle( n, '::after' ).webkitMaskImage } ) );
+		await ed.evaluate( ( url ) => {
+			$e.run( 'document/elements/settings', { container: refraction.getContainer( 'txshape2' ), settings: { background_background: 'gradient', background_color: '#000000', background_color_b: '#333333', background_gradient_image: { url, id: '' } } } );
+		}, HALF );
+		await sleep( 1200 );
+		const live4 = await pv.locator( '.refraction-element-txshape2' ).evaluate( ( n ) => getComputedStyle( n ).backgroundImage.replace( /url\("data:[^"]*"\)/, 'url(picture)' ) );
+		check( 'edit mode', 'an Image over the gradient shows at once', /^url\(.*\), linear-gradient/.test( live4 ), live4 );
 		check( 'edit mode', 'Under the background picture and Fade shape Linear show at once', '-2' === live3.after && '-1' === live3.before && /linear-gradient\(to (right bottom|bottom right)/.test( live3.mask ), JSON.stringify( live3 ).slice( 0, 300 ) );
 		check( 'edit mode', 'Honeycomb, Over the content and Fade From Top Right show at once', '3' === live2.z && /data:image\/svg/.test( live2.mask ) && /radial-gradient\(circle at 100% 0/.test( live2.mask.replace( 'farthest-corner ', '' ) ), JSON.stringify( live2 ).slice( 0, 300 ) );
 		await ed.evaluate( () => $e.run( 'document/elements/select', { container: refraction.getContainer( 'txmain4' ) } ) );
