@@ -88,7 +88,8 @@ function rf_map_sections( array $controls, array $shared = [] ): array {
 			if ( ! empty( $c['rf_reveal_part'] ) ) {
 				continue; // Shown inside Reveal animation.
 			}
-			$tabs[ $c['tab'] ?? 'content' ][ $id ] = [ $c['label'] ?? $id, [] ];
+			// Kept for older pages only (rf_retired): listed, marked, so it is not added again or used for new work.
+			$tabs[ $c['tab'] ?? 'content' ][ $id ] = [ ( $c['label'] ?? $id ) . ( empty( $c['rf_retired'] ) ? '' : ' (retired: kept for older pages, not offered to Ask Claude)' ), [] ];
 			continue;
 		}
 

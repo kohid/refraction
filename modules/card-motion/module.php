@@ -68,6 +68,8 @@ class Module extends BaseModule {
 		// offer it; an Image that already shows a stack keeps it, and its settings, until it is set to Off.
 		if ( $moved ) {
 			$section['condition'] = $on;
+			// Kept for pages that use it, never offered for new work (Ask Claude, MCP, the settings map).
+			$section['rf_retired'] = true;
 		}
 
 		$element->start_controls_section( 'section_rf_stack', $section );

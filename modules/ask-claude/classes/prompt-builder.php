@@ -106,18 +106,38 @@ class Prompt_Builder {
 	}
 
 	/**
+	 * Sections marked `rf_retired`: settings kept so older pages keep working (the Image widget's Card stack, now the
+	 * Image Stack widget), never offered for new work.
+	 *
+	 * @param array $controls An element's controls.
+	 * @return array section id => true
+	 */
+	public static function retired_sections( array $controls ): array {
+		$out = [];
+
+		foreach ( $controls as $key => $control ) {
+			if ( 'section' === ( $control['type'] ?? '' ) && ! empty( $control['rf_retired'] ) ) {
+				$out[ (string) $key ] = true;
+			}
+		}
+
+		return $out;
+	}
+
+	/**
 	 * The controls of one element for the chat prompt: [ name => "type(options)" ] for plain controls, and
 	 * [ "@<group type>:<prefix>" => true ] for each group control (typography, background, border...), whose fields
 	 * are listed once for all elements. Group fields go into $groups.
 	 */
 	private static function compact( array $controls, array &$groups ): array {
 		$out = [];
+		$retired = self::retired_sections( $controls );
 
 		foreach ( $controls as $key => $control ) {
 			$key = (string) $key;
 			$type = (string) ( $control['type'] ?? '' );
 
-			if ( in_array( $type, Layout_Sanitizer::NO_VALUE, true ) || self::is_device_copy( $key ) || preg_match( self::CHAT_SKIP, $key ) || ( ! empty( $control['classes'] ) && false !== strpos( (string) $control['classes'], 'refraction-control-type-hidden' ) ) ) {
+			if ( isset( $retired[ (string) ( $control['section'] ?? '' ) ] ) || in_array( $type, Layout_Sanitizer::NO_VALUE, true ) || self::is_device_copy( $key ) || preg_match( self::CHAT_SKIP, $key ) || ( ! empty( $control['classes'] ) && false !== strpos( (string) $control['classes'], 'refraction-control-type-hidden' ) ) ) {
 				continue;
 			}
 

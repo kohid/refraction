@@ -13,6 +13,7 @@ Things that went wrong once and how to get them right the first time. Read this 
 - On the site (`Performance::should_optimize_controls()`) a widget's controls that write CSS are kept in `get_stack()['style_controls']`, apart from `['controls']`. Anything that reads a widget's controls on the site must merge both, or CSS settings go missing (the button parts lost their colors and radius on the site while the editor showed them).
 
 - Sample texts (defaults) are neutral, never from one site: headings "Add your heading here", texts "Lorem ipsum dolor sit amet, consectetur adipiscing elit.", steps "Step 1", "Step 2"..., items "Item 1", buttons "Click here". A default that a live page may rely on to work (Address field's address list) is not removed without the owner's say.
+- A setting moved to another widget but kept for older pages: mark its section `rf_retired` (Image's Card stack). Ask Claude, MCP and the settings map then stop offering it, while the sanitizer still keeps it on existing elements. Also update the design guide recipes that used it (`check-ask-claude.mjs` runs every recipe through the sanitizer).
 - A part's hover is one list (CSS effects + animejs `rf-...`, hover-motion module): never add a second hover setting for the same part.
 
 - Before giving a value a name in shared code, look for that name already in use (Hover animation's target `self` was taken: reusing it for parts sent the element-wide animation to the wrong node).

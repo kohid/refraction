@@ -193,17 +193,87 @@ class Design_Guide {
 			'elements' => [ $index_row( '[First item name]', '[Year or kind]' ), $index_row( '[Second item name]', '[Year or kind]' ), $index_row( '[Third item name]', '[Year or kind]' ), $index_row( '[See all]', '[How many]' ) ],
 		];
 
+		// Image Stack (0.152.0): one row per picture, each with its own container, shown beside the stack while that
+		// picture is in front. Never the Image widget's retired Card stack (rf_stack).
+		$card = static function ( string $title, string $text ) use ( $type ): array {
+			return [
+				'elType' => 'container',
+				'settings' => [ 'content_width' => 'full', 'flex_direction' => 'column', 'flex_gap' => [ 'unit' => 'px', 'row' => '16', 'column' => '16', 'isLinked' => true ] ],
+				'elements' => [
+					[ 'elType' => 'widget', 'widgetType' => 'heading', 'settings' => array_merge( [ 'title' => $title, 'header_size' => 'h2', 'title_color' => '#141414' ], $type( 44, 800, 30 ) ), 'elements' => [] ],
+					[ 'elType' => 'widget', 'widgetType' => 'text-editor', 'settings' => array_merge( [ 'editor' => '<p>' . $text . '</p>', 'text_color' => '#5B6070' ], $type( 18, 400, 16 ) ), 'elements' => [] ],
+				],
+			];
+		};
 		$stack = [
 			'elType' => 'container',
-			'settings' => [ 'content_width' => 'boxed', 'boxed_width' => $px( 1240 ), 'flex_direction' => 'row', 'flex_direction_mobile' => 'column', 'flex_align_items' => 'center', 'flex_gap' => [ 'unit' => 'px', 'row' => '48', 'column' => '80', 'isLinked' => false ], 'padding' => $pad( 128 ), 'padding_mobile' => $pad( 72, 20 ) ],
+			'settings' => [ 'content_width' => 'boxed', 'boxed_width' => $px( 1240 ), 'flex_direction' => 'column', 'padding' => $pad( 128 ), 'padding_mobile' => $pad( 72, 20 ) ],
 			'elements' => [
-				[ 'elType' => 'container', 'settings' => [ 'width' => [ 'unit' => '%', 'size' => 50 ], 'width_mobile' => [ 'unit' => '%', 'size' => 100 ], 'flex_direction' => 'column', 'flex_gap' => [ 'unit' => 'px', 'row' => '20', 'column' => '20', 'isLinked' => true ] ], 'elements' => [
-					[ 'elType' => 'widget', 'widgetType' => 'heading', 'settings' => array_merge( [ 'title' => '[Places, products or rooms to browse]', 'header_size' => 'h2', 'title_color' => '#141414' ], $type( 48, 800, 32 ) ), 'elements' => [] ],
-					[ 'elType' => 'widget', 'widgetType' => 'text-editor', 'settings' => array_merge( [ 'editor' => '<p>[Two sentences. The cards beside this text are the real pictures, fanned out; hovering one brings it to the front.]</p>', 'text_color' => '#5B6070' ], $type( 18, 400, 16 ) ), 'elements' => [] ],
-				] ],
-				[ 'elType' => 'container', 'settings' => [ 'width' => [ 'unit' => '%', 'size' => 50 ], 'width_mobile' => [ 'unit' => '%', 'size' => 100 ], 'flex_direction' => 'column', 'flex_align_items' => 'center' ], 'elements' => [
-					[ 'elType' => 'widget', 'widgetType' => 'image', 'settings' => [ 'rf_stack' => 'fan', 'rf_stack_ratio' => '3/4', 'rf_stack_hover' => 'front', 'rf_stack_radius' => $px( 22 ) ], 'elements' => [] ],
-				] ],
+				[
+					'elType' => 'widget',
+					'widgetType' => 'refraction-image-stack',
+					'settings' => [
+						'items' => [
+							[ 'item_title' => '[First place]' ],
+							[ 'item_title' => '[Second place]' ],
+							[ 'item_title' => '[Third place]' ],
+						],
+						'layout' => 'classic',
+						'content_position' => 'left',
+						'stack' => 'fan',
+						'autoplay' => 'yes',
+						'ratio' => '3/4',
+						'card_radius' => [ 'size' => 22 ],
+					],
+					'elements' => [
+						$card( '[First place]', '[Two sentences about it. Each picture brings its own text.]' ),
+						$card( '[Second place]', '[Two sentences about it.]' ),
+						$card( '[Third place]', '[Two sentences about it.]' ),
+					],
+				],
+			],
+		];
+
+		// Ring Carousel (0.152.0): points around a ring; the hub in the middle shows the current point's container.
+		$point = static function ( string $title, string $text ) use ( $type ): array {
+			return [
+				'elType' => 'container',
+				'settings' => [ 'content_width' => 'full', 'flex_direction' => 'column', 'flex_align_items' => 'center', 'flex_gap' => [ 'unit' => 'px', 'row' => '8', 'column' => '8', 'isLinked' => true ] ],
+				'elements' => [
+					[ 'elType' => 'widget', 'widgetType' => 'heading', 'settings' => array_merge( [ 'title' => $title, 'header_size' => 'h3', 'align' => 'center' ], $type( 26, 700, 22 ) ), 'elements' => [] ],
+					[ 'elType' => 'widget', 'widgetType' => 'text-editor', 'settings' => [ 'editor' => '<p style="text-align:center">' . $text . '</p>' ], 'elements' => [] ],
+				],
+			];
+		};
+		$ring = [
+			'elType' => 'container',
+			'settings' => [ 'content_width' => 'boxed', 'boxed_width' => $px( 1240 ), 'flex_direction' => 'column', 'flex_align_items' => 'center', 'padding' => $pad( 112 ), 'padding_mobile' => $pad( 64, 20 ) ],
+			'elements' => [
+				[ 'elType' => 'widget', 'widgetType' => 'heading', 'settings' => array_merge( [ 'title' => '[How it works, in four steps]', 'header_size' => 'h2', 'align' => 'center', 'title_color' => '#141414' ], $type( 48, 800, 32 ) ), 'elements' => [] ],
+				[
+					'elType' => 'widget',
+					'widgetType' => 'refraction-ring-diagram',
+					'settings' => [
+						'items' => [
+							[ 'item_title' => '[Step one]', 'media' => 'number' ],
+							[ 'item_title' => '[Step two]', 'media' => 'number' ],
+							[ 'item_title' => '[Step three]', 'media' => 'number' ],
+							[ 'item_title' => '[Step four]', 'media' => 'number' ],
+						],
+						'layout' => 'cards',
+						'autoplay' => 'yes',
+						'effect' => 'slide',
+						'arrows' => 'yes',
+						'hub_color' => '#1F3A2C',
+						'hub_color_2' => '#3F8F5A',
+					],
+					'elements' => [
+						$point( '[Step one]', '[One or two sentences.]' ),
+						$point( '[Step two]', '[One or two sentences.]' ),
+						$point( '[Step three]', '[One or two sentences.]' ),
+						$point( '[Step four]', '[One or two sentences.]' ),
+					],
+				],
 			],
 		];
 
@@ -218,7 +288,8 @@ class Design_Guide {
 		return [
 			'floating gallery hero: a centred headline with six small pictures around it that drift with the mouse and the scroll (set each image; three hide on phones)' => $floating,
 			'typographic index: big light names as full-width link rows with a thin line under each, coming in one after another (a menu of projects, tours, rooms, services)' => $index,
-			'card stack: text beside the real pictures fanned out as a stack of cards (set the image and rf_stack_images)' => $stack,
+			'image stack: real pictures fanned out as a stack of cards (Image Stack widget), each with its own text beside it while it is in front (set each picture)' => $stack,
+			'ring carousel: steps or features around a ring, the current one\'s text in the round hub; they take turns, and on phones the hub is a card with the steps as chips (Ring Carousel widget)' => $ring,
 			'scroll door: one full-screen statement that opens like a book onto the next section as the page scrolls' => $doors,
 			'hero: split, two-tone h1 that reveals word by word, magnetic main button, floating tilted picture' => $hero,
 			'marquee band: a slanted ribbon of services that speeds up with the scroll' => $marquee,
