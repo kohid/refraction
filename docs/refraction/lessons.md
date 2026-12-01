@@ -24,6 +24,8 @@ Things that went wrong once and how to get them right the first time. Read this 
 - A `mask-image` layer of `none` hides everything when masks are combined (`mask-composite: intersect`): use `linear-gradient(#000 0 0)` for "no mask".
 - `document.elementFromPoint()` returns null outside the viewport: scroll the element into view before testing what is on top of it.
 
+- The settings map groups controls by name and type: a control named like a group's first field (`ring_size`, `_flex_size`) is not that group unless its type is the same too (it showed as "Image size (group)" and hid a duplicate label).
+
 ## Phones and tablets
 
 - Refraction's phone breakpoint is **768 px and below** (the editor's views: 1024, 820, 768, 480, 430, 393, 375). Test tablets at 820 and 1024, phones at 390.
@@ -34,6 +36,7 @@ Things that went wrong once and how to get them right the first time. Read this 
 ## CSS
 
 - `max-width: 100%` on an absolutely placed child of a zero-size box makes the child zero wide. Use `max-width: none` there.
+- A padding in `%` is a share of the containing block's width, not the element's own: in a round hub on a wide stage, 14% + 14% left a 32 px column (Ring Carousel). Work it out from the element's own size variable (`calc(var(--size) * 0.14)`).
 - `transform-style: preserve-3d` sorts children by depth and ignores `z-index`: turned cards cut through the front one. Put `perspective` on the parent and leave children flat when z-index must decide (Image Stack).
 - CSS `cos()` / `sin()` place items around a circle without script, the same in the editor and on the site.
 - A cover overlay above a clickable card: `pointer-events: none` on the overlay, `auto` on its links and buttons, and `auto` again in the editor (`.refraction-editor-active`) so its widgets can be selected.
@@ -43,6 +46,7 @@ Things that went wrong once and how to get them right the first time. Read this 
 - WP-CLI runs as the front end: controls are trimmed and every section reports the Content tab. For anything that reads controls, `wp_set_current_user( 1 ); set_current_screen( 'dashboard' );` first.
 - The common controls (shared sections) are one stack merged into every widget; a widget cannot add to a shared section in PHP. Move things in the editor (`assets/dev/js/editor/utils/reveal-parts.js`) and make the move safe to run twice: the editor loads a widget's own controls later and merges them back on top (`addWidgetsCache`).
 - `onElementChange` does not fire for `$e.run( 'document/elements/settings' )`; listen to the container's settings model (`settings.on( 'change' )`) for settings drawn by a script.
+- Nested widgets: the default rows' names must follow `get_default_children_title()` ("Point %d" with rows "Point 1"...): rows still named by that pattern are renumbered in turn (`renumberNestedTitles`), so with rows "Point 1" and a pattern "Point #%d" a new row came out as "Point #1".
 - Nested widgets: a new item copies the default children in turn, so a special child (Ring Diagram's hub) would be copied; give `get_new_item_elements()`. Slots: `get_default_children_container_placeholder_selector()` plus an editor view whose `attachBuffer` puts each child in its own slot.
 - A control without a `label` shows its type's default name (every HOVER_ANIMATION control says "Hover Animation"): give each one its own label, naming its part (`add_hover_animation_control( $id, [ 'label' => ... ] )`).
 - The panel keeps the last opened section open when another element is selected: a check that clicks a section header to open it can close it instead. Check whether its settings are visible first.

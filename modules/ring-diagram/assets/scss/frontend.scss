@@ -1,12 +1,15 @@
-// Ring Diagram (modules/ring-diagram). Around the ring, every point is placed by CSS from its angle (--a):
-// cos() and sin() of it along the ring's radius. The "list" arrangement (per screen size, Arrangement) sets the
-// --rf-rd-* switches below, and "ring" sets them back to `initial` (their fallback, the ring's value).
+// Ring Carousel (modules/ring-diagram, widget `refraction-ring-diagram`). The hub in the middle shows the current
+// point's container; the points around the ring are buttons placed by CSS from their angle (--a, plus the ring's
+// turn --rf-rd-turn): cos() and sin() of it along the ring's radius. The "list" arrangement (per screen size,
+// Arrangement) sets the --rf-rd-* switches below, and "ring" sets them back to `initial` (their fallback, the ring's
+// value), so a list on phones needs no media query of its own and Edit Mode shows it at once.
 
 .rf-rd {
 	--rf-rd-r: calc(var(--rf-rd-ring, 440px) / 2);
 	--rf-rd-ring-w-d: 9px;
 	--rf-rd-off: 0px;
 	--rf-rd-node-d: none;
+	--rf-rd-thumb-d: flex;
 
 	width: 100%;
 }
@@ -16,6 +19,7 @@
 	--rf-rd-off: calc(var(--rf-rd-node, 56px) / 2 + var(--rf-rd-gap, 18px));
 	--rf-rd-out: 1;
 	--rf-rd-node-d: flex;
+	--rf-rd-thumb-d: none;
 }
 
 .rf-rd__stage {
@@ -24,6 +28,16 @@
 	flex-direction: column;
 	gap: 14px;
 	height: var(--rf-rd-stage-h, var(--rf-rd-h, 720px));
+}
+
+.rf-rd__orbit {
+	position: var(--rf-rd-pos, absolute);
+	inset: 0;
+	display: var(--rf-rd-orbit-d, block);
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+	pointer-events: none;
 }
 
 // ------------------------------------------------------------------ ring
@@ -36,6 +50,7 @@
 	width: var(--rf-rd-ring, 440px);
 	height: var(--rf-rd-ring, 440px);
 	translate: -50% -50%;
+	rotate: var(--rf-rd-turn, 0deg);
 	overflow: visible;
 	pointer-events: none;
 	z-index: 1;
@@ -60,6 +75,10 @@
 .rf-rd__arc {
 	stroke: var(--c);
 	stroke-linecap: round;
+
+	&.is-active {
+		stroke-width: var(--rf-rd-active-w, 16px);
+	}
 }
 
 .rf-rd__inner {
@@ -80,45 +99,43 @@
 	display: var(--rf-rd-ring-d, block);
 }
 
-// ------------------------------------------------------------------ hub
+// ------------------------------------------------------------------ hub: the current point's content
 
 .rf-rd__hub {
 	position: var(--rf-rd-pos, absolute);
 	left: var(--rf-rd-x, 50%);
 	top: var(--rf-rd-y, 50%);
 	translate: var(--rf-rd-tr, -50% -50%);
-	margin: var(--rf-rd-hub-m, 0);
+	order: var(--rf-rd-hub-order, 0);
 	align-self: center;
 	flex: 0 0 auto;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: var(--rf-rd-hub, 300px);
+	box-sizing: border-box;
+	width: var(--rf-rd-hub-w, var(--rf-rd-hub, 340px));
 	max-width: 100%;
-	aspect-ratio: 1;
-	border-radius: 50%;
+	aspect-ratio: var(--rf-rd-hub-ar, 1);
+	min-height: 0;
+	padding: var(--rf-rd-hub-pad-l, var(--rf-rd-hub-pad, calc(var(--rf-rd-hub, 340px) * 0.14)));
+	border-radius: var(--rf-rd-hub-r, 50%);
 	box-shadow: 0 0 0 var(--rf-rd-halo, 14px) var(--rf-rd-halo-c, rgba(255, 255, 255, 0.4)), 0 18px 50px rgba(20, 40, 30, 0.22);
 	color: var(--rf-rd-hub-text, #fff);
 	text-align: center;
+	// Swiping sideways on the hub changes the point (the script); the page still scrolls up and down.
+	touch-action: pan-y;
 	// Headings and text in the hub that keep the site's colors take the hub's text color.
 	--e-global-color-primary: var(--rf-rd-hub-text, #fff);
 	--e-global-color-secondary: var(--rf-rd-hub-text, #fff);
 	--e-global-color-text: var(--rf-rd-hub-text, #fff);
 	z-index: 2;
-
-	> .e-con {
-		position: relative;
-		z-index: 1;
-		width: 78%;
-		max-width: 78%;
-	}
 }
 
 .rf-rd__hub-fill {
 	position: absolute;
 	inset: 0;
 	overflow: hidden;
-	border-radius: 50%;
+	border-radius: inherit;
 	background: linear-gradient(150deg, var(--rf-rd-hub-c, #3f8f5a), var(--rf-rd-hub-c2, var(--rf-rd-hub-c, #1f5a39)));
 
 	img {
@@ -131,21 +148,70 @@
 	}
 }
 
-// ------------------------------------------------------------------ points
+// Every point's container, one on top of the other; only the current one is seen.
+.rf-rd__panels {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	width: 100%;
+	max-height: 100%;
+}
 
-.rf-rd__point {
+.rf-rd__panel {
+	grid-area: 1 / 1;
+	align-self: center;
+	min-width: 0;
+	visibility: hidden;
+
+	&.is-active,
+	&.is-leaving {
+		visibility: visible;
+	}
+
+	&.is-leaving {
+		pointer-events: none;
+	}
+
+	> .e-con {
+		width: 100%;
+	}
+}
+
+.rf-rd__panel--retired {
+	display: none;
+}
+
+// ------------------------------------------------------------------ points around the ring
+
+.rf-rd button.rf-rd__point {
+	all: unset;
+	--b: calc(var(--a) + var(--rf-rd-turn, 0deg));
+
 	position: var(--rf-rd-pos, absolute);
-	left: var(--rf-rd-x, calc(50% + cos(var(--a)) * var(--rf-rd-r)));
-	top: var(--rf-rd-y, calc(50% + sin(var(--a)) * var(--rf-rd-r)));
+	left: var(--rf-rd-x, calc(50% + cos(var(--b)) * var(--rf-rd-r)));
+	top: var(--rf-rd-y, calc(50% + sin(var(--b)) * var(--rf-rd-r)));
 	display: var(--rf-rd-point-d, block);
-	align-items: flex-start;
-	gap: 14px;
-	// Ring: a point with no size (its marker and body are placed from it); list: the whole width.
+	box-sizing: border-box;
+	// Ring: a point with no size (its marker and card are placed from it); list: as wide as its chip.
 	width: var(--rf-rd-point-w, 0);
+	height: var(--rf-rd-point-h, 0);
+	color: inherit;
+	font: inherit;
+	text-align: inherit;
+	cursor: pointer;
+	pointer-events: auto;
+	-webkit-tap-highlight-color: transparent;
 	z-index: 3;
 
-	&.is-lit {
+	&.is-lit,
+	&.is-active {
 		z-index: 4;
+	}
+
+	&:focus-visible .rf-rd__node,
+	&:focus-visible .rf-rd__body {
+		outline: 2px solid var(--c);
+		outline-offset: 3px;
 	}
 }
 
@@ -154,49 +220,112 @@
 	left: 0;
 	top: 0;
 	translate: var(--rf-rd-tr, -50% -50%);
-	display: var(--rf-rd-node-d);
-	flex: 0 0 auto;
+	display: var(--rf-rd-list-hide, var(--rf-rd-node-d));
 	align-items: center;
 	justify-content: center;
+	box-sizing: border-box;
 	width: var(--rf-rd-node, 56px);
 	height: var(--rf-rd-node, 56px);
+	overflow: hidden;
 	border-radius: 50%;
 	background: var(--rf-rd-node-bg, #fff);
 	color: var(--rf-rd-node-icon, var(--c));
 	font-size: calc(var(--rf-rd-node, 56px) * 0.4);
 	box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 24%, transparent), 0 6px 18px rgba(20, 30, 60, 0.12);
 
+	.is-active > & {
+		background: var(--c);
+		color: var(--rf-rd-node-active-icon, #fff);
+		box-shadow: 0 0 0 7px color-mix(in srgb, var(--c) 38%, transparent), 0 10px 26px rgba(20, 30, 60, 0.2);
+	}
+}
+
+// A point's mark: number, icon or picture (the same in the marker and the card's thumb).
+.rf-rd__node,
+.rf-rd__thumb {
 	svg {
 		width: 1em;
 		height: 1em;
 		fill: currentColor;
 	}
+
+	img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		max-width: none;
+		object-fit: cover;
+		border-radius: 50%;
+	}
+}
+
+.rf-rd__num {
+	font-weight: 700;
+	font-size: 0.9em;
+	line-height: 1;
+}
+
+.rf-rd__thumb {
+	display: var(--rf-rd-list-show, var(--rf-rd-thumb-d));
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	width: var(--rf-rd-thumb, 40px);
+	height: var(--rf-rd-thumb, 40px);
+	overflow: hidden;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--c) 16%, transparent);
+	color: var(--c);
+	font-size: calc(var(--rf-rd-thumb, 40px) * 0.42);
+
+	.is-active & {
+		background: var(--c);
+		color: #fff;
+	}
 }
 
 .rf-rd__body {
 	position: var(--rf-rd-body-pos, absolute);
-	left: calc(cos(var(--a)) * var(--rf-rd-off));
-	top: calc(sin(var(--a)) * var(--rf-rd-off));
+	left: calc(cos(var(--b)) * var(--rf-rd-off));
+	top: calc(sin(var(--b)) * var(--rf-rd-off));
 	// Out from the ring by --rf-rd-out of its own size: 0 centred on the ring, 1 just outside it.
-	translate: var(--rf-rd-tr, calc(-50% + cos(var(--a)) * 50% * var(--rf-rd-out, 0.55)) calc(-50% + sin(var(--a)) * 50% * var(--rf-rd-out, 0.55)));
-	flex: 1 1 auto;
-	width: var(--rf-rd-body-w, var(--rf-rd-w, 270px));
+	translate: var(--rf-rd-tr, calc(-50% + cos(var(--b)) * 50% * var(--rf-rd-out, 0.55)) calc(-50% + sin(var(--b)) * 50% * var(--rf-rd-out, 0.55)));
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	box-sizing: border-box;
+	width: var(--rf-rd-body-w, var(--rf-rd-w, 190px));
 	// Around the ring the point has no size, so a max-width in % would shrink the body to nothing.
 	max-width: var(--rf-rd-body-max, none);
 	min-width: 0;
-
-	> .e-con {
-		width: 100%;
-	}
 }
 
-// Cards: a card in the point's color at its side in a list.
+.rf-rd__name {
+	display: none;
+	min-width: 0;
+	font-weight: 600;
+	font-size: var(--rf-rd-name-size, 15px);
+	line-height: 1.25;
+	overflow-wrap: anywhere;
+}
+
+// Names by the points (a class on the widget; its .rf-rd is a child or, with the widget container, a grandchild).
+:is(.rf-rd-names-yes > .rf-rd, .rf-rd-names-yes > .refraction-widget-container > .rf-rd) > .rf-rd__stage > .rf-rd__orbit > .rf-rd__point .rf-rd__name {
+	display: block;
+}
+
+// Cards: a card in the point's color around the ring, a chip in a list.
 .rf-rd-layout-cards .rf-rd__body {
-	padding: var(--rf-rd-pad, 18px 20px);
+	padding: var(--rf-rd-list-pad, var(--rf-rd-pad, 12px 14px));
 	border: 1px solid var(--rf-rd-card-border, rgba(20, 40, 30, 0.08));
-	border-radius: var(--rf-rd-radius, 16px);
+	border-radius: var(--rf-rd-list-radius, var(--rf-rd-radius, 16px));
 	background: var(--rf-rd-card, #fff);
-	box-shadow: inset var(--rf-rd-accent, 0px) 0 0 var(--c), 0 calc(var(--rf-rd-shadow, 24px) * 0.4) var(--rf-rd-shadow, 24px) rgba(20, 40, 30, 0.12);
+	box-shadow: 0 calc(var(--rf-rd-shadow, 24px) * 0.4) var(--rf-rd-shadow, 24px) rgba(20, 40, 30, 0.12);
+}
+
+.rf-rd-layout-cards .is-active > .rf-rd__body {
+	border-color: var(--c);
+	box-shadow: 0 0 0 2px var(--c), 0 calc(var(--rf-rd-shadow, 24px) * 0.5) var(--rf-rd-shadow, 24px) rgba(20, 40, 30, 0.16);
 }
 
 .rf-rd-glass-yes .rf-rd__body {
@@ -204,55 +333,81 @@
 	backdrop-filter: blur(14px) saturate(1.2);
 }
 
-// Markers: the text faces away from the hub, wholly on its side of the marker (left, right, above or below).
+// Markers: the name faces away from the hub, wholly on its side of the marker (left, right, above or below);
+// in a list each point is a chip with its picture, icon or number.
 .rf-rd-layout-markers {
+	.rf-rd__body {
+		width: var(--rf-rd-body-w, max-content);
+		max-width: var(--rf-rd-body-max, var(--rf-rd-w, 190px));
+		padding: var(--rf-rd-list-pad, 0);
+		border: var(--rf-rd-list-border, 0);
+		border-radius: 999px;
+		background: var(--rf-rd-list-bg, none);
+	}
+
+	.is-active > .rf-rd__body .rf-rd__name {
+		color: var(--c);
+	}
+
 	.rf-rd__point--left .rf-rd__body {
 		translate: var(--rf-rd-tr, -100% -50%);
-	}
-
-	.rf-rd__point--right .rf-rd__body {
-		translate: var(--rf-rd-tr, 0 -50%);
-	}
-
-	.rf-rd__point--top .rf-rd__body {
-		translate: var(--rf-rd-tr, -50% -100%);
-	}
-
-	.rf-rd__point--bottom .rf-rd__body {
-		translate: var(--rf-rd-tr, -50% 0);
-	}
-
-	.rf-rd__point--left .rf-rd__body {
 		text-align: var(--rf-rd-side, right);
 	}
 
 	.rf-rd__point--right .rf-rd__body {
+		translate: var(--rf-rd-tr, 0 -50%);
 		text-align: var(--rf-rd-side, left);
 	}
 
-	.rf-rd__point--top .rf-rd__body,
-	.rf-rd__point--bottom .rf-rd__body {
+	.rf-rd__point--top .rf-rd__body {
+		translate: var(--rf-rd-tr, -50% -100%);
 		text-align: var(--rf-rd-side, center);
 	}
 
-	// In a list, a line runs down through the markers.
-	.rf-rd__point::before {
-		content: "";
-		display: var(--rf-rd-line-d, none);
-		position: absolute;
-		left: calc(var(--rf-rd-node, 56px) / 2 - 1px);
-		top: var(--rf-rd-node, 56px);
-		bottom: -14px;
-		width: 2px;
-		background: var(--rf-rd-ring-c, rgba(60, 90, 170, 0.35));
-	}
-
-	.rf-rd__point:not(:has(~ .rf-rd__point))::before {
-		display: none;
+	.rf-rd__point--bottom .rf-rd__body {
+		translate: var(--rf-rd-tr, -50% 0);
+		text-align: var(--rf-rd-side, center);
 	}
 }
 
-// In the editor a point's container can always be reached, to select it and drop widgets in it.
-.refraction-editor-active .rf-rd__body {
-	min-height: 40px;
+// ------------------------------------------------------------------ arrows
+
+.rf-rd__arrows {
+	display: none;
+	justify-content: center;
+	gap: 12px;
+	margin-top: 14px;
+}
+
+:is(.rf-rd-arrows-yes > .rf-rd, .rf-rd-arrows-yes > .refraction-widget-container > .rf-rd) > .rf-rd__arrows {
+	display: flex;
+}
+
+.rf-rd button.rf-rd__arrow {
+	all: unset;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: var(--rf-rd-arrow, 44px);
+	height: var(--rf-rd-arrow, 44px);
+	border-radius: 50%;
+	background: var(--rf-rd-arrow-bg, #fff);
+	color: var(--rf-rd-arrow-c, #1f3a2c);
+	font-size: 20px;
+	box-shadow: 0 0 0 1px rgba(20, 40, 30, 0.1), 0 6px 16px rgba(20, 40, 30, 0.12);
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+
+	&:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 3px;
+	}
+}
+
+// ------------------------------------------------------------------ editor
+
+// In the editor every point's container can be reached, to select it and drop widgets in it.
+.refraction-editor-active .rf-rd__panel > .e-con {
+	min-height: 60px;
 }

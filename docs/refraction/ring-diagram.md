@@ -1,27 +1,84 @@
-# Ring Diagram
+# Ring Carousel
 
-Module `modules/ring-diagram` (0.152.0-foundation.4). A round hub in the middle and points around a ring; the hub and every point are containers (drop any widgets in them). References: a green "top five" figure (cards around a ring cut into arcs, a grass globe and a big figure in the middle) and a blue "five problems" figure (icon markers on a thin open ring, the text outside).
+Module `modules/ring-diagram`, widget `refraction-ring-diagram`. Added in 0.152.0-foundation.4 as Ring Diagram; renamed Ring Carousel in foundation.10, when it became a carousel. The widget name stays the same, so saved pages keep working.
+
+Points sit around a ring. The round hub in the middle shows the current point's container: drop any widgets in it. A new widget starts with Point 1 in the hub. Each point on the ring is a button. It shows its number, an icon or a picture, and its name. Choosing a point puts its container in the hub, and its arc is drawn thicker.
+
+References: a green "top five" figure (cards around a ring cut into arcs) and a blue "five problems" figure (markers on a thin open ring, the names outside).
 
 ## Settings
 
 Content
 
-- **Hub and points**: one row per part. The first row of a new widget is the hub (its role, kept in a hidden field); the others are points: name (panel and Structure), color (its arc, its marker, its side line in the list; empty: greens in turn) and marker icon (Markers layout). **Add point** adds a point that starts like the first ones (`get_new_item_elements()`: never a copy of the hub). Hub picture and its description.
-- **Layout**: **Cards** (cards around a ring cut into one arc per point) or **Markers** (an icon marker on a thin ring for each point, the text outside, right-aligned on the left, left-aligned on the right, centred at the top and bottom). **Arrangement**, per screen size: around the ring, or a list under the hub (the default on phones). **First point at** (degrees: 0 right, 90 bottom, -90 top) and **Spread over** (360 all around; less: an open ring with the first and last points at its ends; empty: all around for cards, 250 for markers).
+- **Points**: one row per point; each has its own container in the Structure, under the widget.
+  - Name: by the point, and in the panel and Structure.
+  - **On the ring**: its number, an icon or a picture.
+  - Color: its arc and its marker. Empty: greens in turn.
+  - **Add point** adds a point that starts like the first ones (`get_new_item_elements()`).
+  - Hub picture and its description: these fill the hub under the content.
+- **Carousel**, read by the script (nothing is drawn again when these change):
+  - **Start at point**.
+  - **Play by itself**, with time per point and pause while pointed at. It also waits while focused, off screen or in a hidden tab. It never plays in the editor or for visitors who ask for less motion.
+  - **Content changes with**: Fade, Slide up, Zoom or At once, plus the change duration.
+  - **Turn the ring to the current point**: to the top, right, bottom or left, the shorter way. This works around the ring only, not in a list.
+  - **Names by the points**.
+  - **Previous and next arrows**: under the ring.
+- **Layout**:
+  - **Cards**: cards around a ring cut into one arc per point.
+  - **Markers**: a round marker on a thin ring for each point, with the name outside it, facing away from the hub.
+  - **Arrangement**, per screen size: around the ring, or a list (the default on phones).
+  - **First point at** (degrees: 0 right, 90 bottom, -90 top).
+  - **Spread over**: 360 means all around. Less gives an open ring.
 
 Style
 
-- **Ring**: size and height (per screen size), width (9 px cards, 2 px markers), gap between arcs, color, a thin line inside.
-- **Hub**: size (per screen size), color and a second color (a gradient), text color (headings and text that keep the site's colors take it), halo and its color.
-- **Points**: width (per screen size); cards: how far they stand out of the ring, background, frosted glass, border, corners, padding, shadow; markers: size, background, icon color, space to the text; pointing at a point lights its arc.
-- **Reveal animation**: at the top, its own entrance: the ring draws itself and the points come in one by one, or everything grows out of the hub; the first time or every time; duration. In a list the hub and the points rise in.
+- **Ring**:
+  - size and height, per screen size;
+  - **Arc thickness**, per screen size (empty: 9 px for cards, 2 px for markers);
+  - **Current point's arc thickness** (Cards; 16 px);
+  - gap between arcs, color, and a thin line inside.
+- **Hub**:
+  - size, per screen size;
+  - **Space around the content**, as a % of the hub;
+  - color and a second color (a gradient);
+  - text color: headings and text that keep the site's colors take it;
+  - halo and its color.
+- **Points**:
+  - width;
+  - cards: how far they stand out of the ring, background, frosted glass, border, corners, padding, shadow;
+  - markers: size, background, icon color, space to the name;
+  - pointing at a point dims the other arcs.
+- **Reveal animation**: at the top, its own entrance. Either the ring draws itself and the points come in one by one, or everything grows out of the hub.
+
+## Using it
+
+- **Click or tap** a point, or use the **arrows**.
+- **Keys** work on a focused point: ←/→/↑/↓ move to the previous or next point, and Home/End go to the first or last. The focus moves too.
+- **Swipe** sideways on the hub (touch).
+- Points are buttons with `aria-pressed`. The widget is a region with `aria-roledescription="carousel"`. Hidden containers are `visibility: hidden` and `aria-hidden`.
+- In the editor, the row chosen in the panel shows in the hub (`activeItemIndex`). Start at point, the change effect and the ring's turn show as soon as they are set.
 
 ## Phones and tablets
 
-The **Arrangement** values are sets of CSS variables (`--rf-rd-*` in `assets/scss/frontend.scss`) written per screen size by the panel, so the list on phones and the ring on larger screens need no media queries of their own and show in Edit Mode as soon as they are chosen. `ring` sets the variables back to `initial`, so a list set on a larger screen does not stay on a smaller one that is set around. In a list: the hub on top, then the points the whole width, cards with their color at the side, markers beside their text down a line. Defaults: around on computers and tablets (smaller ring, hub and points), a list on phones. A tap lights a point as pointing does.
+The **Arrangement** values are sets of CSS variables (`--rf-rd-*` in `assets/scss/frontend.scss`). The panel writes them per screen size, so neither the ring nor the list needs a media query, and Edit Mode shows them at once. `ring` sets every variable back to `initial`.
+
+In a list, the hub becomes a rounded card the whole width, on top. The points sit under it as a row of chips (picture, icon or number, and name), wrapped and centred, at least 40 px high. The arrows sit under them. Tablets (820, 1024) stay around the ring with a smaller ring, hub and points.
 
 ## How it works
 
-Every point's place is CSS: `left: calc(50% + cos(var(--a)) * radius)`, the same for `top` with `sin()`; the body stands out by `--rf-rd-out` of its own size (`translate`). PHP (`geometry()`, `arc()`, `side()`) and `content_template()` give each point its angle, side and color, and draw the ring's arcs (SVG, radius 50, strokes not scaled). The script (`assets/js/frontend/handlers/ring-diagram.js`, the shared animejs) only plays the entrance and lights the arcs: without it the diagram is complete. In the editor the entrance plays when it is chosen, not every time the widget is drawn again.
+- **Placement is CSS.** Every point is placed with `left: calc(50% + cos(var(--b)) * radius)`, and the same for `top` with `sin()`. Here `--b` is the point's angle `--a` plus the ring's turn `--rf-rd-turn`, which the script animates. The SVG ring is rotated by the same turn.
+- **PHP and the editor template draw the same thing.** PHP (`geometry()`, `arc()`, `side()`) and `content_template()` give each point its angle, side and color, and draw the arcs.
+- **The hub holds every container.** `.rf-rd__panels` holds one `.rf-rd__panel.rf-rd__slot` per row, in row order, stacked in one grid cell. Only the current one is visible. The editor view puts each child into its slot (`attachBuffer`).
+- **Widgets from foundation.4 to .9** have a first row with the hidden role `hub`. That row gets a hidden slot (`.rf-rd__panel--retired`, `data-index="-1"`), so its container is kept but not shown. Every other row is a point.
+- **The script** is `assets/js/frontend/handlers/ring-diagram.js`, using the shared animejs. It handles:
+  - the current point;
+  - the content change;
+  - the arc growing to its thickness (the inline width is removed afterwards, so the stylesheet decides);
+  - the turn;
+  - playing by itself;
+  - the arrows, keys and swipe;
+  - the entrance and the hover light.
 
-Check: `node scripts/check-ring-diagram.mjs --site DIR --port N` (desktop, tablet and phone; Edit Mode).
+  Without the script, Point 1 (or the start point) still shows in the hub, and every point is in place.
+
+Check: `node scripts/check-ring-diagram.mjs --site DIR --port N`. It covers desktop, tablet (1024, 820), phone (390) and Edit Mode, and saves screenshots.

@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.152.0-foundation.9
+Stable tag: 0.152.0-foundation.10
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,13 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.152.0-foundation.10 =
+* Ring Diagram is now Ring Carousel: the hub in the middle shows the current point's container (Point 1 first), and the points around the ring choose it (tap, click, arrow keys, a swipe on the hub, or the new Previous and next arrows). Existing widgets keep their settings; a hub made before this version is no longer shown.
+* Each point shows its number, an icon or a picture on the ring, with its name next to it (Names by the points can be turned off).
+* Content > Carousel: Start at point, Play by itself (time per point, pause while pointed at; not in the editor nor for visitors who ask for less motion), Content changes with Fade, Slide up, Zoom or At once (and its duration), and Turn the ring so the current point comes to the top, right, bottom or left.
+* Style > Ring: Arc thickness per screen size, and Current point's arc thickness. Style > Hub: Space around the content.
+* Phones: the hub becomes a rounded card with the points under it as a row of chips to tap.
 
 = 0.152.0-foundation.9 =
 * Texture: Placement (under the content, over the background, or over the content: lines across pictures and text, links still work), Fade From (Default, the nine places Center Center to Bottom Right, or Custom with across / down) and Fade Reach (how far it fades before it is gone). New textures: Honeycomb, Diagonal lines, Crosshatch, Waves, Zigzag, Triangles, Diamonds, Plus signs, Rings, Bricks and Checkerboard, in the texture's color and at its spacing.

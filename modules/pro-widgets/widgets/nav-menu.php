@@ -831,7 +831,7 @@ class Nav_Menu extends Pro_Widget {
 		$this->add_control(
 			'sub_pointer_size',
 			[
-				'label' => esc_html__( 'Effect Thickness', 'refraction' ),
+				'label' => esc_html__( 'Submenu Effect Thickness', 'refraction' ),
 				'type' => Controls_Manager::SLIDER,
 				'range' => [ 'px' => [ 'min' => 1, 'max' => 12 ] ],
 				'selectors' => [ '{{WRAPPER}}' => '--refraction-nav-sub-pointer-size: {{SIZE}}{{UNIT}};' ],

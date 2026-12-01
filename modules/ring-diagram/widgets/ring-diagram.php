@@ -14,18 +14,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Ring Diagram: a hub in the middle and points around a ring. The hub and every point are containers (any widgets).
+ * Ring Carousel (widget name `refraction-ring-diagram`, called Ring Diagram until 0.152.0-foundation.10): points
+ * around a ring, and in the hub in the middle the current point's container (any widgets), Point 1 first.
  *
- * - Layout (a class on the widget): Cards, the points as cards floating around a ring cut into one arc per point,
- *   in the point's colour (reference: a green "top five" figure); or Markers, a thin ring with an icon on it for each
- *   point and its text outside, aligned away from the hub (reference: a blue "five problems" figure).
- * - Arrangement, per screen size: Around the ring, or a List under the hub (the default on phones: cards in a column
- *   with their colour at the side, markers down a line).
+ * - Every point is a button on the ring showing its number, an icon or a picture, and its name; it makes its
+ *   container the one in the hub. Its arc is drawn thicker (Style > Ring > Current point's arc thickness).
+ * - Layout (a class on the widget): Cards, the points as cards around a ring cut into one arc per point; or Markers,
+ *   a thin ring with a round marker per point and its name outside, aligned away from the hub.
+ * - Carousel settings: start point, playing by itself, how the content changes, turning the ring, arrows.
+ * - Arrangement, per screen size: Around the ring, or a List (the default on phones: the hub as a card on top, the
+ *   points under it as a row of chips to tap).
  * - The places come from CSS (cos() and sin() of each point's angle), so the editor shows them as the site does.
  *
- * Markup: .rf-rd > .rf-rd__stage > svg.rf-rd__ring, then one slot per row in the list order: the hub
- * (.rf-rd__hub.rf-rd__slot) or a point (.rf-rd__point > .rf-rd__node + .rf-rd__body.rf-rd__slot). Script:
- * assets/js/frontend/handlers/ring-diagram.js (the shared animejs): drawing in, and a point's arc lighting up on hover.
+ * Markup: .rf-rd > .rf-rd__stage > ( .rf-rd__orbit > svg.rf-rd__ring + button.rf-rd__point... ) + .rf-rd__hub >
+ * .rf-rd__panels > one .rf-rd__panel.rf-rd__slot per row (the row's container); then .rf-rd__arrows. Script:
+ * assets/js/frontend/handlers/ring-diagram.js (the shared animejs). Docs: docs/refraction/ring-diagram.md.
  */
 class Ring_Diagram extends Widget_Nested_Base {
 
@@ -37,7 +40,7 @@ class Ring_Diagram extends Widget_Nested_Base {
 	}
 
 	public function get_title() {
-		return esc_html__( 'Ring Diagram', 'refraction' );
+		return esc_html__( 'Ring Carousel', 'refraction' );
 	}
 
 	public function get_icon() {
@@ -49,7 +52,7 @@ class Ring_Diagram extends Widget_Nested_Base {
 	}
 
 	public function get_keywords() {
-		return [ 'ring', 'circle', 'diagram', 'hub', 'orbit', 'radial', 'infographic', 'points', 'cards', 'nested', 'container' ];
+		return [ 'ring', 'carousel', 'slider', 'circle', 'diagram', 'hub', 'orbit', 'radial', 'infographic', 'points', 'cards', 'nested', 'container' ];
 	}
 
 	public function get_style_depends(): array {
@@ -82,38 +85,35 @@ class Ring_Diagram extends Widget_Nested_Base {
 		];
 	}
 
-	/** A point's container: a name, a figure and a line, to edit or replace. */
+	/** A point's container (shown in the hub while the point is current): a heading and a line, to edit or replace. */
 	private static function point_container( int $index ): array {
 		return self::box(
 			/* translators: %d: Point number. */
-			sprintf( __( 'Point #%d', 'refraction' ), $index ),
+			sprintf( __( 'Point %d', 'refraction' ), $index ),
 			[
 				/* translators: %d: Point number. */
-				self::widget( 'heading', [ 'title' => sprintf( esc_html__( 'Point %d', 'refraction' ), $index ), 'header_size' => 'h4', 'typography_typography' => 'custom', 'typography_font_size' => [ 'unit' => 'px', 'size' => 17 ], 'typography_font_weight' => '600' ] ),
-				self::widget( 'text-editor', [ 'editor' => '<p>' . esc_html__( 'A line about this point. Drop any widget here.', 'refraction' ) . '</p>' ] ),
-			]
+				self::widget( 'heading', [ 'title' => sprintf( esc_html__( 'Point %d', 'refraction' ), $index ), 'header_size' => 'h3', 'align' => 'center', 'typography_typography' => 'custom', 'typography_font_size' => [ 'unit' => 'px', 'size' => 26 ], 'typography_font_size_mobile' => [ 'unit' => 'px', 'size' => 22 ], 'typography_font_weight' => '600' ] ),
+				self::widget( 'text-editor', [ 'align' => 'center', 'editor' => '<p style="text-align:center">' . esc_html__( 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', 'refraction' ) . '</p>' ] ),
+			],
+			[ 'flex_justify_content' => 'center', 'flex_align_items' => 'center' ]
 		);
 	}
 
 	protected function get_default_children_elements() {
-		$hub = self::box( __( 'Hub', 'refraction' ), [
-			self::widget( 'heading', [ 'title' => '5', 'header_size' => 'p', 'align' => 'center', 'typography_typography' => 'custom', 'typography_font_size' => [ 'unit' => 'px', 'size' => 84 ], 'typography_font_size_mobile' => [ 'unit' => 'px', 'size' => 60 ], 'typography_font_weight' => '600', 'typography_line_height' => [ 'unit' => 'em', 'size' => 1 ] ] ),
-			self::widget( 'heading', [ 'title' => esc_html__( 'Points around it', 'refraction' ), 'header_size' => 'p', 'align' => 'center', 'typography_typography' => 'custom', 'typography_font_size' => [ 'unit' => 'px', 'size' => 15 ] ] ),
-		], [ 'flex_justify_content' => 'center', 'flex_align_items' => 'center' ] );
-
-		return array_merge( [ $hub ], array_map( [ __CLASS__, 'point_container' ], [ 1, 2, 3, 4, 5 ] ) );
+		return array_map( [ __CLASS__, 'point_container' ], [ 1, 2, 3, 4, 5 ] );
 	}
 
 	protected function get_default_repeater_title_setting_key() {
 		return 'item_title';
 	}
 
+	/** The default rows are "Point 1"..."Point 5": a new one is "Point 6", and they keep their numbers when moved. */
 	protected function get_default_children_title() {
 		/* translators: %d: Point number. */
-		return esc_html__( 'Point #%d', 'refraction' );
+		return esc_html__( 'Point %d', 'refraction' );
 	}
 
-	/** One slot per row: the hub, or a point's body. */
+	/** One slot per row, in the hub: the row's container, shown while its point is the current one. */
 	protected function get_default_children_container_placeholder_selector() {
 		return '.rf-rd__slot';
 	}
@@ -123,7 +123,7 @@ class Ring_Diagram extends Widget_Nested_Base {
 		return true;
 	}
 
-	/** What a new point copies: a point, never the hub. */
+	/** What a new point copies: a point's container (never an older widget's hub). */
 	protected function get_new_item_elements(): array {
 		return [ self::point_container( 1 ) ];
 	}
@@ -140,7 +140,7 @@ class Ring_Diagram extends Widget_Nested_Base {
 	}
 
 	private function register_items_controls(): void {
-		$this->start_controls_section( 'section_items', [ 'label' => esc_html__( 'Hub and points', 'refraction' ) ] );
+		$this->start_controls_section( 'section_items', [ 'label' => esc_html__( 'Points', 'refraction' ) ] );
 
 		$repeater = new Repeater();
 
@@ -149,40 +149,59 @@ class Ring_Diagram extends Widget_Nested_Base {
 			'type' => Controls_Manager::TEXT,
 			'default' => esc_html__( 'Point', 'refraction' ),
 			'label_block' => true,
-			'description' => esc_html__( 'For the panel and Structure. What it shows is its container under this widget: drop any widgets in it.', 'refraction' ),
+			'dynamic' => [ 'active' => true ],
+			'description' => esc_html__( 'Shown by the point on the ring. What shows in the hub while it is the current point is its container under this widget: drop any widgets in it.', 'refraction' ),
 		] );
 
-		// '' a point, 'hub' the middle (the first row of a new widget).
+		// '' a point; 'hub' only in widgets made before 0.152.0-foundation.10 (their hub container is not shown).
 		$repeater->add_control( 'role', [
 			'type' => Controls_Manager::HIDDEN,
 			'default' => '',
 		] );
 
-		$repeater->add_control( 'color', [
-			'label' => esc_html__( 'Color', 'refraction' ),
-			'type' => Controls_Manager::COLOR,
-			'description' => esc_html__( 'Its arc of the ring, its marker and its side line in the list. Empty: greens in turn.', 'refraction' ),
+		$repeater->add_control( 'media', [
+			'label' => esc_html__( 'On the ring', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'default' => 'icon',
+			'options' => [
+				'number' => [ 'title' => esc_html__( 'Its number', 'refraction' ), 'icon' => 'rficon-number-field' ],
+				'icon' => [ 'title' => esc_html__( 'An icon', 'refraction' ), 'icon' => 'rficon-star' ],
+				'image' => [ 'title' => esc_html__( 'A picture', 'refraction' ), 'icon' => 'rficon-image' ],
+			],
+			'toggle' => false,
 			'condition' => [ 'role' => '' ],
 		] );
 
 		$repeater->add_control( 'icon', [
-			'label' => esc_html__( 'Marker icon', 'refraction' ),
+			'label' => esc_html__( 'Icon', 'refraction' ),
 			'type' => Controls_Manager::ICONS,
-			'description' => esc_html__( 'On the ring, in the Markers layout.', 'refraction' ),
+			'default' => [ 'value' => 'fas fa-star', 'library' => 'fa-solid' ],
+			'condition' => [ 'role' => '', 'media' => 'icon' ],
+		] );
+
+		$repeater->add_control( 'image', [
+			'label' => esc_html__( 'Picture', 'refraction' ),
+			'type' => Controls_Manager::MEDIA,
+			'condition' => [ 'role' => '', 'media' => 'image' ],
+		] );
+
+		$repeater->add_control( 'color', [
+			'label' => esc_html__( 'Color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'description' => esc_html__( 'Its arc of the ring and its marker. Empty: greens in turn.', 'refraction' ),
 			'condition' => [ 'role' => '' ],
 		] );
 
 		$this->add_control( 'items', [
-			'label' => esc_html__( 'Hub and points', 'refraction' ),
+			'label' => esc_html__( 'Points', 'refraction' ),
 			'type' => Control_Nested_Repeater::CONTROL_TYPE,
 			'fields' => $repeater->get_controls(),
 			'default' => [
-				[ 'item_title' => esc_html__( 'Hub', 'refraction' ), 'role' => 'hub' ],
-				[ 'item_title' => esc_html__( 'Point #1', 'refraction' ), 'icon' => [ 'value' => 'fas fa-leaf', 'library' => 'fa-solid' ] ],
-				[ 'item_title' => esc_html__( 'Point #2', 'refraction' ), 'icon' => [ 'value' => 'fas fa-flag', 'library' => 'fa-solid' ] ],
-				[ 'item_title' => esc_html__( 'Point #3', 'refraction' ), 'icon' => [ 'value' => 'fas fa-chart-bar', 'library' => 'fa-solid' ] ],
-				[ 'item_title' => esc_html__( 'Point #4', 'refraction' ), 'icon' => [ 'value' => 'fas fa-arrow-up', 'library' => 'fa-solid' ] ],
-				[ 'item_title' => esc_html__( 'Point #5', 'refraction' ), 'icon' => [ 'value' => 'fas fa-project-diagram', 'library' => 'fa-solid' ] ],
+				[ 'item_title' => esc_html__( 'Point 1', 'refraction' ), 'icon' => [ 'value' => 'fas fa-leaf', 'library' => 'fa-solid' ] ],
+				[ 'item_title' => esc_html__( 'Point 2', 'refraction' ), 'icon' => [ 'value' => 'fas fa-flag', 'library' => 'fa-solid' ] ],
+				[ 'item_title' => esc_html__( 'Point 3', 'refraction' ), 'icon' => [ 'value' => 'fas fa-chart-bar', 'library' => 'fa-solid' ] ],
+				[ 'item_title' => esc_html__( 'Point 4', 'refraction' ), 'icon' => [ 'value' => 'fas fa-arrow-up', 'library' => 'fa-solid' ] ],
+				[ 'item_title' => esc_html__( 'Point 5', 'refraction' ), 'icon' => [ 'value' => 'fas fa-project-diagram', 'library' => 'fa-solid' ] ],
 			],
 			'title_field' => '{{{ item_title }}}',
 			'button_text' => esc_html__( 'Add point', 'refraction' ),
@@ -191,7 +210,7 @@ class Ring_Diagram extends Widget_Nested_Base {
 		$this->add_control( 'hub_image', [
 			'label' => esc_html__( 'Hub picture', 'refraction' ),
 			'type' => Controls_Manager::MEDIA,
-			'description' => esc_html__( 'Fills the round hub, under its container. Empty: the hub color.', 'refraction' ),
+			'description' => esc_html__( 'Fills the round hub, under the current point\'s content. Empty: the hub color.', 'refraction' ),
 			'separator' => 'before',
 		] );
 
@@ -200,6 +219,102 @@ class Ring_Diagram extends Widget_Nested_Base {
 			'type' => Controls_Manager::TEXT,
 			'label_block' => true,
 			'condition' => [ 'hub_image[url]!' => '' ],
+		] );
+
+		$this->end_controls_section();
+
+		$this->register_carousel_controls();
+	}
+
+	/** How the points take turns in the hub (read by the script: frontend_available, nothing drawn again). */
+	private function register_carousel_controls(): void {
+		$this->start_controls_section( 'section_carousel', [ 'label' => esc_html__( 'Carousel', 'refraction' ) ] );
+
+		$js = [ 'frontend_available' => true, 'render_type' => 'none' ];
+
+		$this->add_control( 'start_at', $js + [
+			'label' => esc_html__( 'Start at point', 'refraction' ),
+			'type' => Controls_Manager::NUMBER,
+			'min' => 1,
+			'default' => 1,
+		] );
+
+		$this->add_control( 'autoplay', $js + [
+			'label' => esc_html__( 'Play by itself', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => '',
+			'description' => esc_html__( 'Not in the editor, and not for visitors who ask for less motion.', 'refraction' ),
+		] );
+
+		$this->add_control( 'interval', $js + [
+			'label' => esc_html__( 'Time per point (ms)', 'refraction' ),
+			'type' => Controls_Manager::NUMBER,
+			'min' => 1500,
+			'max' => 20000,
+			'step' => 100,
+			'default' => 4000,
+			'condition' => [ 'autoplay' => 'yes' ],
+		] );
+
+		$this->add_control( 'pause_hover', $js + [
+			'label' => esc_html__( 'Pause while pointed at', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'condition' => [ 'autoplay' => 'yes' ],
+		] );
+
+		$this->add_control( 'effect', $js + [
+			'label' => esc_html__( 'Content changes with', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'fade',
+			'options' => [
+				'fade' => esc_html__( 'Fade', 'refraction' ),
+				'slide' => esc_html__( 'Slide up', 'refraction' ),
+				'zoom' => esc_html__( 'Zoom', 'refraction' ),
+				'none' => esc_html__( 'At once', 'refraction' ),
+			],
+			'separator' => 'before',
+		] );
+
+		$this->add_control( 'speed', $js + [
+			'label' => esc_html__( 'Change duration (ms)', 'refraction' ),
+			'type' => Controls_Manager::NUMBER,
+			'min' => 100,
+			'max' => 3000,
+			'step' => 50,
+			'default' => 600,
+			'condition' => [ 'effect!' => 'none' ],
+		] );
+
+		$this->add_control( 'turn', $js + [
+			'label' => esc_html__( 'Turn the ring to the current point', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'No, the ring stays', 'refraction' ),
+				'top' => esc_html__( 'Yes, to the top', 'refraction' ),
+				'right' => esc_html__( 'Yes, to the right', 'refraction' ),
+				'bottom' => esc_html__( 'Yes, to the bottom', 'refraction' ),
+				'left' => esc_html__( 'Yes, to the left', 'refraction' ),
+			],
+			'description' => esc_html__( 'Around the ring only (not in a list).', 'refraction' ),
+		] );
+
+		$this->add_control( 'show_names', [
+			'label' => esc_html__( 'Names by the points', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'prefix_class' => 'rf-rd-names-',
+			'render_type' => 'ui',
+			'separator' => 'before',
+		] );
+
+		$this->add_control( 'arrows', [
+			'label' => esc_html__( 'Previous and next arrows', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => '',
+			'prefix_class' => 'rf-rd-arrows-',
+			'render_type' => 'ui',
 		] );
 
 		$this->end_controls_section();
@@ -233,11 +348,11 @@ class Ring_Diagram extends Widget_Nested_Base {
 				'list' => esc_html__( 'A list under the hub', 'refraction' ),
 			],
 			'selectors_dictionary' => [
-				'ring' => '--rf-rd-list: initial; --rf-rd-pos: initial; --rf-rd-x: initial; --rf-rd-y: initial; --rf-rd-tr: initial; --rf-rd-stage-d: initial; --rf-rd-stage-h: initial; --rf-rd-ring-d: initial; --rf-rd-body-pos: initial; --rf-rd-body-w: initial; --rf-rd-point-d: initial; --rf-rd-point-w: initial; --rf-rd-side: initial; --rf-rd-accent: initial; --rf-rd-line-d: initial; --rf-rd-hub-m: initial;',
-				'list' => '--rf-rd-list: 1; --rf-rd-pos: relative; --rf-rd-x: auto; --rf-rd-y: auto; --rf-rd-tr: none; --rf-rd-stage-d: flex; --rf-rd-stage-h: auto; --rf-rd-ring-d: none; --rf-rd-body-pos: static; --rf-rd-body-w: auto; --rf-rd-point-d: flex; --rf-rd-point-w: 100%; --rf-rd-side: left; --rf-rd-accent: 4px; --rf-rd-line-d: block; --rf-rd-hub-m: 0 auto 12px;',
+				'ring' => '--rf-rd-list: initial; --rf-rd-pos: initial; --rf-rd-x: initial; --rf-rd-y: initial; --rf-rd-tr: initial; --rf-rd-stage-d: initial; --rf-rd-stage-h: initial; --rf-rd-ring-d: initial; --rf-rd-orbit-d: initial; --rf-rd-body-pos: initial; --rf-rd-body-w: initial; --rf-rd-body-max: initial; --rf-rd-point-d: initial; --rf-rd-point-w: initial; --rf-rd-point-h: initial; --rf-rd-side: initial; --rf-rd-hub-w: initial; --rf-rd-hub-ar: initial; --rf-rd-hub-r: initial; --rf-rd-hub-order: initial; --rf-rd-hub-pad-l: initial; --rf-rd-list-hide: initial; --rf-rd-list-show: initial; --rf-rd-list-pad: initial; --rf-rd-list-radius: initial; --rf-rd-list-bg: initial; --rf-rd-list-border: initial;',
+				'list' => '--rf-rd-list: 1; --rf-rd-pos: relative; --rf-rd-x: auto; --rf-rd-y: auto; --rf-rd-tr: none; --rf-rd-stage-d: flex; --rf-rd-stage-h: auto; --rf-rd-ring-d: none; --rf-rd-orbit-d: flex; --rf-rd-body-pos: static; --rf-rd-body-w: auto; --rf-rd-body-max: 100%; --rf-rd-point-d: flex; --rf-rd-point-w: auto; --rf-rd-point-h: auto; --rf-rd-side: left; --rf-rd-hub-w: 100%; --rf-rd-hub-ar: auto; --rf-rd-hub-r: 24px; --rf-rd-hub-order: -1; --rf-rd-hub-pad-l: 32px 20px; --rf-rd-list-hide: none; --rf-rd-list-show: flex; --rf-rd-list-pad: 5px 14px 5px 5px; --rf-rd-list-radius: 999px; --rf-rd-list-bg: var(--rf-rd-card, #fff); --rf-rd-list-border: 1px solid var(--rf-rd-card-border, rgba(20, 40, 30, 0.1));',
 			],
 			'selectors' => [ '{{WRAPPER}} .rf-rd' => '{{VALUE}}' ],
-			'description' => esc_html__( 'On phones a list reads best: the hub on top, the points under it.', 'refraction' ),
+			'description' => esc_html__( 'On phones a list reads best: the hub on top, the points under it as a row to tap.', 'refraction' ),
 		] );
 
 		$this->add_control( 'start', [
@@ -287,12 +402,22 @@ class Ring_Diagram extends Widget_Nested_Base {
 			'description' => esc_html__( 'Around the ring: room for the ring and the points around it. A list takes the height it needs.', 'refraction' ),
 		] );
 
-		$this->add_control( 'ring_width', [
-			'label' => esc_html__( 'Ring width', 'refraction' ),
+		$this->add_responsive_control( 'ring_width', [
+			'label' => esc_html__( 'Arc thickness', 'refraction' ),
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 1, 'max' => 40 ] ],
 			'selectors' => [ '{{WRAPPER}} .rf-rd' => '--rf-rd-ring-w: {{SIZE}}px;' ],
 			'description' => esc_html__( 'Empty: 9 px for cards, 2 px for markers.', 'refraction' ),
+		] );
+
+		$this->add_responsive_control( 'active_width', [
+			'label' => esc_html__( 'Current point\'s arc thickness', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 1, 'max' => 60 ] ],
+			'default' => [ 'size' => 16 ],
+			'selectors' => [ '{{WRAPPER}} .rf-rd' => '--rf-rd-active-w: {{SIZE}}px;' ],
+			'description' => esc_html__( 'The arc of the point shown in the hub (Cards layout).', 'refraction' ),
+			'condition' => [ 'layout' => 'cards' ],
 		] );
 
 		$this->add_control( 'ring_gap', [
@@ -337,10 +462,20 @@ class Ring_Diagram extends Widget_Nested_Base {
 			'type' => Controls_Manager::SLIDER,
 			'size_units' => [ 'px', 'vw' ],
 			'range' => [ 'px' => [ 'min' => 80, 'max' => 700 ], 'vw' => [ 'min' => 20, 'max' => 90 ] ],
-			'default' => [ 'unit' => 'px', 'size' => 300 ],
-			'tablet_default' => [ 'unit' => 'px', 'size' => 230 ],
+			'default' => [ 'unit' => 'px', 'size' => 340 ],
+			'tablet_default' => [ 'unit' => 'px', 'size' => 270 ],
 			'mobile_default' => [ 'unit' => 'px', 'size' => 220 ],
 			'selectors' => [ '{{WRAPPER}} .rf-rd' => '--rf-rd-hub: {{SIZE}}{{UNIT}};' ],
+		] );
+
+		$this->add_responsive_control( 'hub_padding', [
+			'label' => esc_html__( 'Space around the content', 'refraction' ) . ' (%)',
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 30 ] ],
+			'default' => [ 'size' => 14 ],
+			// A % padding would be of the stage's width (the hub's containing block), not the hub's: worked out from its size.
+			'selectors' => [ '{{WRAPPER}} .rf-rd' => '--rf-rd-hub-pad: calc(var(--rf-rd-hub, 340px) * {{SIZE}} / 100);' ],
+			'description' => esc_html__( 'Keeps the current point\'s content inside the round hub.', 'refraction' ),
 		] );
 
 		$this->add_control( 'hub_color', [
@@ -388,11 +523,11 @@ class Ring_Diagram extends Widget_Nested_Base {
 			'label' => esc_html__( 'Width', 'refraction' ),
 			'type' => Controls_Manager::SLIDER,
 			'size_units' => [ 'px', '%' ],
-			'range' => [ 'px' => [ 'min' => 120, 'max' => 520 ], '%' => [ 'min' => 10, 'max' => 60 ] ],
-			'default' => [ 'unit' => 'px', 'size' => 270 ],
-			'tablet_default' => [ 'unit' => 'px', 'size' => 200 ],
+			'range' => [ 'px' => [ 'min' => 80, 'max' => 520 ], '%' => [ 'min' => 10, 'max' => 60 ] ],
+			'default' => [ 'unit' => 'px', 'size' => 190 ],
+			'tablet_default' => [ 'unit' => 'px', 'size' => 150 ],
 			'selectors' => [ '{{WRAPPER}} .rf-rd' => '--rf-rd-w: {{SIZE}}{{UNIT}};' ],
-			'description' => esc_html__( 'Around the ring. In a list the points take the whole width.', 'refraction' ),
+			'description' => esc_html__( 'Of a point\'s card or name around the ring.', 'refraction' ),
 		] );
 
 		$this->add_control( 'card_out', [
@@ -442,7 +577,7 @@ class Ring_Diagram extends Widget_Nested_Base {
 			'label' => esc_html__( 'Card padding', 'refraction' ),
 			'type' => Controls_Manager::DIMENSIONS,
 			'size_units' => [ 'px', 'em' ],
-			'default' => [ 'unit' => 'px', 'top' => '18', 'right' => '20', 'bottom' => '18', 'left' => '20', 'isLinked' => false ],
+			'default' => [ 'unit' => 'px', 'top' => '12', 'right' => '14', 'bottom' => '12', 'left' => '12', 'isLinked' => false ],
 			'selectors' => [ '{{WRAPPER}} .rf-rd' => '--rf-rd-pad: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
 			'condition' => [ 'layout' => 'cards' ],
 		] );
@@ -627,55 +762,102 @@ class Ring_Diagram extends Widget_Nested_Base {
 
 	// ---------------------------------------------------------------- render
 
+	/**
+	 * A point's mark on the ring: its picture, its icon or its number.
+	 *
+	 * @param array $item The point's row.
+	 * @param int   $n    Its place among the points (0 first).
+	 */
+	private static function media_html( array $item, int $n ): string {
+		$media = (string) ( $item['media'] ?? 'icon' );
+
+		if ( 'image' === $media && ! empty( $item['image']['url'] ) ) {
+			return '<img src="' . esc_url( $item['image']['url'] ) . '" alt="" loading="lazy" decoding="async">';
+		}
+
+		if ( 'icon' === $media && ! empty( $item['icon']['value'] ) ) {
+			ob_start();
+			Icons_Manager::render_icon( (array) $item['icon'], [ 'aria-hidden' => 'true' ] );
+
+			return (string) ob_get_clean();
+		}
+
+		return '<span class="rf-rd__num">' . ( $n + 1 ) . '</span>';
+	}
+
+	private static function arrow( string $way ): string {
+		$d = 'prev' === $way ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6';
+
+		return '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' . $d . '"/></svg>';
+	}
+
 	protected function render() {
 		$settings = $this->get_settings_for_display();
 		$items = array_values( (array) ( $settings['items'] ?? [] ) );
 		$points = array_values( array_filter( $items, static function ( $item ) {
 			return '' === self::role_of( (array) $item );
 		} ) );
-		$geo = self::geometry( $settings, count( $points ) );
-		$markers = 'markers' === ( $settings['layout'] ?? 'cards' );
+		$count = count( $points );
+		$geo = self::geometry( $settings, $count );
 		$hub_url = (string) ( $settings['hub_image']['url'] ?? '' );
+		$start = max( 0, min( $count - 1, (int) ( $settings['start_at'] ?? 1 ) - 1 ) );
 		$n = 0;
 		?>
-		<div class="rf-rd">
+		<div class="rf-rd" role="region" aria-roledescription="carousel" aria-label="<?php echo esc_attr( wp_strip_all_tags( (string) $this->get_title() ) ); ?>">
 			<div class="rf-rd__stage">
-				<svg class="rf-rd__ring" viewBox="-50 -50 100 100" aria-hidden="true" focusable="false">
-					<?php if ( null !== $geo['ring'] ) : ?>
-						<path class="rf-rd__track" d="<?php echo esc_attr( self::arc( $geo['ring'][0], $geo['ring'][1] ) ); ?>"></path>
-					<?php endif; ?>
-					<?php foreach ( $geo['arcs'] as $i => $arc ) : ?>
-						<path class="rf-rd__arc" data-index="<?php echo (int) $i; ?>" style="--c: <?php echo esc_attr( self::color( $points[ $i ] ?? [], $i ) ); ?>" d="<?php echo esc_attr( self::arc( $arc[0], $arc[1] ) ); ?>"></path>
-					<?php endforeach; ?>
-				</svg>
-				<span class="rf-rd__inner" aria-hidden="true"></span>
-				<?php foreach ( $items as $index => $item ) :
-					$item = (array) $item;
-					$id = 'refraction-repeater-item-' . ( $item['_id'] ?? $index );
-
-					if ( 'hub' === self::role_of( $item ) ) : ?>
-						<div class="rf-rd__hub rf-rd__slot <?php echo esc_attr( $id ); ?>">
-							<span class="rf-rd__hub-fill" aria-hidden="true">
-								<?php if ( '' !== $hub_url ) : ?>
-									<img src="<?php echo esc_url( $hub_url ); ?>" alt="<?php echo esc_attr( (string) ( $settings['hub_alt'] ?? '' ) ); ?>" loading="lazy" decoding="async">
-								<?php endif; ?>
-							</span>
-							<?php $this->print_child( $index ); ?>
-						</div>
-						<?php continue;
-					endif;
-
-					$angle = $geo['angles'][ $n ] ?? 0;
-					?>
-					<div class="rf-rd__point rf-rd__point--<?php echo esc_attr( self::side( $angle ) ); ?>" data-index="<?php echo (int) $n; ?>" style="--a: <?php echo esc_attr( round( $angle, 3 ) ); ?>deg; --c: <?php echo esc_attr( self::color( $item, $n ) ); ?>;">
-						<?php if ( $markers ) : ?>
-							<span class="rf-rd__node" aria-hidden="true"><?php Icons_Manager::render_icon( (array) ( $item['icon'] ?? [] ), [ 'aria-hidden' => 'true' ] ); ?></span>
+				<div class="rf-rd__orbit">
+					<svg class="rf-rd__ring" viewBox="-50 -50 100 100" aria-hidden="true" focusable="false">
+						<?php if ( null !== $geo['ring'] ) : ?>
+							<path class="rf-rd__track" d="<?php echo esc_attr( self::arc( $geo['ring'][0], $geo['ring'][1] ) ); ?>"></path>
 						<?php endif; ?>
-						<div class="rf-rd__body rf-rd__slot <?php echo esc_attr( $id ); ?>"><?php $this->print_child( $index ); ?></div>
+						<?php foreach ( $geo['arcs'] as $i => $arc ) : ?>
+							<path class="rf-rd__arc<?php echo $start === $i ? ' is-active' : ''; ?>" data-index="<?php echo (int) $i; ?>" style="--c: <?php echo esc_attr( self::color( $points[ $i ] ?? [], $i ) ); ?>" d="<?php echo esc_attr( self::arc( $arc[0], $arc[1] ) ); ?>"></path>
+						<?php endforeach; ?>
+					</svg>
+					<span class="rf-rd__inner" aria-hidden="true"></span>
+					<?php foreach ( $points as $i => $item ) :
+						$item = (array) $item;
+						$angle = $geo['angles'][ $i ] ?? 0;
+						$name = wp_strip_all_tags( (string) ( $item['item_title'] ?? '' ) );
+						$media = self::media_html( $item, $i );
+						?>
+						<button type="button" class="rf-rd__point rf-rd__point--<?php echo esc_attr( self::side( $angle ) ); ?><?php echo $start === $i ? ' is-active' : ''; ?>" data-index="<?php echo (int) $i; ?>" aria-pressed="<?php echo $start === $i ? 'true' : 'false'; ?>" aria-label="<?php echo esc_attr( sprintf( '%d / %d%s', $i + 1, $count, '' !== $name ? ' - ' . $name : '' ) ); ?>" style="--a: <?php echo esc_attr( round( $angle, 3 ) ); ?>deg; --c: <?php echo esc_attr( self::color( $item, $i ) ); ?>;">
+							<span class="rf-rd__node" aria-hidden="true"><?php echo $media; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in media_html(). ?></span>
+							<span class="rf-rd__body">
+								<span class="rf-rd__thumb" aria-hidden="true"><?php echo $media; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in media_html(). ?></span>
+								<span class="rf-rd__name"><?php echo esc_html( $name ); ?></span>
+							</span>
+						</button>
+					<?php endforeach; ?>
+				</div>
+				<div class="rf-rd__hub">
+					<span class="rf-rd__hub-fill" aria-hidden="true">
+						<?php if ( '' !== $hub_url ) : ?>
+							<img src="<?php echo esc_url( $hub_url ); ?>" alt="<?php echo esc_attr( (string) ( $settings['hub_alt'] ?? '' ) ); ?>" loading="lazy" decoding="async">
+						<?php endif; ?>
+					</span>
+					<div class="rf-rd__panels" aria-live="<?php echo 'yes' === ( $settings['autoplay'] ?? '' ) ? 'off' : 'polite'; ?>">
+						<?php foreach ( $items as $index => $item ) :
+							$item = (array) $item;
+							$retired = 'hub' === self::role_of( $item );
+							$classes = [ 'rf-rd__panel', 'rf-rd__slot', 'refraction-repeater-item-' . ( $item['_id'] ?? $index ) ];
+
+							if ( $retired ) {
+								$classes[] = 'rf-rd__panel--retired';
+							} elseif ( $start === $n ) {
+								$classes[] = 'is-active';
+							}
+							?>
+							<div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>" data-index="<?php echo $retired ? -1 : (int) $n; ?>"><?php $this->print_child( $index ); ?></div>
+							<?php
+							$n += $retired ? 0 : 1;
+						endforeach; ?>
 					</div>
-					<?php
-					++$n;
-				endforeach; ?>
+				</div>
+			</div>
+			<div class="rf-rd__arrows">
+				<button type="button" class="rf-rd__arrow rf-rd__prev" aria-label="<?php esc_attr_e( 'Previous point', 'refraction' ); ?>"><?php echo self::arrow( 'prev' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?></button>
+				<button type="button" class="rf-rd__arrow rf-rd__next" aria-label="<?php esc_attr_e( 'Next point', 'refraction' ); ?>"><?php echo self::arrow( 'next' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?></button>
 			</div>
 		</div>
 		<?php
@@ -731,31 +913,61 @@ class Ring_Diagram extends Widget_Nested_Base {
 			} );
 		}
 		const hubUrl = settings.hub_image && settings.hub_image.url ? settings.hub_image.url : '';
+		const startAt = Math.max( 0, Math.min( count - 1, ( parseInt( settings.start_at, 10 ) || 1 ) - 1 ) );
+		const mediaOf = ( item, i ) => {
+			const media = item.media || 'icon';
+			if ( 'image' === media && item.image && item.image.url ) {
+				return '<img src="' + _.escape( item.image.url ) + '" alt="">';
+			}
+			if ( 'icon' === media && item.icon && item.icon.value ) {
+				const icon = refraction.helpers.renderIcon( view, item.icon, { 'aria-hidden': true }, 'i', 'object' );
+				if ( icon && icon.rendered ) {
+					return icon.value;
+				}
+			}
+			return '<span class="rf-rd__num">' + ( i + 1 ) + '</span>';
+		};
+		const arrow = ( d ) => '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>';
 		let n = 0;
 		#>
-		<div class="rf-rd">
+		<div class="rf-rd" role="region" aria-roledescription="carousel">
 			<div class="rf-rd__stage">
-				<svg class="rf-rd__ring" viewBox="-50 -50 100 100" aria-hidden="true" focusable="false">
-					<path class="rf-rd__track" d="{{ arc( track[0], track[1] ) }}"></path>
-					<# arcs.forEach( ( a, i ) => { #>
-						<path class="rf-rd__arc" data-index="{{ i }}" style="--c: {{ colorOf( points[ i ], i ) }}" d="{{ arc( a[0], a[1] ) }}"></path>
+				<div class="rf-rd__orbit">
+					<svg class="rf-rd__ring" viewBox="-50 -50 100 100" aria-hidden="true" focusable="false">
+						<path class="rf-rd__track" d="{{ arc( track[0], track[1] ) }}"></path>
+						<# arcs.forEach( ( a, i ) => { #>
+							<path class="rf-rd__arc<# if ( startAt === i ) { #> is-active<# } #>" data-index="{{ i }}" style="--c: {{ colorOf( points[ i ], i ) }}" d="{{ arc( a[0], a[1] ) }}"></path>
+						<# } ); #>
+					</svg>
+					<span class="rf-rd__inner" aria-hidden="true"></span>
+					<# points.forEach( ( item, i ) => {
+						const a = angles[ i ];
+						const media = mediaOf( item, i );
+						const name = item.item_title ? _.escape( jQuery( '<div>' ).html( item.item_title ).text() ) : '';
+					#>
+						<button type="button" class="rf-rd__point rf-rd__point--{{ side( a ) }}<# if ( startAt === i ) { #> is-active<# } #>" data-index="{{ i }}" aria-pressed="{{ startAt === i ? 'true' : 'false' }}" aria-label="{{ ( i + 1 ) + ' / ' + count + ( name ? ' - ' + name : '' ) }}" style="--a: {{ Math.round( a * 1000 ) / 1000 }}deg; --c: {{ colorOf( item, i ) }};">
+							<span class="rf-rd__node" aria-hidden="true">{{{ media }}}</span>
+							<span class="rf-rd__body">
+								<span class="rf-rd__thumb" aria-hidden="true">{{{ media }}}</span>
+								<span class="rf-rd__name">{{{ name }}}</span>
+							</span>
+						</button>
 					<# } ); #>
-				</svg>
-				<span class="rf-rd__inner" aria-hidden="true"></span>
-				<# items.forEach( ( item, index ) => {
-					if ( 'hub' === item.role ) { #>
-						<div class="rf-rd__hub rf-rd__slot refraction-repeater-item-{{ item._id }}">
-							<span class="rf-rd__hub-fill" aria-hidden="true"><# if ( hubUrl ) { #><img src="{{ hubUrl }}" alt=""><# } #></span>
-						</div>
-					<# return; }
-					const a = angles[ n ];
-					const icon = markers ? refraction.helpers.renderIcon( view, item.icon, { 'aria-hidden': true }, 'i', 'object' ) : null;
-				#>
-					<div class="rf-rd__point rf-rd__point--{{ side( a ) }}" data-index="{{ n }}" style="--a: {{ Math.round( a * 1000 ) / 1000 }}deg; --c: {{ colorOf( item, n ) }};">
-						<# if ( markers ) { #><span class="rf-rd__node" aria-hidden="true"><# if ( icon && icon.rendered ) { #>{{{ icon.value }}}<# } #></span><# } #>
-						<div class="rf-rd__body rf-rd__slot refraction-repeater-item-{{ item._id }}"></div>
+				</div>
+				<div class="rf-rd__hub">
+					<span class="rf-rd__hub-fill" aria-hidden="true"><# if ( hubUrl ) { #><img src="{{ hubUrl }}" alt=""><# } #></span>
+					<div class="rf-rd__panels">
+						<# items.forEach( ( item, index ) => {
+							const retired = 'hub' === item.role;
+						#>
+							<div class="rf-rd__panel rf-rd__slot refraction-repeater-item-{{ item._id }}<# if ( retired ) { #> rf-rd__panel--retired<# } else if ( startAt === n ) { #> is-active<# } #>" data-index="{{ retired ? -1 : n }}"></div>
+						<# if ( ! retired ) { n++; } } ); #>
 					</div>
-				<# n++; } ); #>
+				</div>
+			</div>
+			<div class="rf-rd__arrows">
+				<button type="button" class="rf-rd__arrow rf-rd__prev" aria-label="<?php esc_attr_e( 'Previous point', 'refraction' ); ?>">{{{ arrow( 'M15 18l-6-6 6-6' ) }}}</button>
+				<button type="button" class="rf-rd__arrow rf-rd__next" aria-label="<?php esc_attr_e( 'Next point', 'refraction' ); ?>">{{{ arrow( 'M9 18l6-6-6-6' ) }}}</button>
 			</div>
 		</div>
 		<?php

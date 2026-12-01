@@ -49,11 +49,18 @@ function rf_map_sections( array $controls, array $shared = [] ): array {
 	// Group controls (Typography, Background, Border...): listed once, by their first field.
 	$members = [];
 
+	$first_types = rf_map_group_fields( true );
+
 	foreach ( rf_map_group_fields() as $group => $fields ) {
 		$first = $fields[0];
 
 		foreach ( $controls as $id => $c ) {
 			if ( $id !== $first && substr( $id, -strlen( '_' . $first ) ) !== '_' . $first ) {
+				continue;
+			}
+
+			// The same name is not enough (a slider `ring_size` is no Image size group): the type must match too.
+			if ( ! empty( $first_types[ $group ] ) && ( $c['type'] ?? '' ) !== $first_types[ $group ] ) {
 				continue;
 			}
 
@@ -121,22 +128,25 @@ function rf_map_sections( array $controls, array $shared = [] ): array {
 }
 
 /** Every group control type and its fields, the first one first. */
-function rf_map_group_fields(): array {
+function rf_map_group_fields( bool $first_types = false ): array {
 	static $groups = null;
+	static $types = [];
 
 	if ( null === $groups ) {
 		$groups = [];
 
 		foreach ( Plugin::$instance->controls_manager->get_control_groups() as $name => $group ) {
-			$fields = array_keys( $group->get_fields() );
+			$all = $group->get_fields();
+			$fields = array_keys( $all );
 
 			if ( $fields ) {
 				$groups[ $name ] = $fields;
+				$types[ $name ] = (string) ( $all[ $fields[0] ]['type'] ?? '' );
 			}
 		}
 	}
 
-	return $groups;
+	return $first_types ? $types : $groups;
 }
 
 function rf_map_label( string $id, array $c, array $all ): string {

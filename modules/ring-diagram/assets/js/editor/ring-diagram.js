@@ -1,7 +1,7 @@
 /**
- * Ring Diagram in the editor. A new widget starts with the hub and five points, each a container with an example
- * to edit or replace (every element gets its own id). Every row's container goes into its own slot: the hub, or a
- * point's body by the ring.
+ * Ring Carousel in the editor. A new widget starts with five points, each a container with an example to edit or
+ * replace (every element gets its own id). Every row's container goes into its own slot in the hub; the script shows
+ * the one of the row chosen in the panel.
  */
 class View extends $e.components.get( 'nested-elements' ).exports.NestedView {
 	filter( child, index ) {
@@ -10,7 +10,7 @@ class View extends $e.components.get( 'nested-elements' ).exports.NestedView {
 		return true;
 	}
 
-	/** This widget's own slots (not those of a Ring Diagram inside a point). */
+	/** This widget's own slots (not those of a Ring Carousel inside a point). */
 	ownSlots() {
 		return Array.from( this.el.querySelectorAll( '.rf-rd__slot' ) ).filter( ( el ) => el.closest( '.refraction-element' ) === this.el );
 	}

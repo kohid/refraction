@@ -8,9 +8,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Ring Diagram (0.152.0-foundation.4): a hub in the middle and points around a ring, each point and the hub a
- * container (any widgets). Cards float around a ring cut into one arc per point, or Markers sit on a thin ring with
- * their text outside. On phones it becomes a list under the hub. Drawn in with animejs.
+ * Ring Carousel (0.152.0-foundation.4 as Ring Diagram; a carousel since foundation.10): points around a ring, the
+ * current point's container (any widgets) in the hub. Cards around a ring cut into one arc per point, or Markers on
+ * a thin ring with their names outside. On phones the hub is a card with the points as chips under it. animejs.
  */
 class Module extends BaseModule {
 

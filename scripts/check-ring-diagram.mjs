@@ -1,16 +1,18 @@
 #!/usr/bin/env node
 /**
- * Ring Diagram (0.152.0-foundation.4), SQLite test site, Chromium.
- * - Cards: the hub in the middle, five cards around the ring (each on its angle), one arc per point in its color;
- * - Markers: an icon marker on the ring for each point, the text outside and facing away from the hub;
- * - pointing at a point lights its arc and dims the others;
- * - the entrance: the points come in when the diagram comes into view;
- * - tablet: still around the ring, nothing wider than the screen;
- * - phone: a list under the hub, the points the whole width, markers beside their text, nothing wider than the
- *   screen; a tap lights a point;
- * - Edit Mode: the preview draws the same; a new layout, start angle or arrangement shows at once; a new point is a
- *   point (not a copy of the hub); a widget dropped in the hub shows there; a newly chosen entrance plays; the panel's
- *   Style tab has Ring, Hub, Points and Reveal animation (its entrance first).
+ * Ring Carousel (widget refraction-ring-diagram; Ring Diagram in 0.152.0-foundation.4, a carousel since .10),
+ * SQLite test site, Chromium.
+ * - the hub shows the current point's container (Point 1 first); a click on a point, the arrows and the arrow keys
+ *   change it; the current point and its arc are marked, the arc thicker (Current point's arc thickness);
+ * - each point shows its number, icon or picture, and its name (names can be hidden);
+ * - Carousel: start point, playing by itself (and pausing while pointed at), turning the ring to the top;
+ * - an older widget with a hub row: that row is not shown, the points still work;
+ * - Markers: a marker on the ring per point, the name outside facing away from the hub;
+ * - the entrance; tablet: around the ring, nothing wider than the screen;
+ * - phone: the hub a card on top, the points chips under it, a tap and a swipe change the point;
+ * - Edit Mode: the same drawing; the row chosen in the panel shows in the hub; arc thickness, layout and arrows show
+ *   at once; a new point is a point; a widget dropped into a point's container shows in the hub; a newly chosen
+ *   entrance plays; a new widget has five points; the panel has Carousel and the Style sections.
  *
  * Usage: node scripts/check-ring-diagram.mjs [--site /tmp/rf-rd-site] [--port 8977] [--shots /tmp/ring-diagram-shots]
  */
@@ -80,49 +82,74 @@ const heading = ( title ) => ( { id: nextId( 'h' ), elType: 'widget', widgetType
 const box = ( id, elements, settings = {} ) => ( { id, elType: 'container', settings: { content_width: 'boxed', boxed_width: { unit: 'px', size: 1100 }, padding: { unit: 'px', top: '30', right: '0', bottom: '30', left: '0', isLinked: false }, ...settings }, elements } );
 
 const point = ( id, i ) => ( { id: nextId( 'c' ), elType: 'container', settings: { content_width: 'full' }, elements: [ heading( `Point ${ i } (${ id })` ) ] } );
-const diagram = ( id, settings = {}, count = 5 ) => ( {
+const PIC = '/wp-includes/images/w-logo-blue.png';
+const diagram = ( id, settings = {}, count = 5, { oldHub = false, media = [] } = {} ) => ( {
 	id,
 	elType: 'widget',
 	widgetType: 'refraction-ring-diagram',
 	settings: {
-		items: [ { _id: `${ id.slice( 0, 4 ) }hub`, item_title: 'Hub', role: 'hub' } ].concat( Array.from( { length: count }, ( _, i ) => ( { _id: `${ id.slice( 0, 4 ) }p${ i }`, item_title: `Point ${ i + 1 }`, icon: { value: 'fas fa-star', library: 'fa-solid' } } ) ) ),
+		items: ( oldHub ? [ { _id: `${ id.slice( 0, 4 ) }hub`, item_title: 'Hub', role: 'hub' } ] : [] ).concat( Array.from( { length: count }, ( _, i ) => ( {
+			_id: `${ id.slice( 0, 4 ) }p${ i }`,
+			item_title: `Point ${ i + 1 }`,
+			media: media[ i ] || 'icon',
+			icon: { value: 'fas fa-star', library: 'fa-solid' },
+			image: { url: PIC, id: '' },
+		} ) ) ),
 		...settings,
 	},
-	elements: [ { id: nextId( 'c' ), elType: 'container', settings: { content_width: 'full' }, elements: [ heading( `Hub (${ id })` ) ] } ].concat( Array.from( { length: count }, ( _, i ) => point( id, i + 1 ) ) ),
+	elements: ( oldHub ? [ { id: nextId( 'c' ), elType: 'container', settings: { content_width: 'full' }, elements: [ heading( `Hub (${ id })` ) ] } ] : [] ).concat( Array.from( { length: count }, ( _, i ) => point( id, i + 1 ) ) ),
 } );
 
-/** The diagram's parts, measured in the page. */
+/** The carousel's parts, measured in the page. */
 const measure = ( pageOrFrame, id ) => pageOrFrame.locator( `.refraction-element-${ id } .rf-rd` ).evaluate( ( root ) => {
 	const own = ( sel ) => [ ...root.querySelectorAll( sel ) ].filter( ( el ) => el.closest( '.rf-rd' ) === root );
 	const r = ( el ) => el.getBoundingClientRect();
+	const shown = ( el ) => el && 'none' !== getComputedStyle( el ).display && 'hidden' !== getComputedStyle( el ).visibility;
 	const hub = own( '.rf-rd__hub' )[ 0 ];
 	const hb = r( hub );
 	const cx = hb.left + ( hb.width / 2 );
 	const cy = hb.top + ( hb.height / 2 );
 	const ring = own( '.rf-rd__ring' )[ 0 ];
+	const panels = own( '.rf-rd__panel' );
+	const arrows = own( '.rf-rd__arrows' )[ 0 ];
 	return {
 		list: '1' === getComputedStyle( root ).getPropertyValue( '--rf-rd-list' ).trim(),
 		hub: hb.toJSON(),
 		ringW: Math.round( r( ring ).width ),
 		ringShown: 'none' !== getComputedStyle( ring ).display,
 		arcs: own( '.rf-rd__arc' ).map( ( a ) => getComputedStyle( a ).stroke ),
+		arcW: own( '.rf-rd__arc' ).map( ( a ) => Math.round( parseFloat( getComputedStyle( a ).strokeWidth ) ) ),
+		activeArc: own( '.rf-rd__arc' ).findIndex( ( a ) => a.classList.contains( 'is-active' ) ),
+		current: own( '.rf-rd__point' ).findIndex( ( a ) => a.classList.contains( 'is-active' ) ),
+		pressed: own( '.rf-rd__point' ).map( ( a ) => a.getAttribute( 'aria-pressed' ) ),
+		shownPanels: panels.filter( ( x ) => shown( x ) ).length,
+		panelW: Math.round( Math.max( 0, ...panels.filter( ( x ) => shown( x ) ).map( ( x ) => r( x ).width ) ) ),
+		retired: panels.filter( ( x ) => x.classList.contains( 'rf-rd__panel--retired' ) && shown( x ) ).length,
+		arrows: shown( arrows ) ? r( arrows ).toJSON() : null,
 		points: own( '.rf-rd__point' ).map( ( p ) => {
 			const pb = r( p );
-			const body = r( p.querySelector( ':scope > .rf-rd__body' ) );
+			const bodyEl = p.querySelector( ':scope > .rf-rd__body' );
+			const body = r( bodyEl );
 			const node = p.querySelector( ':scope > .rf-rd__node' );
-			const nb = node ? r( node ) : null;
+			const nb = shown( node ) ? r( node ) : null;
+			const thumb = p.querySelector( '.rf-rd__thumb' );
+			const name = p.querySelector( '.rf-rd__name' );
+			const mark = shown( node ) ? node : thumb;
 			return {
 				dist: Math.round( Math.hypot( pb.left - cx, pb.top - cy ) ),
+				angle: Math.round( Math.atan2( pb.top - cy, pb.left - cx ) * 180 / Math.PI ),
 				nodeDist: nb ? Math.round( Math.hypot( nb.left + ( nb.width / 2 ) - cx, nb.top + ( nb.height / 2 ) - cy ) ) : null,
 				body: body.toJSON(),
 				node: nb ? nb.toJSON() : null,
-				align: getComputedStyle( p.querySelector( ':scope > .rf-rd__body' ) ).textAlign,
+				thumb: shown( thumb ) ? r( thumb ).toJSON() : null,
+				mark: ( mark.querySelector( 'img' ) && 'image' ) || ( mark.querySelector( '.rf-rd__num' ) && 'number:' + mark.innerText.trim() ) || ( mark.querySelector( 'svg, i' ) && 'icon' ) || '?',
+				name: shown( name ) ? name.innerText.trim() : '',
+				align: getComputedStyle( bodyEl ).textAlign,
 				side: [ ...p.classList ].find( ( c ) => /--/.test( c ) ),
 				opacity: Number( getComputedStyle( p ).opacity ),
-				text: p.innerText.trim(),
 			};
 		} ),
-		hubText: hub.innerText.trim(),
+		hubText: panels.filter( ( x ) => shown( x ) ).map( ( x ) => x.innerText.trim() ).join( ' | ' ),
 		overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
 	};
 } );
@@ -144,12 +171,19 @@ async function main() {
 	const errors = [];
 
 	try {
-		const demo = page( 'Ring diagram', [
-			box( 'rdbx001', [ diagram( 'rdca001', { intro: 'none' } ) ] ),
-			box( 'rdbx002', [ diagram( 'rdma001', { intro: 'none', layout: 'markers' } ) ] ),
+		const demo = page( 'Ring carousel', [
+			box( 'rdbx001', [ diagram( 'rdca001', { intro: 'none', arrows: 'yes' }, 5, { media: [ 'icon', 'number', 'image' ] } ) ] ),
+			box( 'rdbx002', [ diagram( 'rdma001', { intro: 'none', layout: 'markers' }, 5, { media: [ 'image', 'number' ] } ) ] ),
+			box( 'rdbx004', [ diagram( 'rdol001', { intro: 'none', start_at: 2 }, 5, { oldHub: true } ) ] ),
+			box( 'rdbx005', [ diagram( 'rdau001', { intro: 'none', autoplay: 'yes', interval: 1500, speed: 300 } ) ] ),
+			box( 'rdbx006', [ diagram( 'rdtu001', { intro: 'none', turn: 'top', layout: 'markers', show_names: '' } ) ] ),
 			{ id: 'rdspace', elType: 'container', settings: { min_height: { unit: 'px', size: 1400 } }, elements: [] },
 			box( 'rdbx003', [ diagram( 'rdin001', { intro: 'draw' } ) ] ),
 		] );
+		const click = async ( pg, id, i ) => {
+			await pg.locator( `.refraction-element-${ id } .rf-rd__point` ).nth( i ).locator( '.rf-rd__node:visible, .rf-rd__body' ).first().click();
+			await sleep( 900 );
+		};
 
 		// ---------------------------------------------------------------- desktop
 		const ctx = await browser.newContext( { viewport: { width: 1300, height: 900 } } );
@@ -159,32 +193,76 @@ async function main() {
 		await sleep( 1200 );
 
 		let m = await measure( p, 'rdca001' );
-		check( 'cards', 'the hub has its container and five points sit around the ring (each about the ring\'s radius from the hub)', ! m.list && /Hub \(rdca001\)/.test( m.hubText ) && 5 === m.points.length && m.points.every( ( x ) => Math.abs( x.dist - ( m.ringW / 2 ) ) <= 4 ), JSON.stringify( m.points.map( ( x ) => x.dist ) ) + ' ring ' + m.ringW );
-		check( 'cards', 'one arc per point, each in its own color', 5 === m.arcs.length && 5 === new Set( m.arcs ).size, m.arcs.join( ' ' ) );
-		check( 'cards', 'every card has its width (270 px) around the ring', m.points.every( ( x ) => Math.abs( x.body.width - 270 ) <= 2 ), m.points.map( ( x ) => Math.round( x.body.width ) ).join( ' ' ) );
-		check( 'cards', 'every point shows its own container', m.points.every( ( x, i ) => x.text.includes( `Point ${ i + 1 } (rdca001)` ) ) );
+		check( 'cards', 'the hub shows Point 1\'s container (only it) and five points sit around the ring', ! m.list && /^Point 1 \(rdca001\)$/.test( m.hubText ) && 1 === m.shownPanels && 5 === m.points.length && m.points.every( ( x ) => Math.abs( x.dist - ( m.ringW / 2 ) ) <= 4 ), JSON.stringify( { hub: m.hubText, d: m.points.map( ( x ) => x.dist ), ring: m.ringW } ) );
+		check( 'cards', 'the hub\'s content is wide enough to read (over 60% of the hub)', m.panelW > m.hub.width * 0.6 && m.panelW < m.hub.width, `${ m.panelW } of ${ Math.round( m.hub.width ) }` );
+		check( 'cards', 'one arc per point, each in its own color; the current one (16 px) thicker than the others (9 px)', 5 === new Set( m.arcs ).size && 0 === m.activeArc && 16 === m.arcW[ 0 ] && m.arcW.slice( 1 ).every( ( w ) => 9 === w ), JSON.stringify( m.arcW ) );
+		check( 'cards', 'every card has its width (190 px) and the point\'s name', m.points.every( ( x, i ) => Math.abs( x.body.width - 190 ) <= 2 && `Point ${ i + 1 }` === x.name ), JSON.stringify( m.points.map( ( x ) => [ Math.round( x.body.width ), x.name ] ) ) );
+		check( 'cards', 'each point shows its icon, its number or its picture', 'icon' === m.points[ 0 ].mark && 'number:2' === m.points[ 1 ].mark && 'image' === m.points[ 2 ].mark, m.points.map( ( x ) => x.mark ).join( ' ' ) );
 		check( 'cards', 'nothing is wider than the screen', m.overflow <= 1, String( m.overflow ) );
 		await p.locator( '.refraction-element-rdca001' ).screenshot( { path: join( SHOTS, 'cards.png' ) } );
 
-		// Pointing at a point lights its arc.
-		await p.locator( '.refraction-element-rdca001 .rf-rd__point' ).nth( 1 ).locator( '.rf-rd__body' ).hover();
-		await sleep( 600 );
-		const lit = await p.evaluate( () => {
-			const arcs = [ ...document.querySelectorAll( '.refraction-element-rdca001 .rf-rd__arc' ) ];
-			return { op: arcs.map( ( a ) => Number( getComputedStyle( a ).opacity ) ), w: arcs.map( ( a ) => parseFloat( getComputedStyle( a ).strokeWidth ) ) };
-		} );
-		check( 'cards', 'pointing at a card lights its arc (wider) and dims the others', lit.w[ 1 ] > lit.w[ 0 ] && lit.op[ 1 ] > 0.9 && lit.op[ 0 ] < 0.6, JSON.stringify( lit ) );
+		await click( p, 'rdca001', 2 );
+		m = await measure( p, 'rdca001' );
+		check( 'cards', 'a click on Point 3 shows its container in the hub, marks it and thickens its arc', /^Point 3 \(rdca001\)$/.test( m.hubText ) && 2 === m.current && 2 === m.activeArc && 16 === m.arcW[ 2 ] && 9 === m.arcW[ 0 ] && 'true' === m.pressed[ 2 ] && 'false' === m.pressed[ 0 ], JSON.stringify( { hub: m.hubText, w: m.arcW, p: m.pressed } ) );
+		await p.locator( '.refraction-element-rdca001' ).screenshot( { path: join( SHOTS, 'cards-point-3.png' ) } );
+
+		check( 'cards', 'the arrows are shown under the ring', !! m.arrows && m.arrows.top >= m.hub.bottom, JSON.stringify( m.arrows ) );
+		await p.locator( '.refraction-element-rdca001 .rf-rd__next' ).click();
+		await sleep( 900 );
+		const afterNext = ( await measure( p, 'rdca001' ) ).current;
+		await p.locator( '.refraction-element-rdca001 .rf-rd__prev' ).click();
+		await p.locator( '.refraction-element-rdca001 .rf-rd__prev' ).click();
+		await sleep( 900 );
+		const afterPrev = ( await measure( p, 'rdca001' ) ).current;
+		check( 'cards', 'next and previous arrows', 3 === afterNext && 1 === afterPrev, `${ afterNext } ${ afterPrev }` );
+
+		await p.locator( '.refraction-element-rdca001 .rf-rd__point' ).nth( 1 ).focus();
+		await p.keyboard.press( 'ArrowRight' );
+		await sleep( 900 );
+		const keyed = await p.evaluate( () => ( { current: [ ...document.querySelectorAll( '.refraction-element-rdca001 .rf-rd__point' ) ].findIndex( ( x ) => x.classList.contains( 'is-active' ) ), focus: document.querySelector( ':focus' )?.dataset.index } ) );
+		check( 'cards', 'the right arrow key goes to the next point and takes the focus there', 2 === keyed.current && '2' === keyed.focus, JSON.stringify( keyed ) );
 		await p.mouse.move( 5, 5 );
 
 		m = await measure( p, 'rdma001' );
 		const left = m.points.find( ( x ) => 'rf-rd__point--left' === x.side );
 		const right = m.points.find( ( x ) => 'rf-rd__point--right' === x.side );
-		check( 'markers', 'every text has its width (270 px) beside its marker', m.points.every( ( x ) => Math.abs( x.body.width - 270 ) <= 2 ), m.points.map( ( x ) => Math.round( x.body.width ) ).join( ' ' ) );
-		check( 'markers', 'every marker sits on the ring', m.points.every( ( x ) => Math.abs( x.nodeDist - ( m.ringW / 2 ) ) <= 4 ), JSON.stringify( m.points.map( ( x ) => x.nodeDist ) ) + ' ring ' + m.ringW );
-		check( 'markers', 'the text is outside and faces away from the hub (right-aligned on the left, left-aligned on the right)', !! left && !! right && 'right' === left.align && 'left' === right.align && left.body.right <= left.node.left + 2 && right.body.left >= right.node.right - 2, JSON.stringify( { left, right } ) );
+		check( 'markers', 'every marker sits on the ring, with its picture, number or icon', m.points.every( ( x ) => Math.abs( x.nodeDist - ( m.ringW / 2 ) ) <= 4 ) && 'image' === m.points[ 0 ].mark && 'number:2' === m.points[ 1 ].mark && 'icon' === m.points[ 2 ].mark, JSON.stringify( m.points.map( ( x ) => [ x.nodeDist, x.mark ] ) ) + ' ring ' + m.ringW );
+		check( 'markers', 'the name is outside and faces away from the hub', !! left && !! right && 'right' === left.align && 'left' === right.align && left.body.right <= left.node.left + 2 && right.body.left >= right.node.right - 2, JSON.stringify( { left, right } ) );
 		await p.locator( '.refraction-element-rdma001' ).scrollIntoViewIfNeeded();
 		await sleep( 300 );
 		await p.locator( '.refraction-element-rdma001' ).screenshot( { path: join( SHOTS, 'markers.png' ) } );
+
+		m = await measure( p, 'rdol001' );
+		check( 'older widget', 'a hub row made before foundation.10 is not shown; five points; Start at point 2 shows Point 2', 0 === m.retired && 5 === m.points.length && /^Point 2 \(rdol001\)$/.test( m.hubText ) && 1 === m.current, JSON.stringify( { hub: m.hubText, n: m.points.length, cur: m.current } ) );
+
+		// Playing by itself, and pausing while pointed at.
+		await p.locator( '.refraction-element-rdau001' ).scrollIntoViewIfNeeded();
+		await p.mouse.move( 5, 5 );
+		const played = [];
+		for ( let i = 0; i < 4; i++ ) {
+			await sleep( 900 );
+			played.push( ( await measure( p, 'rdau001' ) ).current );
+		}
+		check( 'carousel', 'Play by itself: the points take turns (every 1.5 s)', new Set( played ).size >= 2, played.join( ' ' ) );
+		await p.locator( '.refraction-element-rdau001 .rf-rd__hub' ).hover();
+		await sleep( 400 );
+		const held = ( await measure( p, 'rdau001' ) ).current;
+		await sleep( 2600 );
+		const stillHeld = ( await measure( p, 'rdau001' ) ).current;
+		check( 'carousel', 'it waits while pointed at', held === stillHeld, `${ held } ${ stillHeld }` );
+		await p.mouse.move( 5, 5 );
+
+		// Turning the ring so the current point is at the top; names off.
+		await p.locator( '.refraction-element-rdtu001' ).scrollIntoViewIfNeeded();
+		await sleep( 300 );
+		m = await measure( p, 'rdtu001' );
+		const topFirst = m.points[ 0 ].angle;
+		await click( p, 'rdtu001', 2 );
+		await sleep( 700 );
+		m = await measure( p, 'rdtu001' );
+		check( 'carousel', 'Turn the ring to the top: the current point comes to the top (first Point 1, then Point 3)', Math.abs( topFirst + 90 ) <= 3 && Math.abs( m.points[ 2 ].angle + 90 ) <= 3, `${ topFirst } ${ m.points[ 2 ].angle }` );
+		check( 'carousel', 'Names by the points off: no names', m.points.every( ( x ) => '' === x.name ) );
+		await p.locator( '.refraction-element-rdtu001' ).screenshot( { path: join( SHOTS, 'turned.png' ) } );
 
 		// The entrance.
 		m = await measure( p, 'rdin001' );
@@ -192,7 +270,7 @@ async function main() {
 		await p.locator( '.refraction-element-rdin001' ).scrollIntoViewIfNeeded();
 		await sleep( 2600 );
 		m = await measure( p, 'rdin001' );
-		check( 'entrance', 'the points are hidden until the diagram comes into view, then come in', hidden && m.points.every( ( x ) => x.opacity > 0.95 ), m.points.map( ( x ) => x.opacity ).join( ' ' ) );
+		check( 'entrance', 'the points are hidden until the carousel comes into view, then come in', hidden && m.points.every( ( x ) => x.opacity > 0.95 ), m.points.map( ( x ) => x.opacity ).join( ' ' ) );
 		const vendors = await p.evaluate( () => [ ...document.querySelectorAll( 'script[src]' ) ].filter( ( x ) => /vendors-anime/.test( x.src ) ).length );
 		check( 'site', 'it runs on the one shared animejs file', 1 === vendors, String( vendors ) );
 		await ctx.close();
@@ -219,17 +297,30 @@ async function main() {
 		await ph.goto( demo.url, { waitUntil: 'load' } );
 		await sleep( 1400 );
 		m = await measure( ph, 'rdca001' );
-		check( 'phone', 'cards: a list under the hub, no ring, every card nearly the whole width', m.list && ! m.ringShown && m.points.every( ( x ) => x.body.top >= m.hub.bottom - 1 && x.body.width >= 300 ), JSON.stringify( { hub: m.hub.bottom, pts: m.points.map( ( x ) => [ Math.round( x.body.top ), Math.round( x.body.width ) ] ) } ) );
-		check( 'phone', 'cards: the list is in order, one under the other', m.points.every( ( x, i, all ) => 0 === i || x.body.top >= all[ i - 1 ].body.bottom - 1 ) );
+		check( 'phone', 'cards: the hub a card on top (nearly the whole width), no ring, the points as chips under it', m.list && ! m.ringShown && m.hub.width >= 330 && m.points.every( ( x ) => x.body.top >= m.hub.bottom - 1 && x.body.height <= 60 && !! x.thumb ), JSON.stringify( { hub: [ m.hub.width, m.hub.bottom ], pts: m.points.map( ( x ) => [ Math.round( x.body.top ), Math.round( x.body.width ), Math.round( x.body.height ) ] ) } ) );
+		check( 'phone', 'every chip is on the screen and big enough to tap (40 px or more high)', m.points.every( ( x ) => x.body.left >= 0 && x.body.right <= 390 && x.body.height >= 40 ), JSON.stringify( m.points.map( ( x ) => [ Math.round( x.body.left ), Math.round( x.body.right ), Math.round( x.body.height ) ] ) ) );
+		check( 'phone', 'the hub card\'s content takes its width', m.panelW > m.hub.width * 0.8, `${ m.panelW } of ${ Math.round( m.hub.width ) }` );
+		check( 'phone', 'the hub shows Point 1\'s container', /^Point 1 \(rdca001\)$/.test( m.hubText ), m.hubText );
 		check( 'phone', 'nothing is wider than a phone screen', m.overflow <= 1, String( m.overflow ) );
 		await ph.locator( '.refraction-element-rdca001' ).screenshot( { path: join( SHOTS, 'phone-cards.png' ) } );
+		await ph.locator( '.refraction-element-rdca001 .rf-rd__point' ).nth( 3 ).tap();
+		await sleep( 900 );
+		m = await measure( ph, 'rdca001' );
+		check( 'phone', 'a tap on Point 4 shows it in the hub', /^Point 4 \(rdca001\)$/.test( m.hubText ) && 3 === m.current, m.hubText );
+		await ph.locator( '.refraction-element-rdca001 .rf-rd__hub' ).evaluate( ( hub ) => {
+			const b = hub.getBoundingClientRect();
+			const y = b.top + ( b.height / 2 );
+			const ev = ( type, x ) => hub.dispatchEvent( new PointerEvent( type, { bubbles: true, pointerType: 'touch', clientX: x, clientY: y } ) );
+			ev( 'pointerdown', b.right - 30 );
+			ev( 'pointerup', b.left + 30 );
+		} );
+		await sleep( 900 );
+		m = await measure( ph, 'rdca001' );
+		check( 'phone', 'a swipe to the left on the hub goes to the next point', /^Point 5 \(rdca001\)$/.test( m.hubText ), m.hubText );
 		m = await measure( ph, 'rdma001' );
-		check( 'phone', 'markers: each marker beside its text, down the list, the text left-aligned', m.list && m.points.every( ( x ) => x.node && x.node.right <= x.body.left + 1 && 'left' === x.align && x.body.top >= m.hub.bottom - 1 ), JSON.stringify( m.points.map( ( x ) => [ x.node && Math.round( x.node.right ), Math.round( x.body.left ), x.align ] ) ) );
+		check( 'phone', 'markers: chips under the hub with their picture, number or icon, nothing wider than the screen', m.list && m.points.every( ( x ) => x.body.top >= m.hub.bottom - 1 && !! x.thumb && ! x.node ) && 'image' === m.points[ 0 ].mark && m.overflow <= 1, JSON.stringify( m.points.map( ( x ) => [ x.mark, !! x.thumb, !! x.node ] ) ) );
 		await ph.locator( '.refraction-element-rdma001' ).scrollIntoViewIfNeeded();
 		await ph.locator( '.refraction-element-rdma001' ).screenshot( { path: join( SHOTS, 'phone-markers.png' ) } );
-		await ph.locator( '.refraction-element-rdca001 .rf-rd__point' ).nth( 2 ).locator( '.rf-rd__body' ).tap();
-		await sleep( 400 );
-		check( 'phone', 'a tap lights the point', 1 === await ph.locator( '.refraction-element-rdca001 .rf-rd__point.is-lit' ).count() );
 		await phone.close();
 
 		// ---------------------------------------------------------------- Edit Mode
@@ -251,38 +342,55 @@ async function main() {
 		};
 
 		let e = await measure( pv, 'rdca001' );
-		check( 'edit mode', 'the preview draws the hub, its container and the five cards around the ring', /Hub \(rdca001\)/.test( e.hubText ) && 5 === e.points.length && e.points.every( ( x ) => Math.abs( x.dist - ( e.ringW / 2 ) ) <= 4 ) && e.points.every( ( x, i ) => x.text.includes( `Point ${ i + 1 }` ) ), JSON.stringify( e.points.map( ( x ) => [ x.dist, x.text ] ) ) );
+		check( 'edit mode', 'the preview draws Point 1 in the hub and the five points around the ring, with their marks', /^Point 1 \(rdca001\)/.test( e.hubText ) && 5 === e.points.length && e.points.every( ( x ) => Math.abs( x.dist - ( e.ringW / 2 ) ) <= 4 ) && 'number:2' === e.points[ 1 ].mark && 'image' === e.points[ 2 ].mark, JSON.stringify( { hub: e.hubText, p: e.points.map( ( x ) => [ x.dist, x.mark ] ) } ) );
+
+		await ed.evaluate( () => $e.run( 'document/elements/select', { container: refraction.getContainer( 'rdca001' ) } ) );
+		await sleep( 900 );
+		await ed.locator( '.refraction-control-items .refraction-repeater-row-item-title' ).nth( 3 ).click();
+		await sleep( 1200 );
+		e = await measure( pv, 'rdca001' );
+		check( 'edit mode', 'the row chosen in the panel (Point 4) shows in the hub', /^Point 4 \(rdca001\)/.test( e.hubText ) && 3 === e.current, e.hubText );
+
+		await set( 'rdca001', { active_width: { unit: 'px', size: 30 }, ring_width: { unit: 'px', size: 4 } } );
+		e = await measure( pv, 'rdca001' );
+		check( 'edit mode', 'Arc thickness and Current point\'s arc thickness show at once', 30 === e.arcW[ e.activeArc ] && e.arcW.filter( ( w, i ) => i !== e.activeArc ).every( ( w ) => 4 === w ), JSON.stringify( e.arcW ) );
+		await set( 'rdca001', { arrows: '' } );
+		e = await measure( pv, 'rdca001' );
+		const noArrows = null === e.arrows;
+		await set( 'rdca001', { arrows: 'yes' } );
+		e = await measure( pv, 'rdca001' );
+		check( 'edit mode', 'the arrows switch shows and hides them at once', noArrows && !! e.arrows );
 
 		await set( 'rdca001', { layout: 'markers' } );
 		e = await measure( pv, 'rdca001' );
 		check( 'edit mode', 'Markers shows at once: a marker on the ring for each point', e.points.every( ( x ) => x.node && Math.abs( x.nodeDist - ( e.ringW / 2 ) ) <= 4 ), JSON.stringify( e.points.map( ( x ) => x.nodeDist ) ) );
 
-		const before = e.points[ 0 ].node;
-		await set( 'rdca001', { start: 0 } );
-		e = await measure( pv, 'rdca001' );
-		check( 'edit mode', 'a new start angle (0, on the right) moves the first point at once', e.points[ 0 ].node.top > before.top + 40 && /right/.test( e.points[ 0 ].side ), JSON.stringify( [ before, e.points[ 0 ].node, e.points[ 0 ].side ] ) );
-
 		await set( 'rdca001', { arrange: 'list' } );
 		e = await measure( pv, 'rdca001' );
-		check( 'edit mode', 'Arrangement: a list shows at once', e.list && ! e.ringShown && e.points.every( ( x ) => x.body.top >= e.hub.bottom - 1 ) );
-		await set( 'rdca001', { arrange: 'ring', layout: 'cards', start: '' } );
+		check( 'edit mode', 'Arrangement: a list shows at once (the hub on top, chips under it)', e.list && ! e.ringShown && e.points.every( ( x ) => x.body.top >= e.hub.bottom - 1 ) );
+		await set( 'rdca001', { arrange: 'ring', layout: 'cards', active_width: { unit: 'px', size: 16 }, ring_width: { unit: 'px', size: '' } } );
 
-		// A new point is a point, not a copy of the hub.
+		// A new point is a point.
 		await ed.evaluate( () => $e.run( 'document/elements/select', { container: refraction.getContainer( 'rdca001' ) } ) );
 		await sleep( 900 );
 		await ed.locator( '.refraction-control-items .refraction-repeater-add' ).click();
 		await sleep( 2200 );
 		e = await measure( pv, 'rdca001' );
-		const added = e.points[ e.points.length - 1 ];
-		check( 'edit mode', 'Add point: a sixth point around the ring, with a point\'s content (not the hub\'s)', 6 === e.points.length && /Point|Drop any widget/.test( added.text ) && ! /^5\b/.test( added.text ), JSON.stringify( added.text ) );
+		check( 'edit mode', 'Add point: a sixth point around the ring, its container shown in the hub', 6 === e.points.length && 5 === e.current && /Point|Drop any widget/.test( e.hubText ), JSON.stringify( { n: e.points.length, cur: e.current, hub: e.hubText } ) );
+		const addedTitle = await ed.evaluate( () => refraction.getContainer( 'rdca001' ).settings.get( 'items' ).at( 5 ).get( 'item_title' ) );
+		check( 'edit mode', 'the new point is named "Point 6"', 'Point 6' === addedTitle, addedTitle );
 
-		const hubId = await ed.evaluate( () => refraction.getContainer( 'rdca001' ).children[ 0 ].id );
+		const firstId = await ed.evaluate( () => refraction.getContainer( 'rdca001' ).children[ 0 ].id );
 		await ed.evaluate( ( id ) => {
 			$e.run( 'document/elements/create', { container: refraction.getContainer( id ), model: { elType: 'widget', widgetType: 'button', settings: { text: 'In the hub' } } } );
-		}, hubId );
+		}, firstId );
 		await sleep( 1500 );
+		await ed.evaluate( () => $e.run( 'document/elements/select', { container: refraction.getContainer( 'rdca001' ) } ) );
+		await sleep( 900 );
+		await ed.locator( '.refraction-control-items .refraction-repeater-row-item-title' ).nth( 0 ).click();
+		await sleep( 1200 );
 		e = await measure( pv, 'rdca001' );
-		check( 'edit mode', 'a widget dropped into the hub\'s container shows in the hub', /In the hub/.test( e.hubText ), e.hubText );
+		check( 'edit mode', 'a widget dropped into Point 1\'s container shows in the hub', /In the hub/.test( e.hubText ), e.hubText );
 		await pv.locator( '.refraction-element-rdca001' ).screenshot( { path: join( SHOTS, 'editor-cards.png' ) } );
 
 		// A newly chosen entrance plays.
@@ -296,24 +404,28 @@ async function main() {
 		}
 		check( 'edit mode', 'a newly chosen entrance (grow) plays in the preview', samples.some( ( x ) => x < 0.6 ) && samples[ samples.length - 1 ] > 0.95, samples.join( ' ' ) );
 
-		// A new Ring Diagram: the hub and five points.
+		// A new Ring Carousel: five points.
 		const created = await ed.evaluate( () => $e.run( 'document/elements/create', { container: refraction.getContainer( 'rdbx001' ), model: { elType: 'widget', widgetType: 'refraction-ring-diagram' } } ).id );
 		await sleep( 2500 );
 		const fresh = await ed.evaluate( ( id ) => {
 			const c = refraction.getContainer( id );
-			return { rows: c.settings.get( 'items' ).map( ( r ) => r.get( 'role' ) || 'point' ), children: c.children.length };
+			return { rows: c.settings.get( 'items' ).map( ( r ) => r.get( 'role' ) || 'point' ), children: c.children.length, title: refraction.widgetsCache[ 'refraction-ring-diagram' ].title };
 		}, created );
-		check( 'edit mode', 'a new Ring Diagram starts with the hub and five points, each with its container', 6 === fresh.children && 'hub' === fresh.rows[ 0 ] && 5 === fresh.rows.filter( ( r ) => 'point' === r ).length, JSON.stringify( fresh ) );
+		check( 'edit mode', 'a new Ring Carousel starts with five points, each with its container', 5 === fresh.children && 5 === fresh.rows.filter( ( r ) => 'point' === r ).length && 'Ring Carousel' === fresh.title, JSON.stringify( fresh ) );
+		e = await measure( pv, created );
+		check( 'edit mode', 'its hub shows "Point 1" and a line of text', /^Point 1\s+Lorem ipsum/.test( e.hubText ), e.hubText );
+		await pv.locator( `.refraction-element-${ created }` ).screenshot( { path: join( SHOTS, 'editor-new.png' ) } );
 
 		await ed.evaluate( ( id ) => $e.run( 'document/elements/select', { container: refraction.getContainer( id ) } ), created );
 		await sleep( 900 );
+		const contentTitles = await ed.$$eval( '.refraction-control-type-section .refraction-section-title', ( els ) => els.filter( ( x ) => x.offsetParent ).map( ( x ) => x.textContent.trim() ) );
 		await ed.click( '.refraction-panel-navigation-tab.refraction-tab-control-style' );
 		await sleep( 500 );
 		const titles = await ed.$$eval( '.refraction-control-type-section .refraction-section-title', ( els ) => els.filter( ( x ) => x.offsetParent ).map( ( x ) => x.textContent.trim() ) );
 		await ed.click( '.refraction-control-section_effects' );
 		await sleep( 600 );
 		const first = await ed.evaluate( () => [ ...document.querySelectorAll( '#refraction-controls .refraction-control' ) ].filter( ( x ) => x.offsetParent && ! x.classList.contains( 'refraction-control-type-section' ) ).slice( 0, 2 ).map( ( x ) => x.className.match( /refraction-control-(rf_own_reveal_heading|intro)\b/ )?.[ 1 ] || '?' ) );
-		check( 'edit mode', 'Style: Ring, Hub, Points, Reveal animation (its entrance first) and Hover animation', [ 'Ring', 'Hub', 'Points', 'Reveal animation', 'Hover animation' ].every( ( t ) => titles.includes( t ) ) && 'rf_own_reveal_heading,intro' === first.join(), `${ titles.join( '|' ) } / ${ first }` );
+		check( 'edit mode', 'Content: Points, Carousel and Layout; Style: Ring, Hub, Points, Reveal animation (its entrance first) and Hover animation', [ 'Points', 'Carousel', 'Layout' ].every( ( t ) => contentTitles.includes( t ) ) && [ 'Ring', 'Hub', 'Points', 'Reveal animation', 'Hover animation' ].every( ( t ) => titles.includes( t ) ) && 'rf_own_reveal_heading,intro' === first.join(), `${ contentTitles.join( '|' ) } / ${ titles.join( '|' ) } / ${ first }` );
 		await ed.screenshot( { path: join( SHOTS, 'editor-panel.png' ) } );
 
 		check( 'errors', 'no script errors on the site or in the editor', 0 === errors.length, errors.join( ' || ' ) );
