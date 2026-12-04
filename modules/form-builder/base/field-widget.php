@@ -103,6 +103,8 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 
 		if ( $this->is_choice() ) {
 			$this->register_choice_look_controls();
+		} elseif ( 'select' === $this->field_type() && $this->has( 'options' ) ) {
+			$this->register_dropdown_price_controls();
 		}
 
 		$this->register_field_extra_controls();
@@ -218,12 +220,22 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 		$this->add_control( 'field_help', [ 'label' => esc_html__( 'Help text', 'refraction' ), 'type' => Controls_Manager::TEXT, 'label_block' => true, 'description' => esc_html__( 'Shown under the field.', 'refraction' ) ] );
 
 		$this->end_controls_section();
+		$tip = 'hidden' !== $this->field_type();
+
+		if ( $tip ) {
+			$this->register_tooltip_controls();
+		}
 
 		if ( $this->is_choice() ) {
 			$this->register_choice_swaps();
 		}
 
 		$this->register_style_controls();
+
+		if ( $tip || $this->is_choice() ) {
+			$this->register_tooltip_style_controls();
+		}
+
 		$this->register_condition_controls();
 		$this->register_record_controls( Schema::is_scalar_type( $this->field_type() ) || 'name' === $this->field_type(), in_array( $this->field_type(), [ 'select', 'radio' ], true ) );
 	}
@@ -479,6 +491,23 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'description' => esc_html__( 'What this choice costs. A Total amount adds up the prices of the picked choices (Total amount > Works out).', 'refraction' ),
 			'dynamic' => [ 'active' => true ],
 		] );
+		// A number field on the choice (0.153.0): how many of it, each counted in the totals and the Itemization.
+		if ( 'checkbox' === $this->field_type() ) {
+			$details->add_control( 'qty', [
+				'label' => esc_html__( 'Number field (how many)', 'refraction' ),
+				'type' => Controls_Manager::SWITCHER,
+				'description' => esc_html__( 'Minus and plus buttons on the choice. More than 0 picks it; the price counts once for each.', 'refraction' ),
+			] );
+			$details->add_control( 'qty_max', [ 'label' => esc_html__( 'Highest number', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 1, 'max' => 999, 'default' => 10, 'condition' => [ 'qty' => 'yes' ] ] );
+		}
+		$details->add_control( 'tip', [
+			'label' => esc_html__( 'Tooltip', 'refraction' ),
+			'type' => Controls_Manager::TEXTAREA,
+			'rows' => 3,
+			'placeholder' => esc_html__( 'Add $30. Does not include other extras.', 'refraction' ),
+			'description' => esc_html__( 'Shown from an i on the choice (Style > Tool Tip).', 'refraction' ),
+			'dynamic' => [ 'active' => true ],
+		] );
 		// Not available when (0.124.0): the choice is greyed and can not be picked while another answer matches.
 		$details->add_control( 'off_field', [
 			'label' => esc_html__( 'Not available when field (key)', 'refraction' ),
@@ -504,6 +533,39 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'type' => Controls_Manager::SWITCHER,
 			'default' => 'yes',
 			'description' => esc_html__( 'Each choice\'s price beside its name, in the field\'s currency.', 'refraction' ),
+		] );
+		$this->register_currency_choice( [ 'choice_prices' => 'yes' ] );
+	}
+
+	/**
+	 * Content (0.153.0): a price for each Dropdown choice, counted by Total amount and Itemization, shown beside the
+	 * choice's name or not.
+	 */
+	private function register_dropdown_price_controls(): void {
+		$row = new Repeater();
+		$row->add_control( 'choice', [
+			'label' => esc_html__( 'Choice', 'refraction' ),
+			'type' => Controls_Manager::TEXT,
+			'placeholder' => esc_html__( 'By order', 'refraction' ),
+			'description' => esc_html__( 'Its label or value from Choices. Empty: the rows follow the order of the choices.', 'refraction' ),
+			'dynamic' => [ 'active' => true ],
+		] );
+		$row->add_control( 'price', [ 'label' => esc_html__( 'Price', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 0, 'step' => 0.01, 'placeholder' => '55', 'dynamic' => [ 'active' => true ] ] );
+		$this->add_control( 'option_extras', [
+			'label' => esc_html__( 'Choice prices', 'refraction' ),
+			'type' => Controls_Manager::REPEATER,
+			'fields' => $row->get_controls(),
+			'default' => [],
+			'prevent_empty' => false,
+			'separator' => 'before',
+			'title_field' => '{{{ ( choice || "' . esc_js( __( 'Next choice', 'refraction' ) ) . '" ) + ( "" !== String( price || "" ) ? " (" + price + ")" : "" ) }}}',
+			'description' => esc_html__( 'What each choice costs. A Total amount and an Itemization count the picked one.', 'refraction' ),
+		] );
+		$this->add_control( 'choice_prices', [
+			'label' => esc_html__( 'Show the prices', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'description' => esc_html__( 'Each choice\'s price after its name in the list. Off: the prices still count, but only the names show.', 'refraction' ),
 		] );
 		$this->register_currency_choice( [ 'choice_prices' => 'yes' ] );
 	}
@@ -1029,7 +1091,7 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			return $field;
 		}
 
-		foreach ( [ 'label', 'description', 'help', 'placeholder', 'default', 'no_price', 'required_mark' ] as $part ) {
+		foreach ( [ 'label', 'description', 'tip', 'help', 'placeholder', 'default', 'no_price', 'required_mark' ] as $part ) {
 			$field[ $part ] = $live[ $part ] ?? $field[ $part ] ?? null;
 		}
 

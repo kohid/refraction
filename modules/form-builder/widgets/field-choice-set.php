@@ -147,8 +147,10 @@ class Field_Choice_Set extends Widget_Nested_Base implements Form_Field {
 			'content_classes' => 'refraction-descriptor',
 		] );
 		$this->end_controls_section();
+		$this->register_tooltip_controls();
 
 		$this->register_card_style();
+		$this->register_tooltip_style_controls();
 		$this->register_condition_controls();
 		$this->register_record_controls();
 	}

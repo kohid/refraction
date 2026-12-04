@@ -34,6 +34,42 @@ class Field_Renderer {
 	}
 
 	/** Heading and description of a step (used by the public form and the admin form). */
+	/** A field's name, with its Tool Tip after it (0.153.0). */
+	public static function label_text( array $field, string $id ): string {
+		return esc_html( $field['label'] ) . ( empty( $field['tip'] ) ? '' : self::tip( $field['tip'], $id . '-tip' ) );
+	}
+
+	/**
+	 * A tooltip (0.153.0): a trigger (an icon, or words) that shows a bubble with the paragraphs while it is pointed at,
+	 * focused or tapped. The bubble is in the page for screen readers (aria-describedby) and placed by frontend.js.
+	 *
+	 * @param array{paras:string[],trigger:string,icon:string,icon_custom:array|null,position:string} $tip
+	 */
+	public static function tip( array $tip, string $id, string $class = '' ): string {
+		$icon = '';
+
+		if ( 'custom' === $tip['icon'] && $tip['icon_custom'] ) {
+			$icon = (string) Icons_Manager::try_get_icon_html( $tip['icon_custom'], [ 'aria-hidden' => 'true' ] );
+
+			if ( '' !== $icon && wp_style_is( 'refraction-icons-' . $tip['icon_custom']['library'], 'registered' ) ) {
+				wp_enqueue_style( 'refraction-icons-' . $tip['icon_custom']['library'] );
+			}
+		}
+
+		// The info icon: when asked for, for a custom icon that draws nothing, and when there is nothing else to point at.
+		if ( '' === $icon && ( 'none' !== $tip['icon'] || '' === $tip['trigger'] ) ) {
+			$icon = '<svg viewBox="0 0 20 20" width="1em" height="1em" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="6.1" r="1.15" fill="currentColor"/><path d="M10 9v5.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+		}
+
+		$words = '' !== $tip['trigger'] ? '<span class="rfb-tip-words">' . esc_html( $tip['trigger'] ) . '</span>' : '<span class="screen-reader-text">' . esc_html__( 'More information', 'refraction' ) . '</span>';
+		$paras = implode( '', array_map( static function ( $para ) {
+			return '<span class="rfb-tip-p">' . nl2br( esc_html( trim( $para ) ) ) . '</span>';
+		}, $tip['paras'] ) );
+
+		// Spans only: the tooltip sits inside labels and legends, where blocks and buttons are not allowed.
+		return ' <span class="rfb-tip' . ( '' !== $class ? ' ' . esc_attr( $class ) : '' ) . ( '' !== $tip['trigger'] ? ' has-words' : '' ) . '" data-rfb-tip data-rfb-tip-pos="' . esc_attr( $tip['position'] ) . '"><span class="rfb-tip-trigger" role="button" tabindex="0" aria-expanded="false" aria-describedby="' . esc_attr( $id ) . '">' . ( '' !== $icon ? '<span class="rfb-tip-icon">' . $icon . '</span>' : '' ) . $words . '</span><span class="rfb-tip-bubble" role="tooltip" id="' . esc_attr( $id ) . '">' . $paras . '</span></span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
+	}
+
 	public static function step_head( array $field ): string {
 		return '<div class="rfb-step-head rfb-t-step" data-rfb-key="' . esc_attr( $field['key'] ) . '">' . self::heading( $field, 'rfb-step-title' ) . self::description( $field, 'rfb-step-' . $field['key'] ) . '</div>';
 	}
@@ -157,7 +193,7 @@ class Field_Renderer {
 			$shown = $value ?? ( $ctx['hidden'][ $field['key'] ] ?? $field['default'] );
 
 			if ( ! empty( $ctx['admin'] ) ) {
-				echo '<div' . $attrs . '><label class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . ' for="' . esc_attr( $id ) . '">' . esc_html( $field['label'] ) . ' <span class="rfb-muted">(' . esc_html__( 'hidden field', 'refraction' ) . ')</span></label><input class="rfb-input" type="text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $shown ) . '"></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo '<div' . $attrs . '><label class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . ' for="' . esc_attr( $id ) . '">' . self::label_text( $field, $id ) . ' <span class="rfb-muted">(' . esc_html__( 'hidden field', 'refraction' ) . ')</span></label><input class="rfb-input" type="text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $shown ) . '"></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			} else {
 				echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $shown ) . '" data-rfb-key="' . esc_attr( $field['key'] ) . '">';
 			}
@@ -190,9 +226,10 @@ class Field_Renderer {
 		} elseif ( in_array( $type, [ 'radio', 'checkbox' ], true ) ) {
 			// Required (0.147.0): a radio list is checked by the browser; a checkbox list needs one ticked (frontend.js).
 			$need_one = $field['required'] && 'checkbox' === $type ? ' data-rfb-need-one' : '';
-			echo '<fieldset class="rfb-choice"' . $need_one . $described_attr . '><legend class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . '>' . esc_html( $field['label'] ) . '</legend>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<fieldset class="rfb-choice"' . $need_one . $described_attr . '><legend class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . '>' . self::label_text( $field, $id ) . '</legend>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			$value = null === $value ? ( 'checkbox' === $type ? [] : $field['default'] ) : $value;
-			$picked = array_map( 'strval', (array) $value );
+			$picked = array_map( 'strval', array_filter( (array) $value, 'is_scalar' ) );
+			$times = array_count_values( $picked );
 			$suffix = 'radio' === $type ? '' : '[]';
 
 			$columns = (int) ( $field['choice_columns'] ?? 0 );
@@ -204,17 +241,19 @@ class Field_Renderer {
 				$extra = $field['option_extras'][ $option['value'] ] ?? null;
 				// The label stays right after the input: the Summary reads it from there.
 				$off = $extra && ! empty( $extra['off'] ) ? ' data-rfb-off="' . esc_attr( (string) wp_json_encode( $extra['off'] ) ) . '"' : '';
-				echo '<label class="rfb-check' . ( $extra && $extra['icon'] ? ' has-icon' : '' ) . ( $extra && '' !== $extra['badge'] ? ' has-badge' : '' ) . '" for="' . esc_attr( $option_id ) . '"' . $off . '><input type="' . esc_attr( $type ) . '" id="' . esc_attr( $option_id ) . '" name="' . esc_attr( $name . $suffix ) . '" value="' . esc_attr( $option['value'] ) . '"' . self::number_attr( $option ) . checked( in_array( $option['value'], $picked, true ), true, false ) . ( $field['required'] && 'radio' === $type ? ' required' : '' ) . ( $extra && '' !== $extra['text'] ? ' aria-describedby="' . esc_attr( $option_id . '-text' ) . '"' : '' ) . '><span class="rfb-opt-label">' . esc_html( $option['label'] ) . self::option_price( $field, $extra, $money ) . '</span>' . ( $extra ? self::option_extra( $extra, $option_id, 'images' === ( $field['choice_look'] ?? '' ) ) : '' ) . ( '' !== $off ? '<span class="rfb-opt-off" hidden>' . esc_html( '' !== $extra['off_text'] ? $extra['off_text'] : __( 'Not available', 'refraction' ) ) . '</span>' : '' ) . '</label>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				// A number field on the choice (Choices (many), 0.153.0): how many, up to its highest.
+				$qty = 'checkbox' === $type && $extra ? (int) ( $extra['qty'] ?? 0 ) : 0;
+				echo '<label class="rfb-check' . ( $extra && $extra['icon'] ? ' has-icon' : '' ) . ( $qty ? ' has-qty' : '' ) . ( '' !== ( $extra['tip'] ?? '' ) ? ' has-tip' : '' ) . ( $extra && '' !== $extra['badge'] ? ' has-badge' : '' ) . '" for="' . esc_attr( $option_id ) . '"' . $off . '><input type="' . esc_attr( $type ) . '" id="' . esc_attr( $option_id ) . '" name="' . esc_attr( $name . $suffix ) . '" value="' . esc_attr( $option['value'] ) . '" data-rfb-label="' . esc_attr( $option['label'] ) . '"' . self::number_attr( $option ) . checked( in_array( $option['value'], $picked, true ), true, false ) . ( $field['required'] && 'radio' === $type ? ' required' : '' ) . ( $extra && '' !== $extra['text'] ? ' aria-describedby="' . esc_attr( $option_id . '-text' ) . '"' : '' ) . '><span class="rfb-opt-label">' . esc_html( $option['label'] ) . self::option_price( $field, $extra, $money ) . '</span>' . ( $extra ? self::option_extra( $extra, $option_id, 'images' === ( $field['choice_look'] ?? '' ) ) : '' ) . ( '' !== $off ? '<span class="rfb-opt-off" hidden>' . esc_html( '' !== $extra['off_text'] ? $extra['off_text'] : __( 'Not available', 'refraction' ) ) . '</span>' : '' ) . self::option_tip( $extra, $option_id ) . self::option_qty( $qty, (int) ( $times[ $option['value'] ] ?? 0 ), $option, $name, $option_id ) . '</label>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			}
 
 			echo '</div></fieldset>';
 		} elseif ( 'toggle' === $type ) {
 			$value = null === $value ? $field['default'] : $value;
 			echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="0">';
-			echo '<label class="rfb-switch" for="' . esc_attr( $id ) . '"><input type="checkbox" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="1"' . checked( '1' === (string) $value, true, false ) . $described_attr . '><span class="rfb-switch-track" aria-hidden="true"></span><span class="rfb-switch-text">' . esc_html( $field['label'] ) . '</span></label>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<label class="rfb-switch" for="' . esc_attr( $id ) . '"><input type="checkbox" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="1"' . checked( '1' === (string) $value, true, false ) . $described_attr . '><span class="rfb-switch-track" aria-hidden="true"></span><span class="rfb-switch-text">' . self::label_text( $field, $id ) . '</span></label>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		} else {
 			$value = null === $value ? $field['default'] : $value;
-			echo '<label class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . ' for="' . esc_attr( $id ) . '">' . esc_html( $field['label'] ) . '</label>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<label class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . ' for="' . esc_attr( $id ) . '">' . self::label_text( $field, $id ) . '</label>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			$icon = in_array( $field['type'], [ 'country', 'currency', 'address' ], true ) ? '' : self::field_icon( $field );
 
 			// An icon at the left of the box (0.93.0): the box keeps its own markup, the icon sits over its padding.
@@ -263,8 +302,13 @@ class Field_Renderer {
 			echo '<select class="rfb-input" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '"' . $required . $described_attr . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			echo '<option value="">' . esc_html( '' !== $field['placeholder'] ? $field['placeholder'] : __( 'Select...', 'refraction' ) ) . '</option>';
 
+			$money = self::money( $field, $ctx );
+
+			// A Dropdown choice's price (0.153.0) after its name, when Show the prices is on; it always counts.
 			foreach ( $field['options'] as $option ) {
-				echo '<option value="' . esc_attr( $option['value'] ) . '"' . self::number_attr( $option ) . selected( (string) $value, $option['value'], false ) . '>' . esc_html( $option['label'] ) . '</option>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				$price = $field['option_extras'][ $option['value'] ]['price'] ?? null;
+				$shown = null !== $price && ! empty( $field['choice_prices'] ) ? ' — ' . Money::display( $price, $money ) : '';
+				echo '<option value="' . esc_attr( $option['value'] ) . '" data-rfb-label="' . esc_attr( $option['label'] ) . '"' . self::number_attr( $option ) . ( '' !== $shown ? ' data-rfb-price="' . esc_attr( (string) $price ) . '"' : '' ) . selected( (string) $value, $option['value'], false ) . '>' . esc_html( $option['label'] . $shown ) . '</option>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			}
 
 			echo '</select>';
@@ -417,6 +461,29 @@ class Field_Renderer {
 		return $out;
 	}
 
+	/** A choice's own tooltip (0.153.0): an i in its corner. A blank line starts another paragraph. */
+	private static function option_tip( ?array $extra, string $option_id ): string {
+		if ( ! $extra || '' === ( $extra['tip'] ?? '' ) ) {
+			return '';
+		}
+
+		return self::tip( [ 'paras' => preg_split( '/\n\s*\n/', $extra['tip'] ), 'trigger' => '', 'icon' => 'info', 'icon_custom' => null, 'position' => 'auto' ], $option_id . '-tip', 'rfb-opt-tip' );
+	}
+
+	/**
+	 * A choice's number field (0.153.0): minus, the number and plus. More than 0 ticks the choice (frontend.js), and the
+	 * number is sent beside the field's answer as values[key__qty][choice].
+	 */
+	private static function option_qty( int $max, int $count, array $option, string $name, string $option_id ): string {
+		if ( $max < 1 ) {
+			return '';
+		}
+
+		$qty_name = preg_replace( '/\]$/', '__qty]', $name ) . '[' . $option['value'] . ']';
+
+		return '<span class="rfb-count rfb-opt-qty" data-rfb-count data-rfb-qty><button type="button" class="rfb-count-btn" data-rfb-step="-1" aria-label="' . esc_attr( sprintf( /* translators: %s: a choice */ __( 'One less: %s', 'refraction' ), $option['label'] ) ) . '">&minus;</button><input type="number" class="rfb-input rfb-qty-input" id="' . esc_attr( $option_id . '-qty' ) . '" name="' . esc_attr( $qty_name ) . '" value="' . (int) min( $max, $count ) . '" min="0" max="' . (int) $max . '" step="1" inputmode="numeric" aria-label="' . esc_attr( sprintf( /* translators: %s: a choice */ __( 'How many: %s', 'refraction' ), $option['label'] ) ) . '"><button type="button" class="rfb-count-btn" data-rfb-step="1" aria-label="' . esc_attr( sprintf( /* translators: %s: a choice */ __( 'One more: %s', 'refraction' ), $option['label'] ) ) . '">+</button></span>';
+	}
+
 	/**
 	 * The text a required field shows after its label when it is not the usual * (0.122.0), read by the stylesheet
 	 * (content: attr(data-rfb-mark)).
@@ -556,7 +623,7 @@ class Field_Renderer {
 			'money' => Money::js( $cfg ),
 		] + ( ! empty( $field['sum_prices'] ) ? [ 'prices' => $field['sum_keys'] ] : [] );
 
-		echo '<span class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . ' id="' . esc_attr( $id ) . '-label">' . esc_html( $field['label'] ) . '</span>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<span class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . ' id="' . esc_attr( $id ) . '-label">' . self::label_text( $field, $id ) . '</span>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '<output class="rfb-total"' . self::follows_form( $field ) . ' aria-labelledby="' . esc_attr( $id ) . '-label" aria-live="polite" data-rfb-total="' . esc_attr( (string) wp_json_encode( $config ) ) . '"><span class="rfb-total-amount">' . esc_html( $shown ) . '</span></output>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped parts.
 	}
 
@@ -697,7 +764,7 @@ class Field_Renderer {
 		$kind = $field['multiple'] ? 'checkbox' : 'radio';
 		$described = '' !== $field['description'] ? ' aria-describedby="' . esc_attr( $id . '-desc' ) . '"' : '';
 
-		echo '<fieldset class="rfb-choice rfb-cards' . ( $field['multiple'] ? ' is-multiple' : '' ) . '"' . ( $field['required'] && $field['multiple'] ? ' data-rfb-need-one' : '' ) . $described . '><legend class="rfb-label' . ( $field['required'] ? ' is-required' : '' ) . ( $field['hide_label'] ? ' screen-reader-text' : '' ) . '"' . self::mark( $field ) . '>' . esc_html( $field['label'] ) . '</legend>' . self::description( $field, $id ) . '<div class="rfb-cc-list" style="--rfb-cc-gap:' . (int) $field['card_gap'] . 'px">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<fieldset class="rfb-choice rfb-cards' . ( $field['multiple'] ? ' is-multiple' : '' ) . '"' . ( $field['required'] && $field['multiple'] ? ' data-rfb-need-one' : '' ) . $described . '><legend class="rfb-label' . ( $field['required'] ? ' is-required' : '' ) . ( $field['hide_label'] ? ' screen-reader-text' : '' ) . '"' . self::mark( $field ) . '>' . self::label_text( $field, $id ) . '</legend>' . self::description( $field, $id ) . '<div class="rfb-cc-list" style="--rfb-cc-gap:' . (int) $field['card_gap'] . 'px">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 
 		foreach ( $field['children'] as $i => $card ) {
 			$card_id = $id . '-' . $i;
@@ -771,7 +838,7 @@ class Field_Renderer {
 		$multiple = $field['max_files'] > 1 ? ' multiple' : '';
 		$hint = sprintf( /* translators: 1: extensions, 2: size in MB, 3: file count. */ __( '%1$s, up to %2$s MB each, %3$d at most.', 'refraction' ), strtoupper( implode( ', ', $field['accept'] ) ), rtrim( rtrim( number_format( $field['max_size'], 1, '.', '' ), '0' ), '.' ), $field['max_files'] );
 
-		echo '<label class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . ' for="' . esc_attr( $id ) . '">' . esc_html( $field['label'] ) . '</label>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<label class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . ' for="' . esc_attr( $id ) . '">' . self::label_text( $field, $id ) . '</label>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 
 		if ( $existing ) {
 			echo '<ul class="rfb-files">';
@@ -797,7 +864,7 @@ class Field_Renderer {
 		];
 		$autocomplete = [ 'prefix' => 'honorific-prefix', 'first' => 'given-name', 'middle' => 'additional-name', 'last' => 'family-name' ];
 
-		echo '<fieldset class="rfb-choice rfb-name"' . $described_attr . '><legend class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . '>' . esc_html( $field['label'] ) . '</legend>' . self::description( $field, $id ) . '<div class="rfb-name-row">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<fieldset class="rfb-choice rfb-name"' . $described_attr . '><legend class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . '>' . self::label_text( $field, $id ) . '</legend>' . self::description( $field, $id ) . '<div class="rfb-name-row">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 
 		foreach ( Schema::NAME_PARTS as $part ) {
 			if ( ! in_array( $part, $field['parts'], true ) ) {
@@ -820,7 +887,7 @@ class Field_Renderer {
 		$existing = (array) ( $ctx['files'][ $path ] ?? [] );
 		$hint = '' !== $field['placeholder'] ? $field['placeholder'] : __( 'Sign here', 'refraction' );
 
-		echo '<span class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . ' id="' . esc_attr( $id ) . '-label">' . esc_html( $field['label'] ) . '</span>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<span class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . ' id="' . esc_attr( $id ) . '-label">' . self::label_text( $field, $id ) . '</span>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 
 		if ( $existing ) {
 			foreach ( $existing as $file ) {

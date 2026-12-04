@@ -227,7 +227,10 @@ class Post extends Base {
 	public function add_controls_stack_style_rules( Controls_Stack $controls_stack, array $controls, array $values, array $placeholders, array $replacements, ?array $all_controls = null ) {
 		parent::add_controls_stack_style_rules( $controls_stack, $controls, $values, $placeholders, $replacements, $all_controls );
 
-		if ( $controls_stack instanceof Element_Base ) {
+		// The children once, on the element's own pass: a repeater with styled fields calls this again for each of its
+		// rows (with the repeater's fields), which wrote the children's CSS again and, since their settings are released
+		// once parsed (0.152.8), visited them with no settings.
+		if ( $controls_stack instanceof Element_Base && null === $all_controls ) {
 			foreach ( $controls_stack->get_children() as $child_element ) {
 				$this->render_styles( $child_element );
 			}

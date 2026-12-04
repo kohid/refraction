@@ -2,10 +2,12 @@
 namespace Refraction\Modules\FormBuilder\Base;
 
 use Refraction\Controls_Manager;
+use Refraction\Group_Control_Typography;
 use Refraction\Modules\FormBuilder\Classes\Element_Conditions;
 use Refraction\Modules\FormBuilder\Classes\Editor_Forms;
 use Refraction\Modules\FormBuilder\Documents\Form_Document;
 use Refraction\Plugin;
+use Refraction\Repeater;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -55,6 +57,87 @@ trait Field_Settings {
 		return ! $post_id || Plugin::$instance->documents->get( $post_id ) instanceof Form_Document;
 	}
 
+	/**
+	 * Content > Tool Tip (0.153.0): words that open from an icon (or a word) beside the label, instead of a long
+	 * description under it. One empty paragraph to start: a tooltip shows once it has words.
+	 */
+	protected function register_tooltip_controls(): void {
+		$this->start_controls_section( 'section_tooltip', [ 'label' => esc_html__( 'Tool Tip', 'refraction' ) ] );
+
+		$para = new Repeater();
+		$para->add_control( 'text', [
+			'label' => esc_html__( 'Paragraph', 'refraction' ),
+			'type' => Controls_Manager::TEXTAREA,
+			'rows' => 3,
+			'placeholder' => esc_html__( 'Add $30. Does not include other extras.', 'refraction' ),
+			'dynamic' => [ 'active' => true ],
+		] );
+		$this->add_control( 'tip_paras', [
+			'label' => esc_html__( 'Paragraphs', 'refraction' ),
+			'type' => Controls_Manager::REPEATER,
+			'fields' => $para->get_controls(),
+			'default' => [ [ 'text' => '' ] ],
+			'prevent_empty' => false,
+			'button_text' => esc_html__( 'Add Paragraph', 'refraction' ),
+			'title_field' => '{{{ String( text || "' . esc_js( __( 'Paragraph', 'refraction' ) ) . '" ).slice( 0, 40 ) }}}',
+			'description' => esc_html__( 'Empty: no tooltip. Add a paragraph for each block of text.', 'refraction' ),
+		] );
+		$this->add_control( 'tip_trigger', [
+			'label' => esc_html__( 'Tooltip trigger text', 'refraction' ),
+			'type' => Controls_Manager::TEXT,
+			'placeholder' => esc_html__( 'Optional', 'refraction' ),
+			'description' => esc_html__( 'Shown in place of the icon; pointing at it, tapping it or reaching it with the keyboard shows the text.', 'refraction' ),
+		] );
+		$this->add_control( 'tip_icon', [
+			'label' => esc_html__( 'Trigger icon', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'default' => 'info',
+			'toggle' => false,
+			'options' => [
+				'none' => [ 'title' => esc_html__( 'None', 'refraction' ), 'icon' => 'rficon-ban' ],
+				'custom' => [ 'title' => esc_html__( 'Choose an icon', 'refraction' ), 'icon' => 'rficon-upload' ],
+				'info' => [ 'title' => esc_html__( 'Info', 'refraction' ), 'icon' => 'rficon-info-circle' ],
+			],
+		] );
+		$this->add_control( 'tip_icon_custom', [
+			'label' => esc_html__( 'Icon', 'refraction' ),
+			'type' => Controls_Manager::ICONS,
+			'skin' => 'inline',
+			'label_block' => false,
+			'exclude_inline_options' => [ 'svg' ],
+			'condition' => [ 'tip_icon' => 'custom' ],
+		] );
+		$this->add_control( 'tip_position', [
+			'label' => esc_html__( 'Tooltip position', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'auto',
+			'options' => [
+				'auto' => esc_html__( 'Auto', 'refraction' ),
+				'top' => esc_html__( 'Above', 'refraction' ),
+				'bottom' => esc_html__( 'Below', 'refraction' ),
+				'left' => esc_html__( 'Left', 'refraction' ),
+				'right' => esc_html__( 'Right', 'refraction' ),
+			],
+			'description' => esc_html__( 'Auto: above, or below when there is no room. On phones it always fits the screen.', 'refraction' ),
+		] );
+		$this->end_controls_section();
+	}
+
+	/** Style > Tool Tip (0.153.0): the bubble and its trigger, for the field's tooltip and its choices' tooltips. */
+	protected function register_tooltip_style_controls(): void {
+		$tip = '{{WRAPPER}}';
+		$this->start_controls_section( 'section_style_tooltip', [ 'label' => esc_html__( 'Tool Tip', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
+		$this->add_control( 'tip_bg', [ 'label' => esc_html__( 'Background', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $tip => '--rfb-tip-bg: {{VALUE}};' ] ] );
+		$this->add_control( 'tip_color', [ 'label' => esc_html__( 'Text color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $tip => '--rfb-tip-color: {{VALUE}};' ] ] );
+		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'tip_typography', 'selector' => '{{WRAPPER}} .rfb-tip-bubble' ] );
+		$this->add_responsive_control( 'tip_width', [ 'label' => esc_html__( 'Widest', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 120, 'max' => 480 ] ], 'selectors' => [ $tip => '--rfb-tip-width: {{SIZE}}px;' ] ] );
+		$this->add_responsive_control( 'tip_radius', [ 'label' => esc_html__( 'Rounded corners', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 0, 'max' => 24 ] ], 'selectors' => [ $tip => '--rfb-tip-radius: {{SIZE}}px;' ] ] );
+		$this->add_responsive_control( 'tip_padding', [ 'label' => esc_html__( 'Padding', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 4, 'max' => 32 ] ], 'selectors' => [ $tip => '--rfb-tip-pad: {{SIZE}}px;' ] ] );
+		$this->add_control( 'tip_trigger_color', [ 'label' => esc_html__( 'Trigger color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'separator' => 'before', 'selectors' => [ $tip => '--rfb-tip-trigger: {{VALUE}};' ] ] );
+		$this->add_responsive_control( 'tip_trigger_size', [ 'label' => esc_html__( 'Icon size', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 10, 'max' => 32 ] ], 'selectors' => [ $tip => '--rfb-tip-icon: {{SIZE}}px;' ] ] );
+		$this->end_controls_section();
+	}
+
 	/** Advanced tab: show, hide or disable this field depending on other answers (checked again on the server). */
 	protected function register_condition_controls(): void {
 		Element_Conditions::controls( $this, 'cond_', 'section_conditions' );
@@ -95,6 +178,13 @@ trait Field_Settings {
 			'label' => (string) ( $s['field_label'] ?? '' ),
 			'hide_label' => 'yes' === ( $s['hide_label'] ?? '' ),
 			'description' => (string) ( $s['field_description'] ?? '' ),
+			'tip' => [
+				'paras' => (array) ( $s['tip_paras'] ?? [] ),
+				'trigger' => (string) ( $s['tip_trigger'] ?? '' ),
+				'icon' => (string) ( $s['tip_icon'] ?? 'info' ),
+				'icon_custom' => $s['tip_icon_custom'] ?? null,
+				'position' => (string) ( $s['tip_position'] ?? 'auto' ),
+			],
 			'in_table' => 'yes' === ( $s['in_table'] ?? '' ),
 			'public' => 'yes' === ( $s['show_public'] ?? '' ),
 			'filter' => 'yes' === ( $s['add_filter'] ?? '' ),

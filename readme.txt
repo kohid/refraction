@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.152.8
+Stable tag: 0.153.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,13 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.153.0 =
+* Form Builder, Dropdown: each choice can have a price (Choice prices), counted by Total amount and Itemization, shown after its name or hidden (Show the prices).
+* Form Builder, Choices (many): a choice can have a number field (Choice details > Number field): minus and plus under the choice, the price counted once for each, the count stored with the record ("Inside the fridge × 3").
+* Form Builder: every field (and Choice cards) has a Tool Tip section: paragraphs (one to start), a trigger text or icon (info, your own, none) and a position, with its own Style section. A choice can have its own tooltip too (an i in its corner). It opens on hover, keyboard focus and a tap on phones, and stays on the screen.
+* New widget, Itemization (Form pages and event types only): the picked choices with their prices, a number times a rate, fees, a subtotal, discounts and the total, updated as the visitor answers and shown in Edit Mode.
+* Fix: building a page's stylesheet visited the elements inside a container again for every row of a styled repeater (written twice, and since 0.152.8 a PHP warning in the log).
 
 = 0.152.8 =
 * Fix: a page with one big section (for example tabs holding thirty or more accordion questions) could stop with a critical error on hosts with a modest PHP memory limit. Building the page's stylesheet kept every element of the section in memory (about a megabyte each), and the first container stayed in memory for the rest of the request. Elements are now released as soon as their styles are written; the stylesheet is unchanged and the peak memory for such a section is less than half.

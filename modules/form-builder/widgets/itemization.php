@@ -1,0 +1,221 @@
+<?php
+namespace Refraction\Modules\FormBuilder\Widgets;
+
+use Refraction\Controls_Manager;
+use Refraction\Group_Control_Border;
+use Refraction\Group_Control_Box_Shadow;
+use Refraction\Group_Control_Typography;
+use Refraction\Modules\FormBuilder\Base\Field_Settings;
+use Refraction\Modules\FormBuilder\Classes\Money;
+use Refraction\Modules\FormBuilder\Classes\Schema;
+use Refraction\Modules\FormBuilder\Classes\Shortcodes;
+use Refraction\Modules\FormBuilder\Documents\Form_Document;
+use Refraction\Plugin;
+use Refraction\Repeater;
+use Refraction\Widget_Base;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
+/**
+ * Itemization (0.153.0): the price of what the visitor picked, line by line, then a subtotal, the discounts and the
+ * total. Only on Form pages (forms and event types). Filled in by the form's script as the visitor answers; nothing is
+ * stored (a Total amount field stores the amount).
+ *
+ * Its lines come from: a choice field (a line for each picked choice, or one line for the field), a number field times
+ * a rate ("6 Hours @ $25/hour"), a fixed fee, or a discount (a fixed amount or another field's number), shown after the
+ * subtotal.
+ */
+class Itemization extends Widget_Base {
+
+	use Field_Settings;
+
+	const SOURCES = [ 'choices', 'number', 'fee', 'discount' ];
+
+	public function get_name() {
+		return 'rfb-itemization';
+	}
+
+	public function get_title() {
+		return esc_html__( 'Itemization', 'refraction' );
+	}
+
+	public function get_icon() {
+		return 'rficon-price-list';
+	}
+
+	public function get_keywords() {
+		return [ 'itemization', 'receipt', 'invoice', 'quote', 'price', 'breakdown', 'subtotal', 'total', 'cart' ];
+	}
+
+	public function has_widget_inner_wrapper(): bool {
+		return false;
+	}
+
+	protected function register_controls() {
+		$this->start_controls_section( 'section_itemization', [ 'label' => esc_html__( 'Itemization', 'refraction' ) ] );
+		$this->add_control( 'title', [ 'label' => esc_html__( 'Title', 'refraction' ), 'type' => Controls_Manager::TEXT, 'default' => esc_html__( 'Itemization', 'refraction' ), 'label_block' => true ] );
+
+		$line = new Repeater();
+		$line->add_control( 'source', [
+			'label' => esc_html__( 'Line', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'choices',
+			'options' => [
+				'choices' => esc_html__( 'A field\'s answer (choices, amount)', 'refraction' ),
+				'number' => esc_html__( 'A number times a rate', 'refraction' ),
+				'fee' => esc_html__( 'A fixed fee', 'refraction' ),
+				'discount' => esc_html__( 'A discount (after the subtotal)', 'refraction' ),
+			],
+		] );
+		$line->add_control( 'field', [
+			'label' => esc_html__( 'Field (key)', 'refraction' ),
+			'type' => Controls_Manager::TEXT,
+			'placeholder' => 'bedrooms',
+			'description' => esc_html__( 'The field\'s key (Advanced > Records table > Field key, or made from its label).', 'refraction' ),
+			'condition' => [ 'source!' => 'fee' ],
+			'dynamic' => [ 'active' => false ],
+		] );
+		$line->add_control( 'split', [
+			'label' => esc_html__( 'Show', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'each',
+			'options' => [
+				'each' => esc_html__( 'A line for each picked choice', 'refraction' ),
+				'one' => esc_html__( 'One line for the field', 'refraction' ),
+			],
+			'condition' => [ 'source' => 'choices' ],
+		] );
+		$line->add_control( 'label', [
+			'label' => esc_html__( 'Text', 'refraction' ),
+			'type' => Controls_Manager::TEXT,
+			'label_block' => true,
+			'placeholder' => esc_html__( 'Extras', 'refraction' ),
+			'description' => esc_html__( 'Empty: the choice\'s or the field\'s name. For a number line, {n} is the number and {rate} the rate: {n} Hours @ ({rate}/hour).', 'refraction' ),
+		] );
+		$line->add_control( 'rate', [ 'label' => esc_html__( 'Rate (each)', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 0, 'step' => 0.01, 'default' => 25, 'condition' => [ 'source' => 'number' ] ] );
+		$line->add_control( 'amount', [
+			'label' => esc_html__( 'Amount', 'refraction' ),
+			'type' => Controls_Manager::NUMBER,
+			'min' => 0,
+			'step' => 0.01,
+			'description' => esc_html__( 'For a discount: used when no field is given.', 'refraction' ),
+			'condition' => [ 'source' => [ 'fee', 'discount' ] ],
+		] );
+		$line->add_control( 'note', [ 'label' => esc_html__( 'Note beside the text', 'refraction' ), 'type' => Controls_Manager::TEXT, 'placeholder' => esc_html__( 'Included', 'refraction' ) ] );
+		$line->add_control( 'bold', [ 'label' => esc_html__( 'Bold', 'refraction' ), 'type' => Controls_Manager::SWITCHER ] );
+		$line->add_control( 'always', [
+			'label' => esc_html__( 'Show at 0', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'description' => esc_html__( 'Off: the line shows once it costs something (a discount always shows).', 'refraction' ),
+			'condition' => [ 'source!' => [ 'fee', 'discount' ] ],
+		] );
+		$this->add_control( 'lines', [
+			'label' => esc_html__( 'Lines', 'refraction' ),
+			'type' => Controls_Manager::REPEATER,
+			'fields' => $line->get_controls(),
+			'default' => [
+				[ 'source' => 'choices', 'field' => '', 'split' => 'each' ],
+				[ 'source' => 'fee', 'label' => esc_html__( 'Service fee', 'refraction' ), 'amount' => 5 ],
+				[ 'source' => 'discount', 'label' => esc_html__( 'Promo', 'refraction' ), 'amount' => 0 ],
+			],
+			'prevent_empty' => false,
+			'separator' => 'before',
+			'title_field' => '{{{ ( label || field || source ) + ( "fee" === source || "discount" === source ? " (" + ( amount || 0 ) + ")" : "" ) }}}',
+			'description' => esc_html__( 'A choice field with no key listed shows every field with prices, in page order.', 'refraction' ),
+		] );
+		$this->add_control( 'show_subtotal', [ 'label' => esc_html__( 'Subtotal line', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'default' => 'yes', 'separator' => 'before' ] );
+		$this->add_control( 'subtotal_label', [ 'label' => esc_html__( 'Subtotal text', 'refraction' ), 'type' => Controls_Manager::TEXT, 'default' => esc_html__( 'Subtotal', 'refraction' ), 'condition' => [ 'show_subtotal' => 'yes' ] ] );
+		$this->add_control( 'total_label', [ 'label' => esc_html__( 'Total text', 'refraction' ), 'type' => Controls_Manager::TEXT, 'default' => esc_html__( 'Total', 'refraction' ) ] );
+		$this->add_control( 'empty', [ 'label' => esc_html__( 'Text before anything is picked', 'refraction' ), 'type' => Controls_Manager::TEXT, 'default' => esc_html__( 'Pick a service to see the price.', 'refraction' ), 'label_block' => true ] );
+		$this->add_control( 'hint', [
+			'type' => Controls_Manager::RAW_HTML,
+			'raw' => esc_html__( 'The lines follow the answers as the visitor picks. In the editor the picked choices show as on the site; lines with nothing picked show a dash.', 'refraction' ),
+			'content_classes' => 'refraction-descriptor',
+		] );
+		$this->end_controls_section();
+
+		$this->register_style();
+	}
+
+	private function register_style(): void {
+		$box = '{{WRAPPER}} .rfb-itemization';
+		$this->start_controls_section( 'section_itemization_style', [ 'label' => esc_html__( 'Box', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
+		$this->add_control( 'bg', [ 'label' => esc_html__( 'Background', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $box => 'background-color: {{VALUE}};' ] ] );
+		$this->add_group_control( Group_Control_Border::get_type(), [ 'name' => 'border', 'selector' => $box ] );
+		$this->add_group_control( Group_Control_Box_Shadow::get_type(), [ 'name' => 'shadow', 'selector' => $box ] );
+		$this->add_responsive_control( 'radius', [ 'label' => esc_html__( 'Rounded corners', 'refraction' ), 'type' => Controls_Manager::DIMENSIONS, 'size_units' => [ 'px', 'em' ], 'selectors' => [ $box => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ] ] );
+		$this->add_responsive_control( 'padding', [ 'label' => esc_html__( 'Padding', 'refraction' ), 'type' => Controls_Manager::DIMENSIONS, 'size_units' => [ 'px', 'em' ], 'selectors' => [ $box => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ] ] );
+		$this->add_responsive_control( 'row_gap', [ 'label' => esc_html__( 'Space between lines', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 0, 'max' => 30 ] ], 'selectors' => [ $box => '--rfb-it-gap: {{SIZE}}px;' ] ] );
+		$this->end_controls_section();
+
+		$this->start_controls_section( 'section_itemization_text', [ 'label' => esc_html__( 'Text', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
+		$this->add_control( 'title_color', [ 'label' => esc_html__( 'Title color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $box . ' .rfb-it-title' => 'color: {{VALUE}};' ] ] );
+		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'title_typography', 'label' => esc_html__( 'Title', 'refraction' ), 'selector' => $box . ' .rfb-it-title' ] );
+		$this->add_control( 'line_color', [ 'label' => esc_html__( 'Line color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'separator' => 'before', 'selectors' => [ $box => '--rfb-it-ink: {{VALUE}};' ] ] );
+		$this->add_control( 'amount_color', [ 'label' => esc_html__( 'Amount color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $box => '--rfb-it-amount: {{VALUE}};' ] ] );
+		$this->add_control( 'note_color', [ 'label' => esc_html__( 'Note color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $box => '--rfb-it-note: {{VALUE}};' ] ] );
+		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'line_typography', 'label' => esc_html__( 'Lines', 'refraction' ), 'selector' => $box . ' .rfb-it-row' ] );
+		$this->add_control( 'rule_color', [ 'label' => esc_html__( 'Rule above the subtotal and total', 'refraction' ), 'type' => Controls_Manager::COLOR, 'separator' => 'before', 'selectors' => [ $box => '--rfb-it-rule: {{VALUE}};' ] ] );
+		$this->add_control( 'total_color', [ 'label' => esc_html__( 'Total color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $box . ' .rfb-it-total' => 'color: {{VALUE}};' ] ] );
+		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'total_typography', 'label' => esc_html__( 'Total', 'refraction' ), 'selector' => $box . ' .rfb-it-total' ] );
+		$this->end_controls_section();
+	}
+
+	/**
+	 * The lines as the script reads them.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	private function lines(): array {
+		$out = [];
+
+		foreach ( (array) $this->get_settings_for_display( 'lines' ) as $row ) {
+			if ( ! is_array( $row ) || count( $out ) >= 40 ) {
+				continue;
+			}
+
+			$source = in_array( $row['source'] ?? '', self::SOURCES, true ) ? $row['source'] : 'choices';
+			$number = static function ( $value ): float {
+				return is_numeric( $value ) ? (float) $value : 0.0;
+			};
+
+			$out[] = [
+				'source' => $source,
+				'field' => 'fee' === $source ? '' : Schema::key( (string) ( $row['field'] ?? '' ) ),
+				'split' => 'one' === ( $row['split'] ?? '' ) ? 'one' : 'each',
+				'label' => sanitize_text_field( (string) ( $row['label'] ?? '' ) ),
+				'note' => sanitize_text_field( (string) ( $row['note'] ?? '' ) ),
+				'rate' => $number( $row['rate'] ?? 0 ),
+				'amount' => $number( $row['amount'] ?? 0 ),
+				'bold' => 'yes' === ( $row['bold'] ?? '' ),
+				'always' => 'yes' === ( $row['always'] ?? '' ),
+			];
+		}
+
+		return $out;
+	}
+
+	protected function render() {
+		$s = $this->get_settings_for_display();
+		$document = Form_Document::current() ?? Plugin::$instance->documents->get( (int) get_the_ID() );
+		$cfg = Money::config( $document instanceof Form_Document ? (array) ( $document->form_settings()['settings'] ?? [] ) : [] );
+		$title = trim( (string) ( $s['title'] ?? '' ) );
+		$config = [
+			'lines' => $this->lines(),
+			'symbol' => $cfg['currency_symbol'],
+			'after' => 'after' === $cfg['currency_position'],
+			'money' => Money::js( $cfg ),
+			'subtotal' => 'yes' === ( $s['show_subtotal'] ?? '' ) ? sanitize_text_field( (string) ( $s['subtotal_label'] ?? '' ) ) : null,
+			'total' => sanitize_text_field( (string) ( $s['total_label'] ?? '' ) ),
+		];
+
+		Shortcodes::enqueue();
+
+		// The rows are drawn by the form's script (applyItemization), on the site and in the editor's preview.
+		echo '<div class="rfb-itemization" data-rfb-cur data-rfb-itemization="' . esc_attr( (string) wp_json_encode( $config ) ) . '" data-rfb-empty="' . esc_attr( (string) ( $s['empty'] ?? '' ) ) . '">';
+		echo '' !== $title ? '<div class="rfb-it-title">' . esc_html( $title ) . '</div>' : '';
+		echo '<dl class="rfb-it-list" aria-live="polite"><div class="rfb-it-empty">' . esc_html( (string) ( $s['empty'] ?? '' ) ) . '</div></dl></div>';
+	}
+}

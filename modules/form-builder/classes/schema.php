@@ -430,7 +430,8 @@ class Schema {
 		$parts = array_values( array_intersect( self::NAME_PARTS, array_map( 'trim', array_map( 'strval', is_array( $parts ) ? $parts : explode( ',', (string) $parts ) ) ) ) );
 		$tag_default = 'step' === $type ? 'h3' : 'div';
 		$options = self::has_options( $type ) ? self::options( $raw['options'] ?? [] ) : [];
-		$extras = in_array( $type, [ 'radio', 'checkbox' ], true ) ? self::option_extras( $raw['option_extras'] ?? [], $options ) : [];
+		// Dropdown choices take a price too (0.153.0); a number field on each choice is for Choices (many) only.
+		$extras = in_array( $type, [ 'select', 'radio', 'checkbox' ], true ) ? self::option_extras( $raw['option_extras'] ?? [], $options, 'checkbox' === $type ) : [];
 		$swaps = in_array( $type, [ 'radio', 'checkbox' ], true ) ? self::choice_swaps( $raw['swaps'] ?? [], self::options( $raw['options'] ?? [] ), $key ) : [];
 
 		// A price in Choice details (0.122.0) is what a Total counts for that choice, unless value|Label|number gave one.
@@ -453,14 +454,14 @@ class Schema {
 			// a choice while other answers match.
 			'swaps' => $swaps,
 			// Choice prices (0.122.0): shown beside the names, and a Total can add them up.
-			'choice_prices' => in_array( $type, [ 'radio', 'checkbox' ], true ) && ( ! array_key_exists( 'choice_prices', $raw ) || ! empty( $raw['choice_prices'] ) ),
+			'choice_prices' => in_array( $type, [ 'select', 'radio', 'checkbox' ], true ) && ( ! array_key_exists( 'choice_prices', $raw ) || ! empty( $raw['choice_prices'] ) ),
 			'priced' => (bool) array_filter( $extras, static function ( $extra ) {
 				return null !== $extra['price'];
 			} ) || (bool) array_filter( $swaps, static function ( $swap ) {
 				return null !== $swap['price'];
 			} ),
 			// A field's own currency symbol (0.122.0); '' follows the form's (Form settings > Currency).
-			'currency' => in_array( $type, [ 'currency', 'total', 'radio', 'checkbox' ], true ) ? self::text( $raw['currency'] ?? '', 6 ) : '',
+			'currency' => in_array( $type, [ 'currency', 'total', 'select', 'radio', 'checkbox' ], true ) ? self::text( $raw['currency'] ?? '', 6 ) : '',
 			// What a required field shows after its label (0.122.0); '' is the usual *.
 			'required_mark' => self::text( $raw['required_mark'] ?? '', 40 ),
 			'placeholder' => self::text( $raw['placeholder'] ?? '', 120 ) ?: ( 'signature' === $type ? self::t( 'Sign here' ) : '' ),
@@ -490,6 +491,8 @@ class Schema {
 			'add_label' => self::text( $raw['add_label'] ?? '', 40 ) ?: self::t( 'Add row' ),
 			'source' => 'hidden' === $type ? $source : 'static',
 			'description' => self::text( $raw['description'] ?? '', 300 ),
+			// Tool Tip (0.153.0): paragraphs shown from an icon or a word beside the label.
+			'tip' => self::tip( $raw['tip'] ?? null ),
 			'label_tag' => in_array( $raw['label_tag'] ?? '', self::LABEL_TAGS, true ) ? $raw['label_tag'] : $tag_default,
 			'parts' => 'name' === $type ? ( $parts ?: [ 'first', 'last' ] ) : [ 'first', 'last' ],
 			'image_id' => max( 0, (int) ( $raw['image_id'] ?? 0 ) ),
@@ -575,6 +578,44 @@ class Schema {
 			'choice_look' => in_array( $type, [ 'radio', 'checkbox' ], true ) && in_array( $raw['choice_look'] ?? '', self::CHOICE_LOOKS, true ) ? $raw['choice_look'] : 'list',
 			'choice_full' => in_array( $type, [ 'radio', 'checkbox' ], true ) && ! empty( $raw['choice_full'] ),
 			'choice_columns' => in_array( $type, [ 'radio', 'checkbox' ], true ) ? max( 0, min( 6, (int) ( $raw['choice_columns'] ?? 0 ) ) ) : 0,
+		];
+	}
+
+	/**
+	 * A field's Tool Tip (0.153.0), from the panel (paras: [ { text } ], trigger, icon, icon_custom, position) or already
+	 * cleaned (paras: [ string ]). Null when it has no words: no tooltip is shown.
+	 *
+	 * @return array{paras:string[],trigger:string,icon:string,icon_custom:array|null,position:string}|null
+	 */
+	public static function tip( $raw ): ?array {
+		if ( ! is_array( $raw ) ) {
+			return null;
+		}
+
+		$paras = [];
+
+		foreach ( array_slice( is_array( $raw['paras'] ?? null ) ? $raw['paras'] : [], 0, 10 ) as $para ) {
+			$text = self::textarea( is_array( $para ) ? ( $para['text'] ?? '' ) : $para, 1000 );
+
+			if ( '' !== $text ) {
+				$paras[] = $text;
+			}
+		}
+
+		if ( ! $paras ) {
+			return null;
+		}
+
+		$icon = in_array( $raw['icon'] ?? '', [ 'none', 'info', 'custom' ], true ) ? $raw['icon'] : 'info';
+		$custom = 'custom' === $icon ? self::option_icon( $raw['icon_custom'] ?? null ) : null;
+
+		return [
+			'paras' => $paras,
+			'trigger' => self::text( $raw['trigger'] ?? '', 60 ),
+			// A custom icon that is not set falls back to the info icon; no icon and no words shows the info icon too.
+			'icon' => 'custom' === $icon && ! $custom ? 'info' : $icon,
+			'icon_custom' => $custom,
+			'position' => in_array( $raw['position'] ?? '', [ 'auto', 'top', 'bottom', 'left', 'right' ], true ) ? $raw['position'] : 'auto',
 		];
 	}
 
@@ -746,7 +787,7 @@ class Schema {
 	 *
 	 * @return array<string,array{icon:array|null,text:string,badge:string,image:int,price:float|null}>
 	 */
-	public static function option_extras( $raw, array $options ): array {
+	public static function option_extras( $raw, array $options, bool $with_qty = false ): array {
 		$by_name = [];
 
 		foreach ( $options as $option ) {
@@ -784,13 +825,19 @@ class Schema {
 					? Conditions::clean( [ 'enabled' => true, 'action' => 'hide', 'match' => 'all', 'rules' => [ [ 'field' => (string) $row['off_field'], 'op' => (string) ( $row['off_op'] ?? 'greater' ), 'value' => (string) ( $row['off_value'] ?? '' ) ] ] ] )
 					: ( is_array( $row['off'] ?? null ) ? Conditions::clean( [ 'action' => 'hide' ] + $row['off'] ) : null ),
 				'off_text' => self::text( $row['off_text'] ?? '', 40 ),
+				// The choice's own tooltip (0.153.0).
+				'tip' => self::textarea( $row['tip'] ?? '', 600 ),
+				// A number field on the choice (0.153.0): how many, up to this (0: no number field).
+				'qty' => $with_qty && ( true === ( $row['qty'] ?? null ) || 'yes' === ( $row['qty'] ?? '' ) || ( is_numeric( $row['qty'] ?? null ) && (int) $row['qty'] > 0 ) )
+					? max( 1, min( 999, is_numeric( $row['qty_max'] ?? null ) && (int) $row['qty_max'] > 0 ? (int) $row['qty_max'] : ( is_numeric( $row['qty'] ?? null ) ? (int) $row['qty'] : 10 ) ) )
+					: 0,
 			];
 
 			if ( $extra['off'] && ! $extra['off']['enabled'] ) {
 				$extra['off'] = null;
 			}
 
-			if ( $extra['icon'] || '' !== $extra['text'] || '' !== $extra['badge'] || $extra['image'] || null !== $extra['price'] || $extra['off'] ) {
+			if ( $extra['icon'] || '' !== $extra['text'] || '' !== $extra['badge'] || $extra['image'] || null !== $extra['price'] || $extra['off'] || '' !== $extra['tip'] || $extra['qty'] ) {
 				$extras[ $value ] = $extra;
 			}
 		}
@@ -1205,7 +1252,7 @@ class Schema {
 				continue;
 			}
 
-			$result = self::clean_value( $field, $raw ?? ( 'toggle' === $field['type'] ? '0' : '' ) );
+			$result = self::clean_value( $field, $raw ?? ( 'toggle' === $field['type'] ? '0' : '' ), 'checkbox' === $field['type'] ? ( $scope[ $key . '__qty' ] ?? null ) : null );
 
 			if ( null === $result['error'] && $result['empty'] && $field['required'] ) {
 				$result['error'] = self::t( 'This field is required.' );
@@ -1462,7 +1509,7 @@ class Schema {
 	}
 
 	/** @return array{value:string|array,empty:bool,error:?string} */
-	private static function clean_value( array $field, $raw ): array {
+	private static function clean_value( array $field, $raw, $qty = null ): array {
 		$type = $field['type'];
 		$out = static function ( $value, bool $empty, ?string $error = null ): array {
 			return [ 'value' => $value, 'empty' => $empty, 'error' => $error ];
@@ -1470,9 +1517,18 @@ class Schema {
 
 		if ( 'checkbox' === $type ) {
 			$allowed = array_column( $field['options'], 'value' );
-			$picked = array_values( array_intersect( $allowed, array_map( 'strval', (array) $raw ) ) );
+			$picked = array_values( array_unique( array_intersect( $allowed, array_map( 'strval', array_filter( (array) $raw, 'is_scalar' ) ) ) ) );
+			$counts = is_array( $qty ) ? $qty : [];
+			$stored = [];
 
-			return $out( $picked, ! $picked );
+			// A choice with a number field (0.153.0) is stored once for each one asked for: [ extra, extra, extra ].
+			foreach ( $picked as $value ) {
+				$max = (int) ( $field['option_extras'][ $value ]['qty'] ?? 0 );
+				$many = $max > 0 && isset( $counts[ $value ] ) && is_numeric( $counts[ $value ] ) ? max( 1, min( $max, (int) $counts[ $value ] ) ) : 1;
+				$stored = array_merge( $stored, array_fill( 0, $many, $value ) );
+			}
+
+			return $out( $stored, ! $stored );
 		}
 
 		if ( is_array( $raw ) ) {
@@ -1752,10 +1808,12 @@ class Schema {
 			case 'radio':
 			case 'checkbox':
 				$sum = 0.0;
+				// A choice picked several times (its number field, 0.153.0) counts that many times.
+				$times = array_count_values( array_map( 'strval', array_filter( (array) $value, 'is_scalar' ) ) );
 
 				foreach ( $field['options'] as $option ) {
-					if ( in_array( $option['value'], array_map( 'strval', (array) $value ), true ) ) {
-						$sum += null !== ( $option['number'] ?? null ) ? (float) $option['number'] : ( is_numeric( $option['value'] ) ? (float) $option['value'] : 0.0 );
+					if ( isset( $times[ $option['value'] ] ) ) {
+						$sum += $times[ $option['value'] ] * ( null !== ( $option['number'] ?? null ) ? (float) $option['number'] : ( is_numeric( $option['value'] ) ? (float) $option['value'] : 0.0 ) );
 					}
 				}
 
@@ -1937,8 +1995,9 @@ class Schema {
 		if ( is_array( $value ) ) {
 			$labels = [];
 
-			foreach ( $value as $item ) {
-				$labels[] = self::option_label( $field, (string) $item );
+			// A choice picked several times (0.153.0) reads "Inside the fridge × 2".
+			foreach ( array_count_values( array_map( 'strval', array_filter( $value, 'is_scalar' ) ) ) as $item => $times ) {
+				$labels[] = self::option_label( $field, (string) $item ) . ( $times > 1 ? ' × ' . $times : '' );
 			}
 
 			return implode( ', ', $labels );

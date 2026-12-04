@@ -3467,4 +3467,344 @@ $rfb-widths: (
 			flex-basis: 100% !important; // beats the width written on each card
 		}
 	}
+
+	// ---- Tool Tip (0.153.0): an icon or a word beside a label (or in a choice's corner) that shows a bubble while it is
+	// pointed at, focused or tapped. frontend.js picks the side (data-rfb-tip-side) and keeps it inside the screen.
+	.rfb-tip {
+		position: relative;
+		display: inline-flex;
+		vertical-align: middle;
+		align-items: center;
+		margin-inline-start: 2px;
+		font-size: var(--rfb-tip-icon, 15px);
+		font-weight: 400;
+		line-height: 1;
+		text-transform: none;
+		letter-spacing: normal;
+	}
+
+	.rfb-tip-trigger {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		border-radius: 999px;
+		color: var(--rfb-tip-trigger, var(--rfb-muted, #7e8299));
+		cursor: help;
+		// A finger-sized target without moving the label.
+		padding: 4px;
+		margin: -4px;
+
+		&:hover,
+		&:focus-visible,
+		.rfb-tip.is-open > & {
+			color: var(--rfb-tip-trigger-on, var(--rfb-primary, #2271b1));
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--rfb-focus, var(--rfb-primary));
+			outline-offset: 1px;
+		}
+
+		svg {
+			display: block;
+		}
+	}
+
+	.rfb-tip.has-words .rfb-tip-trigger {
+		font-size: var(--rfb-label-size, 13px);
+		text-decoration: underline dotted;
+		text-underline-offset: 3px;
+	}
+
+	.rfb-tip-icon {
+		display: inline-flex;
+
+		i,
+		svg {
+			width: 1em;
+			height: 1em;
+			font-size: 1em;
+		}
+	}
+
+	.rfb-tip-bubble {
+		position: absolute;
+		z-index: 60;
+		bottom: calc(100% + 10px);
+		left: 50%;
+		box-sizing: border-box;
+		width: max-content;
+		max-width: min(var(--rfb-tip-width, 280px), calc(100vw - 16px));
+		padding: var(--rfb-tip-pad, 10px) calc(var(--rfb-tip-pad, 10px) + 2px);
+		border-radius: var(--rfb-tip-radius, 8px);
+		background: var(--rfb-tip-bg, #1f2430);
+		box-shadow: 0 8px 24px rgba(15, 18, 30, 0.22);
+		color: var(--rfb-tip-color, #fff);
+		font-size: 13px;
+		font-weight: 400;
+		line-height: 1.45;
+		text-align: start;
+		white-space: normal;
+		pointer-events: none;
+		opacity: 0;
+		visibility: hidden;
+		transform: translateX(calc(-50% + var(--rfb-tip-shift, 0px))) translateY(4px);
+		transition: opacity 0.14s, transform 0.14s, visibility 0s 0.14s;
+
+		// The arrow, under the trigger even when the bubble moved to stay on the screen.
+		&::after {
+			position: absolute;
+			top: 100%;
+			left: calc(50% - var(--rfb-tip-shift, 0px));
+			border: 6px solid transparent;
+			border-top-color: var(--rfb-tip-bg, #1f2430);
+			content: '';
+			transform: translateX(-50%);
+		}
+	}
+
+	.rfb-tip-p {
+		display: block;
+
+		& + & {
+			margin-top: 0.6em;
+		}
+	}
+
+	.rfb-tip.is-open > .rfb-tip-bubble,
+	.rfb-tip:focus-within > .rfb-tip-bubble {
+		pointer-events: auto;
+		opacity: 1;
+		visibility: visible;
+		transform: translateX(calc(-50% + var(--rfb-tip-shift, 0px)));
+		transition: opacity 0.14s, transform 0.14s;
+	}
+
+	// Pointing shows it only where there is a pointer that hovers (a tap opens it on phones).
+	@media (hover: hover) {
+		.rfb-tip:hover > .rfb-tip-bubble {
+			pointer-events: auto;
+			opacity: 1;
+			visibility: visible;
+			transform: translateX(calc(-50% + var(--rfb-tip-shift, 0px)));
+			transition: opacity 0.14s, transform 0.14s;
+		}
+	}
+
+	.rfb-tip[data-rfb-tip-side="bottom"] > .rfb-tip-bubble {
+		top: calc(100% + 10px);
+		bottom: auto;
+
+		&::after {
+			top: auto;
+			bottom: 100%;
+			border-top-color: transparent;
+			border-bottom-color: var(--rfb-tip-bg, #1f2430);
+		}
+	}
+
+	.rfb-tip[data-rfb-tip-side="left"] > .rfb-tip-bubble,
+	.rfb-tip[data-rfb-tip-side="right"] > .rfb-tip-bubble {
+		top: 50%;
+		bottom: auto;
+		transform: translateY(-50%);
+
+		&::after {
+			top: 50%;
+			left: auto;
+			transform: translateY(-50%);
+		}
+	}
+
+	.rfb-tip[data-rfb-tip-side="left"] > .rfb-tip-bubble {
+		right: calc(100% + 10px);
+		left: auto;
+
+		&::after {
+			left: 100%;
+			border-top-color: transparent;
+			border-left-color: var(--rfb-tip-bg, #1f2430);
+		}
+	}
+
+	.rfb-tip[data-rfb-tip-side="right"] > .rfb-tip-bubble {
+		left: calc(100% + 10px);
+
+		&::after {
+			right: 100%;
+			border-top-color: transparent;
+			border-right-color: var(--rfb-tip-bg, #1f2430);
+		}
+	}
+
+	.rfb-tip[data-rfb-tip-side="left"],
+	.rfb-tip[data-rfb-tip-side="right"] {
+		&.is-open > .rfb-tip-bubble,
+		&:focus-within > .rfb-tip-bubble {
+			transform: translateY(-50%);
+		}
+
+		@media (hover: hover) {
+			&:hover > .rfb-tip-bubble {
+				transform: translateY(-50%);
+			}
+		}
+	}
+
+	// A choice's own tooltip: an i in the corner of a tile or card, beside the name in a list.
+	.rfb-check .rfb-opt-tip {
+		font-size: var(--rfb-tip-icon, 14px);
+	}
+
+	.rfb-look-tiles,
+	.rfb-look-cards,
+	.rfb-look-images {
+		.rfb-check .rfb-opt-tip {
+			position: absolute;
+			z-index: 2;
+			top: 8px;
+			right: 8px;
+			margin: 0;
+		}
+	}
+
+	// ---- A number field on a choice (0.153.0): − 0 + under the choice; more than 0 picks it.
+	.rfb-check .rfb-opt-qty {
+		--rfb-step-w: 30px;
+		--rfb-step-sign: 17px;
+		display: flex;
+		align-self: stretch;
+		width: 100%;
+		max-width: 132px;
+		min-height: 36px;
+		margin: 2px auto 0;
+		cursor: default;
+		font-weight: 600;
+
+		.rfb-qty-input {
+			position: static;
+			flex: 1 1 auto;
+			width: 100%;
+			min-width: 22px;
+			height: auto;
+			min-height: 36px;
+			padding: 0;
+			opacity: 1;
+			pointer-events: auto;
+			font-size: 14px;
+			font-weight: 600;
+		}
+
+		.rfb-count-btn {
+			flex: 0 0 var(--rfb-step-w);
+			min-width: 28px;
+			padding: 0;
+		}
+	}
+
+	// A narrow tile (three in a row on a phone) keeps room for − 0 +.
+	.rfb-look-tiles .rfb-check.has-qty {
+		padding-right: 6px;
+		padding-left: 6px;
+	}
+
+	// In a plain list the stepper sits after the name.
+	.rfb-choice:not([class*="rfb-look-"]) .rfb-check.has-qty,
+	.rfb-check.has-qty {
+		flex-wrap: wrap;
+	}
+
+	.rfb-look-cards .rfb-check.has-qty {
+		grid-template-areas: var(--rfb-cards-areas, "mark label icon" "mark text icon") "mark qty qty";
+
+		.rfb-opt-qty {
+			grid-area: qty;
+			margin: 8px 0 0;
+		}
+	}
+
+	// ---- Itemization (0.153.0): the picked lines and their prices, the subtotal, the discounts and the total.
+	.rfb-itemization {
+		--rfb-it-gap: 9px;
+		padding: 18px 20px;
+		border: 1px solid var(--rfb-input-border, #e4e6ef);
+		border-radius: var(--rfb-radius, 10px);
+		background: var(--rfb-form-bg, #fff);
+		color: var(--rfb-it-ink, var(--rfb-ink, #181c32));
+		font-size: 14px;
+	}
+
+	.rfb-it-title {
+		margin: 0 0 12px;
+		color: var(--rfb-ink, #181c32);
+		font-size: 17px;
+		font-weight: 700;
+	}
+
+	.rfb-it-list {
+		display: grid;
+		gap: var(--rfb-it-gap);
+		margin: 0;
+	}
+
+	.rfb-it-row {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 16px;
+
+		dt {
+			min-width: 0;
+			margin: 0;
+			overflow-wrap: anywhere;
+		}
+
+		dd {
+			flex: none;
+			margin: 0;
+			color: var(--rfb-it-amount, inherit);
+			font-variant-numeric: tabular-nums;
+			text-align: end;
+		}
+
+		&.is-bold {
+			font-weight: 700;
+		}
+
+		&.is-discount dd {
+			color: var(--rfb-it-amount, var(--rfb-muted, #7e8299));
+		}
+	}
+
+	.rfb-it-note {
+		margin-inline-start: 6px;
+		color: var(--rfb-it-note, var(--rfb-muted, #7e8299));
+		font-size: 0.86em;
+	}
+
+	.rfb-it-sub,
+	.rfb-it-total {
+		padding-top: var(--rfb-it-gap);
+		border-top: 1px solid var(--rfb-it-rule, var(--rfb-input-border, #e4e6ef));
+		font-weight: 600;
+	}
+
+	.rfb-it-sub + .rfb-it-row:not(.rfb-it-total) {
+		margin-top: -2px;
+	}
+
+	.rfb-it-total {
+		font-size: 1.15em;
+		font-weight: 800;
+	}
+
+	.rfb-it-empty {
+		color: var(--rfb-muted, #7e8299);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.rfb-tip-bubble {
+			transition: none !important;
+		}
+	}
 }

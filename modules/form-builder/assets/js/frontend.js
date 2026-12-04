@@ -1828,7 +1828,7 @@
 		}
 
 		if ( 'radio' === type || 'checkbox' === type ) {
-			return Array.from( wrapper.querySelectorAll( 'input' ) ).filter( ( el ) => el.checked ).reduce( ( sum, el ) => sum + numberOfEl( el ), 0 );
+			return Array.from( wrapper.querySelectorAll( 'input' ) ).filter( ( el ) => el.checked ).reduce( ( sum, el ) => sum + ( numberOfEl( el ) * qtyOf( el ) ), 0 );
 		}
 
 		const value = fieldValue( form, null, key );
@@ -2079,7 +2079,7 @@
 		}
 
 		if ( 'radio' === type || 'checkbox' === type ) {
-			return Array.from( wrapper.querySelectorAll( 'input' ) ).filter( ( el ) => el.checked ).map( ( el ) => ( el.nextElementSibling ? el.nextElementSibling.textContent : el.value ).trim() ).join( ', ' );
+			return Array.from( wrapper.querySelectorAll( 'input' ) ).filter( ( el ) => el.checked ).map( ( el ) => ( el.nextElementSibling ? el.nextElementSibling.textContent : el.value ).trim() + ( qtyOf( el ) > 1 ? ' × ' + qtyOf( el ) : '' ) ).join( ', ' );
 		}
 
 		if ( 'toggle' === type ) {
@@ -2125,7 +2125,7 @@
 
 			// A field whose label the owner hid (a terms box) is not repeated in the summary.
 			if ( value && label && ! label.classList.contains( 'screen-reader-text' ) ) {
-				rows.push( [ label.textContent.trim(), value ] );
+				rows.push( [ labelText( label ), value ] );
 			}
 		} );
 
@@ -2155,6 +2155,403 @@
 			} );
 		} );
 	}
+
+	// ---------------------------------------------------------------- number field on a choice, itemization (0.153.0)
+
+	/**
+	 * A label's words without its tooltip.
+	 *
+	 * @param {Element} label The label (or legend).
+	 * @return {string} Its words.
+	 */
+	function labelText( label ) {
+		const copy = label.cloneNode( true );
+
+		copy.querySelectorAll( '.rfb-tip, .screen-reader-text' ).forEach( ( el ) => el.remove() );
+
+		return copy.textContent.replace( /\s+/g, ' ' ).trim();
+	}
+
+	/**
+	 * How many of a picked choice: its number field, or 1.
+	 *
+	 * @param {Element} input The choice's input.
+	 * @return {number} How many.
+	 */
+	function qtyOf( input ) {
+		const box = input && input.closest ? input.closest( '.rfb-check' ) : null;
+		const qty = box ? box.querySelector( '.rfb-qty-input' ) : null;
+
+		if ( ! qty ) {
+			return 1;
+		}
+
+		const n = Math.floor( Number( qty.value ) );
+
+		return Number.isFinite( n ) && n > 0 ? n : 1;
+	}
+
+	// The number field and the tick agree: more than 0 picks the choice, 0 unpicks it, and picking it makes it 1.
+	document.addEventListener( 'input', ( event ) => syncQty( event.target ), true );
+	document.addEventListener( 'change', ( event ) => syncQty( event.target ), true );
+
+	function syncQty( el ) {
+		if ( ! el || ! el.closest ) {
+			return;
+		}
+
+		const label = el.closest( '.rfb-check.has-qty' );
+
+		if ( ! label ) {
+			return;
+		}
+
+		const box = label.querySelector( 'input[type=checkbox]' );
+		const qty = label.querySelector( '.rfb-qty-input' );
+
+		if ( ! box || ! qty ) {
+			return;
+		}
+
+		if ( el === qty ) {
+			const max = Number( qty.max ) || Infinity;
+			let n = Math.floor( Number( qty.value ) );
+
+			n = Number.isFinite( n ) ? Math.min( max, Math.max( 0, n ) ) : 0;
+
+			if ( String( n ) !== qty.value && '' !== qty.value ) {
+				qty.value = String( n );
+			}
+
+			if ( box.checked !== ( n > 0 ) && ! box.disabled ) {
+				box.checked = n > 0;
+				box.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+			}
+		} else if ( el === box ) {
+			const n = Math.floor( Number( qty.value ) ) || 0;
+
+			if ( box.checked && n < 1 ) {
+				qty.value = '1';
+			} else if ( ! box.checked && n > 0 ) {
+				qty.value = '0';
+			}
+		}
+	}
+
+	/**
+	 * Every line of an Itemization (mirrors what the totals count).
+	 *
+	 * @param {Element} form    The form (in the editor, the preview's page).
+	 * @param {Object}  conf    The widget's lines, money format and currency.
+	 * @param {boolean} editing The editor's preview: lines with nothing picked show.
+	 * @return {{lines: Object[], picked: boolean}} [ { label, note, amount, bold, discount, none } ] and whether anything is picked.
+	 */
+	function itemizationLines( form, conf, editing ) {
+		const shown = ( wrapper ) => wrapper && ! wrapper.closest( '[data-rfb-cond][hidden], template' );
+		const fieldName = ( wrapper ) => {
+			const label = wrapper.querySelector( '.rfb-label, .rfb-switch-text' );
+
+			return label ? labelText( label ) : wrapper.dataset.rfbKey;
+		};
+		const picksOf = ( wrapper ) => {
+			const type = wrapper.dataset.rfbType;
+
+			if ( 'select' === type ) {
+				const select = wrapper.querySelector( 'select' );
+				const option = select && select.value ? select.options[ select.selectedIndex ] : null;
+
+				return option ? [ { label: option.dataset.rfbLabel || option.text.trim(), amount: numberOfEl( option ) } ] : [];
+			}
+
+			if ( 'radio' === type || 'checkbox' === type ) {
+				return Array.from( wrapper.querySelectorAll( 'input[type=radio], input[type=checkbox]' ) ).filter( ( el ) => el.checked ).map( ( el ) => {
+					const n = qtyOf( el );
+
+					return { label: ( el.dataset.rfbLabel || el.value ) + ( n > 1 ? ' × ' + n : '' ), amount: numberOfEl( el ) * n };
+				} );
+			}
+
+			if ( 'choice_set' === type ) {
+				return pickedCards( wrapper ).map( ( el ) => ( { label: el.dataset.rfbTitle || el.value, amount: numberOfEl( el ) } ) );
+			}
+
+			const value = fieldValue( form, null, wrapper.dataset.rfbKey );
+
+			return '' === value || ( Array.isArray( value ) && ! value.length ) ? [] : [ { label: fieldName( wrapper ), amount: numberOf( form, wrapper.dataset.rfbKey ) } ];
+		};
+		const find = ( key ) => form.querySelector( `.rfb-field[data-rfb-key="${ CSS.escape( key ) }"], [data-rfb-key="${ CSS.escape( key ) }"]` );
+		const lines = [];
+		let picked = false;
+
+		( conf.lines || [] ).forEach( ( line ) => {
+			const base = { note: line.note || '', bold: !! line.bold, discount: 'discount' === line.source };
+
+			if ( 'fee' === line.source ) {
+				lines.push( Object.assign( base, { label: line.label, amount: Number( line.amount ) || 0 } ) );
+				return;
+			}
+
+			if ( 'discount' === line.source ) {
+				const wrapper = line.field ? find( line.field ) : null;
+
+				let amount = Number( line.amount ) || 0;
+
+				if ( line.field ) {
+					amount = shown( wrapper ) ? numberOf( form, line.field ) : 0;
+				}
+
+				lines.push( Object.assign( base, { label: line.label || ( wrapper ? fieldName( wrapper ) : '' ), amount: Math.abs( amount ) } ) );
+				return;
+			}
+
+			if ( 'number' === line.source ) {
+				const wrapper = line.field ? find( line.field ) : null;
+				const n = shown( wrapper ) ? numberOf( form, line.field ) : 0;
+				const rate = formatMoney( Number( line.rate ) || 0, conf.cfg, conf.cur );
+				const label = ( line.label || '{n} × {rate}' ).replace( /\{n\}/g, String( n ) ).replace( /\{rate\}/g, rate );
+
+				if ( n || line.always || editing ) {
+					picked = picked || !! n;
+					lines.push( Object.assign( base, { label, amount: n * ( Number( line.rate ) || 0 ), none: ! n && editing } ) );
+				}
+
+				return;
+			}
+
+			// A field's answer: the one named, or every field with prices in page order.
+			const wrappers = line.field ? [ find( line.field ) ] : Array.from( form.querySelectorAll( '[data-rfb-priced]' ) );
+
+			wrappers.filter( shown ).forEach( ( wrapper ) => {
+				const picks = picksOf( wrapper );
+
+				picked = picked || picks.length > 0;
+
+				if ( 'one' === line.split ) {
+					if ( picks.length || line.always || editing ) {
+						lines.push( Object.assign( {}, base, { label: line.label || fieldName( wrapper ), amount: picks.reduce( ( sum, p ) => sum + p.amount, 0 ), none: ! picks.length } ) );
+					}
+
+					return;
+				}
+
+				picks.forEach( ( p ) => lines.push( Object.assign( {}, base, p ) ) );
+
+				if ( ! picks.length && ( line.always || editing ) ) {
+					lines.push( Object.assign( {}, base, { label: line.label || fieldName( wrapper ), amount: 0, none: true } ) );
+				}
+			} );
+		} );
+
+		return { lines, picked };
+	}
+
+	/**
+	 * Itemization (0.153.0): the picked choices and their prices, the fees, a subtotal, the discounts and the total, drawn
+	 * again on every answer. In the editor's preview (editing) a line with nothing picked shows a dash, so its look shows.
+	 *
+	 * @param {Element} form    The form (in the editor, the preview's page).
+	 * @param {boolean} editing The editor's preview.
+	 */
+	function applyItemization( form, editing ) {
+		form.querySelectorAll( '[data-rfb-itemization]' ).forEach( ( box ) => {
+			let conf;
+
+			try {
+				conf = JSON.parse( box.dataset.rfbItemization );
+			} catch ( e ) {
+				return;
+			}
+
+			const scope = editing ? form : box.closest( '[data-rfb-form]' ) || form;
+			const cfg = Object.assign( {}, moneyOf( scope ), conf.money || {} );
+			const cur = { symbol: conf.symbol || '', after: !! conf.after };
+			const money = ( n ) => formatMoney( n, cfg, cur );
+			const { lines, picked } = itemizationLines( scope, Object.assign( {}, conf, { cfg, cur } ), !! editing );
+			const list = box.querySelector( '.rfb-it-list' );
+			const row = ( cls, label, amount, note ) => {
+				const div = document.createElement( 'div' );
+				const dt = document.createElement( 'dt' );
+				const dd = document.createElement( 'dd' );
+
+				div.className = 'rfb-it-row' + ( cls ? ' ' + cls : '' );
+				dt.textContent = label;
+
+				if ( note ) {
+					const span = document.createElement( 'span' );
+
+					span.className = 'rfb-it-note';
+					span.textContent = note;
+					dt.append( ' ', span );
+				}
+
+				dd.textContent = amount;
+				div.append( dt, dd );
+				list.appendChild( div );
+			};
+
+			list.textContent = '';
+
+			if ( ! picked && ! editing ) {
+				const empty = document.createElement( 'div' );
+
+				empty.className = 'rfb-it-empty';
+				empty.textContent = box.dataset.rfbEmpty || '';
+				list.appendChild( empty );
+				box.classList.add( 'is-empty' );
+				return;
+			}
+
+			box.classList.remove( 'is-empty' );
+
+			const items = lines.filter( ( l ) => ! l.discount );
+			const discounts = lines.filter( ( l ) => l.discount );
+			const subtotal = items.reduce( ( sum, l ) => sum + l.amount, 0 );
+			const off = discounts.reduce( ( sum, l ) => sum + l.amount, 0 );
+
+			items.forEach( ( l ) => row( l.bold ? 'is-bold' : '', l.label, l.none ? '—' : money( l.amount ), l.note ) );
+
+			if ( null !== conf.subtotal && undefined !== conf.subtotal ) {
+				row( 'rfb-it-sub', conf.subtotal, money( subtotal ) );
+			}
+
+			discounts.forEach( ( l ) => row( 'is-discount' + ( l.bold ? ' is-bold' : '' ), l.label, '-' + money( l.amount ), l.note ) );
+			row( 'rfb-it-total', conf.total, money( Math.max( 0, subtotal - off ) ) );
+		} );
+	}
+
+	// ---------------------------------------------------------------- tooltips (0.153.0)
+
+	/**
+	 * Places a bubble where it fits: the chosen side (Auto: above, else below), kept inside the screen.
+	 *
+	 * @param {Element} tip The tooltip.
+	 */
+	function placeTip( tip ) {
+		const bubble = tip.querySelector( '.rfb-tip-bubble' );
+		const trigger = tip.querySelector( '.rfb-tip-trigger' );
+
+		if ( ! bubble || ! trigger ) {
+			return;
+		}
+
+		const view = tip.ownerDocument.documentElement;
+		const vw = view.clientWidth;
+		const vh = window.innerHeight;
+		const narrow = vw < 600;
+		let side = tip.dataset.rfbTipPos || 'auto';
+
+		tip.style.removeProperty( '--rfb-tip-shift' );
+		tip.dataset.rfbTipSide = 'top';
+
+		const t = trigger.getBoundingClientRect();
+		const b = bubble.getBoundingClientRect();
+
+		// Left and right do not fit beside a phone's narrow screen: above or below there.
+		if ( narrow && ( 'left' === side || 'right' === side ) ) {
+			side = 'auto';
+		}
+
+		if ( 'left' === side && t.left - b.width - 10 < 0 ) {
+			side = 'right';
+		} else if ( 'right' === side && t.right + b.width + 10 > vw ) {
+			side = 'left' === tip.dataset.rfbTipPos ? 'auto' : 'left';
+		}
+
+		if ( 'auto' === side || 'top' === side || 'bottom' === side ) {
+			const above = t.top - b.height - 10 >= 0;
+			const below = t.bottom + b.height + 10 <= vh;
+
+			if ( 'bottom' === side ) {
+				side = below || ! above ? 'bottom' : 'top';
+			} else {
+				side = above || ! below ? 'top' : 'bottom';
+			}
+
+			// Kept inside the screen sideways.
+			const centre = t.left + ( t.width / 2 );
+			const left = centre - ( b.width / 2 );
+			let shift = 0;
+
+			if ( left < 8 ) {
+				shift = 8 - left;
+			} else if ( left + b.width > vw - 8 ) {
+				shift = vw - 8 - ( left + b.width );
+			}
+
+			if ( shift ) {
+				tip.style.setProperty( '--rfb-tip-shift', Math.round( shift ) + 'px' );
+			}
+		}
+
+		tip.dataset.rfbTipSide = side;
+	}
+
+	const openTips = new Set();
+
+	function setTip( tip, open ) {
+		const trigger = tip.querySelector( '.rfb-tip-trigger' );
+
+		tip.classList.toggle( 'is-open', open );
+
+		if ( trigger ) {
+			trigger.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+		}
+
+		if ( open ) {
+			openTips.forEach( ( other ) => other !== tip && setTip( other, false ) );
+			openTips.add( tip );
+			placeTip( tip );
+		} else {
+			openTips.delete( tip );
+		}
+	}
+
+	// Pointing at a tooltip places it (the stylesheet shows it on hover); a tap or Enter opens and closes it; Escape or
+	// a tap elsewhere closes it. Clicks inside never reach the label it sits in (no ticking the choice by accident).
+	document.addEventListener( 'mouseover', ( event ) => {
+		const tip = event.target.closest && event.target.closest( '[data-rfb-tip]' );
+
+		if ( tip && ! tip.classList.contains( 'is-open' ) && ! tip.contains( event.relatedTarget ) ) {
+			placeTip( tip );
+		}
+	} );
+
+	document.addEventListener( 'focusin', ( event ) => {
+		const tip = event.target.closest && event.target.closest( '[data-rfb-tip]' );
+
+		if ( tip ) {
+			placeTip( tip );
+		}
+	} );
+
+	document.addEventListener( 'click', ( event ) => {
+		const tip = event.target.closest && event.target.closest( '[data-rfb-tip]' );
+
+		if ( tip ) {
+			event.preventDefault();
+
+			if ( event.target.closest( '.rfb-tip-trigger' ) ) {
+				setTip( tip, ! tip.classList.contains( 'is-open' ) );
+			}
+
+			return;
+		}
+
+		openTips.forEach( ( open ) => setTip( open, false ) );
+	} );
+
+	document.addEventListener( 'keydown', ( event ) => {
+		const trigger = event.target.closest && event.target.closest( '.rfb-tip-trigger' );
+
+		if ( trigger && ( 'Enter' === event.key || ' ' === event.key ) ) {
+			event.preventDefault();
+			setTip( trigger.parentElement, ! trigger.parentElement.classList.contains( 'is-open' ) );
+		} else if ( 'Escape' === event.key && openTips.size ) {
+			openTips.forEach( ( open ) => setTip( open, false ) );
+		}
+	} );
+
+	window.addEventListener( 'resize', () => openTips.forEach( placeTip ) );
 
 	function initStepper( box ) {
 		const input = box.querySelector( 'input' );
@@ -2728,6 +3125,8 @@
 		root.querySelectorAll( '[data-rfb-flags]' ).forEach( ( el ) => once( el ) && initCountry( el ) );
 		root.querySelectorAll( 'input[data-rfb-picker]' ).forEach( ( el ) => once( el ) && initPicker( el ) );
 		root.querySelectorAll( '[data-rfb-address]' ).forEach( ( el ) => once( el ) && initAddress( el ) );
+		// A choice's number field (0.153.0); in the editor's preview too.
+		root.querySelectorAll( '[data-rfb-qty]' ).forEach( ( el ) => once( el ) && initStepper( el ) );
 
 		// The Steps widget's layout in the editor's preview (0.100.0).
 		( root.matches && root.matches( '[data-rfb-steps-preview]' ) ? [ root ] : Array.from( root.querySelectorAll( '[data-rfb-steps-preview]' ) ) ).forEach( previewSteps );
@@ -3048,7 +3447,7 @@
 		form.querySelectorAll( '[data-rfb-tabs]' ).forEach( initTabs );
 		form.querySelectorAll( '.rfb-cards' ).forEach( initCards );
 		form.querySelectorAll( '[data-rfb-need-one]' ).forEach( ( set ) => initNeedOne( set, form ) );
-		form.querySelectorAll( '[data-rfb-count]' ).forEach( initStepper );
+		form.querySelectorAll( '[data-rfb-count]:not([data-rfb-qty])' ).forEach( initStepper );
 		enhance( form );
 		form.querySelectorAll( 'input[data-rfb-closed], input[data-rfb-hours]' ).forEach( ( input ) => initWhen( input, form ) );
 
@@ -3056,6 +3455,7 @@
 			applyConditions( form );
 			applyTotals( form );
 			applySummary( form );
+			applyItemization( form );
 		};
 
 		form.addEventListener( 'input', update );
@@ -3153,6 +3553,15 @@
 				} catch ( e ) {}
 			} );
 
+			root.querySelectorAll( '[data-rfb-itemization][data-rfb-cur]' ).forEach( ( box ) => {
+				try {
+					const conf = JSON.parse( box.dataset.rfbItemization );
+
+					Object.assign( conf, { money, symbol: m.symbol, after: m.after } );
+					box.dataset.rfbItemization = JSON.stringify( conf );
+				} catch ( e ) {}
+			} );
+
 			root.querySelectorAll( '.rfb-opt-price[data-rfb-cur], .rfb-price-amount[data-rfb-cur]' ).forEach( ( price ) => {
 				price.textContent = formatMoney( Number( price.dataset.rfbPrice ) || 0, money, { symbol: m.symbol, after: m.after } );
 			} );
@@ -3160,6 +3569,7 @@
 
 		// Conditions are left alone: every field stays in view while it is being edited.
 		applyTotals( root );
+		applyItemization( root, true );
 		previewSwaps( root );
 	}
 

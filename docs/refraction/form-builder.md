@@ -368,3 +368,38 @@ A collection's records can be worked with on any page, by people who are signed 
 Panel, Records Table, Record Details) list them with search, status and date filters, show one record's details in an
 Off-Canvas and change its status. See [records-dashboard.md](records-dashboard.md). `Records::query()` now also takes
 `from` / `to` (`Y-m-d`) for the day a record was made.
+
+## Dropdown prices, number field on a choice, Tool Tip, Itemization (0.153.0)
+
+- **Dropdown prices.** Dropdown > Content > **Choice prices** gives each choice a price (rows name the choice by label
+  or value, or follow the order), counted by Total amount (adds up / `{key}` in a formula) and Itemization. **Show the
+  prices** writes it after the name in the list ("Five Bedroom — $264.00"); off, only the names show and the price
+  still counts. Currency: the form's, or the field's own. Each `<option>` carries `data-rfb-n` (the price) and
+  `data-rfb-label` (the plain name).
+- **A number field on a choice.** Choices (many) > Choice details > **Number field (how many)** (and **Highest
+  number**, 10 by default) puts − 0 + under the choice. More than 0 ticks the choice, 0 unticks it, ticking it makes it
+  1; the price counts once for each (Total amount, Itemization, Summary "Inside the fridge × 3"). The count is sent as
+  `values[key__qty][choice]`; the server keeps it between 1 and the highest and stores the choice once per count
+  (`["fridge","fridge","fridge"]`), so rules ("contains") and exports keep working; `Schema::display()` reads
+  "Inside the fridge × 3" and `number_of()` counts each one.
+- **Tool Tip** (every field widget except Hidden, and Choice cards). Content > **Tool Tip**: paragraphs (one empty to
+  start: no tooltip until it has words; **Add Paragraph** for more), **Tooltip trigger text** (shown instead of the
+  icon, underlined), **Trigger icon** (none, one you choose, or the info icon), **Tooltip position** (Auto: above, or
+  below when there is no room; Left / Right fall back to above or below on a phone). Style > **Tool Tip**: background,
+  text color, typography, widest, corners, padding, trigger color and icon size. A choice has its own **Tooltip** in
+  Choice details: an i in the corner of a tile, card or picture (beside the name in a list; a blank line starts a new
+  paragraph). The bubble opens on hover (pointers that hover), on keyboard focus, and on a tap (phones); Escape or a
+  tap elsewhere closes it; it is moved sideways to stay on the screen. Clicks on the trigger never tick a choice or
+  focus the box. Markup: `span.rfb-tip[data-rfb-tip]` inside the label or legend, with `.rfb-tip-trigger`
+  (role button) and `.rfb-tip-bubble` (role tooltip, the trigger's `aria-describedby`); labels read by the Summary
+  leave the tooltip out (`labelText()`).
+- **Itemization** (`rfb-itemization`, only in a Form page's panel, forms and event types). Lines: **A field's answer**
+  (a line for each picked choice with its price, or one line for the field, for example "Extras"; with no key, every
+  field with prices in page order; Dropdowns, Choices, Choice cards and amounts), **A number times a rate** (`{n}
+  Hour @ ({rate}/hour)`), **A fixed fee** (with a note such as "Included") and **A discount** (a fixed amount or another
+  field's number, shown after the subtotal as "-$5.00"). Each line can be bold, and shown at 0. Then **Subtotal**
+  (optional) and **Total**. Drawn by `applyItemization()` on every answer; in the editor's preview every line shows
+  (a dash while nothing is picked) and follows picks there. Nothing is stored: a Total amount stores the amount.
+
+Check: `scripts/check-form-extras.mjs` (panel, Edit Mode, site, a 390 px touch phone, the stored record).
+
