@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.152.5
+Stable tag: 0.152.6
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.152.6 =
+* Ask Claude: Attach a document (Word .docx, Markdown or text; or drop it on the panel) and Claude builds from it: its copy, its sections and their order, and its pictures, which go into the media library and are used where they were in the document. Works with Claude Code, the Claude.ai chat and the API key.
+* Ask Claude follows your Refraction interface theme (Settings > Theme) over the site too, and the site's own fonts and heading sizes no longer reach the panel.
 
 = 0.152.5 =
 * Ask Claude moved from the page editor to the WordPress admin bar (Ask Claude, on the site's pages and in wp-admin). It starts with What should Claude do?: Edit this page (the live page; a revision is saved first, so Revisions bring the old version back), Make a draft (a draft copy of the page is changed, the live page stays as it is) or Create a new page (a new draft page). Change a section replaces Change selected: pick one of the page's sections (named by its first heading); Add a section goes after a chosen section or at the end. Claude Code, the Claude.ai chat and the API key all work as before, and results are saved to the page with Put it on the page.

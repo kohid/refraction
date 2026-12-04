@@ -24,6 +24,69 @@ body .rf-ac-menu.MuiPaper-root {
 	color: var(--rf-ac-txt);
 }
 
+// The person's Refraction interface theme (Settings > Theme), set on the panel's host (data-refraction-theme): its
+// tokens (assets/ui-theme/ui-themes.css) paint the panel and its menus, outside the editor too. Automatic sets nothing.
+#{$panel}[data-refraction-theme] .rf-ac-panel,
+#{$panel}[data-refraction-theme] .rf-ac-menu.MuiPaper-root {
+	--rf-ac-bg: var(--rf-bg);
+	--rf-ac-field: var(--rf-surface);
+	--rf-ac-txt: var(--rf-text);
+	--rf-ac-muted: var(--rf-text-dim);
+	--rf-ac-line: var(--rf-field-line, var(--rf-line-strong));
+	--rf-ac-soft-line: var(--rf-line);
+	--rf-ac-accent: var(--rf-accent);
+	--rf-ac-focus: var(--rf-accent);
+	--rf-ac-hover: var(--rf-surface);
+	--rf-ac-active: var(--rf-surface-2);
+	--rf-ac-btn: var(--rf-accent);
+	--rf-ac-btn-hover: var(--rf-accent-hover);
+	--rf-ac-btn-ink: var(--rf-accent-ink, #fff);
+	// The site can define the editor palette's disabled button colors globally (light): the theme's own instead.
+	--e-a-btn-bg-disabled: var(--rf-surface-2);
+	--e-a-btn-color-disabled: var(--rf-text-dim);
+}
+
+// Over the site's pages the theme's type (fonts, heading sizes, letter spacing, capitals) must not reach the panel:
+// the panel keeps Refraction's own type (the ID wins over a theme's or kit's h2 and body rules).
+#{$panel} .rf-ac-panel,
+#{$panel} .rf-ac-menu {
+	&,
+	* {
+		font-family: var(--rf-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+		letter-spacing: normal;
+		text-shadow: none;
+	}
+
+	:is(h1, h2, h3, h4, h5, h6) {
+		margin: 0;
+		color: inherit;
+		line-height: 1.5;
+		text-transform: none;
+	}
+
+	h2 {
+		font-size: 16px;
+		font-weight: 600;
+	}
+
+	h3 {
+		font-size: 14px;
+		font-weight: 600;
+	}
+}
+
+// A document to build from: a dashed box that takes a dropped file.
+#{$panel} .rf-ac-drop {
+	padding: 10px 12px;
+	border: 1px dashed var(--rf-ac-line);
+	border-radius: 8px;
+
+	&.is-over {
+		border-color: var(--rf-ac-accent);
+		background-color: var(--rf-ac-hover);
+	}
+}
+
 #{$panel} .rf-ac-panel {
 	border-left: 1px solid var(--rf-ac-soft-line);
 	box-shadow: -10px 0 30px rgba(0, 0, 0, 0.18);

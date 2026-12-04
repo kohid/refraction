@@ -2,6 +2,7 @@
 namespace Refraction\Modules\AskClaude;
 
 use Refraction\Core\Base\Module as BaseModule;
+use Refraction\Modules\AskClaude\Classes\Document_Import;
 use Refraction\Modules\AskClaude\Classes\Draft_Preview;
 use Refraction\Modules\AskClaude\Classes\Job_Queue;
 use Refraction\Modules\AskClaude\Classes\Key_Store;
@@ -46,6 +47,7 @@ class Module extends BaseModule {
 		add_action( 'rest_api_init', [ new Queue_Rest(), 'register' ] );
 		add_action( 'rest_api_init', [ new Mcp_Server(), 'register' ] );
 		add_action( 'rest_api_init', [ new Page_Rest(), 'register' ] );
+		add_action( 'rest_api_init', [ new Document_Import(), 'register' ] );
 		Draft_Preview::register();
 		add_action( 'init', [ Job_Queue::class, 'register' ] );
 		add_action( 'admin_bar_menu', [ $this, 'admin_bar' ], 90 );
@@ -118,13 +120,16 @@ class Module extends BaseModule {
 		self::register_packages();
 		$min = \Refraction\Utils::is_script_debug() ? '' : '.min';
 		wp_enqueue_media();
-		wp_enqueue_style( self::SCRIPT, REFRACTION_ASSETS_URL . 'css/modules/ask-claude/editor' . $min . '.css', [], REFRACTION_VERSION );
+		// The person's Refraction interface theme (Settings > Theme), on the panel only: the site keeps its own look.
+		wp_enqueue_style( 'refraction-ui-themes', REFRACTION_ASSETS_URL . 'ui-theme/ui-themes.css', [], REFRACTION_VERSION );
+		wp_enqueue_style( self::SCRIPT, REFRACTION_ASSETS_URL . 'css/modules/ask-claude/editor' . $min . '.css', [ 'refraction-ui-themes' ], REFRACTION_VERSION );
 		// The admin bar item's icon (a dashicon, as the bar's own items use).
 		wp_add_inline_style( self::SCRIPT, '#wp-admin-bar-refraction-ask-claude .ab-icon:before{content:"\\f339";top:2px}' );
 		wp_enqueue_script( self::SCRIPT, REFRACTION_ASSETS_URL . 'js/ask-claude-admin-bar' . $min . '.js', [ 'react', 'react-dom', 'refraction-v2-ui', 'refraction-v2-icons', 'wp-api-fetch', 'wp-i18n' ], REFRACTION_VERSION, true );
 		$current = self::current_page();
 		wp_localize_script( self::SCRIPT, 'refractionAskClaude', [
 			'postId' => $current,
+			'uiTheme' => \Refraction\Core\Ui_Theme\Manager::current(),
 			// The page shown on the site: a result put into it is seen by reloading.
 			'viewing' => is_admin() ? 0 : $current,
 			'phpOk' => self::php_ok(),

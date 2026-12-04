@@ -14,6 +14,13 @@ function render() {
 	if ( ! root ) {
 		const host = document.createElement( 'div' );
 		host.id = 'refraction-ask-claude';
+		// The person's Refraction interface theme (Settings > Theme) paints the panel and its menus, not the site.
+		const theme = ( window.refractionAskClaude || {} ).uiTheme;
+
+		if ( theme && 'auto' !== theme ) {
+			host.setAttribute( 'data-refraction-theme', theme );
+		}
+
 		document.body.appendChild( host );
 		root = ReactDOM.createRoot( host );
 	}

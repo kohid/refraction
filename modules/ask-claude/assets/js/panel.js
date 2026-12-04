@@ -22,7 +22,7 @@ import {
 	ToggleButtonGroup,
 	Typography,
 } from '@elementor/ui';
-import { PhotoIcon, SettingsIcon, XIcon } from '@elementor/icons';
+import { AttachIcon, FileTextIcon, PhotoIcon, SettingsIcon, XIcon } from '@elementor/icons';
 import { context, insert, loadPage, makeWorkspace, pageIsEmpty, selected, setWork, useWork, workId } from './insert';
 import { ChatFlow } from './chat';
 import { CodeFlow } from './code';
@@ -31,7 +31,7 @@ const cfg = () => window.refractionAskClaude || {};
 
 // The model menus open outside the panel: they get the panel's themed look through this class.
 // Over the site's own page now (a sticky theme header can sit high): above the panel, under the admin bar's menus.
-const MENU = { PaperProps: { className: 'rf-ac-menu' }, sx: { zIndex: 99999 } };
+const MENU = { PaperProps: { className: 'rf-ac-menu' }, sx: { zIndex: 99999 }, container: () => document.getElementById( 'refraction-ask-claude' ) || document.body };
 
 // Where Claude runs: Claude Code or a Claude.ai chat on the person's own Claude plan, or the site's API key (API credit).
 const SOURCES = {
@@ -72,6 +72,114 @@ const TASK_HELP = {
 	edit: __( 'Changes the live page. A revision is saved first, so WordPress Revisions can bring the old version back.', 'refraction' ),
 	draft: __( 'Copies this page as a draft and changes the copy; the live page stays as it is.', 'refraction' ),
 	new: __( 'Makes a new draft page for Claude to build.', 'refraction' ),
+};
+
+// The document travels with the request, after the person's own words (0.152.6), in every way of asking. It is
+// written for Claude, so it stays in English.
+const DOC_HEAD = 'CONTENT DOCUMENT "%s": the person\'s own copy and pictures. Build from it: keep its wording, its sections and their order, and do not invent other copy. Where it says [Picture: media id N], use that media library image ({"id": N}) in that place.';
+
+/**
+ * The description Claude gets: the person's words, then the attached document.
+ *
+ * @param {string}      prompt The description.
+ * @param {Object|null} doc    The attached document (name, text), or null.
+ * @return {string} The whole description.
+ */
+export function compose( prompt, doc ) {
+	if ( ! doc ) {
+		return prompt;
+	}
+
+	const ask = prompt.trim() || __( 'Build this from the attached document.', 'refraction' );
+
+	return `${ ask }\n\n${ DOC_HEAD.replace( '%s', doc.name ) }\n\n${ doc.text }`;
+}
+
+/**
+ * A document to build from (Word, Markdown or text): its copy, and its pictures (added to the media library).
+ * Picked with the button or dropped on the box.
+ *
+ * @param {Object}      props
+ * @param {Object|null} props.doc    The attached document.
+ * @param {Function}    props.setDoc Attaches or removes it.
+ */
+function DocumentAttach( { doc, setDoc } ) {
+	const input = React.useRef( null );
+	const [ busy, setBusy ] = React.useState( false );
+	const [ error, setError ] = React.useState( '' );
+	const [ over, setOver ] = React.useState( false );
+
+	const upload = async ( file ) => {
+		if ( ! file ) {
+			return;
+		}
+
+		const body = new window.FormData();
+		body.append( 'file', file );
+		setBusy( true );
+		setError( '' );
+
+		try {
+			setDoc( await apiFetch( { path: `/${ cfg().route }/document`, method: 'POST', body } ) );
+		} catch ( e ) {
+			setError( e.message || __( 'The document could not be read. Try again.', 'refraction' ) );
+		} finally {
+			setBusy( false );
+
+			if ( input.current ) {
+				input.current.value = '';
+			}
+		}
+	};
+
+	const drop = ( event ) => {
+		event.preventDefault();
+		setOver( false );
+		upload( event.dataTransfer.files && event.dataTransfer.files[ 0 ] );
+	};
+
+	return (
+		<Box
+			className={ `rf-ac-drop${ over ? ' is-over' : '' }` }
+			onDragOver={ ( event ) => {
+				event.preventDefault();
+				setOver( true );
+			} }
+			onDragLeave={ () => setOver( false ) }
+			onDrop={ drop }
+			data-ask-claude="doc-drop"
+		>
+			<input ref={ input } type="file" hidden accept=".docx,.md,.markdown,.txt" onChange={ ( event ) => upload( event.target.files[ 0 ] ) } data-ask-claude="doc-input" />
+			{ doc ? (
+				<Stack direction="row" alignItems="center" gap={ 1 } data-ask-claude="doc">
+					<FileTextIcon fontSize="small" />
+					<Box sx={ { flex: 1, minWidth: 0 } }>
+						<Typography variant="body2" noWrap>{ doc.name }</Typography>
+						<Typography variant="caption" className="rf-ac-muted" display="block">
+							{ doc.chars.toLocaleString() } { __( 'characters', 'refraction' ) }
+							{ doc.pictures.length > 0 && `, ${ doc.pictures.length } ${ 1 === doc.pictures.length ? __( 'picture added to the media library', 'refraction' ) : __( 'pictures added to the media library', 'refraction' ) }` }
+						</Typography>
+					</Box>
+					<IconButton size="small" onClick={ () => setDoc( null ) } aria-label={ __( 'Remove the document', 'refraction' ) } data-ask-claude="doc-remove"><XIcon fontSize="small" /></IconButton>
+				</Stack>
+			) : (
+				<Stack gap={ 0.5 } alignItems="flex-start">
+					<Button size="small" variant="outlined" startIcon={ <AttachIcon /> } disabled={ busy } onClick={ () => input.current && input.current.click() } data-ask-claude="doc-attach">
+						{ busy ? __( 'Reading the document…', 'refraction' ) : __( 'Attach a document', 'refraction' ) }
+					</Button>
+					<Typography variant="caption" className="rf-ac-muted">
+						{ __( 'Word (.docx), Markdown or text, or drop it here: Claude builds from its copy and pictures, in its order.', 'refraction' ) }
+					</Typography>
+				</Stack>
+			) }
+			{ error && <Alert severity="error" sx={ { mt: 1 } } data-ask-claude="doc-error">{ error }</Alert> }
+		</Box>
+	);
+}
+
+DocumentAttach.propTypes = {
+	doc: PropTypes.object,
+	setDoc: PropTypes.func.isRequired,
 };
 
 /** After a result is on the page: where to see it (this very page: reload it). */
@@ -282,6 +390,7 @@ export function Panel( { open, onClose, initialMode } ) {
 	const [ state, setState ] = React.useState( { hasKey: cfg().hasKey, masked: cfg().masked, model: cfg().model } );
 	const [ mode, setMode ] = React.useState( initialMode || 'page' );
 	const [ prompt, setPrompt ] = React.useState( '' );
+	const [ doc, setDoc ] = React.useState( null );
 	const [ model, setModel ] = React.useState( cfg().model );
 	const [ useStyles, setUseStyles ] = React.useState( true );
 	const [ images, setImages ] = React.useState( [] );
@@ -293,6 +402,10 @@ export function Panel( { open, onClose, initialMode } ) {
 	const [ settings, setSettings ] = React.useState( false );
 	const [ confirmReplace, setConfirmReplace ] = React.useState( false );
 	const max = Number( cfg().maxPrompt ) || 60000;
+	// What Claude gets: the description and the attached document.
+	const full = compose( prompt, doc );
+	const tooLong = full.length > max;
+	const ready = full.trim() && ! tooLong ? full : '';
 	const work = useWork();
 	const [ source, setSourceState ] = React.useState( () => ( SOURCES[ storedSource() ] && storedSource() ) || ( cfg().phpOk && cfg().hasKey ? 'api' : 'code' ) );
 
@@ -356,7 +469,7 @@ export function Panel( { open, onClose, initialMode } ) {
 				method: 'POST',
 				data: {
 					post_id: workId(),
-					prompt,
+					prompt: full,
 					mode,
 					model,
 					use_styles: useStyles,
@@ -427,6 +540,8 @@ export function Panel( { open, onClose, initialMode } ) {
 					onChange={ ( e ) => setPrompt( e.target.value ) }
 					inputProps={ { maxLength: max, 'data-ask-claude': 'prompt' } }
 				/>
+				<DocumentAttach doc={ doc } setDoc={ setDoc } />
+				{ tooLong && <Alert severity="warning" data-ask-claude="doc-too-long">{ __( 'The description and the document together are longer than the limit. Shorten the document, or build the page in parts with "Add a section".', 'refraction' ) } ({ full.length.toLocaleString() } / { max.toLocaleString() })</Alert> }
 				{ ! viaPlan && (
 					<Stack direction="row" gap={ 1 } alignItems="center" flexWrap="wrap">
 						<Button size="small" variant="outlined" startIcon={ <PhotoIcon /> } onClick={ pickImages }>{ __( 'Reference images', 'refraction' ) }</Button>
@@ -434,15 +549,15 @@ export function Panel( { open, onClose, initialMode } ) {
 					</Stack>
 				) }
 				<FormControlLabel control={ <Checkbox size="small" checked={ useStyles } onChange={ ( e ) => setUseStyles( e.target.checked ) } /> } label={ __( "Use the site's colors and fonts", 'refraction' ) } />
-				{ 'code' === source && <CodeFlow active={ open } mode={ mode } prompt={ prompt } useStyles={ useStyles } /> }
-				{ 'chat' === source && <ChatFlow mode={ mode } prompt={ prompt } useStyles={ useStyles } /> }
+				{ 'code' === source && <CodeFlow active={ open } mode={ mode } prompt={ ready } useStyles={ useStyles } /> }
+				{ 'chat' === source && <ChatFlow mode={ mode } prompt={ ready } useStyles={ useStyles } /> }
 				{ ! viaPlan && (
 					<>
 						<Select size="small" value={ model } onChange={ ( e ) => setModel( e.target.value ) } inputProps={ { 'aria-label': __( 'Model', 'refraction' ) } } MenuProps={ MENU }>
 							{ Object.entries( cfg().models || {} ).map( ( [ id, label ] ) => <MenuItem key={ id } value={ id }>{ label }</MenuItem> ) }
 						</Select>
 						{ confirmReplace && <Alert severity="warning" data-ask-claude="confirm">{ __( 'This replaces everything on the page. A revision of the page is saved first: WordPress Revisions bring it back. Press Generate again to continue.', 'refraction' ) }</Alert> }
-						<Button variant="contained" disabled={ busy || ! prompt.trim() } onClick={ run } data-ask-claude="generate">{ busy ? __( 'Building…', 'refraction' ) : __( 'Generate', 'refraction' ) }</Button>
+						<Button variant="contained" disabled={ busy || ! ready } onClick={ run } data-ask-claude="generate">{ busy ? __( 'Building…', 'refraction' ) : __( 'Generate', 'refraction' ) }</Button>
 						{ busy && (
 							<Box>
 								<LinearProgress />

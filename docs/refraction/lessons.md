@@ -38,6 +38,10 @@ Things that went wrong once and how to get them right the first time. Read this 
 - A panel that leaves the editor loses its document: read the page from the site and write results on the server (a REST route that checks the result again, gives every element an id, wraps widgets that land at the top level in a container, and saves a revision first with `wp_save_post_revision()`). Keep the old client functions' names so the flows using them barely change (Ask Claude's `insert.js`).
 - Loading a React panel on the site's own pages: register the UI and icon packages there too (wp-admin registers them only for itself), and raise the panel's z-index above sticky theme headers (and its menus above the panel).
 
+- A panel over the site's pages takes the site's type (a kit's or theme's h2 and body fonts and sizes win over MUI's classes): give it its own type with an ID-scoped rule. Its interface theme goes on its own host (`data-refraction-theme` on the host, not on <html>), and its menus must open inside that host (`container`) to get it too. Global `--e-a-*` values on the site can override the panel's own: set the ones it uses from the theme.
+- Reading a Word file: it is a zip; walk `word/document.xml` in order (paragraph styles for headings, `w:numPr` for lists, `w:b` for bold, `a:blip/@r:embed` -> `word/_rels/document.xml.rels` for pictures), with `LIBXML_NONET`, size limits and no `..` in paths.
+- A check that reads the clipboard after a copy must wait for that copy's own request (`waitForResponse`): an earlier "Copied" notice is still on screen and the clipboard can still be empty.
+
 ## Phones and tablets
 
 - Refraction's phone breakpoint is **768 px and below** (the editor's views: 1024, 820, 768, 480, 430, 393, 375). Test tablets at 820 and 1024, phones at 390.

@@ -364,6 +364,46 @@ async function main() {
 		check( 'chat', 'an answer cut off halfway is explained, nothing is added', /continue/.test( await p.textContent( '[data-ask-claude="error"]' ) ) && 1 === topLevel( home.id ).length );
 		check( 'chat', 'the site called nobody', 0 === api.requests.length, api.requests.length );
 
+		// ------------------------------------------------------------ a document to build from (0.152.6)
+		// A small Word file, made here (no library needed): a heading, a bold run and a picture with its description.
+		const wordFile = join( dir, 'kitchens.docx' );
+		execFileSync( 'python3', [ '-I', '-c', `
+import sys, zipfile
+W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"'
+body = ('<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Spotless Kitchens DOCBRIEF</w:t></w:r></w:p>'
+	'<w:p><w:r><w:t xml:space="preserve">We clean ovens, </w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>every corner</w:t></w:r><w:r><w:t xml:space="preserve"> and cupboards.</w:t></w:r></w:p>'
+	'<w:p><w:r><w:drawing><wp:inline><wp:docPr id="1" name="kitchen" descr="A clean kitchen"/><a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed="rIdImg"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>')
+z = zipfile.ZipFile(sys.argv[1], 'w')
+z.writestr('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+z.writestr('_rels/.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
+z.writestr('word/_rels/document.xml.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.jpeg"/></Relationships>')
+z.writestr('word/document.xml', '<?xml version="1.0"?><w:document ' + W + '><w:body>' + body + '</w:body></w:document>')
+z.write(sys.argv[2], 'word/media/image1.jpeg')
+z.close()
+`, wordFile, join( dir, 'oak-house.jpg' ) ] );
+		await p.setInputFiles( '[data-ask-claude="doc-input"]', wordFile );
+		await p.waitForSelector( '[data-ask-claude="doc"], [data-ask-claude="doc-error"]', { timeout: 30000 } );
+		const docChip = await p.textContent( '[data-ask-claude="doc"]' ).catch( () => '' );
+		check( 'document', 'a Word document is read: its name, its length and its picture added to the media library', /kitchens\.docx/.test( docChip ) && /1 picture added to the media library/.test( docChip ), docChip || await p.textContent( '[data-ask-claude="doc-error"]' ).catch( () => '' ) );
+		await p.fill( '[data-ask-claude="prompt"]', '' );
+		// The "Copied" notice of the first copy is still there: wait for this copy's own answer from the site.
+		await Promise.all( [ p.waitForResponse( ( r ) => /chat-prompt/.test( r.url() ), { timeout: 60000 } ), p.click( '[data-ask-claude="chat-copy"]' ) ] );
+		await p.waitForTimeout( 1000 );
+		const docPrompt = await p.evaluate( () => navigator.clipboard.readText() );
+		const pictureId = ( docPrompt.match( /\[Picture: media id (\d+) - A clean kitchen\]/ ) || [] )[ 1 ];
+		check( 'document', 'Claude gets the document after the description: its headings, bold and the picture\'s library id in its place', /Build this from the attached document/.test( docPrompt ) && /CONTENT DOCUMENT "kitchens\.docx"/.test( docPrompt ) && /# Spotless Kitchens DOCBRIEF/.test( docPrompt ) && /\*\*every corner\*\*/.test( docPrompt ) && pictureId && 'attachment' === wp( [ 'post', 'get', pictureId, '--field=post_type' ] ).trim(), JSON.stringify( { len: docPrompt.length, start: docPrompt.slice( 0, 200 ), doc: docPrompt.slice( docPrompt.indexOf( 'CONTENT DOCUMENT' ), docPrompt.indexOf( 'CONTENT DOCUMENT' ) + 400 ), req: docPrompt.slice( docPrompt.indexOf( 'REQUEST:' ), docPrompt.indexOf( 'REQUEST:' ) + 300 ) } ) );
+		const badDoc = join( dir, 'notes.pdf' );
+		writeFileSync( badDoc, '%PDF-1.4 x' );
+		await p.click( '[data-ask-claude="doc-remove"]' );
+		await p.setInputFiles( '[data-ask-claude="doc-input"]', badDoc );
+		await p.waitForSelector( '[data-ask-claude="doc-error"]', { timeout: 15000 } ).catch( () => null );
+		check( 'document', 'another kind of file is refused with what to use instead', /Word document \(\.docx\)/.test( await p.textContent( '[data-ask-claude="doc-error"]' ).catch( () => '' ) ) );
+		await p.screenshot( { path: join( SHOTS, 'panel-document.png' ) } );
+		// The test picture goes again, so the library's newest image is the oak house the next checks expect.
+		for ( const id of wp( [ 'post', 'list', '--post_type=attachment', '--s=A clean kitchen', '--field=ID' ] ).trim().split( /\s+/ ).filter( Boolean ) ) {
+			wp( [ 'post', 'delete', id, '--force' ] );
+		}
+
 		// ------------------------------------------------------------ API key
 		await p.click( '[data-ask-claude="source-api"]' );
 		check( 'key', 'without a key an administrator is asked for one', await p.locator( '[data-ask-claude="settings"]' ).isVisible() );
@@ -480,6 +520,36 @@ async function main() {
 		check( 'new page', '"Create a new page" makes a draft page with its title, and Claude builds it', newId && newId !== draftId && 'Built by Claude' === wp( [ 'post', 'get', String( newId ), '--field=post_title' ] ).trim() && 'draft' === wp( [ 'post', 'get', String( newId ), '--field=post_status' ] ).trim() && 2 === topLevel( newId ).length && await p.locator( '[data-ask-claude="applied"] a' ).isVisible(), JSON.stringify( { newId, tree: topLevel( newId ) } ) );
 		await p.screenshot( { path: join( SHOTS, 'panel-new-page.png' ) } );
 		await ctx.close();
+
+		// ------------------------------------------------------------ the interface theme, over the site
+		wp( [ 'user', 'meta', 'update', 'admin', 'refraction_ui_theme', 'blueprint' ] );
+		const themed = await login( browser, 'admin' );
+		watch( themed.p, 'themed' );
+		await openPanel( themed.p, home.url );
+		await themed.p.waitForSelector( '[data-ask-claude="prompt"]' );
+		const look = await themed.p.evaluate( () => {
+			const host = document.getElementById( 'refraction-ask-claude' );
+			const panel = document.querySelector( '[data-ask-claude="panel"]' );
+			const probe = document.createElement( 'div' );
+			probe.style.background = 'var(--rf-bg)';
+			host.appendChild( probe );
+			const expected = getComputedStyle( probe ).backgroundColor;
+			probe.remove();
+			const rgb = getComputedStyle( panel ).backgroundColor.match( /\d+/g ).map( Number );
+			const h3 = panel.querySelector( 'h3' );
+			return { theme: host.getAttribute( 'data-refraction-theme' ), site: document.documentElement.getAttribute( 'data-refraction-theme' ), panel: getComputedStyle( panel ).backgroundColor, expected, dark: ( ( 0.2126 * rgb[ 0 ] ) + ( 0.7152 * rgb[ 1 ] ) + ( 0.0722 * rgb[ 2 ] ) ) < 80, h3: getComputedStyle( h3 ).fontSize, h3Font: getComputedStyle( h3 ).fontFamily, siteH: getComputedStyle( document.querySelector( 'h1, h2, h3' ) ).fontFamily };
+		} );
+		check( 'theme', 'the panel follows the person\'s interface theme on the site (Blueprint: dark), and the site itself is not themed', 'blueprint' === look.theme && ! look.site && look.panel === look.expected && look.dark, JSON.stringify( look ) );
+		check( 'theme', 'the site\'s heading styles do not reach the panel (its own type, 14 px)', '14px' === look.h3 && /apple-system|Segoe UI|Roboto/.test( look.h3Font ), JSON.stringify( look ) );
+		await themed.p.click( '[data-ask-claude="source-api"]' );
+		await themed.p.click( '[data-ask-claude="panel"] [aria-label="Model"]' );
+		await themed.p.waitForSelector( '.rf-ac-menu' );
+		const menuBg = await themed.p.evaluate( () => getComputedStyle( document.querySelector( '.rf-ac-menu' ) ).backgroundColor );
+		check( 'theme', 'its model menu too', menuBg === look.panel, `${ menuBg } vs ${ look.panel }` );
+		await themed.p.keyboard.press( 'Escape' );
+		await themed.p.screenshot( { path: join( SHOTS, 'panel-blueprint.png' ) } );
+		await themed.ctx.close();
+		wp( [ 'user', 'meta', 'delete', 'admin', 'refraction_ui_theme' ] );
 
 		// ------------------------------------------------------------ who may use it
 		const e = await login( browser, 'editor1' );

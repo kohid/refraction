@@ -2,6 +2,14 @@
 
 A panel opened from the **WordPress admin bar** (**Ask Claude**, on the site's pages and in wp-admin; since 0.152.5, it was in the editor before) that builds with Refraction's own widgets from a prompt: a **whole page**, a **new section** (after a chosen section, or at the end), or a **new version of a chosen section** (**Change a section**). What Claude builds is saved to the page as ordinary, editable elements. Added in 0.19.0; module `modules/ask-claude`.
 
+## Building from a document (0.152.6)
+
+**Attach a document** (under the description; or drop a file on its box) takes a Word file (.docx; from Google Docs: File > Download > Microsoft Word), Markdown or text, up to 20 MB. `Classes\Document_Import` (`POST ask-claude/document`, people who may upload files) turns it into text Claude reads well, with `Classes\Docx_Reader` for Word: headings as `#`, list items as `-`, bold as `**`, tables as `| rows |`, content controls read through. Its pictures (PNG, JPEG, GIF, WebP; up to 20, 10 MB each) go into the media library with their description from the document as title and alt text, and are marked where they were: `[Picture: media id 123 - A clean kitchen]`. The panel shows the file, its length and how many pictures were added, and sends the text after the person's own words (or after "Build this from the attached document." when they wrote none) under `CONTENT DOCUMENT`, which tells Claude to keep its wording, sections and order, invent no other copy, and use each picture in its place. The description and the document together must fit the 60,000-character limit; the panel says so before sending. The XML is read with `LIBXML_NONET`, the document part is limited to 15 MB, and paths that leave the archive are refused.
+
+## The interface theme (0.152.6)
+
+The panel follows the person's Refraction interface theme (Settings > Theme) on the site and in wp-admin: the module loads `assets/ui-theme/ui-themes.css` and the admin bar script sets `data-refraction-theme` on the panel's host (not on the page, so the site keeps its look), and `assets/scss/editor.scss` maps the theme's `--rf-*` tokens onto the panel's colors. Its menus open inside the host so they take the theme too. Automatic sets nothing (the light look). The panel's type is its own: an ID-scoped rule keeps the site's or kit's fonts, heading sizes and letter spacing out of it.
+
 ## What Claude works on (0.152.5)
 
 The panel starts with **What should Claude do?**:
