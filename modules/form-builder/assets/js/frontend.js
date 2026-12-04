@@ -367,7 +367,7 @@
 
 		if ( ! label.rfbOwn ) {
 			const first = name.firstChild && 3 === name.firstChild.nodeType ? name.firstChild : null;
-			const price = name.querySelector( '.rfb-opt-price' );
+			const price = label.querySelector( '.rfb-opt-price' );
 			const img = label.querySelector( '.rfb-opt-media img' );
 
 			label.rfbOwn = {
@@ -392,21 +392,23 @@
 		label.rfbSwapKey = key;
 		label.querySelectorAll( '[data-rfb-added]' ).forEach( ( el ) => el.remove() );
 
-		const part = ( selector, cls, tag, parent ) => {
+		// With Place the parts yourself (0.154.0) a part the choice did not have goes to its own place.
+		const slot = ( place ) => label.querySelector( `[data-rfb-slot~="${ place }"]` );
+		const part = ( selector, cls, tag, parent, place ) => {
 			let el = label.querySelector( selector );
 
 			if ( ! el ) {
 				el = document.createElement( tag );
 				el.className = cls;
 				el.dataset.rfbAdded = '';
-				( parent || label ).appendChild( el );
+				( ( place && slot( place ) ) || parent || label ).appendChild( el );
 			}
 
 			return el;
 		};
-		const text = ( selector, cls, ownText, value ) => {
+		const text = ( selector, cls, ownText, value, place ) => {
 			if ( undefined !== value ) {
-				part( selector, cls, 'span' ).textContent = value;
+				part( selector, cls, 'span', null, place ).textContent = value;
 			} else if ( null !== ownText && label.querySelector( selector ) ) {
 				label.querySelector( selector ).textContent = ownText;
 			}
@@ -417,14 +419,14 @@
 			name.firstChild.textContent = row && row.label ? row.label + ( name.querySelector( '.rfb-opt-price' ) ? ' ' : '' ) : own.name;
 		}
 
-		// The price: what a Total counts, and what shows beside the name.
+		// The price: what a Total counts, and what shows beside the name (or in its own place; none when hidden there).
+		const priceHidden = label.classList.contains( 'is-arranged' ) && ! slot( 'price' );
+
 		if ( row && undefined !== row.price ) {
 			input.dataset.rfbN = String( row.price );
 
-			if ( row.priceText ) {
-				const price = part( '.rfb-opt-price', 'rfb-opt-price', 'span', name );
-
-				price.textContent = row.priceText;
+			if ( row.priceText && ! priceHidden ) {
+				part( '.rfb-opt-price', 'rfb-opt-price', 'span', name, 'price' ).textContent = row.priceText;
 			}
 		} else {
 			if ( undefined === own.n ) {
@@ -433,16 +435,16 @@
 				input.dataset.rfbN = own.n;
 			}
 
-			if ( null !== own.price && name.querySelector( '.rfb-opt-price' ) ) {
-				name.querySelector( '.rfb-opt-price' ).textContent = own.price;
+			if ( null !== own.price && label.querySelector( '.rfb-opt-price' ) ) {
+				label.querySelector( '.rfb-opt-price' ).textContent = own.price;
 			}
 		}
 
-		text( '.rfb-opt-text', 'rfb-opt-text', own.text, row ? row.text : undefined );
-		text( '.rfb-opt-badge', 'rfb-opt-badge', own.badge, row ? row.badge : undefined );
+		text( '.rfb-opt-text', 'rfb-opt-text', own.text, row ? row.text : undefined, 'text' );
+		text( '.rfb-opt-badge', 'rfb-opt-badge', own.badge, row ? row.badge : undefined, 'badge' );
 
 		if ( row && row.icon ) {
-			part( '.rfb-opt-icon', 'rfb-opt-icon', 'span' ).innerHTML = row.icon;
+			part( '.rfb-opt-icon', 'rfb-opt-icon', 'span', null, 'media' ).innerHTML = row.icon;
 		} else if ( null !== own.icon && label.querySelector( '.rfb-opt-icon' ) ) {
 			label.querySelector( '.rfb-opt-icon' ).innerHTML = own.icon;
 		}
@@ -2006,14 +2008,50 @@
 
 		wrappers.forEach( ( wrapper ) => {
 			// A picked choice or card, or an amount typed in (0.124.0).
-			const picked = Array.from( wrapper.querySelectorAll( 'input:checked, select, input[data-rfb-amount]' ) ).some( ( el ) => ( 'SELECT' !== el.tagName && ! el.hasAttribute( 'data-rfb-amount' ) ) || '' !== el.value.trim() );
+			// A picked choice or card, an amount typed in (0.124.0), or a number with a price for each (0.154.0).
+			const picked = Array.from( wrapper.querySelectorAll( 'input:checked, select, input[data-rfb-amount], input[data-rfb-price-each]' ) ).some( ( el ) => ( 'SELECT' !== el.tagName && ! el.hasAttribute( 'data-rfb-amount' ) && ! el.hasAttribute( 'data-rfb-price-each' ) ) || '' !== el.value.trim() );
 
 			if ( picked && ! wrapper.closest( '[data-rfb-cond][hidden]' ) ) {
-				sum = ( sum || 0 ) + numberOf( form, wrapper.dataset.rfbKey );
+				sum = ( sum || 0 ) + priceOf( form, wrapper );
 			}
 		} );
 
 		return sum;
+	}
+
+	/**
+	 * What an answer costs in a Total that adds up prices: a Number with a price for each (0.154.0) is the number times
+	 * that price; anything else its number.
+	 *
+	 * @param {Element} form    The form.
+	 * @param {Element} wrapper The field.
+	 * @return {number} The amount.
+	 */
+	function priceOf( form, wrapper ) {
+		const each = wrapper.querySelector( 'input[data-rfb-price-each]' );
+		const n = numberOf( form, wrapper.dataset.rfbKey );
+
+		return each ? Math.round( n * ( Number( each.dataset.rfbPriceEach ) || 0 ) * 100 ) / 100 : n;
+	}
+
+	/**
+	 * A choice's words in the Summary: its name, and its price when Place the parts yourself (0.154.0) moved the price
+	 * out of the name.
+	 *
+	 * @param {HTMLInputElement} el The choice's input.
+	 * @return {string} The words.
+	 */
+	function choiceText( el ) {
+		const label = el.closest( '.rfb-check' );
+		const name = label && label.querySelector( '.rfb-opt-label' );
+
+		if ( ! name ) {
+			return el.value;
+		}
+
+		const price = label.querySelector( '.rfb-opt-price' );
+
+		return name.textContent.trim() + ( price && ! name.contains( price ) && ! price.closest( '[hidden]' ) ? ' ' + price.textContent.trim() : '' );
 	}
 
 	function applyTotals( form ) {
@@ -2079,7 +2117,7 @@
 		}
 
 		if ( 'radio' === type || 'checkbox' === type ) {
-			return Array.from( wrapper.querySelectorAll( 'input' ) ).filter( ( el ) => el.checked ).map( ( el ) => ( el.nextElementSibling ? el.nextElementSibling.textContent : el.value ).trim() + ( qtyOf( el ) > 1 ? ' × ' + qtyOf( el ) : '' ) ).join( ', ' );
+			return Array.from( wrapper.querySelectorAll( 'input' ) ).filter( ( el ) => el.checked ).map( ( el ) => choiceText( el ) + ( qtyOf( el ) > 1 ? ' × ' + qtyOf( el ) : '' ) ).join( ', ' );
 		}
 
 		if ( 'toggle' === type ) {
@@ -2195,6 +2233,20 @@
 	document.addEventListener( 'input', ( event ) => syncQty( event.target ), true );
 	document.addEventListener( 'change', ( event ) => syncQty( event.target ), true );
 
+	// A number with words beside it (0.154.0): the number is as wide as its digits, and a tap on the words types in it.
+	document.addEventListener( 'input', ( event ) => {
+		if ( event.target.classList && event.target.classList.contains( 'rfb-num-input' ) ) {
+			event.target.style.setProperty( '--rfb-num-ch', String( Math.max( 1, Math.min( 12, ( event.target.value || event.target.placeholder ).length ) ) ) );
+		}
+	}, true );
+	document.addEventListener( 'click', ( event ) => {
+		const box = event.target.closest && event.target.closest( '[data-rfb-affix]' );
+
+		if ( box && event.target.tagName !== 'INPUT' ) {
+			box.querySelector( 'input' ).focus();
+		}
+	} );
+
 	function syncQty( el ) {
 		if ( ! el || ! el.closest ) {
 			return;
@@ -2277,7 +2329,26 @@
 
 			const value = fieldValue( form, null, wrapper.dataset.rfbKey );
 
-			return '' === value || ( Array.isArray( value ) && ! value.length ) ? [] : [ { label: fieldName( wrapper ), amount: numberOf( form, wrapper.dataset.rfbKey ) } ];
+			if ( '' === value || ( Array.isArray( value ) && ! value.length ) ) {
+				return [];
+			}
+
+			// A number with a price for each (0.154.0): "2 Full Bath", or "Bathrooms × 2"; none while it is 0.
+			const each = wrapper.querySelector( 'input[data-rfb-price-each]' );
+
+			if ( each ) {
+				const n = numberOf( form, wrapper.dataset.rfbKey );
+				const unit = wrapper.querySelector( '.rfb-num-text' );
+				let words = fieldName( wrapper ) + ' × ' + n;
+
+				if ( unit ) {
+					words = wrapper.querySelector( '.rfb-num-affix.is-left' ) ? unit.textContent + ' ' + n : n + ' ' + unit.textContent;
+				}
+
+				return n ? [ { label: words, amount: priceOf( form, wrapper ) } ] : [];
+			}
+
+			return [ { label: fieldName( wrapper ), amount: numberOf( form, wrapper.dataset.rfbKey ) } ];
 		};
 		const find = ( key ) => form.querySelector( `.rfb-field[data-rfb-key="${ CSS.escape( key ) }"], [data-rfb-key="${ CSS.escape( key ) }"]` );
 		const lines = [];
@@ -2508,12 +2579,54 @@
 
 	// Pointing at a tooltip places it (the stylesheet shows it on hover); a tap or Enter opens and closes it; Escape or
 	// a tap elsewhere closes it. Clicks inside never reach the label it sits in (no ticking the choice by accident).
+	/**
+	 * The tooltips that open from the whole box (0.154.0) where an element is: its choice's own, then its field's.
+	 *
+	 * @param {Element} el The element pointed at, tapped or focused.
+	 * @return {Element[]} The tooltips.
+	 */
+	function boxTips( el ) {
+		const out = [];
+
+		if ( ! el || ! el.closest ) {
+			return out;
+		}
+
+		const choice = el.closest( '.rfb-check' );
+		const field = el.closest( '[data-rfb-key]' );
+
+		if ( choice ) {
+			out.push( ...Array.from( choice.children ).filter( ( child ) => child.matches( '.rfb-opt-tip[data-rfb-tip-on="box"]' ) ) );
+		}
+
+		if ( field ) {
+			field.querySelectorAll( '[data-rfb-tip-on="box"]:not(.rfb-opt-tip)' ).forEach( ( tip ) => tip.closest( '[data-rfb-key]' ) === field && out.push( tip ) );
+		}
+
+		return out;
+	}
+
+	// The whole-box tooltips shown while the box is pointed at (pointing) or has the focus (keyboard), on hover mode.
+	const boxShown = { 'is-hover': [], 'is-focus': [] };
+	const showBoxTips = ( el, cls ) => {
+		const now = boxTips( el ).filter( ( tip ) => 'click' !== tip.dataset.rfbTipOpen );
+
+		boxShown[ cls ].filter( ( tip ) => ! now.includes( tip ) ).forEach( ( tip ) => tip.classList.remove( cls ) );
+		now.filter( ( tip ) => ! tip.classList.contains( cls ) ).forEach( ( tip ) => {
+			tip.classList.add( cls );
+			placeTip( tip );
+		} );
+		boxShown[ cls ] = now;
+	};
+
 	document.addEventListener( 'mouseover', ( event ) => {
 		const tip = event.target.closest && event.target.closest( '[data-rfb-tip]' );
 
 		if ( tip && ! tip.classList.contains( 'is-open' ) && ! tip.contains( event.relatedTarget ) ) {
 			placeTip( tip );
 		}
+
+		showBoxTips( event.target, 'is-hover' );
 	} );
 
 	document.addEventListener( 'focusin', ( event ) => {
@@ -2522,6 +2635,8 @@
 		if ( tip ) {
 			placeTip( tip );
 		}
+
+		showBoxTips( event.target, 'is-focus' );
 	} );
 
 	document.addEventListener( 'click', ( event ) => {
@@ -2534,6 +2649,16 @@
 				setTip( tip, ! tip.classList.contains( 'is-open' ) );
 			}
 
+			return;
+		}
+
+		// A click or tap on a box that opens a tooltip (0.154.0): it opens and stays open. On hover mode only a touch
+		// pins it (with a mouse, pointing already shows it). The choice is still picked as usual.
+		const touch = event.pointerType && 'mouse' !== event.pointerType;
+		const box = boxTips( event.target ).find( ( one ) => 'click' === one.dataset.rfbTipOpen || touch );
+
+		if ( box ) {
+			setTip( box, true );
 			return;
 		}
 

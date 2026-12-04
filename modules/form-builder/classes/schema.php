@@ -46,6 +46,16 @@ class Schema {
 	/** How a Choice field shows its options (0.92.0): a list, a segmented bar, a filled pill switch, icon tiles, cards or image cards. */
 	const CHOICE_LOOKS = [ 'list', 'segmented', 'pill', 'tiles', 'cards', 'images' ];
 
+	/** The parts of a tile, card or image card and where they sit when the owner places them (0.154.0). */
+	const ARRANGE_DEFAULTS = [
+		'media' => 'bottom-right',
+		'name' => 'top-center',
+		'price' => 'bottom-left',
+		'text' => 'middle-center',
+		'badge' => 'edge',
+		'qty' => 'bottom-center',
+	];
+
 	/** @return array<string,string> field type => label */
 	public static function types(): array {
 		$types = [];
@@ -441,6 +451,7 @@ class Schema {
 			}
 		}
 		unset( $option );
+		$unit_price = 'number' === $type && is_numeric( $raw['unit_price'] ?? null ) && (float) $raw['unit_price'] >= 0 ? round( (float) $raw['unit_price'], 2 ) : null;
 		$layout_text = 'html' === $type ? self::html( $raw['content'] ?? '' ) : ( 'paragraph' === $type ? self::textarea( $raw['content'] ?? '', 2000 ) : self::text( $raw['content'] ?? '', 300 ) );
 
 		return [
@@ -455,13 +466,13 @@ class Schema {
 			'swaps' => $swaps,
 			// Choice prices (0.122.0): shown beside the names, and a Total can add them up.
 			'choice_prices' => in_array( $type, [ 'select', 'radio', 'checkbox' ], true ) && ( ! array_key_exists( 'choice_prices', $raw ) || ! empty( $raw['choice_prices'] ) ),
-			'priced' => (bool) array_filter( $extras, static function ( $extra ) {
+			'priced' => null !== $unit_price || (bool) array_filter( $extras, static function ( $extra ) {
 				return null !== $extra['price'];
 			} ) || (bool) array_filter( $swaps, static function ( $swap ) {
 				return null !== $swap['price'];
 			} ),
 			// A field's own currency symbol (0.122.0); '' follows the form's (Form settings > Currency).
-			'currency' => in_array( $type, [ 'currency', 'total', 'select', 'radio', 'checkbox' ], true ) ? self::text( $raw['currency'] ?? '', 6 ) : '',
+			'currency' => in_array( $type, [ 'currency', 'total', 'select', 'radio', 'checkbox', 'number' ], true ) ? self::text( $raw['currency'] ?? '', 6 ) : '',
 			// What a required field shows after its label (0.122.0); '' is the usual *.
 			'required_mark' => self::text( $raw['required_mark'] ?? '', 40 ),
 			'placeholder' => self::text( $raw['placeholder'] ?? '', 120 ) ?: ( 'signature' === $type ? self::t( 'Sign here' ) : '' ),
@@ -493,6 +504,10 @@ class Schema {
 			'description' => self::text( $raw['description'] ?? '', 300 ),
 			// Tool Tip (0.153.0): paragraphs shown from an icon or a word beside the label.
 			'tip' => self::tip( $raw['tip'] ?? null ),
+			// What opens the field's tooltip and its choices' (0.154.0): the icon or words, or the whole box (the field, or
+			// each choice); by pointing at it (a tap on phones) or only by a click or tap.
+			'tip_on' => 'box' === ( $raw['tip_on'] ?? '' ) ? 'box' : 'trigger',
+			'tip_open' => 'click' === ( $raw['tip_open'] ?? '' ) ? 'click' : 'hover',
 			'label_tag' => in_array( $raw['label_tag'] ?? '', self::LABEL_TAGS, true ) ? $raw['label_tag'] : $tag_default,
 			'parts' => 'name' === $type ? ( $parts ?: [ 'first', 'last' ] ) : [ 'first', 'last' ],
 			'image_id' => max( 0, (int) ( $raw['image_id'] ?? 0 ) ),
@@ -578,6 +593,13 @@ class Schema {
 			'choice_look' => in_array( $type, [ 'radio', 'checkbox' ], true ) && in_array( $raw['choice_look'] ?? '', self::CHOICE_LOOKS, true ) ? $raw['choice_look'] : 'list',
 			'choice_full' => in_array( $type, [ 'radio', 'checkbox' ], true ) && ! empty( $raw['choice_full'] ),
 			'choice_columns' => in_array( $type, [ 'radio', 'checkbox' ], true ) ? max( 0, min( 6, (int) ( $raw['choice_columns'] ?? 0 ) ) ) : 0,
+			// Where each part of a tile, card or image card sits (0.154.0); null keeps the Look's own layout.
+			'arrange' => in_array( $type, [ 'radio', 'checkbox' ], true ) && in_array( $raw['choice_look'] ?? '', [ 'tiles', 'cards', 'images' ], true ) ? self::arrange( $raw['arrange'] ?? null ) : null,
+			// A Number field's price for each one and its words beside the number (0.154.0): "2 Full Bath".
+			'unit_price' => $unit_price,
+			'unit_price_shown' => null !== $unit_price && ! empty( $raw['unit_price_shown'] ),
+			'affix_text' => 'number' === $type ? self::text( $raw['affix_text'] ?? '', 40 ) : '',
+			'affix_side' => 'number' === $type && 'left' === ( $raw['affix_side'] ?? '' ) ? 'left' : 'right',
 		];
 	}
 
@@ -587,6 +609,35 @@ class Schema {
 	 *
 	 * @return array{paras:string[],trigger:string,icon:string,icon_custom:array|null,position:string}|null
 	 */
+	/**
+	 * Where each part of a choice sits (0.154.0): a part => one of the nine places (top-left ... bottom-right) or hidden;
+	 * the badge can also stay on the top edge. Null when not switched on.
+	 *
+	 * @return array<string,string>|null
+	 */
+	public static function arrange( $raw ): ?array {
+		if ( ! is_array( $raw ) ) {
+			return null;
+		}
+
+		$places = [];
+
+		foreach ( [ 'top', 'middle', 'bottom' ] as $row ) {
+			foreach ( [ 'left', 'center', 'right' ] as $col ) {
+				$places[] = $row . '-' . $col;
+			}
+		}
+
+		$out = [];
+
+		foreach ( self::ARRANGE_DEFAULTS as $part => $default ) {
+			$place = (string) ( $raw[ $part ] ?? $default );
+			$out[ $part ] = in_array( $place, $places, true ) || 'hidden' === $place || ( 'badge' === $part && 'edge' === $place ) ? $place : $default;
+		}
+
+		return $out;
+	}
+
 	public static function tip( $raw ): ?array {
 		if ( ! is_array( $raw ) ) {
 			return null;
@@ -1910,10 +1961,19 @@ class Schema {
 				continue;
 			}
 
-			$sum = ( $sum ?? 0.0 ) + self::number_of( $by_key[ $key ], $value );
+			$sum = ( $sum ?? 0.0 ) + self::price_of( $by_key[ $key ], $value );
 		}
 
 		return $sum;
+	}
+
+	/** What an answer costs in a Total that adds up prices: a Number with a price is how many times that (0.154.0). */
+	public static function price_of( array $field, $value ): float {
+		if ( 'number' === $field['type'] && null !== ( $field['unit_price'] ?? null ) ) {
+			return round( self::number_of( $field, $value ) * (float) $field['unit_price'], 2 );
+		}
+
+		return self::number_of( $field, $value );
 	}
 
 	/** The answers a Total that adds up counts when it lists no fields: priced choices, choice cards, Amounts. */
@@ -2015,6 +2075,11 @@ class Schema {
 
 		if ( 'rating' === $field['type'] && '' !== $value ) {
 			return $value . ' / 5';
+		}
+
+		// A number with its words (0.154.0): "2 Full Bath", "Bath 2".
+		if ( 'number' === $field['type'] && '' !== $value && '' !== ( $field['affix_text'] ?? '' ) ) {
+			return 'left' === $field['affix_side'] ? $field['affix_text'] . ' ' . $value : $value . ' ' . $field['affix_text'];
 		}
 
 		return $value;

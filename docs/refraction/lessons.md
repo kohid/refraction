@@ -76,6 +76,9 @@ Things that went wrong once and how to get them right the first time. Read this 
 - Form tooltips sit inside `<label>` / `<legend>`: only spans there (no buttons or blocks), a `span role="button" tabindex="0"` trigger, and `preventDefault()` on clicks inside so the label does not tick its choice or focus its box. Anything that reads a label's words (Summary, Itemization) must leave the tooltip out.
 - An `<input>` or `<button>` nested inside a choice's `<label>` (a number field on a tile) is interactive content: clicking it does not tick the choice, so the script keeps the tick and the number in step. Rules on `.rfb-check input` reach it too: scope them to `> input`.
 - Playwright in the editor: the floating panel covers the preview's left edge, so `hover()` there lands on the panel. Use `focus()` to check hover-style states, or point at something further right.
+- A widget's Content section is split into accordion groups by every HEADING control (General, then one per heading; `groupSection()` in the panel). New settings added after a heading land, closed, in that heading's group: give them their own heading (`classes => 'rf-panel-category'`) and open it in a check by its header (`.rf-acc__head` with its text), not by the heading control.
+- Parts placed in a row of a small box (a choice tile) must never draw over each other: a grid with `minmax(0, ...)` columns lets words overflow into the next cell. Use wrapping flex lines (sides `flex: 1 1 0` so the center stays centered) and check on a phone that no part's box crosses another's. Room kept for corner marks must be the same on both sides, or a centered part moves off center.
+- `.rfb-look-*` sits on the field wrapper (`.rfb-field`), not on the `fieldset.rfb-choice`: a list is `.rfb-field:not([class*="rfb-look-"])`.
 
 ## Scripts and animation
 

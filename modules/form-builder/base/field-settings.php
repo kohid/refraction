@@ -120,6 +120,27 @@ trait Field_Settings {
 			],
 			'description' => esc_html__( 'Auto: above, or below when there is no room. On phones it always fits the screen.', 'refraction' ),
 		] );
+		// What opens it (0.154.0), for the field's tooltip and its choices' (Choice details > Tooltip).
+		$this->add_control( 'tip_on', [
+			'label' => esc_html__( 'Opens from', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'trigger',
+			'options' => [
+				'trigger' => esc_html__( 'The icon or words', 'refraction' ),
+				'box' => esc_html__( 'The whole box', 'refraction' ),
+			],
+			'description' => esc_html__( 'The whole box: anywhere on the field, or on a choice for its own tooltip. The bubble still points at the icon or words.', 'refraction' ),
+		] );
+		$this->add_control( 'tip_open', [
+			'label' => esc_html__( 'Opens on', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'hover',
+			'options' => [
+				'hover' => esc_html__( 'Hover (a tap on phones)', 'refraction' ),
+				'click' => esc_html__( 'Click or tap', 'refraction' ),
+			],
+			'description' => esc_html__( 'Click or tap: it stays open until a click elsewhere or Escape.', 'refraction' ),
+		] );
 		$this->end_controls_section();
 	}
 
@@ -185,6 +206,8 @@ trait Field_Settings {
 				'icon_custom' => $s['tip_icon_custom'] ?? null,
 				'position' => (string) ( $s['tip_position'] ?? 'auto' ),
 			],
+			'tip_on' => (string) ( $s['tip_on'] ?? 'trigger' ),
+			'tip_open' => (string) ( $s['tip_open'] ?? 'hover' ),
 			'in_table' => 'yes' === ( $s['in_table'] ?? '' ),
 			'public' => 'yes' === ( $s['show_public'] ?? '' ),
 			'filter' => 'yes' === ( $s['add_filter'] ?? '' ),

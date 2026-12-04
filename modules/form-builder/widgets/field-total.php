@@ -43,14 +43,14 @@ class Field_Total extends Field_Widget {
 				'' => esc_html__( 'A formula (empty: add everything up)', 'refraction' ),
 				'prices' => esc_html__( 'Add up the picked prices and amounts', 'refraction' ),
 			],
-			'description' => esc_html__( 'Adds the prices of the picked choices (Choice details > Price), the picked choice cards and the Amount fields. It is shown, not typed: visitors can not change it. Rules below can still give another formula.', 'refraction' ),
+			'description' => esc_html__( 'Adds the prices of the picked choices (Choice details > Price), the picked choice cards, the Amount fields and each Number with a Price for each (the number times its price). It is shown, not typed: visitors can not change it. Rules below can still give another formula.', 'refraction' ),
 		] );
 		$this->add_control( 'total_fields', [
 			'label' => esc_html__( 'Fields to add up', 'refraction' ),
 			'type' => Controls_Manager::TEXT,
 			'placeholder' => 'vehicle, extras',
 			'label_block' => true,
-			'description' => esc_html__( 'Their field keys (Advanced > Records table), with commas. Empty: every Choice field with prices, Choice cards and Amount.', 'refraction' ),
+			'description' => esc_html__( 'Their field keys (Advanced > Records table), with commas. Empty: every Choice field with prices, Choice cards, Amount and Number with a price.', 'refraction' ),
 			'condition' => [ 'total_source' => 'prices' ],
 		] );
 		$this->add_control( 'total_formula', [

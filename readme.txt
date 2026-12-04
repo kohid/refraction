@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.153.0
+Stable tag: 0.154.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,12 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.154.0 =
+* Form Builder, Choice (one) and Choices (many): Place the parts yourself (Icon tiles, Cards with text, Image cards). Put each choice's name, picture or icon, price, line of text, badge and number field top, middle or bottom, left, center or right, or hide it. On narrow tiles a part that does not fit moves under the one before it.
+* Form Builder, Choice fields: Hide the checkbox or radio circle, now on the Content tab for lists, cards and image cards (it was a Style setting for image cards only). The picked choice still shows.
+* Form Builder, Number: a Price for each, counted by Total amount and the Itemization (2 × $25), shown after the label or not; and words beside the number inside the box ("2 Full Bath"), on its left or right.
+* Form Builder, Tool Tip: Opens from the icon or words, or the whole box (the field, or a choice for its own tooltip); Opens on hover (a tap on phones), or on a click or tap.
 
 = 0.153.0 =
 * Form Builder, Dropdown: each choice can have a price (Choice prices), counted by Total amount and Itemization, shown after its name or hidden (Show the prices).

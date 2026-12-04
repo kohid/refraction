@@ -205,6 +205,47 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			] );
 		}
 
+		if ( $this->has( 'unit' ) ) {
+			// Words beside the number and a price for each (0.154.0): "2 Full Bath", counted by Total amount and Itemization.
+			$this->add_control( 'unit_heading', [ 'label' => esc_html__( 'Words and price', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
+			$this->add_control( 'affix_text', [
+				'label' => esc_html__( 'Words beside the number', 'refraction' ),
+				'type' => Controls_Manager::TEXT,
+				'placeholder' => esc_html__( 'Full Bath', 'refraction' ),
+				'description' => esc_html__( 'Optional. Shown in the box next to the number (2 Full Bath), and with the answer in the summary and emails.', 'refraction' ),
+				'dynamic' => [ 'active' => true ],
+			] );
+			$this->add_control( 'affix_side', [
+				'label' => esc_html__( 'Side of the number', 'refraction' ),
+				'type' => Controls_Manager::CHOOSE,
+				'default' => 'right',
+				'toggle' => false,
+				'options' => [
+					'left' => [ 'title' => esc_html__( 'Left', 'refraction' ), 'icon' => 'rficon-h-align-left' ],
+					'right' => [ 'title' => esc_html__( 'Right', 'refraction' ), 'icon' => 'rficon-h-align-right' ],
+				],
+				'condition' => [ 'affix_text!' => '' ],
+			] );
+			$this->add_control( 'unit_price', [
+				'label' => esc_html__( 'Price for each', 'refraction' ),
+				'type' => Controls_Manager::NUMBER,
+				'min' => 0,
+				'step' => 0.01,
+				'placeholder' => '25',
+				'separator' => 'before',
+				'description' => esc_html__( 'Optional. A Total amount that adds up prices counts the number times this (3 × 25 = 75); the Itemization shows it as a line. In a Total amount formula, {key} is still the number itself.', 'refraction' ),
+				'dynamic' => [ 'active' => true ],
+			] );
+			$this->add_control( 'unit_price_shown', [
+				'label' => esc_html__( 'Show the price', 'refraction' ),
+				'type' => Controls_Manager::SWITCHER,
+				'default' => 'yes',
+				'description' => esc_html__( 'Beside the label ($25 each). Off: it is still counted, only not shown.', 'refraction' ),
+				'condition' => [ 'unit_price!' => '' ],
+			] );
+			$this->register_currency_choice( [ 'unit_price!' => '' ] );
+		}
+
 		if ( $this->has( 'suggestions' ) ) {
 			$this->add_control( 'suggestions', [
 				'label' => esc_html__( 'Suggestions while typing', 'refraction' ),
@@ -450,6 +491,24 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'condition' => [ 'choice_look' => [ 'tiles', 'cards', 'images' ] ],
 		] );
 
+		// The checkbox square or radio circle (0.154.0; was Style > Hide the radio beside the name, image cards only). The
+		// picked choice still shows: by its border and colors, or in a list by its color and weight. Tiles have only a dot
+		// (Style > Choices > Hide the mark).
+		$this->add_control( 'ch_name_radio_hide', [
+			'label' => esc_html__( 'Hide the checkbox or radio circle', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'selectors' => [
+				'{{WRAPPER}} .rfb-look-images .rfb-opt-label::before, {{WRAPPER}} .rfb-look-cards .rfb-check::before' => 'display: none;',
+				'{{WRAPPER}} .rfb-look-cards .rfb-check' => 'grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label icon" "text icon";',
+				'{{WRAPPER}} .rfb-look-cards .rfb-check.is-arranged' => 'padding-inline-start: 18px;',
+				'{{WRAPPER}} .rfb-field:not([class*="rfb-look-"]) .rfb-check > input' => 'position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none;',
+				'{{WRAPPER}} .rfb-field:not([class*="rfb-look-"]) .rfb-check:has(> input:checked)' => 'color: var(--rfb-ch-on-color, var(--rfb-primary)); font-weight: 700;',
+				'{{WRAPPER}} .rfb-field:not([class*="rfb-look-"]) .rfb-check:has(> input:focus-visible)' => 'outline: 2px solid var(--rfb-focus, var(--rfb-primary)); outline-offset: 2px;',
+			],
+			'description' => esc_html__( 'The picked choice still shows by its border and colors (in a list, by its color and bold name).', 'refraction' ),
+			'condition' => [ 'choice_look' => [ 'list', 'cards', 'images' ] ],
+		] );
+
 		// Each row's parts follow the Look ("@choice_look" is the widget's own Look, see controls/base.js).
 		$details = new Repeater();
 		$details->add_control( 'choice', [
@@ -535,6 +594,53 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'description' => esc_html__( 'Each choice\'s price beside its name, in the field\'s currency.', 'refraction' ),
 		] );
 		$this->register_currency_choice( [ 'choice_prices' => 'yes' ] );
+		$this->register_arrange_controls();
+	}
+
+	/**
+	 * Content (0.154.0): where each part of a tile, card or image card sits, on a grid of nine places (top left ...
+	 * bottom right), or hidden. The places are the same on every screen.
+	 */
+	private function register_arrange_controls(): void {
+		$looks = [ 'choice_look' => [ 'tiles', 'cards', 'images' ] ];
+		$this->add_control( 'choice_arrange', [
+			'label' => esc_html__( 'Place the parts yourself', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'separator' => 'before',
+			'description' => esc_html__( 'Put the name, picture or icon, price, line of text, badge and number field where you like on each choice: top, middle or bottom, left, center or right.', 'refraction' ),
+			'condition' => $looks,
+		] );
+		$places = [];
+
+		foreach ( [ 'top' => esc_html__( 'Top', 'refraction' ), 'middle' => esc_html__( 'Middle', 'refraction' ), 'bottom' => esc_html__( 'Bottom', 'refraction' ) ] as $row => $row_name ) {
+			foreach ( [ 'left' => esc_html__( 'left', 'refraction' ), 'center' => esc_html__( 'center', 'refraction' ), 'right' => esc_html__( 'right', 'refraction' ) ] as $col => $col_name ) {
+				$places[ $row . '-' . $col ] = $row_name . ' ' . $col_name;
+			}
+		}
+
+		$places['hidden'] = esc_html__( 'Hidden', 'refraction' );
+		$parts = [
+			'media' => esc_html__( 'Picture or icon', 'refraction' ),
+			'name' => esc_html__( 'Name', 'refraction' ),
+			'price' => esc_html__( 'Price', 'refraction' ),
+			'text' => esc_html__( 'Line of text', 'refraction' ),
+			'badge' => esc_html__( 'Badge', 'refraction' ),
+		];
+
+		if ( 'checkbox' === $this->field_type() ) {
+			$parts['qty'] = esc_html__( 'Number field', 'refraction' );
+		}
+
+		foreach ( $parts as $part => $label ) {
+			$this->add_control( 'arrange_' . $part, [
+				'label' => $label,
+				'type' => Controls_Manager::SELECT,
+				'default' => Schema::ARRANGE_DEFAULTS[ $part ],
+				'options' => 'badge' === $part ? [ 'edge' => esc_html__( 'On the top edge', 'refraction' ) ] + $places : $places,
+				'description' => 'name' === $part ? esc_html__( 'Hidden names are still read out by screen readers.', 'refraction' ) : '',
+				'condition' => $looks + [ 'choice_arrange' => 'yes' ],
+			] );
+		}
 	}
 
 	/**
@@ -879,12 +985,6 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'selectors' => [ '{{WRAPPER}}' => '--rfb-mark-size: {{SIZE}}px;' ],
 			'condition' => $shown,
 		] );
-		$this->add_control( 'ch_name_radio_hide', [
-			'label' => esc_html__( 'Hide the radio beside the name', 'refraction' ),
-			'type' => Controls_Manager::SWITCHER,
-			'selectors' => [ '{{WRAPPER}} .rfb-look-images .rfb-opt-label::before' => 'display: none;' ],
-			'condition' => [ 'choice_look' => 'images' ],
-		] );
 		$this->add_control( 'ch_picture_heading', [ 'label' => esc_html__( 'Picture and card size', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category', 'condition' => [ 'choice_look' => 'images' ] ] );
 		$this->add_responsive_control( 'ch_image_ratio', [
 			'label' => esc_html__( 'Picture shape', 'refraction' ),
@@ -966,7 +1066,7 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'label' => esc_html__( 'Height', 'refraction' ),
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 24, 'max' => 120 ] ],
-			'selectors' => [ '{{WRAPPER}} input.rfb-input, {{WRAPPER}} select.rfb-input' => 'min-height: {{SIZE}}{{UNIT}};' ],
+			'selectors' => [ '{{WRAPPER}} input.rfb-input, {{WRAPPER}} select.rfb-input, {{WRAPPER}} .rfb-num-affix' => 'min-height: {{SIZE}}{{UNIT}};' ],
 		] );
 		$this->add_responsive_control( 'input_padding', [
 			'label' => esc_html__( 'Padding', 'refraction' ),
@@ -984,7 +1084,8 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 		$this->start_controls_tabs( 'input_states' );
 
 		foreach ( [ 'normal' => [ esc_html__( 'Normal', 'refraction' ), '' ], 'hover' => [ esc_html__( 'Hover', 'refraction' ), ':hover' ], 'focus' => [ esc_html__( 'Focus', 'refraction' ), ':focus' ] ] as $state => $spec ) {
-			$selector = $input . $spec[1];
+			// A number with words beside it (0.154.0) is a box around its input: it takes the focus look while typing.
+			$selector = $input . $spec[1] . ( 'focus' === $state ? ', {{WRAPPER}} .rfb-num-affix:focus-within' : '' );
 			$this->start_controls_tab( 'input_' . $state, [ 'label' => $spec[0] ] );
 			$this->add_control( 'input_color_' . $state, [ 'label' => esc_html__( 'Text color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $selector => 'color: {{VALUE}};' ] ] );
 			$this->add_control( 'input_bg_' . $state, [ 'label' => esc_html__( 'Background color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $selector => 'background-color: {{VALUE}};' ] ] );
@@ -1070,6 +1171,13 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'currency' => $this->own_currency(),
 			'required_mark' => (string) ( $s['required_mark'] ?? '' ),
 			'swaps' => (array) ( $s['rfb_choice_swaps'] ?? [] ),
+			'arrange' => $yes( 'choice_arrange' ) ? array_map( static function ( $part ) use ( $s ) {
+				return (string) ( $s[ 'arrange_' . $part ] ?? Schema::ARRANGE_DEFAULTS[ $part ] );
+			}, array_combine( array_keys( Schema::ARRANGE_DEFAULTS ), array_keys( Schema::ARRANGE_DEFAULTS ) ) ) : null,
+			'unit_price' => $s['unit_price'] ?? '',
+			'unit_price_shown' => $yes( 'unit_price_shown' ),
+			'affix_text' => (string) ( $s['affix_text'] ?? '' ),
+			'affix_side' => (string) ( $s['affix_side'] ?? 'right' ),
 		];
 	}
 
@@ -1091,7 +1199,7 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			return $field;
 		}
 
-		foreach ( [ 'label', 'description', 'tip', 'help', 'placeholder', 'default', 'no_price', 'required_mark' ] as $part ) {
+		foreach ( [ 'label', 'description', 'tip', 'help', 'placeholder', 'default', 'no_price', 'required_mark', 'affix_text' ] as $part ) {
 			$field[ $part ] = $live[ $part ] ?? $field[ $part ] ?? null;
 		}
 

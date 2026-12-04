@@ -3571,8 +3571,12 @@ $rfb-widths: (
 		}
 	}
 
+	// Click or tap mode (0.154.0) opens only by a click, a tap or Enter; whole-box mode also while the box is pointed at
+	// or focused (is-hover, is-focus from frontend.js).
 	.rfb-tip.is-open > .rfb-tip-bubble,
-	.rfb-tip:focus-within > .rfb-tip-bubble {
+	.rfb-tip.is-hover > .rfb-tip-bubble,
+	.rfb-tip.is-focus > .rfb-tip-bubble,
+	.rfb-tip:not([data-rfb-tip-open="click"]):focus-within > .rfb-tip-bubble {
 		pointer-events: auto;
 		opacity: 1;
 		visibility: visible;
@@ -3582,7 +3586,7 @@ $rfb-widths: (
 
 	// Pointing shows it only where there is a pointer that hovers (a tap opens it on phones).
 	@media (hover: hover) {
-		.rfb-tip:hover > .rfb-tip-bubble {
+		.rfb-tip:not([data-rfb-tip-open="click"]):hover > .rfb-tip-bubble {
 			pointer-events: auto;
 			opacity: 1;
 			visibility: visible;
@@ -3640,6 +3644,8 @@ $rfb-widths: (
 	.rfb-tip[data-rfb-tip-side="left"],
 	.rfb-tip[data-rfb-tip-side="right"] {
 		&.is-open > .rfb-tip-bubble,
+		&.is-hover > .rfb-tip-bubble,
+		&.is-focus > .rfb-tip-bubble,
 		&:focus-within > .rfb-tip-bubble {
 			transform: translateY(-50%);
 		}
@@ -3720,6 +3726,199 @@ $rfb-widths: (
 		.rfb-opt-qty {
 			grid-area: qty;
 			margin: 8px 0 0;
+		}
+	}
+
+	// ---- Place the parts yourself (0.154.0): a tile, card or image card in three rows (top, middle, bottom) of three
+	// places (left, center, right). The rows spread over the choice's height; a row with nothing in it takes no room.
+	.rfb-choice .rfb-check.is-arranged {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		flex-wrap: nowrap;
+		justify-content: space-between;
+		gap: 8px;
+		text-align: start;
+	}
+
+	// A row's places share it: the sides equally, so the center stays centered. When the parts do not fit beside each
+	// other (a narrow tile on a phone) the next one moves under, never over it.
+	.rfb-arr {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 8px;
+		min-width: 0;
+
+		> .is-center:empty {
+			display: none;
+		}
+
+		&:not(:has(> .rfb-arr-cell:not(:empty))) {
+			display: none;
+		}
+	}
+
+	.rfb-arr-middle {
+		flex: 1 0 auto;
+	}
+
+	.rfb-arr-cell {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+
+		&.is-left,
+		&.is-right {
+			flex: 1 1 0;
+		}
+
+		&.is-left {
+			align-items: flex-start;
+			text-align: left;
+		}
+
+		&.is-center {
+			flex: 0 1 auto;
+			align-items: center;
+			text-align: center;
+		}
+
+		&.is-right {
+			align-items: flex-end;
+			text-align: right;
+		}
+
+		// Each part keeps its own look; placed, it no longer floats on the edge or keeps the Look's order.
+		> * {
+			max-width: 100%;
+			order: 0;
+		}
+
+		.rfb-opt-price {
+			margin: 0;
+		}
+
+		.rfb-opt-badge {
+			position: static;
+			transform: none;
+		}
+
+		.rfb-opt-media {
+			width: var(--rfb-pic-w, 100%);
+			margin: 0;
+		}
+
+		.rfb-opt-icon {
+			padding: 0;
+		}
+
+		.rfb-opt-qty {
+			margin: 0;
+		}
+	}
+
+	// The corners keep their marks clear of placed parts: the tooltip's i (top right), the tile's dot (top left), and
+	// the image card's check, which moves onto the card's top left corner.
+	// Both sides alike, so a part in the center stays in the center.
+	.rfb-check.is-arranged > .rfb-arr-top {
+		padding-inline: var(--rfb-arr-corner, 0);
+	}
+
+	.rfb-look-tiles .rfb-check.is-arranged {
+		--rfb-arr-corner: 12px;
+	}
+
+	.rfb-check.is-arranged.has-tip {
+		--rfb-arr-corner: 20px;
+	}
+
+	// A narrow choice (three tiles on a phone) has no room between its corner marks: the top row starts under them.
+	.rfb-check.is-arranged {
+		container-type: inline-size;
+	}
+
+	@container (max-width: 150px) {
+		.rfb-check.is-arranged > .rfb-arr-top {
+			padding: calc(var(--rfb-arr-corner, 0px) - 2px) 0 0;
+		}
+	}
+
+	.rfb-look-images .rfb-check.is-arranged::before {
+		inset: var(--rfb-mark-t, var(--rfb-mark-y, -9px)) var(--rfb-mark-r, auto) var(--rfb-mark-b, auto) var(--rfb-mark-l, var(--rfb-mark-x, -9px));
+		width: var(--rfb-mark-size, 24px);
+		height: var(--rfb-mark-size, 24px);
+	}
+
+	// Cards: the radio leaves its column and sits in the top left corner.
+	.rfb-look-cards .rfb-check.is-arranged {
+		padding-inline-start: calc(30px + var(--rfb-mark-size, 20px));
+
+		&::before {
+			position: absolute;
+			top: 16px;
+			left: 16px;
+		}
+	}
+
+	// ---- A Number field's words beside the number and its price for each (0.154.0): "− [2 Full Bath] +", "$25 each".
+	.rfb-num-affix {
+		display: flex;
+		align-items: center;
+		gap: 0.35em;
+		cursor: text;
+
+		&:focus-within {
+			border-color: var(--rfb-focus-border, var(--rfb-focus));
+			box-shadow: var(--rfb-focus-ring, 0 0 0 var(--rfb-focus-ring-width, 3px) var(--rfb-focus-ring-color, color-mix(in srgb, var(--rfb-focus) 22%, transparent)));
+		}
+	}
+
+	.rfb-num-input {
+		flex: 0 1 auto;
+		width: calc(var(--rfb-num-ch, 1) * 1ch + 0.6em);
+		min-width: 1.6em;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		box-shadow: none;
+		color: inherit;
+		font: inherit;
+		text-align: inherit;
+		outline: 0;
+		appearance: textfield;
+
+		&::-webkit-outer-spin-button,
+		&::-webkit-inner-spin-button {
+			margin: 0;
+			appearance: none;
+		}
+
+		&::placeholder {
+			color: $rfb-gray-500;
+		}
+	}
+
+	.rfb-num-text {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	// In the minus and plus box the number and its words sit together in the middle.
+	.rfb-count .rfb-num-affix {
+		flex: 1 1 auto;
+		justify-content: center;
+	}
+
+	.rfb-unit-price {
+		color: var(--rfb-muted);
+		font-weight: 500;
+
+		.rfb-opt-price {
+			margin: 0;
 		}
 	}
 
