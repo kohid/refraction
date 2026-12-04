@@ -510,6 +510,8 @@ class Schema {
 			// each choice); by pointing at it (a tap on phones) or only by a click or tap.
 			'tip_on' => 'box' === ( $raw['tip_on'] ?? '' ) ? 'box' : 'trigger',
 			'tip_open' => 'click' === ( $raw['tip_open'] ?? '' ) ? 'click' : 'hover',
+			// The selection mark's own icon (0.156.0), drawn in place of the dot, radio or check of tiles, cards and image cards.
+			'mark_icon' => in_array( $type, [ 'radio', 'checkbox' ], true ) ? self::option_icon( $raw['mark_icon'] ?? null ) : null,
 			'label_tag' => in_array( $raw['label_tag'] ?? '', self::LABEL_TAGS, true ) ? $raw['label_tag'] : $tag_default,
 			'parts' => 'name' === $type ? ( $parts ?: [ 'first', 'last' ] ) : [ 'first', 'last' ],
 			'image_id' => max( 0, (int) ( $raw['image_id'] ?? 0 ) ),
@@ -918,7 +920,8 @@ class Schema {
 
 	/** An icon from the icon libraries ({ value, library }): class names and a library name only, nothing else. */
 	private static function option_icon( $icon ): ?array {
-		if ( ! is_array( $icon ) ) {
+		// An uploaded SVG's value is an array ({id, url}): not kept, and never cast to a string.
+		if ( ! is_array( $icon ) || ! is_scalar( $icon['value'] ?? '' ) ) {
 			return null;
 		}
 

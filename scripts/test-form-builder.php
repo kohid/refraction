@@ -796,6 +796,10 @@ $stay = S::clean_field( [ 'label' => 'Rooms', 'type' => 'number', 'price_by' => 
 t( 'price table: rows sorted; a number between rows costs the row below; Stay at the last price holds', [ [ 1.0, 20.0 ], [ 5.0, 100.0 ] ] === $stay['unit_prices'] && 20.0 === S::price_of( $stay, '3' ) && 100.0 === S::price_of( $stay, '9' ) );
 t( 'price table: survives being cleaned again; a plain price for each still works; no table on other types', $tbl['unit_prices'] === S::clean_field( $tbl )['unit_prices'] && 75.0 === S::price_of( S::clean_field( [ 'label' => 'N', 'type' => 'number', 'unit_price' => 25 ] ), '3' ) && [] === S::clean_field( [ 'label' => 'T', 'type' => 'text', 'price_by' => 'table', 'price_table' => '1|2' ] )['unit_prices'] );
 
+// A selection mark icon (0.156.0): kept for choice fields, cleaned like a choice's icon.
+$mk = S::clean_field( [ 'label' => 'Extras', 'type' => 'checkbox', 'options' => "a\nb", 'choice_look' => 'tiles', 'mark_icon' => [ 'value' => 'fas fa-check', 'library' => 'fa-solid' ] ] );
+t( 'mark icon: kept on a choice field, survives cleaning again; none on other types, none for rubbish or uploaded svg', [ 'value' => 'fas fa-check', 'library' => 'fa-solid' ] === $mk['mark_icon'] && $mk['mark_icon'] === S::clean_field( $mk )['mark_icon'] && null === S::clean_field( [ 'label' => 'T', 'type' => 'text', 'mark_icon' => [ 'value' => 'fas fa-check', 'library' => 'fa-solid' ] ] )['mark_icon'] && null === S::clean_field( [ 'label' => 'R', 'type' => 'radio', 'options' => 'a', 'mark_icon' => [ 'value' => '<x>', 'library' => 'fa-solid' ] ] )['mark_icon'] && null === S::clean_field( [ 'label' => 'R', 'type' => 'radio', 'options' => 'a', 'mark_icon' => [ 'value' => [ 'id' => 5 ], 'library' => 'svg' ] ] )['mark_icon'] );
+
 // Form buttons (0.99.0): the Button widget's type, size and ID on the form's buttons.
 foreach ( [ 'esc_html__' => 'return $t;', 'esc_attr' => 'return htmlspecialchars( (string) $t, ENT_QUOTES );', 'sanitize_html_class' => 'return preg_replace( "/[^A-Za-z0-9_-]/", "", (string) $t );' ] as $fn => $body ) {
 	if ( ! function_exists( $fn ) ) {

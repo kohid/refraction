@@ -2352,8 +2352,8 @@ $rfb-widths: (
 				inset: var(--rfb-mark-t, var(--rfb-mark-y, 8px)) var(--rfb-mark-r, auto) var(--rfb-mark-b, auto) var(--rfb-mark-l, var(--rfb-mark-x, 8px));
 				width: var(--rfb-mark-size, 12px);
 				height: var(--rfb-mark-size, 12px);
-				border-radius: 50%;
-				background: var(--rfb-ch-mark, var(--rfb-primary));
+				border-radius: var(--rfb-mark-radius, 50%);
+				background: var(--rfb-mark-bg, var(--rfb-ch-mark, var(--rfb-primary)));
 				opacity: 0;
 				transform: scale(0.4);
 				transition: opacity 0.18s, transform 0.18s;
@@ -2404,13 +2404,13 @@ $rfb-widths: (
 				translate: var(--rfb-mark-x, 0) var(--rfb-mark-y, 0);
 				box-sizing: border-box;
 				border: 2px solid var(--rfb-ch-border, color-mix(in srgb, var(--rfb-ink, #181c32) 28%, transparent));
-				border-radius: 50%;
+				border-radius: var(--rfb-mark-radius, 50%);
 				background: transparent;
 				transition: border-color 0.18s, box-shadow 0.18s, background-color 0.18s;
 			}
 
 			&:has(input[type="checkbox"])::before {
-				border-radius: 6px;
+				border-radius: var(--rfb-mark-radius, 6px);
 			}
 
 			&:has(input:checked) {
@@ -2419,7 +2419,7 @@ $rfb-widths: (
 
 				&::before {
 					border-color: var(--rfb-ch-mark, var(--rfb-primary));
-					background: var(--rfb-ch-mark, var(--rfb-primary));
+					background: var(--rfb-mark-bg, var(--rfb-ch-mark, var(--rfb-primary)));
 					box-shadow: inset 0 0 0 4px var(--rfb-input-bg, #fff);
 				}
 
@@ -2482,8 +2482,8 @@ $rfb-widths: (
 				inset: var(--rfb-mark-t, var(--rfb-mark-y, 18px)) var(--rfb-mark-r, var(--rfb-mark-x, 18px)) var(--rfb-mark-b, auto) var(--rfb-mark-l, auto);
 				width: var(--rfb-mark-size, 30px);
 				height: var(--rfb-mark-size, 30px);
-				border-radius: 50%;
-				background: var(--rfb-ch-mark, var(--rfb-primary)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 58% no-repeat;
+				border-radius: var(--rfb-mark-radius, 50%);
+				background: var(--rfb-mark-bg, var(--rfb-ch-mark, var(--rfb-primary))) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 58% no-repeat;
 				box-shadow: 0 2px 6px rgba(16, 24, 40, 0.25);
 				opacity: 0;
 				transform: scale(0.5);
@@ -2516,7 +2516,7 @@ $rfb-widths: (
 			padding: var(--rfb-pic-pad, 0);
 			overflow: hidden;
 			border-radius: var(--rfb-pic-radius, calc(var(--rfb-ch-radius, 14px) - 6px));
-			background: color-mix(in srgb, var(--rfb-ink, #181c32) 6%, transparent);
+			background: var(--rfb-pic-bg, color-mix(in srgb, var(--rfb-ink, #181c32) 6%, transparent));
 			align-self: stretch;
 
 			img {
@@ -3804,9 +3804,21 @@ $rfb-widths: (
 			transform: none;
 		}
 
+		// A placed picture is as wide as it is (Picture width when set), so on the right it reaches the right edge and on
+		// the left the left edge (0.156.0; it used to fill its place and sit inside it).
 		.rfb-opt-media {
-			width: var(--rfb-pic-w, 100%);
+			width: var(--rfb-pic-w, auto);
 			margin: 0;
+			// Not stretched over the place (the image cards' own picture is), so the cell can push it to its side.
+			align-self: auto;
+		}
+
+		&.is-right .rfb-opt-media img {
+			object-position: right center;
+		}
+
+		&.is-left .rfb-opt-media img {
+			object-position: left center;
 		}
 
 		.rfb-opt-icon {
@@ -3858,6 +3870,116 @@ $rfb-widths: (
 			position: absolute;
 			top: 16px;
 			left: 16px;
+		}
+	}
+
+	// ---- The selection mark's own icon (0.156.0): Style > Choices > Selection mark > Icon. It takes the place of the
+	// Look's dot (tiles), radio (cards) or check (image cards), shows on the picked choice, and follows the same place,
+	// size, color, background and corners; Icon padding is the room around the icon.
+	.rfb-mark {
+		display: none;
+	}
+
+	.rfb-look-tiles,
+	.rfb-look-cards,
+	.rfb-look-images {
+		.rfb-check.has-mark-icon::before {
+			display: none;
+		}
+
+		.rfb-check.has-mark-icon .rfb-mark {
+			--rfb-mark-box: var(--rfb-mark-size, 22px);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			box-sizing: border-box;
+			width: var(--rfb-mark-box);
+			height: var(--rfb-mark-box);
+			padding: var(--rfb-mark-pad, 4px);
+			border-radius: var(--rfb-mark-radius, 50%);
+			background: var(--rfb-mark-bg, var(--rfb-ch-mark, var(--rfb-primary)));
+			color: var(--rfb-mark-icon, #fff);
+			font-size: calc(var(--rfb-mark-box) - 2 * var(--rfb-mark-pad, 4px));
+			line-height: 1;
+			pointer-events: none;
+
+			svg,
+			i {
+				width: 1em;
+				height: 1em;
+				font-size: inherit;
+				fill: currentColor;
+			}
+		}
+	}
+
+	// A tile's icon mark is bigger than its dot: the tile keeps room for it at the top, so on a narrow tile (a phone)
+	// it never covers the name. Placed tiles reserve their corners instead.
+	.rfb-look-tiles .rfb-check.has-mark-icon:not(.is-arranged) {
+		padding-top: calc(var(--rfb-mark-size, 22px) + 12px);
+	}
+
+	.rfb-look-tiles .rfb-check.is-arranged.has-mark-icon {
+		--rfb-arr-corner: calc(var(--rfb-mark-size, 22px) + 8px);
+	}
+
+	// Tiles and image cards: on a corner, shown when picked.
+	.rfb-look-tiles .rfb-check.has-mark-icon .rfb-mark,
+	.rfb-look-images .rfb-check.has-mark-icon .rfb-mark {
+		position: absolute;
+		z-index: 2;
+		opacity: 0;
+		transform: scale(0.5);
+		transition: opacity 0.18s, transform 0.18s;
+	}
+
+	.rfb-look-tiles .rfb-check.has-mark-icon .rfb-mark {
+		inset: var(--rfb-mark-t, var(--rfb-mark-y, 8px)) var(--rfb-mark-r, auto) var(--rfb-mark-b, auto) var(--rfb-mark-l, var(--rfb-mark-x, 8px));
+	}
+
+	.rfb-look-images .rfb-check.has-mark-icon .rfb-mark {
+		--rfb-mark-box: var(--rfb-mark-size, 30px);
+		inset: var(--rfb-mark-t, var(--rfb-mark-y, 18px)) var(--rfb-mark-r, var(--rfb-mark-x, 18px)) var(--rfb-mark-b, auto) var(--rfb-mark-l, auto);
+		box-shadow: 0 2px 6px rgba(16, 24, 40, 0.25);
+	}
+
+	.rfb-look-images .rfb-check.is-arranged.has-mark-icon .rfb-mark {
+		inset: var(--rfb-mark-t, var(--rfb-mark-y, -9px)) var(--rfb-mark-r, auto) var(--rfb-mark-b, auto) var(--rfb-mark-l, var(--rfb-mark-x, -9px));
+	}
+
+	.rfb-look-tiles .rfb-check.has-mark-icon:has(input:checked) .rfb-mark,
+	.rfb-look-images .rfb-check.has-mark-icon:has(input:checked) .rfb-mark {
+		opacity: 1;
+		transform: none;
+	}
+
+	// Cards: the mark keeps its column; an empty ring until picked, then filled with the icon.
+	.rfb-look-cards .rfb-check.has-mark-icon .rfb-mark {
+		grid-area: mark;
+		align-self: var(--rfb-cards-mark-align, center);
+		translate: var(--rfb-mark-x, 0) var(--rfb-mark-y, 0);
+		border: 2px solid var(--rfb-ch-border, color-mix(in srgb, var(--rfb-ink, #181c32) 28%, transparent));
+		background: transparent;
+		color: transparent;
+		font-size: calc(var(--rfb-mark-box) - 2 * var(--rfb-mark-pad, 4px) - 4px);
+		transition: border-color 0.18s, background-color 0.18s, color 0.18s;
+	}
+
+	.rfb-look-cards .rfb-check.has-mark-icon:has(input:checked) .rfb-mark {
+		border-color: var(--rfb-mark-bg, var(--rfb-ch-mark, var(--rfb-primary)));
+		background: var(--rfb-mark-bg, var(--rfb-ch-mark, var(--rfb-primary)));
+		color: var(--rfb-mark-icon, #fff);
+	}
+
+	.rfb-look-cards .rfb-check.is-arranged.has-mark-icon .rfb-mark {
+		position: absolute;
+		top: 16px;
+		left: 16px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.rfb-mark {
+			transition: none !important;
 		}
 	}
 

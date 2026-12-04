@@ -680,6 +680,21 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 				'condition' => $looks + [ 'choice_arrange' => 'yes' ],
 			] );
 		}
+
+		if ( 'checkbox' === $this->field_type() ) {
+			// Number field outside the box (0.156.0): − 0 + under the tile or card instead of in it.
+			$this->add_control( 'qty_outside', [
+				'label' => esc_html__( 'Number field outside the box', 'refraction' ),
+				'type' => Controls_Manager::SWITCHER,
+				'description' => esc_html__( 'For choices with a Number field (Choice details): the − 0 + sits under the choice instead of inside it.', 'refraction' ),
+				'selectors' => [
+					'{{WRAPPER}} .rfb-check.has-qty' => 'margin-bottom: calc(var(--rfb-qty-out-h, 36px) + var(--rfb-qty-out-gap, 8px));',
+					'{{WRAPPER}} .rfb-check.has-qty .rfb-opt-qty' => 'position: absolute; top: calc(100% + 1.5px + var(--rfb-qty-out-gap, 8px)); left: 0; right: 0; width: auto; max-width: none; height: var(--rfb-qty-out-h, 36px); min-height: 0; margin: 0;',
+				],
+				'separator' => 'before',
+				'condition' => $looks,
+			] );
+		}
 	}
 
 	/**
@@ -911,7 +926,6 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			$this->add_control( 'ch_icon_' . $state, [ 'label' => esc_html__( 'Icon color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => $var( $prefix . '-icon' ), 'condition' => $look ] );
 
 			if ( 'on' === $state ) {
-				$this->add_control( 'ch_mark_on', [ 'label' => esc_html__( 'Dot / radio color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => $var( '--rfb-ch-mark' ), 'condition' => [ 'choice_look' => [ 'tiles', 'cards', 'images' ] ] ] );
 				$this->add_group_control( Group_Control_Box_Shadow::get_type(), [ 'name' => 'ch_shadow_on', 'selector' => '{{WRAPPER}} .rfb-check:has(input:checked)', 'condition' => $look ] );
 			}
 
@@ -934,6 +948,16 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'size_units' => [ 'px', 'em' ],
 			'selectors' => [ '{{WRAPPER}} .rfb-check' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
 			'condition' => $look,
+		] );
+		// Choice height (0.156.0): every tile, card or image card at least this tall.
+		$this->add_responsive_control( 'ch_min_height', [
+			'label' => esc_html__( 'Choice height', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', 'em' ],
+			'range' => [ 'px' => [ 'min' => 30, 'max' => 500 ], 'em' => [ 'min' => 2, 'max' => 30 ] ],
+			'selectors' => [ '{{WRAPPER}} .rfb-check' => 'min-height: {{SIZE}}{{UNIT}};' ],
+			'description' => esc_html__( 'The least height of each choice; a choice with more in it grows.', 'refraction' ),
+			'condition' => [ 'choice_look' => [ 'tiles', 'cards', 'images' ] ],
 		] );
 		$this->add_responsive_control( 'ch_gap', [
 			'label' => esc_html__( 'Space between', 'refraction' ),
@@ -964,6 +988,7 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'type' => Controls_Manager::SWITCHER,
 			'selectors' => [
 				'{{WRAPPER}} .rfb-check::before' => 'display: none;',
+				'{{WRAPPER}} .rfb-check .rfb-mark' => 'display: none;',
 				'{{WRAPPER}} .rfb-look-cards .rfb-check' => 'grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label icon" "text icon";',
 			],
 			'description' => esc_html__( 'The picked choice still shows by its border and colors.', 'refraction' ),
@@ -1024,6 +1049,55 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'selectors' => [ '{{WRAPPER}}' => '--rfb-mark-size: {{SIZE}}px;' ],
 			'condition' => $shown,
 		] );
+		// The mark's look (0.156.0): its color (was Selected > Dot / radio color, same setting), background, corners and
+		// an icon of your own with its padding and color.
+		$this->add_control( 'ch_mark_on', [
+			'label' => esc_html__( 'Color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => $var( '--rfb-ch-mark' ),
+			'description' => esc_html__( 'The dot, radio or check of the picked choice (and the picked card\'s border, unless Selected sets one).', 'refraction' ),
+			'condition' => $shown,
+		] );
+		$this->add_control( 'ch_mark_bg', [
+			'label' => esc_html__( 'Background color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => $var( '--rfb-mark-bg' ),
+			'description' => esc_html__( 'Behind the check or the icon. Empty: the Color.', 'refraction' ),
+			'condition' => $shown,
+		] );
+		$this->add_responsive_control( 'ch_mark_radius', [
+			'label' => esc_html__( 'Rounded corners', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', '%' ],
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 30 ], '%' => [ 'min' => 0, 'max' => 50 ] ],
+			'selectors' => [ '{{WRAPPER}}' => '--rfb-mark-radius: {{SIZE}}{{UNIT}};' ],
+			'description' => esc_html__( '50% is a circle, 0 a square. Empty: the Look\'s own.', 'refraction' ),
+			'condition' => $shown,
+		] );
+		$this->add_control( 'ch_mark_icon', [
+			'label' => esc_html__( 'Icon', 'refraction' ),
+			'type' => Controls_Manager::ICONS,
+			'skin' => 'inline',
+			'label_block' => false,
+			'exclude_inline_options' => [ 'svg' ],
+			'description' => esc_html__( 'Shown in the mark of the picked choice in place of the dot, radio or check. Empty: the Look\'s own mark.', 'refraction' ),
+			'condition' => $shown,
+		] );
+		$iconed = $shown + [ 'ch_mark_icon[value]!' => '' ];
+		$this->add_responsive_control( 'ch_mark_pad', [
+			'label' => esc_html__( 'Icon padding', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 20 ] ],
+			'selectors' => [ '{{WRAPPER}}' => '--rfb-mark-pad: {{SIZE}}px;' ],
+			'description' => esc_html__( 'Room between the icon and the mark\'s edge: more makes the icon smaller.', 'refraction' ),
+			'condition' => $iconed,
+		] );
+		$this->add_control( 'ch_mark_icon_color', [
+			'label' => esc_html__( 'Icon color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => $var( '--rfb-mark-icon' ),
+			'condition' => $iconed,
+		] );
 		$this->add_control( 'ch_picture_heading', [ 'label' => esc_html__( 'Picture and card size', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category', 'condition' => [ 'choice_look' => 'images' ] ] );
 		$this->add_responsive_control( 'ch_image_ratio', [
 			'label' => esc_html__( 'Picture shape', 'refraction' ),
@@ -1076,6 +1150,13 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 0, 'max' => 40 ] ],
 			'selectors' => [ '{{WRAPPER}}' => '--rfb-pic-pad: {{SIZE}}px;' ],
+			'condition' => $images,
+		] );
+		$this->add_control( 'ch_pic_bg', [
+			'label' => esc_html__( 'Picture background', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => $var( '--rfb-pic-bg' ),
+			'description' => esc_html__( 'Behind the picture (seen around it, or through a picture with clear parts). Empty: a light grey.', 'refraction' ),
 			'condition' => $images,
 		] );
 		$this->add_responsive_control( 'ch_pic_radius', [
@@ -1210,6 +1291,7 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'currency' => $this->own_currency(),
 			'required_mark' => (string) ( $s['required_mark'] ?? '' ),
 			'swaps' => (array) ( $s['rfb_choice_swaps'] ?? [] ),
+			'mark_icon' => $s['ch_mark_icon'] ?? null,
 			'arrange' => $yes( 'choice_arrange' ) ? array_map( static function ( $part ) use ( $s ) {
 				return (string) ( $s[ 'arrange_' . $part ] ?? Schema::ARRANGE_DEFAULTS[ $part ] );
 			}, array_combine( array_keys( Schema::ARRANGE_DEFAULTS ), array_keys( Schema::ARRANGE_DEFAULTS ) ) ) : null,

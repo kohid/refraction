@@ -234,6 +234,8 @@ class Field_Renderer {
 
 			$columns = (int) ( $field['choice_columns'] ?? 0 );
 			$money = self::money( $field, $ctx );
+			// The selection mark's own icon (0.156.0), last in each choice (the name stays right after the input).
+			$mark = self::mark_icon( $field );
 			echo '<div class="rfb-choice-options"' . ( $columns ? ' style="--rfb-ch-cols:' . $columns . '"' : '' ) . '>';
 
 			foreach ( $field['options'] as $index => $option ) {
@@ -243,7 +245,7 @@ class Field_Renderer {
 				$off = $extra && ! empty( $extra['off'] ) ? ' data-rfb-off="' . esc_attr( (string) wp_json_encode( $extra['off'] ) ) . '"' : '';
 				// A number field on the choice (Choices (many), 0.153.0): how many, up to its highest.
 				$qty = 'checkbox' === $type && $extra ? (int) ( $extra['qty'] ?? 0 ) : 0;
-				echo '<label class="rfb-check' . ( ! empty( $field['arrange'] ) ? ' is-arranged' : '' ) . ( $extra && $extra['icon'] ? ' has-icon' : '' ) . ( $qty ? ' has-qty' : '' ) . ( '' !== ( $extra['tip'] ?? '' ) ? ' has-tip' : '' ) . ( $extra && '' !== $extra['badge'] ? ' has-badge' : '' ) . '" for="' . esc_attr( $option_id ) . '"' . $off . '><input type="' . esc_attr( $type ) . '" id="' . esc_attr( $option_id ) . '" name="' . esc_attr( $name . $suffix ) . '" value="' . esc_attr( $option['value'] ) . '" data-rfb-label="' . esc_attr( $option['label'] ) . '"' . self::number_attr( $option ) . checked( in_array( $option['value'], $picked, true ), true, false ) . ( $field['required'] && 'radio' === $type ? ' required' : '' ) . ( $extra && '' !== $extra['text'] ? ' aria-describedby="' . esc_attr( $option_id . '-text' ) . '"' : '' ) . '>' . self::option_inside( $field, $option, $extra, $option_id, $money, self::option_qty( $qty, (int) ( $times[ $option['value'] ] ?? 0 ), $option, $name, $option_id ) ) . ( '' !== $off ? '<span class="rfb-opt-off" hidden>' . esc_html( '' !== $extra['off_text'] ? $extra['off_text'] : __( 'Not available', 'refraction' ) ) . '</span>' : '' ) . self::option_tip( $extra, $option_id, $field ) . '</label>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo '<label class="rfb-check' . ( ! empty( $field['arrange'] ) ? ' is-arranged' : '' ) . ( $extra && $extra['icon'] ? ' has-icon' : '' ) . ( $qty ? ' has-qty' : '' ) . ( '' !== ( $extra['tip'] ?? '' ) ? ' has-tip' : '' ) . ( $extra && '' !== $extra['badge'] ? ' has-badge' : '' ) . ( '' !== $mark ? ' has-mark-icon' : '' ) . '" for="' . esc_attr( $option_id ) . '"' . $off . '><input type="' . esc_attr( $type ) . '" id="' . esc_attr( $option_id ) . '" name="' . esc_attr( $name . $suffix ) . '" value="' . esc_attr( $option['value'] ) . '" data-rfb-label="' . esc_attr( $option['label'] ) . '"' . self::number_attr( $option ) . checked( in_array( $option['value'], $picked, true ), true, false ) . ( $field['required'] && 'radio' === $type ? ' required' : '' ) . ( $extra && '' !== $extra['text'] ? ' aria-describedby="' . esc_attr( $option_id . '-text' ) . '"' : '' ) . '>' . self::option_inside( $field, $option, $extra, $option_id, $money, self::option_qty( $qty, (int) ( $times[ $option['value'] ] ?? 0 ), $option, $name, $option_id ) ) . ( '' !== $off ? '<span class="rfb-opt-off" hidden>' . esc_html( '' !== $extra['off_text'] ? $extra['off_text'] : __( 'Not available', 'refraction' ) ) . '</span>' : '' ) . self::option_tip( $extra, $option_id, $field ) . $mark . '</label>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			}
 
 			echo '</div></fieldset>';
@@ -443,6 +445,28 @@ class Field_Renderer {
 		$each = esc_html__( '%s each', 'refraction' );
 
 		return ' <span class="rfb-unit-price">' . sprintf( $each, '<span class="rfb-opt-price"' . self::follows_form( $field ) . ' data-rfb-price="' . esc_attr( (string) $field['unit_price'] ) . '">' . esc_html( Money::display( $field['unit_price'], $money ) ) . '</span>' ) . '</span>';
+	}
+
+	/**
+	 * The selection mark's own icon (0.156.0) for tiles, cards and image cards: '<span class="rfb-mark">' with the icon,
+	 * or '' (the Look's own dot, radio or check is drawn by CSS then).
+	 */
+	private static function mark_icon( array $field ): string {
+		if ( empty( $field['mark_icon'] ) || ! in_array( $field['choice_look'] ?? '', [ 'tiles', 'cards', 'images' ], true ) ) {
+			return '';
+		}
+
+		$html = (string) Icons_Manager::try_get_icon_html( $field['mark_icon'], [ 'aria-hidden' => 'true' ] );
+
+		if ( '' === $html ) {
+			return '';
+		}
+
+		if ( wp_style_is( 'refraction-icons-' . $field['mark_icon']['library'], 'registered' ) ) {
+			wp_enqueue_style( 'refraction-icons-' . $field['mark_icon']['library'] );
+		}
+
+		return '<span class="rfb-mark" aria-hidden="true">' . $html . '</span>';
 	}
 
 	/** The number a choice or card adds to a Total, as a data attribute (nothing when it has none). */

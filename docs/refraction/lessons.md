@@ -96,4 +96,8 @@ Things that went wrong once and how to get them right the first time. Read this 
 - ESLint here wants JSDoc `@param {type} name`, parentheses around mixed `*` and `-`, and capitalised comments: run `npx eslint --fix` and then fix the rest by hand.
 - PHP 7.4 is supported: no `array_is_list()`, `str_contains()` or other PHP 8 functions.
 - `php scripts/test-form-builder.php` runs without WordPress: every WordPress function the classes call needs a stub at its top (it stopped at `sanitize_hex_color()` from `Settings::clean()` until 0.155.0 added one). Run it before trusting a Schema change.
+- Field widget Style sections are grouped in the panel by their `rf-panel-category` headings (an accordion: "General", "Options", "Selection mark"...): a check must open the group (`.rf-acc__head` with its text) before a control there is `:visible`. Open a widget with `$e.run( 'panel/editor/open', { model, view } )`; clicking a fieldset's legend in the preview does not select it.
+- The editor's Navigator lies over the preview's right edge: close it (`$e.run( 'navigator/close' )`) before clicking anything there, or the click lands on the Navigator.
+- An unpicked mark is drawn at `scale(0.5)`: measure its size with `offsetWidth`, not `getBoundingClientRect()`.
+- A Look's own rule can beat a placement rule of the same weight by `align-self: stretch` (image cards' picture): set what the placement needs explicitly (`align-self: auto`), and check the drawn size, not only the edge.
 - A control shown when either of two settings applies (a Number's Show the price: a price for each, or a price table) needs `conditions` with `relation: or`, not `condition`; `register_currency_choice( [], $conditions )` takes them.
