@@ -69,6 +69,9 @@ Things that went wrong once and how to get them right the first time. Read this 
 - The panel keeps the last opened section open when another element is selected: a check that clicks a section header to open it can close it instead. Check whether its settings are visible first.
 - `render_type => 'none'` plus a script reading the live settings avoids redrawing a widget (and replaying its entrance) on every change; play the entrance in the editor only when the entrance setting itself changes.
 
+- Memory: never register a hook with a non-static closure inside a control/element method (`add_action( ..., function () {...} )` in `register_controls()`): it captures `$this`, and `$wp_filter` keeps that element and its whole child tree alive for the rest of the request. Use `static function`. To find who holds an object, walk statics, `$GLOBALS` and closures (`ReflectionFunction::getClosureThis()`); `WeakReference` tells whether it is still alive.
+- Memory: every element's settings cost about a megabyte while it lives (hundreds of controls times the device copies). The post stylesheet builds a section's whole tree at once, so `Post::release_element()` drops each element's settings after its CSS; a subclass that visits elements again (Dynamic_CSS) must keep them. A page that fails only on the live host with a bare critical error and only above some size is likely memory: measure `memory_get_peak_usage()` around `Post::create( $id )->update()`.
+
 ## Scripts and animation
 
 - animejs is one shared file (`refraction-anime`, `window.refractionVendors.anime`); every `animejs` import is mapped to it. Add `refraction-anime` to a widget's `get_script_depends()`. Frontend handler chunks are ~30 KB anyway (the base handler): check `refractionVendors` is in a chunk, not its size.

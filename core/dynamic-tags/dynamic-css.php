@@ -29,6 +29,13 @@ class Dynamic_CSS extends Post_Local_Cache {
 		return false;
 	}
 
+	/**
+	 * Keep the settings: this file visits children again after their parent.
+	 *
+	 * @param Element_Base $element The element.
+	 */
+	protected function release_element( Element_Base $element ) {}
+
 	protected function render_styles( Element_Base $element ) {
 		$id = $element->get_id();
 

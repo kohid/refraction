@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.152.7
+Stable tag: 0.152.8
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,9 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.152.8 =
+* Fix: a page with one big section (for example tabs holding thirty or more accordion questions) could stop with a critical error on hosts with a modest PHP memory limit. Building the page's stylesheet kept every element of the section in memory (about a megabyte each), and the first container stayed in memory for the rest of the request. Elements are now released as soon as their styles are written; the stylesheet is unchanged and the peak memory for such a section is less than half.
 
 = 0.152.7 =
 * Ask Claude with Claude Code: a finished result now goes straight onto the page it was asked for (Edit this page edits the live page; Make a draft and Create a new page edit that draft), saved as the person who asked, after a revision of the page. No second click and no extra draft; the panel shows it as On the page, with View the page. A result that cannot go on the page (the section to change is gone) waits as Ready, as before.

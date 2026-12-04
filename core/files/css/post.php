@@ -317,6 +317,23 @@ class Post extends Base {
 		 * @param Element_Base $element The element.
 		 */
 		do_action( 'refraction/element/parse_css', $this, $element );
+
+		$this->release_element( $element );
+	}
+
+	/**
+	 * Release an element whose CSS is finished (its children were parsed inside it).
+	 *
+	 * The instance lives only for this file, yet the whole tree stays in memory until
+	 * the file is built, so its settings caches are dropped: a big section otherwise
+	 * holds about a megabyte per element and can exhaust the host's memory limit.
+	 * Subclasses that visit an element again after this must override it.
+	 *
+	 * @param Element_Base $element The element.
+	 */
+	protected function release_element( Element_Base $element ) {
+		$element->reset_render_state();
+		$element->delete_setting();
 	}
 
 	private function render_element_styles( Element_Base $element ) {

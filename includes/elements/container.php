@@ -1978,7 +1978,7 @@ class Container extends Element_Base {
 	}
 
 	protected function hook_sticky_notice_into_transform_section() {
-		add_action( 'refraction/element/container/_section_transform/after_section_start', function( Container $container ) {
+		add_action( 'refraction/element/container/_section_transform/after_section_start', static function( Container $container ) {
 			if ( ! empty( $container->get_controls( 'transform_sticky_notice' ) ) ) {
 				return;
 			}
