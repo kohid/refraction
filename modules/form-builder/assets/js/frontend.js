@@ -2143,6 +2143,267 @@
 		return name.textContent.trim() + ( price && ! name.contains( price ) && ! price.closest( '[hidden]' ) ? ' ' + price.textContent.trim() : '' );
 	}
 
+	// ---------------------------------------------------------------- promo codes (0.159.0)
+
+	/**
+	 * The applied code of a Promo code field, or null: applied, still the code typed, and not inside a hidden part.
+	 *
+	 * @param {Element} box The field's box.
+	 * @return {Object|null} The code, its kind, value and lowest total.
+	 */
+	function promoState( box ) {
+		const input = box.querySelector( '.rfb-promo-input' );
+		const state = box.rfbPromo;
+
+		if ( ! state || ! input || promoCode( input.value ) !== state.code || box.closest( '[data-rfb-cond][hidden]' ) ) {
+			return null;
+		}
+
+		return state;
+	}
+
+	/**
+	 * A code as it is matched: capitals, letters, digits, - and _ (as Schema::promo_code).
+	 *
+	 * @param {string} text What was typed.
+	 * @return {string} The code.
+	 */
+	function promoCode( text ) {
+		return String( text || '' ).trim().toUpperCase().replace( /[^A-Z0-9_-]/g, '' ).slice( 0, 40 );
+	}
+
+	/**
+	 * What a code takes off an amount (as Schema::promo_discount): null below its lowest total.
+	 *
+	 * @param {Object} state The applied code.
+	 * @param {number} base  The amount.
+	 * @return {number|null} The discount.
+	 */
+	function promoOff( state, base ) {
+		if ( null !== state.min && undefined !== state.min && base < Number( state.min ) ) {
+			return null;
+		}
+
+		if ( base <= 0 ) {
+			return 0;
+		}
+
+		const off = 'percent' === state.kind ? base * Number( state.value ) / 100 : Number( state.value );
+
+		return Math.round( Math.min( base, Math.max( 0, off ) ) * 100 ) / 100;
+	}
+
+	/**
+	 * Takes each applied promo code off an amount, in page order, and tells each Promo code field what it took off
+	 * (its message shows that).
+	 *
+	 * @param {Element} form  The form.
+	 * @param {number}  value The amount.
+	 * @return {number} What is left.
+	 */
+	function applyPromos( form, value ) {
+		form.querySelectorAll( '[data-rfb-promo]' ).forEach( ( box ) => {
+			const state = promoState( box );
+
+			box.rfbBase = value;
+
+			if ( ! state ) {
+				return;
+			}
+
+			const off = promoOff( state, value );
+
+			box.rfbOff = off;
+			showPromo( box );
+			value -= off || 0;
+		} );
+
+		return value;
+	}
+
+	/**
+	 * The field's message and buttons as its state stands.
+	 *
+	 * @param {Element} box The field's box.
+	 */
+	function showPromo( box ) {
+		const cfg = promoCfg( box );
+		const msg = box.querySelector( '.rfb-promo-msg' );
+		const remove = box.querySelector( '.rfb-promo-remove' );
+		const apply = box.querySelector( '.rfb-promo-apply' );
+		const state = promoState( box );
+		const money = ( n ) => formatMoney( Number( n ) || 0, Object.assign( { t: ',', d: '.', n: 2 }, cfg.money || {} ), { symbol: cfg.symbol || '', after: !! cfg.after } );
+
+		box.classList.toggle( 'is-applied', !! state );
+		box.classList.remove( 'is-bad' );
+
+		if ( remove ) {
+			remove.hidden = ! state;
+		}
+
+		if ( apply ) {
+			apply.hidden = !! state;
+		}
+
+		if ( ! msg ) {
+			return;
+		}
+
+		if ( ! state ) {
+			if ( box.rfbBad ) {
+				box.classList.add( 'is-bad' );
+				msg.textContent = box.rfbBad;
+			} else {
+				msg.textContent = '';
+			}
+
+			return;
+		}
+
+		if ( null === box.rfbOff && null !== state.min && undefined !== state.min ) {
+			box.classList.add( 'is-bad' );
+			msg.textContent = String( cfg.need || '' ).replace( /\{min\}/g, money( state.min ) );
+			return;
+		}
+
+		const discount = 'percent' === state.kind ? ( Number( state.value ) + '%' ) : money( state.value );
+
+		msg.textContent = String( cfg.ok || '' ).replace( /\{code\}/g, state.code ).replace( /\{discount\}/g, discount );
+	}
+
+	function promoCfg( box ) {
+		try {
+			return JSON.parse( box.dataset.rfbPromo || '{}' );
+		} catch ( e ) {
+			return {};
+		}
+	}
+
+	/**
+	 * A Promo code field: Apply asks the site whether the code is good (the codes are never sent to the browser; in the
+	 * editor's preview they are, to editors only), Remove takes it off; typing again takes it off too.
+	 *
+	 * @param {Element} box The field's box.
+	 */
+	function initPromo( box ) {
+		const input = box.querySelector( '.rfb-promo-input' );
+		const apply = box.querySelector( '.rfb-promo-apply' );
+
+		if ( ! input || ! apply ) {
+			return;
+		}
+
+		const remove = box.querySelector( '.rfb-promo-remove' );
+		const form = box.closest( 'form' ) || box.closest( '[data-rfb-form]' ) || box.ownerDocument;
+
+		const refresh = () => {
+			if ( form && 'function' === typeof form.rfbUpdate ) {
+				form.rfbUpdate();
+			} else {
+				input.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+			}
+
+			showPromo( box );
+		};
+		const settle = ( answer, code ) => {
+			box.classList.remove( 'is-busy' );
+			apply.disabled = false;
+
+			if ( answer && answer.ok ) {
+				box.rfbPromo = { code: answer.code || code, kind: answer.kind, value: answer.value, min: answer.min };
+				box.rfbBad = '';
+				box.rfbOff = undefined;
+				input.value = box.rfbPromo.code;
+			} else {
+				box.rfbPromo = null;
+				box.rfbBad = ( answer && answer.message ) || promoCfg( box ).bad || '';
+			}
+
+			refresh();
+		};
+		const check = () => {
+			const code = promoCode( input.value );
+
+			if ( ! code ) {
+				box.rfbPromo = null;
+				box.rfbBad = '';
+				refresh();
+				return;
+			}
+
+			const cfg = promoCfg( box );
+
+			// The editor's preview: the codes as set in the panel.
+			if ( Array.isArray( cfg.codes ) ) {
+				const row = cfg.codes.find( ( c ) => c.code === code );
+
+				settle( row ? Object.assign( { ok: true }, row ) : { ok: false }, code );
+				return;
+			}
+
+			if ( ! cfg.url ) {
+				settle( { ok: false }, code );
+				return;
+			}
+
+			const base = 'number' === typeof box.rfbBase ? box.rfbBase : '';
+
+			box.classList.add( 'is-busy' );
+			apply.disabled = true;
+			fetch( cfg.url + '&code=' + encodeURIComponent( code ) + '&base=' + encodeURIComponent( base ), { credentials: 'same-origin' } )
+				.then( ( r ) => r.json() )
+				.then( ( json ) => settle( json && json.success ? json.data : { ok: false, message: json && json.data && json.data.message }, code ) )
+				.catch( () => settle( { ok: false }, code ) );
+		};
+
+		apply.addEventListener( 'click', check );
+		input.addEventListener( 'keydown', ( event ) => {
+			if ( 'Enter' === event.key ) {
+				event.preventDefault();
+				check();
+			}
+		} );
+		input.addEventListener( 'input', () => {
+			// Typing takes an applied code off (and an old message away).
+			if ( box.rfbPromo || box.rfbBad ) {
+				box.rfbPromo = null;
+				box.rfbBad = '';
+				showPromo( box );
+			}
+		} );
+
+		if ( remove ) {
+			remove.addEventListener( 'click', () => {
+				box.rfbPromo = null;
+				box.rfbBad = '';
+				input.value = '';
+				refresh();
+				input.focus();
+			} );
+		}
+
+		// Edit Mode: "Show in the editor" (the first code applied, or a code that is not valid), so the message can be styled.
+		const preview = box.closest( '[data-rfb-promo-preview]' );
+		const first = Array.isArray( promoCfg( box ).codes ) ? promoCfg( box ).codes[ 0 ] : null;
+
+		if ( preview && 'ok' === preview.dataset.rfbPromoPreview && first ) {
+			input.value = first.code;
+			check();
+			return;
+		}
+
+		if ( preview && 'bad' === preview.dataset.rfbPromoPreview ) {
+			input.value = 'NOTACODE';
+			check();
+			return;
+		}
+
+		// A code already in the field (sent back after an error, or set by a link): checked at once.
+		if ( '' !== input.value.trim() ) {
+			check();
+		}
+	}
+
 	function applyTotals( form ) {
 		const formCfg = moneyOf( form );
 
@@ -2169,8 +2430,14 @@
 			}
 
 			const cfg = total.money ? Object.assign( {}, formCfg, total.money ) : formCfg;
-			const value = Array.isArray( total.prices ) && ! rule && '' === String( formula || '' ).trim() ? sumPrices( form, total.prices ) : evaluate( formula, ( key ) => numberOf( form, key ) );
+			const addsUp = Array.isArray( total.prices ) && ! rule && '' === String( formula || '' ).trim();
+			let value = addsUp ? sumPrices( form, total.prices ) : evaluate( formula, ( key ) => numberOf( form, key ) );
 			const amount = out.querySelector( '.rfb-total-amount' );
+
+			// Promo codes (0.159.0) lower a Total that adds up prices, one after another (as Schema::totals does).
+			if ( addsUp && null !== value ) {
+				value = applyPromos( form, value );
+			}
 
 			out.rfbValue = value;
 			out.classList.toggle( 'is-empty', null === value );
@@ -2483,6 +2750,18 @@
 
 			if ( 'discount' === line.source ) {
 				const wrapper = line.field ? find( line.field ) : null;
+				const promo = wrapper && 'promo' === wrapper.dataset.rfbType ? wrapper.querySelector( '[data-rfb-promo]' ) : null;
+
+				// A Promo code field (0.159.0): what its code takes off the subtotal, worked out with the subtotal.
+				if ( promo ) {
+					const state = shown( wrapper ) ? promoState( promo ) : null;
+
+					if ( state || editing ) {
+						lines.push( Object.assign( base, { label: textOf( fieldName( wrapper ) ) + ( state ? ' (' + state.code + ')' : '' ), promo: state, amount: 0, none: ! state } ) );
+					}
+
+					return;
+				}
 
 				let amount = Number( line.amount ) || 0;
 
@@ -2552,6 +2831,18 @@
 			}
 		} );
 
+		// An applied promo code that no line names (0.159.0): a discount line of its own.
+		const named = ( conf.lines || [] ).filter( ( l ) => 'discount' === l.source && l.field ).map( ( l ) => l.field );
+
+		form.querySelectorAll( '[data-rfb-type="promo"]' ).forEach( ( wrapper ) => {
+			const promo = wrapper.querySelector( '[data-rfb-promo]' );
+			const state = promo && shown( wrapper ) && ! named.includes( wrapper.dataset.rfbKey ) ? promoState( promo ) : null;
+
+			if ( state ) {
+				lines.push( { id: '', label: fieldName( wrapper ) + ' (' + state.code + ')', discount: true, promo: state, amount: 0 } );
+			}
+		} );
+
 		return { lines, picked };
 	}
 
@@ -2618,6 +2909,20 @@
 			const items = lines.filter( ( l ) => ! l.discount );
 			const discounts = lines.filter( ( l ) => l.discount );
 			const subtotal = items.reduce( ( sum, l ) => sum + ( l.info || l.head ? 0 : l.amount ), 0 );
+			// Promo codes come off what is left at their turn (a percentage of the subtotal after the discounts above).
+			let left = subtotal;
+
+			discounts.forEach( ( l ) => {
+				if ( l.promo ) {
+					const cut = promoOff( l.promo, left );
+
+					l.amount = cut || 0;
+					l.none = null === cut;
+				}
+
+				left -= l.amount;
+			} );
+
 			const off = discounts.reduce( ( sum, l ) => sum + l.amount, 0 );
 
 			items.forEach( ( l ) => {
@@ -2638,7 +2943,7 @@
 				row( 'rfb-it-sub', conf.subtotal, money( subtotal ) );
 			}
 
-			discounts.forEach( ( l ) => row( own( l ) + ' is-discount' + ( l.bold ? ' is-bold' : '' ), l.label, '-' + money( l.amount ), l.note ) );
+			discounts.forEach( ( l ) => row( own( l ) + ' is-discount' + ( l.bold ? ' is-bold' : '' ), l.label, l.none ? '—' : '-' + money( l.amount ), l.note ) );
 
 			// Total line: hidden when switched off (0.155.0).
 			if ( null !== conf.total && undefined !== conf.total ) {
@@ -3407,6 +3712,7 @@
 		root.querySelectorAll( '[data-rfb-flags]' ).forEach( ( el ) => once( el ) && initCountry( el ) );
 		root.querySelectorAll( 'input[data-rfb-picker]' ).forEach( ( el ) => once( el ) && initPicker( el ) );
 		root.querySelectorAll( '[data-rfb-address]' ).forEach( ( el ) => once( el ) && initAddress( el ) );
+		root.querySelectorAll( '[data-rfb-promo]' ).forEach( ( el ) => once( el ) && initPromo( el ) );
 		// A choice's number field (0.153.0) and a Number field's minus and plus (in Edit Mode too since 0.155.0, so the
 		// price and the Itemization follow them there).
 		root.querySelectorAll( '[data-rfb-qty], [data-rfb-count]' ).forEach( ( el ) => once( el ) && initStepper( el ) );

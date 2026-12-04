@@ -145,6 +145,77 @@ $rfb-widths: (
 		content: '*';
 	}
 
+	// Promo code (0.159.0): the box and its Apply button in a row (or the button under it), Remove while applied, a message.
+	.rfb-promo-row {
+		display: flex;
+		flex-wrap: var(--rfb-promo-wrap, nowrap);
+		align-items: stretch;
+		gap: var(--rfb-promo-gap, 8px);
+		min-width: 0;
+
+		> .rfb-input,
+		> .rfb-input-wrap {
+			flex: 1 1 140px;
+			min-width: 0;
+		}
+
+		.rfb-promo-input {
+			text-transform: uppercase;
+			letter-spacing: 0.04em;
+		}
+
+		.rfb-promo-apply {
+			flex: 0 0 var(--rfb-promo-btn-w, auto);
+			min-height: var(--rfb-input-height);
+			white-space: nowrap;
+		}
+	}
+
+	.rfb-promo.is-busy .rfb-promo-apply {
+		opacity: 0.6;
+		cursor: progress;
+	}
+
+	.rfb-promo.is-applied .rfb-promo-input {
+		border-color: var(--rfb-promo-applied, var(--rfb-promo-ok, #1a7f4b));
+	}
+
+	.rfb-promo-remove.rfb-promo-remove {
+		flex: none;
+		align-self: center;
+		min-height: 36px;
+		padding: 4px 6px;
+		border: 0;
+		background: none;
+		box-shadow: none;
+		color: var(--rfb-promo-remove, var(--rfb-muted));
+		cursor: pointer;
+		font-size: 13px;
+		text-decoration: underline;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	.rfb-promo-apply[hidden] {
+		display: none;
+	}
+
+	.rfb-promo-msg {
+		margin: var(--rfb-promo-msg-space, 6px) 0 0;
+		color: var(--rfb-promo-ok, #1a7f4b);
+		font-size: 13px;
+
+		&:empty {
+			display: none;
+		}
+	}
+
+	.rfb-promo.is-bad .rfb-promo-msg {
+		color: var(--rfb-promo-bad, var(--rfb-error));
+	}
+
 	// Address (0.123.0): the box and, under it, the addresses that match what is typed.
 	.rfb-address {
 		position: relative;
@@ -850,10 +921,12 @@ $rfb-widths: (
 		margin: 0 0 var(--rfb-gap);
 	}
 
+	// Numbered steps. Style > Progress on top (0.159.0) sets the --rfb-pg-* variables: place, gaps, numbers, names.
 	.rfb-stepper {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px 16px;
+		justify-content: var(--rfb-pg-justify, flex-start);
+		gap: 8px var(--rfb-pg-gap, 16px);
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -861,41 +934,58 @@ $rfb-widths: (
 		li {
 			display: flex;
 			align-items: center;
-			gap: 8px;
+			gap: var(--rfb-pg-num-gap, 8px);
 			margin: 0;
-			color: var(--rfb-muted);
+			color: var(--rfb-pg-title-color, var(--rfb-muted));
 			font-weight: 600;
+		}
+
+		.rfb-stepper-title {
+			display: var(--rfb-pg-title-d, inline);
 		}
 
 		.rfb-stepper-num {
 			display: inline-flex;
+			flex: none;
 			align-items: center;
 			justify-content: center;
-			width: 28px;
-			height: 28px;
-			border-radius: 50%;
-			background: color-mix(in srgb, var(--rfb-primary) 18%, #fff);
-			color: var(--rfb-primary);
-			font-size: 13px;
+			width: var(--rfb-pg-num-size, 28px);
+			height: var(--rfb-pg-num-size, 28px);
+			border-radius: var(--rfb-pg-num-radius, 50%);
+			background: var(--rfb-pg-num-bg, color-mix(in srgb, var(--rfb-pg-on, var(--rfb-primary)) 18%, #fff));
+			color: var(--rfb-pg-num-color, var(--rfb-pg-on, var(--rfb-primary)));
+			font-size: var(--rfb-pg-num-font, 13px);
 			font-weight: 700;
 		}
 
 		li.is-current {
-			color: var(--rfb-ink);
+			color: var(--rfb-pg-title-color-cur, var(--rfb-pg-text, var(--rfb-ink)));
+			font-weight: 700;
+
+			.rfb-stepper-title {
+				display: var(--rfb-pg-title-cur-d, inline);
+			}
 
 			.rfb-stepper-num {
-				background: var(--rfb-primary);
-				color: #fff;
+				background: var(--rfb-pg-num-bg-cur, var(--rfb-pg-on, var(--rfb-primary)));
+				color: var(--rfb-pg-num-color-cur, #fff);
 			}
 		}
 
-		li.is-done .rfb-stepper-num {
-			background: color-mix(in srgb, var(--rfb-primary) 30%, #fff);
-		}
+		li.is-done {
+			color: var(--rfb-pg-title-color-done, var(--rfb-pg-title-color, var(--rfb-muted)));
 
-		li.is-current {
-			font-weight: 700;
+			.rfb-stepper-num {
+				background: var(--rfb-pg-num-bg-done, color-mix(in srgb, var(--rfb-pg-on, var(--rfb-primary)) 30%, #fff));
+				color: var(--rfb-pg-num-color-done, var(--rfb-pg-num-color, var(--rfb-pg-on, var(--rfb-primary))));
+			}
 		}
+	}
+
+	// Justify: the steps spread over the whole row, the first at the left edge and the last at the right.
+	.rfb-progress-ring,
+	.rfb-progress-dots {
+		justify-content: var(--rfb-pg-justify, flex-start);
 	}
 
 	.rfb-bar {
@@ -3707,7 +3797,10 @@ $rfb-widths: (
 
 		.rfb-count-btn {
 			flex: 0 0 var(--rfb-step-w);
+			align-self: var(--rfb-qty-btn-align, stretch);
+			height: var(--rfb-qty-btn-h, auto);
 			min-width: 28px;
+			min-height: 0;
 			padding: 0;
 			border-color: var(--rfb-qty-border, var(--rfb-input-border));
 			background: var(--rfb-qty-btn-bg, var(--rfb-step-bg, var(--rfb-input-bg)));

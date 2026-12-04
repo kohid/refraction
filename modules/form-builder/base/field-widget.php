@@ -796,8 +796,9 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 				'type' => Controls_Manager::SWITCHER,
 				'description' => esc_html__( 'For choices with a Number field (Choice details): the − 0 + sits under the choice instead of inside it.', 'refraction' ),
 				'selectors' => [
-					'{{WRAPPER}} .rfb-check.has-qty' => 'margin-bottom: calc(var(--rfb-qty-out-h, 36px) + var(--rfb-qty-out-gap, 8px));',
-					'{{WRAPPER}} .rfb-check.has-qty .rfb-opt-qty' => 'position: absolute; top: calc(100% + 1.5px + var(--rfb-qty-out-gap, 8px)); left: 0; right: 0; width: auto; max-width: none; height: var(--rfb-qty-out-h, 36px); min-height: 0; margin: 0;',
+					// Style > Number field's Height and Widest reach it here too (0.159.0); narrower than the choice, it is centred.
+					'{{WRAPPER}} .rfb-check.has-qty' => 'margin-bottom: calc(var(--rfb-qty-h, var(--rfb-qty-out-h, 36px)) + var(--rfb-qty-out-gap, 8px));',
+					'{{WRAPPER}} .rfb-check.has-qty .rfb-opt-qty' => 'position: absolute; top: calc(100% + 1.5px + var(--rfb-qty-out-gap, 8px)); left: 0; right: 0; width: auto; max-width: var(--rfb-qty-max, none); height: var(--rfb-qty-h, var(--rfb-qty-out-h, 36px)); min-height: 0; margin: 0 auto;',
 				],
 				'separator' => 'before',
 				'condition' => $looks,
@@ -1030,6 +1031,8 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 		$this->end_controls_tab();
 		$this->end_controls_tabs();
 		$this->add_responsive_control( 'qty_btn_width', [ 'label' => esc_html__( 'Button width', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 20, 'max' => 80 ] ], 'selectors' => $var( '--rfb-qty-btn-w', '{{SIZE}}px' ), 'separator' => 'before' ] );
+		// Button height (0.159.0): shorter than the number box, the buttons sit in its middle. Empty: as high as the box.
+		$this->add_responsive_control( 'qty_btn_height', [ 'label' => esc_html__( 'Button height', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 16, 'max' => 72 ] ], 'selectors' => [ '{{WRAPPER}}' => '--rfb-qty-btn-h: {{SIZE}}px; --rfb-qty-btn-align: center;' ] ] );
 		$this->add_responsive_control( 'qty_sign_size', [ 'label' => esc_html__( 'Sign size', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 10, 'max' => 40 ] ], 'selectors' => $var( '--rfb-qty-sign', '{{SIZE}}px' ) ] );
 
 		$this->add_control( 'qty_box_heading', [ 'label' => esc_html__( 'Number box', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );

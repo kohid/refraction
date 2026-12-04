@@ -209,6 +209,12 @@ class Field_Renderer {
 			return;
 		}
 
+		if ( 'promo' === $type ) {
+			self::promo( $field, $value, $name, $id, $label_class, $required, $described_attr, $ctx );
+			echo '</div>';
+			return;
+		}
+
 		if ( 'group' === $type ) {
 			echo '<fieldset class="rfb-group"><legend class="rfb-legend">' . self::heading( $field, 'rfb-legend-text' ) . '</legend>' . self::description( $field, $id ) . '<div class="rfb-form-grid" data-rfb-scope>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			self::render_fields( $field['children'], is_array( $value ) ? $value : [], $name, $errors, $ctx, $path );
@@ -747,6 +753,48 @@ class Field_Renderer {
 
 		echo '<span class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . ' id="' . esc_attr( $id ) . '-label">' . self::label_text( $field, $id ) . '</span>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '<output class="rfb-total"' . self::follows_form( $field ) . ' aria-labelledby="' . esc_attr( $id ) . '-label" aria-live="polite" data-rfb-total="' . esc_attr( (string) wp_json_encode( $config ) ) . '"><span class="rfb-total-amount">' . esc_html( $shown ) . '</span></output>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped parts.
+	}
+
+	/**
+	 * A Promo code (0.159.0): a box and an Apply button. Apply asks the site whether the code is good
+	 * (Shortcodes::promo_check); the codes never reach the page, except in the editor's preview of a form not saved yet,
+	 * where the editor tries them in the browser. A good code lowers the Total amount and shows in the Itemization.
+	 */
+	private static function promo( array $field, $value, string $name, string $id, string $label_class, string $required, string $described_attr, array $ctx ): void {
+		$slug = (string) ( $ctx['collection'] ?? '' );
+		$cfg = self::money( $field, $ctx );
+		$config = [
+			'ok' => $field['promo_ok'],
+			'bad' => $field['promo_bad'],
+			/* translators: {min}: the lowest total, an amount. */
+			'need' => __( 'This code needs a total of at least {min}.', 'refraction' ),
+			'symbol' => $cfg['currency_symbol'],
+			'after' => 'after' === $cfg['currency_position'],
+			'money' => Money::js( $cfg ),
+		];
+
+		$editing = class_exists( 'Refraction\\Plugin' ) && isset( \Refraction\Plugin::$instance->editor ) && \Refraction\Plugin::$instance->editor->is_edit_mode();
+
+		if ( '' !== $slug && function_exists( 'admin_url' ) && ! $editing ) {
+			$config['url'] = add_query_arg( [ 'action' => Shortcodes::ACTION_PROMO, 'collection' => $slug, 'field' => $field['key'] ], admin_url( 'admin-ajax.php' ) );
+		} elseif ( function_exists( 'current_user_can' ) && current_user_can( 'edit_posts' ) ) {
+			// The editor's preview (editors only): the codes as set in the panel, tried in the browser.
+			$config['codes'] = array_map( static function ( array $row ): array {
+				return [ 'code' => $row['code'], 'kind' => $row['kind'], 'value' => $row['value'], 'min' => $row['min_total'] ];
+			}, $field['promo_codes'] );
+		}
+
+		$typed = is_scalar( $value ) ? (string) $value : '';
+		$icon = self::field_icon( $field );
+
+		echo '<label class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . ' for="' . esc_attr( $id ) . '">' . self::label_text( $field, $id ) . '</label>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<div class="rfb-promo" data-rfb-promo="' . esc_attr( (string) wp_json_encode( $config ) ) . '"><div class="rfb-promo-row">';
+		echo '' !== $icon ? '<div class="rfb-input-wrap has-icon">' . $icon : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped icon markup.
+		echo '<input class="rfb-input rfb-promo-input" type="text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( $typed ) . '" placeholder="' . esc_attr( $field['placeholder'] ) . '" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40"' . $required . $described_attr . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed attributes.
+		echo '' !== $icon ? '</div>' : '';
+		echo '<button type="button" class="rfb-btn rfb-btn-primary rfb-promo-apply' . ( '' !== ( $field['promo_class'] ?? '' ) ? ' ' . esc_attr( $field['promo_class'] ) : '' ) . '">' . esc_html( $field['promo_button'] ) . '</button>';
+		echo '<button type="button" class="rfb-promo-remove" hidden>' . esc_html( $field['promo_remove'] ) . '</button>';
+		echo '</div><p class="rfb-promo-msg" aria-live="polite"></p></div>';
 	}
 
 	/** The Amount input: a text box that writes 1,200.50 as you type, with the currency symbol and the period beside it. */

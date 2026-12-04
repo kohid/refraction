@@ -22,6 +22,10 @@ class Shortcodes {
 	const ACTION_SUBMIT = 'refraction_fb_submit';
 	const ACTION_TOKEN = 'refraction_fb_token';
 	const ACTION_ADDRESS = 'refraction_fb_address';
+	const ACTION_PROMO = 'refraction_fb_promo';
+
+	/** Promo code tries a connection may make in ten minutes (0.159.0), so codes can not be guessed one by one. */
+	const PROMO_TRIES = 20;
 
 	private Collections $collections;
 	private Records $records;
@@ -41,6 +45,8 @@ class Shortcodes {
 		add_action( 'wp_ajax_' . self::ACTION_TOKEN, [ $this, 'fresh_token' ] );
 		add_action( 'wp_ajax_nopriv_' . self::ACTION_ADDRESS, [ $this, 'address_search' ] );
 		add_action( 'wp_ajax_' . self::ACTION_ADDRESS, [ $this, 'address_search' ] );
+		add_action( 'wp_ajax_nopriv_' . self::ACTION_PROMO, [ $this, 'promo_check' ] );
+		add_action( 'wp_ajax_' . self::ACTION_PROMO, [ $this, 'promo_check' ] );
 		add_action( 'wp_ajax_' . self::ACTION_EMAIL_PREVIEW, [ $this, 'email_preview' ] );
 	}
 
@@ -82,6 +88,81 @@ class Shortcodes {
 		}
 
 		wp_send_json_success( [ 'items' => Address::suggest( $field, $typed ) ] );
+	}
+
+	/**
+	 * Whether a typed promo code is good (0.159.0), for the Apply button: the code's discount, or the message saying why
+	 * not. The codes stay on the server; a connection gets PROMO_TRIES tries in ten minutes.
+	 */
+	public function promo_check(): void {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read only, like the form itself.
+		$slug = isset( $_GET['collection'] ) ? Schema::slug( wp_unslash( $_GET['collection'] ) ) : '';
+		$key = isset( $_GET['field'] ) ? Schema::key( wp_unslash( $_GET['field'] ) ) : '';
+		$typed = isset( $_GET['code'] ) ? sanitize_text_field( wp_unslash( $_GET['code'] ) ) : '';
+		$base = isset( $_GET['base'] ) && is_numeric( $_GET['base'] ) ? (float) $_GET['base'] : null;
+		// phpcs:enable
+		$definition = '' !== $slug ? $this->collections->get( $slug ) : null;
+		$field = $definition && $definition['public_form'] && '' !== $key ? Schema::field( $definition, $key ) : null;
+
+		nocache_headers();
+
+		if ( ! $field || 'promo' !== $field['type'] ) {
+			wp_send_json_error( null, 404 );
+		}
+
+		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$limit = 'rfb_promo_' . md5( $slug . '|' . $ip );
+		$tries = (int) get_transient( $limit );
+
+		if ( $tries >= self::PROMO_TRIES ) {
+			wp_send_json_success( [ 'ok' => false, 'message' => __( 'Too many tries. Please wait a few minutes.', 'refraction' ) ] );
+		}
+
+		set_transient( $limit, $tries + 1, 10 * MINUTE_IN_SECONDS );
+		wp_send_json_success( self::promo_answer( $field, Schema::promo_check( $field, $typed, self::promo_uses( $slug )[ $key ] ?? [], $base ) ) );
+	}
+
+	/** A promo check as the script reads it: ok with the code, kind and value (and the lowest total), or the message. */
+	public static function promo_answer( array $field, array $check ): array {
+		if ( $check['ok'] ) {
+			return [ 'ok' => true, 'code' => $check['code'], 'kind' => $check['kind'], 'value' => $check['value'], 'min' => $check['min_total'] ];
+		}
+
+		$messages = [
+			'expired' => __( 'This code has expired.', 'refraction' ),
+			'used' => __( 'This code has been used up.', 'refraction' ),
+			/* translators: %s: the lowest total, a number. */
+			'min' => sprintf( __( 'This code needs a total of at least %s.', 'refraction' ), (string) ( $check['min_total'] ?? '' ) ),
+		];
+
+		return [ 'ok' => false, 'message' => $messages[ $check['reason'] ?? '' ] ?? $field['promo_bad'] ];
+	}
+
+	/** Times each promo code of a form was used (0.159.0): field key => CODE => n. */
+	public static function promo_uses( string $slug ): array {
+		$all = get_option( 'refraction_fb_promo_uses', [] );
+
+		return is_array( $all[ $slug ] ?? null ) ? $all[ $slug ] : [];
+	}
+
+	/** Counts the promo codes a saved submission used. */
+	private static function count_promo_uses( string $slug, array $definition, array $values ): void {
+		$all = get_option( 'refraction_fb_promo_uses', [] );
+		$all = is_array( $all ) ? $all : [];
+		$changed = false;
+
+		foreach ( Schema::flat( $definition['fields'] ) as $field ) {
+			$code = 'promo' === $field['type'] ? Schema::promo_code( $values[ $field['key'] ] ?? '' ) : '';
+
+			if ( '' !== $code ) {
+				$all[ $slug ][ $field['key'] ][ $code ] = (int) ( $all[ $slug ][ $field['key'] ][ $code ] ?? 0 ) + 1;
+				$changed = true;
+			}
+		}
+
+		if ( $changed ) {
+			update_option( 'refraction_fb_promo_uses', $all, false );
+		}
 	}
 
 	/**
@@ -548,6 +629,8 @@ class Shortcodes {
 		}
 
 		$stored = $this->uploads->process( $definition, $_FILES, [], [], $input ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce checked above; Uploads validates every entry.
+		// Promo codes are checked against their uses so far (0.159.0).
+		Schema::$promo_uses = self::promo_uses( $slug );
 		$result = Schema::validate( $definition, $input, [], $stored['files'] );
 		// An upload's own message (wrong type, too large) is more helpful than the generic "choose a file".
 		$errors = $stored['errors'] + $result['errors'];
@@ -566,6 +649,7 @@ class Shortcodes {
 			$fail( [ '_form' => __( 'Your submission could not be saved. Please try again.', 'refraction' ) ], $result['values'] );
 		}
 
+		self::count_promo_uses( $slug, $definition, $result['values'] );
 		$reference = $this->reference( $id, $settings );
 		$this->notify( $id, $definition, $result['values'], $reference );
 		$this->confirm( $definition, $result['values'], $reference );

@@ -821,6 +821,42 @@ t( 'choice tooltip: its trigger, icon, position, opens from and on', 'Why?' === 
 t( 'choice tooltip: unknown values fall back (info icon, auto, as the field)', 'info' === $tb['tip_icon'] && 'auto' === $tb['tip_position'] && '' === $tb['tip_open'] && '' === $tb['tip_on'] && '' === $tb['tip_trigger'] );
 t( 'choice tooltip: survives cleaning again', $tips['option_extras'] === S::clean_field( $tips )['option_extras'] );
 
+// Promo code field (0.159.0): codes cleaned from the panel, checked (unknown, expired, used up, lowest total), and
+// taken off a Total that adds up prices, on the server too.
+$promo = S::clean_field( [ 'label' => 'Promo', 'key' => 'promo', 'type' => 'promo', 'promo_codes' => [
+	[ 'code' => ' save10 ', 'promo_kind' => 'percent', 'promo_value' => 10 ],
+	[ 'code' => 'TENOFF', 'promo_kind' => 'amount', 'promo_value' => 10, 'promo_min' => 50 ],
+	[ 'code' => 'old', 'promo_kind' => 'amount', 'promo_value' => 5, 'promo_expires' => '2020-01-31' ],
+	[ 'code' => 'once', 'promo_kind' => 'percent', 'promo_value' => 150, 'promo_max_uses' => 1 ],
+	[ 'code' => 'SAVE10', 'promo_kind' => 'amount', 'promo_value' => 99 ],
+	[ 'code' => '!!!', 'promo_value' => 3 ],
+], 'promo_class' => 'rfb-type-success "><x' ] );
+$codes = array_column( $promo['promo_codes'], null, 'code' );
+t( 'promo: codes in capitals, the first of a repeated code kept, empty codes dropped', [ 'SAVE10', 'TENOFF', 'OLD', 'ONCE' ] === array_keys( $codes ) && 10.0 === $codes['SAVE10']['value'] && 'percent' === $codes['SAVE10']['kind'] );
+t( 'promo: a percentage is at most 100; last day, uses and lowest total kept', 100.0 === $codes['ONCE']['value'] && 1 === $codes['ONCE']['max_uses'] && '2020-01-31' === $codes['OLD']['expires'] && 50.0 === $codes['TENOFF']['min_total'] && null === $codes['SAVE10']['min_total'] );
+t( 'promo: survives cleaning again; texts have defaults; the button class is cleaned', $promo['promo_codes'] === S::clean_field( $promo )['promo_codes'] && 'Apply' === $promo['promo_button'] && '' !== $promo['promo_bad'] && false === strpos( $promo['promo_class'], '"' ) && [] === S::clean_field( [ 'label' => 'T', 'type' => 'text', 'promo_codes' => [ [ 'code' => 'X' ] ] ] )['promo_codes'] );
+S::$now = new DateTimeImmutable( '2026-06-01 12:00' );
+t( 'promo check: typed in small letters works; unknown and empty are not valid', true === S::promo_check( $promo, 'save10' )['ok'] && 'unknown' === S::promo_check( $promo, 'NOPE' )['reason'] && 'unknown' === S::promo_check( $promo, '' )['reason'] );
+t( 'promo check: past its last day, used up, under the lowest total', 'expired' === S::promo_check( $promo, 'OLD' )['reason'] && 'used' === S::promo_check( $promo, 'ONCE', [ 'ONCE' => 1 ] )['reason'] && true === S::promo_check( $promo, 'ONCE', [ 'ONCE' => 0 ] )['ok'] && 'min' === S::promo_check( $promo, 'TENOFF', [], 40.0 )['reason'] && true === S::promo_check( $promo, 'TENOFF', [], 50.0 )['ok'] );
+S::$now = new DateTimeImmutable( '2020-01-31 23:00' );
+t( 'promo check: still good on its last day', true === S::promo_check( $promo, 'old' )['ok'] );
+S::$now = null;
+t( 'promo discount: 10% of 85 is 8.50; a fixed amount is never more than the total; nothing for a bad check', 8.5 === S::promo_discount( S::promo_check( $promo, 'SAVE10' ), 85.0 ) && 60.0 === S::promo_discount( [ 'ok' => true, 'kind' => 'amount', 'value' => 80.0 ], 60.0 ) && 0.0 === S::promo_discount( [ 'ok' => false ], 60.0 ) );
+$pdef = S::definition( [ 'fields' => [
+	[ 'key' => 'extras', 'label' => 'Extras', 'type' => 'checkbox', 'options' => "a|A\nb|B", 'option_extras' => [ [ 'choice' => 'a', 'price' => 60 ], [ 'choice' => 'b', 'price' => 40 ] ] ],
+	[ 'key' => 'code', 'label' => 'Code', 'type' => 'promo', 'promo_codes' => [ [ 'code' => 'SAVE10', 'promo_kind' => 'percent', 'promo_value' => 10 ], [ 'code' => 'TENOFF', 'promo_kind' => 'amount', 'promo_value' => 10, 'promo_min' => 80 ] ] ],
+	[ 'key' => 'price', 'label' => 'Price', 'type' => 'total' ],
+] ] );
+$pr = S::validate( $pdef, [ 'extras' => [ 'a', 'b' ], 'code' => 'save10' ] );
+t( 'promo submit: a good code is kept in capitals and takes 10% off the Total (100 -> 90)', [] === $pr['errors'] && 'SAVE10' === $pr['values']['code'] && 90.0 === (float) $pr['values']['price'] );
+$pr = S::validate( $pdef, [ 'extras' => [ 'a', 'b' ], 'code' => 'BOGUS' ] );
+t( 'promo submit: a bad code is refused with the field\'s message', isset( $pr['errors']['code'] ) );
+$pr = S::validate( $pdef, [ 'extras' => [ 'a' ], 'code' => 'TENOFF' ] );
+t( 'promo submit: under its lowest total a code takes nothing off (60 stays 60); with no code nothing either', 60.0 === (float) $pr['values']['price'] && 100.0 === (float) S::validate( $pdef, [ 'extras' => [ 'a', 'b' ] ] )['values']['price'] );
+S::$promo_uses = [ 'code' => [ 'SAVE10' => 0 ] ];
+t( 'promo submit: the uses are read per field', 90.0 === (float) S::validate( $pdef, [ 'extras' => [ 'a', 'b' ], 'code' => 'SAVE10' ] )['values']['price'] );
+S::$promo_uses = [];
+
 // Form buttons (0.99.0): the Button widget's type, size and ID on the form's buttons.
 foreach ( [ 'esc_html__' => 'return $t;', 'esc_attr' => 'return htmlspecialchars( (string) $t, ENT_QUOTES );', 'sanitize_html_class' => 'return preg_replace( "/[^A-Za-z0-9_-]/", "", (string) $t );' ] as $fn => $body ) {
 	if ( ! function_exists( $fn ) ) {

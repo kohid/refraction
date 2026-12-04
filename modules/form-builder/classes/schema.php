@@ -134,6 +134,7 @@ class Schema {
 					'signature' => self::t( 'Signature' ),
 					'hidden' => self::t( 'Hidden field' ),
 					'total' => self::t( 'Total amount' ),
+					'promo' => self::t( 'Promo code' ),
 				],
 			],
 		];
@@ -171,7 +172,7 @@ class Schema {
 			'text' => 'text-fields', 'address' => 'location-on', 'textarea' => 'notes', 'name' => 'badge', 'number' => 'pin', 'currency' => 'payments', 'email' => 'mail',
 			'phone' => 'call', 'url' => 'link', 'country' => 'public', 'date' => 'calendar-month', 'time' => 'schedule', 'datetime' => 'event',
 			'select' => 'arrow-drop-down-circle', 'radio' => 'radio-button-checked', 'checkbox' => 'check-box', 'toggle' => 'toggle-on', 'rating' => 'star',
-			'file' => 'upload-file', 'signature' => 'draw', 'hidden' => 'visibility-off', 'summary' => 'checklist', 'total' => 'payments',
+			'file' => 'upload-file', 'signature' => 'draw', 'hidden' => 'visibility-off', 'summary' => 'checklist', 'total' => 'payments', 'promo' => 'redeem',
 		];
 	}
 
@@ -555,6 +556,15 @@ class Schema {
 			// choice cards and the Amount fields.
 			'sum_prices' => 'total' === $type && ( ! empty( $raw['sum_prices'] ) || '' === trim( (string) ( $raw['formula'] ?? '' ) ) ),
 			'sum_keys' => 'total' === $type ? array_values( array_filter( array_map( [ self::class, 'key' ], is_array( $raw['sum_keys'] ?? null ) ? $raw['sum_keys'] : preg_split( '/[\s,]+/', (string) ( $raw['sum_keys'] ?? '' ) ) ) ) ) : [],
+			// Promo code (0.159.0): the codes, their discount and limits, and the words around them. The codes are never
+			// sent to a visitor's browser (Shortcodes::promo_check answers for one code at a time).
+			'promo_codes' => 'promo' === $type ? self::promo_codes( $raw['promo_codes'] ?? [] ) : [],
+			'promo_button' => 'promo' === $type ? ( self::text( $raw['promo_button'] ?? '', 30 ) ?: self::t( 'Apply' ) ) : '',
+			'promo_ok' => 'promo' === $type ? ( self::text( $raw['promo_ok'] ?? '', 120 ) ?: self::t( 'Code {code} applied: {discount} off.' ) ) : '',
+			'promo_bad' => 'promo' === $type ? ( self::text( $raw['promo_bad'] ?? '', 120 ) ?: self::t( 'This code is not valid.' ) ) : '',
+			'promo_remove' => 'promo' === $type ? ( self::text( $raw['promo_remove'] ?? '', 30 ) ?: self::t( 'Remove' ) ) : '',
+			// The Apply button's look classes (Form_Buttons::classes: type, size, hover animation).
+			'promo_class' => 'promo' === $type ? trim( (string) preg_replace( '/[^A-Za-z0-9_\- ]/', '', (string) ( $raw['promo_class'] ?? '' ) ) ) : '',
 			'notice_hours' => in_array( $type, [ 'date', 'datetime' ], true ) ? max( 0, min( 8760, (int) ( $raw['notice_hours'] ?? 0 ) ) ) : 0,
 			'max_days' => in_array( $type, [ 'date', 'datetime' ], true ) ? max( 0, min( 1095, (int) ( $raw['max_days'] ?? 0 ) ) ) : 0,
 			'closed_days' => in_array( $type, [ 'date', 'datetime' ], true ) ? self::weekdays( $raw['closed_days'] ?? [] ) : [],
@@ -677,6 +687,103 @@ class Schema {
 			'position' => in_array( $raw['position'] ?? '', [ 'auto', 'top', 'bottom', 'left', 'right' ], true ) ? $raw['position'] : 'auto',
 		];
 	}
+
+	/**
+	 * A Promo code field's codes (0.159.0), from the panel (code, promo_kind, promo_value, promo_expires, promo_max_uses,
+	 * promo_min) or cleaned before (code, kind, value, expires, max_uses, min_total). Codes are kept in capitals (a code
+	 * is matched whatever its case), letters, digits, - and _ only, one row per code, at most 200.
+	 *
+	 * @return array<int,array{code:string,kind:string,value:float,expires:string,max_uses:int,min_total:?float}>
+	 */
+	public static function promo_codes( $raw ): array {
+		$out = [];
+
+		foreach ( is_array( $raw ) ? $raw : [] as $row ) {
+			if ( ! is_array( $row ) || count( $out ) >= 200 ) {
+				continue;
+			}
+
+			$code = self::promo_code( $row['code'] ?? '' );
+
+			if ( '' === $code || isset( $out[ $code ] ) ) {
+				continue;
+			}
+
+			$kind = 'percent' === ( $row['promo_kind'] ?? $row['kind'] ?? '' ) ? 'percent' : 'amount';
+			$value = max( 0.0, (float) ( is_numeric( $row['promo_value'] ?? $row['value'] ?? null ) ? ( $row['promo_value'] ?? $row['value'] ) : 0 ) );
+			$expires = substr( (string) ( $row['promo_expires'] ?? $row['expires'] ?? '' ), 0, 10 );
+
+			$out[ $code ] = [
+				'code' => $code,
+				'kind' => $kind,
+				'value' => 'percent' === $kind ? min( 100.0, $value ) : $value,
+				'expires' => 1 === preg_match( '/^\d{4}-\d{2}-\d{2}$/', $expires ) ? $expires : '',
+				'max_uses' => max( 0, (int) ( $row['promo_max_uses'] ?? $row['max_uses'] ?? 0 ) ),
+				'min_total' => self::number_or_null( $row['promo_min'] ?? $row['min_total'] ?? null ),
+			];
+		}
+
+		return array_values( $out );
+	}
+
+	/** A promo code as it is matched: trimmed, in capitals, letters, digits, - and _ only, at most 40. */
+	public static function promo_code( $raw ): string {
+		return substr( (string) preg_replace( '/[^A-Z0-9_-]/', '', strtoupper( trim( is_scalar( $raw ) ? (string) $raw : '' ) ) ), 0, 40 );
+	}
+
+	/**
+	 * Checks a typed promo code (0.159.0): known, not past its last day (the site's date), not used up, and, when the
+	 * amount before the discount is given, at least its lowest total. ok with the code, kind and value, or the reason.
+	 *
+	 * @param array      $field The Promo code field.
+	 * @param mixed      $typed What the visitor typed.
+	 * @param array      $uses  Times each code was used: CODE => n.
+	 * @param float|null $base  The amount before the discount; null: not checked.
+	 * @return array{ok:bool,code:string,kind?:string,value?:float,min_total?:?float,reason?:string}
+	 */
+	public static function promo_check( array $field, $typed, array $uses = [], ?float $base = null ): array {
+		$code = self::promo_code( $typed );
+		$found = null;
+
+		foreach ( (array) ( $field['promo_codes'] ?? [] ) as $row ) {
+			if ( $code === $row['code'] ) {
+				$found = $row;
+				break;
+			}
+		}
+
+		if ( '' === $code || ! $found ) {
+			return [ 'ok' => false, 'code' => $code, 'reason' => 'unknown' ];
+		}
+
+		if ( '' !== $found['expires'] && self::now()->format( 'Y-m-d' ) > $found['expires'] ) {
+			return [ 'ok' => false, 'code' => $code, 'reason' => 'expired' ];
+		}
+
+		if ( $found['max_uses'] > 0 && (int) ( $uses[ $code ] ?? 0 ) >= $found['max_uses'] ) {
+			return [ 'ok' => false, 'code' => $code, 'reason' => 'used' ];
+		}
+
+		if ( null !== $base && null !== $found['min_total'] && $base < $found['min_total'] ) {
+			return [ 'ok' => false, 'code' => $code, 'reason' => 'min', 'min_total' => $found['min_total'] ];
+		}
+
+		return [ 'ok' => true, 'code' => $code, 'kind' => $found['kind'], 'value' => $found['value'], 'min_total' => $found['min_total'] ];
+	}
+
+	/** What a checked promo code takes off an amount: a fixed amount or a percentage, never more than the amount. */
+	public static function promo_discount( array $check, float $base ): float {
+		if ( empty( $check['ok'] ) || $base <= 0 ) {
+			return 0.0;
+		}
+
+		$off = 'percent' === $check['kind'] ? $base * $check['value'] / 100 : (float) $check['value'];
+
+		return round( min( $base, max( 0.0, $off ) ), 2 );
+	}
+
+	/** Times each promo code of a form was used, by field key (set by Shortcodes before checking a submission). */
+	public static array $promo_uses = [];
 
 	/** Total rules: [ { conditions, formula } ], the first that matches gives the formula. */
 	private static function total_rules( $raw ): array {
@@ -1646,6 +1753,13 @@ class Schema {
 
 				return $out( 'currency' === $type ? number_format( $number, 2, '.', '' ) : self::number_text( $number ), false );
 
+			case 'promo':
+				// Checked again on submit (0.159.0): an unknown, past or used-up code is refused; the lowest total is
+				// checked with the Total (Schema::totals), which then gives no discount.
+				$check = self::promo_check( $field, $value, (array) ( self::$promo_uses[ $field['key'] ] ?? [] ) );
+
+				return $check['ok'] ? $out( $check['code'], false ) : $out( $value, false, $field['promo_bad'] );
+
 			case 'address':
 				return ! empty( $field['address_strict'] ) && ! Address::allows( $field, $value )
 					? $out( $value, false, self::t( 'Choose an address from the list.' ) )
@@ -1966,7 +2080,18 @@ class Schema {
 				}
 			}
 
-			$result = '' === trim( $formula ) && ! empty( $field['sum_prices'] ) ? self::sum_prices( $field, $by_key, $values, $hidden ) : Formula::evaluate( $formula, $number );
+			$adds_up = '' === trim( $formula ) && ! empty( $field['sum_prices'] );
+			$result = $adds_up ? self::sum_prices( $field, $by_key, $values, $hidden ) : Formula::evaluate( $formula, $number );
+
+			// Promo codes (0.159.0) take their discount off a Total that adds up the prices, one after another.
+			if ( $adds_up && null !== $result ) {
+				foreach ( $by_key as $key => $promo ) {
+					if ( 'promo' === $promo['type'] && ! isset( $hidden[ $key ] ) && '' !== (string) ( $values[ $key ] ?? '' ) ) {
+						$result -= self::promo_discount( self::promo_check( $promo, $values[ $key ], (array) ( self::$promo_uses[ $key ] ?? [] ), $result ), $result );
+					}
+				}
+			}
+
 			$values[ $field['key'] ] = null === $result ? '' : number_format( $result, 2, '.', '' );
 		}
 	}

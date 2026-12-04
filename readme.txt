@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.158.0
+Stable tag: 0.159.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,11 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.159.0 =
+* Form Builder: new Promo code field. Visitors type a code (SAVE10) and press Apply. A good code takes a percentage or a fixed amount off every Total that adds up prices, and shows as a discount line in the Itemization ("Promo code (SAVE10)"). Each code can have a last day, a number of uses and a lowest total. Your codes stay on the server: the browser asks about one code at a time (at most 20 tries in 10 minutes), and the server checks the code again and counts the use when the form is sent. Style: the Apply button (all the Button settings), the button beside or under the box (per device), the Remove button, and the message colors. "Show in the editor" shows the applied or not-valid message in Edit Mode so you can style it.
+* Form Builder, Steps: "Step title" (Show / Hide) hides the title above each step's fields. Style > Progress on top (Numbered steps, ring and dots): Position (left, center, right or justify, per device), Step names (all, only the current one, or none, per device), space between, space below; the numbers' size, font size, corners and space beside the name; colors for to do, current and done; step names font; and a box (background, border, corners, padding).
+* Form Builder, Choices (many), Style > Number field: Button height for the − and + buttons, and Widest now works when the number field sits outside the choice box.
 
 = 0.158.0 =
 * Form Builder, Choices (one and many), Choice details: each choice's tooltip settings are in its own row, under its Tooltip text: Tooltip trigger text, Trigger icon (none, info or your own), Tooltip position, Opens from (the icon or words, or the whole choice box) and Opens on (or as the field's). On phones a tile with its own tooltip starts its name under the corners. The Tool Tip at the bottom of Choice details is now named "Tool Tip beside the field's name".

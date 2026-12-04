@@ -180,6 +180,16 @@ class Steps extends Widget_Nested_Base {
 			],
 			'condition' => [ 'step_layout!' => 'accordion' ],
 		] );
+		// The step's own title (and description) above its fields (0.159.0): shown or hidden, in Edit Mode as on the site.
+		$this->add_control( 'step_head_show', [
+			'label' => esc_html__( 'Step title above the fields', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'show',
+			'options' => [ 'show' => esc_html__( 'Show', 'refraction' ), 'hide' => esc_html__( 'Hide', 'refraction' ) ],
+			'selectors_dictionary' => [ 'show' => '', 'hide' => 'display: none;' ],
+			'selectors' => [ '{{WRAPPER}} .rfb-step > .rfb-step-head, {{WRAPPER}} .rfb-step-slot > .rfb-step-head' => '{{VALUE}}' ],
+			'description' => esc_html__( 'The title (and description) at the top of each step. The progress keeps the step names.', 'refraction' ),
+		] );
 		$this->add_control( 'step_counter', [
 			'label' => esc_html__( 'Show "Step 1/6" above each step', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
@@ -314,6 +324,9 @@ class Steps extends Widget_Nested_Base {
 		$this->add_responsive_control( 'step_gap', [ 'label' => esc_html__( 'Space under the title', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 0, 'max' => 60 ] ], 'selectors' => [ '{{WRAPPER}} .rfb-step-head' => 'margin-bottom: {{SIZE}}{{UNIT}};' ] ] );
 		$this->end_controls_section();
 
+		// Progress on top (0.159.0): where it sits and how the numbered steps look, as variables the script's markup reads.
+		$this->register_progress_style();
+
 		// Progress, sidebar and accordion colors (0.98.0), as variables the script's markup reads.
 		$this->start_controls_section( 'section_style_progress', [ 'label' => esc_html__( 'Progress and sidebar', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
 		$var = static fn( string $name ): array => [ '{{WRAPPER}}' => $name . ': {{VALUE}};' ];
@@ -430,6 +443,76 @@ class Steps extends Widget_Nested_Base {
 		$this->end_controls_section();
 		$this->start_controls_section( 'section_style_submit', [ 'label' => esc_html__( 'Submit button', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE, 'condition' => [ 'submit_show' => 'yes' ] ] );
 		Form_Buttons::style_controls( $this, 'submit', self::button( 'submit' ) );
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style > Progress on top (0.159.0): its place in the row (left, center, right, spread out) for Numbered steps, Ring
+	 * and Dots, and the Numbered steps' look: numbers, titles (all, the current one, none), colors per state, a box.
+	 */
+	private function register_progress_style(): void {
+		$top = [ 'step_layout' => 'top' ];
+		$var = static fn( string $name, string $value = '{{VALUE}}' ): array => [ '{{WRAPPER}}' => $name . ': ' . $value . ';' ];
+		$px = static fn( string $name ): array => [ '{{WRAPPER}}' => $name . ': {{SIZE}}{{UNIT}};' ];
+
+		$this->start_controls_section( 'section_style_pg_top', [ 'label' => esc_html__( 'Progress on top', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE, 'condition' => $top ] );
+		$this->add_responsive_control( 'pg_align', [
+			'label' => esc_html__( 'Position', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'options' => [
+				'flex-start' => [ 'title' => esc_html__( 'Left', 'refraction' ), 'icon' => 'rficon-h-align-left' ],
+				'center' => [ 'title' => esc_html__( 'Center', 'refraction' ), 'icon' => 'rficon-h-align-center' ],
+				'flex-end' => [ 'title' => esc_html__( 'Right', 'refraction' ), 'icon' => 'rficon-h-align-right' ],
+				'space-between' => [ 'title' => esc_html__( 'Justify', 'refraction' ), 'icon' => 'rficon-h-align-stretch' ],
+			],
+			'selectors' => $var( '--rfb-pg-justify' ),
+			'description' => esc_html__( 'For Numbered steps, Ring and Dots. Justify spreads the steps over the whole width.', 'refraction' ),
+		] );
+		$this->add_responsive_control( 'pg_titles', [
+			'label' => esc_html__( 'Step names', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'options' => [
+				'' => esc_html__( 'Default (all)', 'refraction' ),
+				'all' => esc_html__( 'All', 'refraction' ),
+				'current' => esc_html__( 'The current step only', 'refraction' ),
+				'none' => esc_html__( 'None (numbers only)', 'refraction' ),
+			],
+			'selectors_dictionary' => [ 'all' => '--rfb-pg-title-d: inline; --rfb-pg-title-cur-d: inline;', 'current' => '--rfb-pg-title-d: none; --rfb-pg-title-cur-d: inline;', 'none' => '--rfb-pg-title-d: none; --rfb-pg-title-cur-d: none;' ],
+			'selectors' => [ '{{WRAPPER}}' => '{{VALUE}}' ],
+			'description' => esc_html__( 'For Numbered steps. On a phone, "The current step only" keeps the row on one line.', 'refraction' ),
+		] );
+		$this->add_responsive_control( 'pg_gap', [ 'label' => esc_html__( 'Space between steps', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 0, 'max' => 80 ] ], 'selectors' => $px( '--rfb-pg-gap' ) ] );
+		$this->add_responsive_control( 'pg_space', [ 'label' => esc_html__( 'Space under the progress', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 0, 'max' => 100 ] ], 'selectors' => [ '{{WRAPPER}} .rfb-progress' => 'margin-bottom: {{SIZE}}{{UNIT}};' ] ] );
+
+		$this->add_control( 'pg_num_heading', [ 'label' => esc_html__( 'Numbers', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
+		$this->add_responsive_control( 'pg_num_size', [ 'label' => esc_html__( 'Circle size', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 16, 'max' => 80 ] ], 'selectors' => $px( '--rfb-pg-num-size' ) ] );
+		$this->add_responsive_control( 'pg_num_font', [ 'label' => esc_html__( 'Number size', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 8, 'max' => 40 ] ], 'selectors' => $px( '--rfb-pg-num-font' ) ] );
+		$this->add_responsive_control( 'pg_num_radius', [ 'label' => esc_html__( 'Corners', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'size_units' => [ 'px', '%' ], 'range' => [ 'px' => [ 'min' => 0, 'max' => 40 ], '%' => [ 'min' => 0, 'max' => 50 ] ], 'selectors' => $px( '--rfb-pg-num-radius' ) ] );
+		$this->add_responsive_control( 'pg_num_gap', [ 'label' => esc_html__( 'Space between number and name', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 0, 'max' => 40 ] ], 'selectors' => $px( '--rfb-pg-num-gap' ) ] );
+
+		$states = [
+			'todo' => [ esc_html__( 'To do', 'refraction' ), '' ],
+			'cur' => [ esc_html__( 'Current', 'refraction' ), '-cur' ],
+			'done' => [ esc_html__( 'Done', 'refraction' ), '-done' ],
+		];
+		$this->start_controls_tabs( 'pg_state_tabs' );
+		foreach ( $states as $key => [ $label, $suffix ] ) {
+			$this->start_controls_tab( 'pg_tab_' . $key, [ 'label' => $label ] );
+			$this->add_control( 'pg_num_bg_' . $key, [ 'label' => esc_html__( 'Circle color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => $var( '--rfb-pg-num-bg' . $suffix ) ] );
+			$this->add_control( 'pg_num_color_' . $key, [ 'label' => esc_html__( 'Number color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => $var( '--rfb-pg-num-color' . $suffix ) ] );
+			$this->add_control( 'pg_title_color_' . $key, [ 'label' => esc_html__( 'Name color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => $var( '--rfb-pg-title-color' . $suffix ) ] );
+			$this->end_controls_tab();
+		}
+		$this->end_controls_tabs();
+
+		$this->add_control( 'pg_name_heading', [ 'label' => esc_html__( 'Step names', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
+		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'pg_title_typography', 'selector' => '{{WRAPPER}} .rfb-stepper .rfb-stepper-title' ] );
+
+		$this->add_control( 'pg_box_heading', [ 'label' => esc_html__( 'Box', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
+		$this->add_control( 'pg_box_bg', [ 'label' => esc_html__( 'Background', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ '{{WRAPPER}} .rfb-progress' => 'background-color: {{VALUE}};' ] ] );
+		$this->add_control( 'pg_box_border', [ 'label' => esc_html__( 'Border color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ '{{WRAPPER}} .rfb-progress' => 'border: 1px solid {{VALUE}};' ] ] );
+		$this->add_responsive_control( 'pg_box_radius', [ 'label' => esc_html__( 'Corners', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 0, 'max' => 40 ] ], 'selectors' => [ '{{WRAPPER}} .rfb-progress' => 'border-radius: {{SIZE}}{{UNIT}};' ] ] );
+		$this->add_responsive_control( 'pg_box_padding', [ 'label' => esc_html__( 'Padding', 'refraction' ), 'type' => Controls_Manager::DIMENSIONS, 'size_units' => [ 'px', 'em' ], 'selectors' => [ '{{WRAPPER}} .rfb-progress' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ] ] );
 		$this->end_controls_section();
 	}
 
