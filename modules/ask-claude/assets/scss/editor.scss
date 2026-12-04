@@ -277,7 +277,8 @@ body .rf-ac-menu.MuiPaper-root {
 		color: var(--rf-ac-txt);
 		font-size: 11px;
 
-		&.is-ready {
+		&.is-ready,
+		&.is-applied {
 			background-color: var(--e-a-color-success, #0a875a);
 			color: #fff;
 		}

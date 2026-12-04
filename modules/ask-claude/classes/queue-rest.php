@@ -68,6 +68,8 @@ class Queue_Rest {
 
 		if ( 'ready' === $job['state'] ) {
 			$out += [ 'elements' => $job['elements'] ?? [], 'summary' => $job['summary'] ?? '', 'dropped' => $job['dropped'] ?? [], 'page_settings' => (object) ( $job['page_settings'] ?? [] ) ];
+		} elseif ( 'applied' === $job['state'] ) {
+			$out += [ 'summary' => $job['summary'] ?? '', 'dropped' => $job['dropped'] ?? [], 'view' => $job['view'] ?? '' ];
 		}
 
 		return $out;
@@ -226,11 +228,56 @@ class Queue_Rest {
 		}, $page_ignored ) );
 		$moved = $this->step( $request, 'result', [ 'elements' => $elements, 'summary' => sanitize_textarea_field( $parsed['summary'] ), 'dropped' => $dropped, 'page_settings' => $page_settings ] );
 
-		if ( ! is_wp_error( $moved ) ) {
-			self::remove_preview( $job['id'] );
+		if ( is_wp_error( $moved ) ) {
+			return $moved;
 		}
 
-		return is_wp_error( $moved ) ? $moved : $moved + [ 'dropped' => $dropped, 'ignored_settings' => $ignored ];
+		self::remove_preview( $job['id'] );
+		$put = self::put_on_page( Job_Queue::get( $job['id'] ) );
+
+		return [
+			'id' => $job['id'],
+			'state' => true === $put ? 'applied' : $moved['state'],
+			'dropped' => $dropped,
+			'ignored_settings' => $ignored,
+			'applied' => true === $put,
+			'not_applied' => is_string( $put ) ? $put : '',
+		];
+	}
+
+	/**
+	 * Puts a finished result on the page for the person who asked (0.152.7): they asked for it in the panel, for this
+	 * page, so it does not wait for a second click. It is saved as that person (the Claude Code account itself never
+	 * edits their pages), after a revision of the page, as "Put it on the page" does. When they cannot edit the page
+	 * any more, or the section to change is gone, it stays Ready in their panel. Proposals made over MCP are offered,
+	 * never put on a page.
+	 *
+	 * @param array|null $job The request, now ready.
+	 * @return true|string|null True when it is on the page; why not; null when it is not for putting on a page.
+	 */
+	private static function put_on_page( ?array $job ) {
+		$author = $job ? (int) $job['author'] : 0;
+
+		if ( ! $job || ! empty( $job['proposal'] ) || ! $author || ! user_can( $author, 'edit_post', $job['post_id'] ) ) {
+			return null;
+		}
+
+		$previous = get_current_user_id();
+		wp_set_current_user( $author );
+
+		try {
+			$page = Module::can_use() ? Page_Rest::put( (int) $job['post_id'], (string) $job['mode'], (string) ( $job['target'] ?? '' ), $job['elements'] ?? [], $job['page_settings'] ?? [] ) : null;
+		} finally {
+			wp_set_current_user( $previous );
+		}
+
+		if ( ! is_array( $page ) ) {
+			return is_wp_error( $page ) ? $page->get_error_message() : null;
+		}
+
+		Job_Queue::move( $job, 'applied', [ 'view' => $page['view'] ] );
+
+		return true;
 	}
 
 	/** The meta that ties a preview draft to its request. */

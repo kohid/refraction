@@ -11,17 +11,20 @@ if ( ! defined( 'ABSPATH' ) ) {
  * the elements and sends them back, and the person puts them on the page from the panel:
  *
  *   queued -> building -> ready -> (inserted: the request is removed)
+ *   ready -> applied: Claude Code's result was put on the page for the person who asked (0.152.7)
+ *   ready -> ready: a result may be sent again until it is on the page
  *   queued | building -> declined (with a note)
  *   building for more than STALE seconds -> queued again (the session ended halfway)
  */
 class Job_Rules {
 
-	const STATES = [ 'queued', 'building', 'ready', 'declined' ];
+	const STATES = [ 'queued', 'building', 'ready', 'applied', 'declined' ];
 
 	/** Moves: name => states it may start from, and the state it leads to. */
 	const MOVES = [
 		'start' => [ [ 'queued', 'building' ], 'building' ],
-		'result' => [ [ 'queued', 'building' ], 'ready' ],
+		'result' => [ [ 'queued', 'building', 'ready' ], 'ready' ],
+		'applied' => [ [ 'ready' ], 'applied' ],
 		'decline' => [ [ 'queued', 'building' ], 'declined' ],
 		'requeue' => [ [ 'building' ], 'queued' ],
 	];

@@ -172,11 +172,24 @@ class Page_Rest {
 
 	/** Puts a result into the page (see the class comment). */
 	public function apply( \WP_REST_Request $request ) {
-		$id = (int) $request->get_param( 'post_id' );
-		$mode = in_array( $request->get_param( 'mode' ), [ 'page', 'section', 'selected' ], true ) ? $request->get_param( 'mode' ) : 'section';
-		$target = (string) $request->get_param( 'target' );
+		return self::put( (int) $request->get_param( 'post_id' ), (string) $request->get_param( 'mode' ), (string) $request->get_param( 'target' ), $request->get_param( 'elements' ), $request->get_param( 'page_settings' ) ?: [] );
+	}
+
+	/**
+	 * Puts a result into a page as the current user: from the panel, and (0.152.7) from the Claude Code queue, which
+	 * puts a finished result on the page for the person who asked (Queue_Rest::put_on_page).
+	 *
+	 * @param int    $id                The page.
+	 * @param string $mode              page, section or selected.
+	 * @param string $target            The section to add after (section) or to replace (selected).
+	 * @param mixed  $raw               The elements (checked again here).
+	 * @param mixed  $raw_page_settings Page settings, for a whole page.
+	 * @return array|\WP_Error The page as it is now.
+	 */
+	public static function put( int $id, string $mode, string $target, $raw, $raw_page_settings = [] ) {
+		$mode = in_array( $mode, [ 'page', 'section', 'selected' ], true ) ? $mode : 'section';
 		$specs = new Widget_Specs( $id );
-		[ $elements, $dropped, $ok ] = Prompt_Builder::clean( $specs, $request->get_param( 'elements' ), 'selected' === $mode ? 'selected' : $mode );
+		[ $elements, $dropped, $ok ] = Prompt_Builder::clean( $specs, $raw, $mode );
 
 		if ( ! $ok ) {
 			return self::error( __( 'Nothing usable was left in this result after checking it.', 'refraction' ), 400 );
@@ -234,7 +247,7 @@ class Page_Rest {
 		}
 
 		$data = [ 'elements' => $page ];
-		$page_settings = 'page' === $mode ? Prompt_Builder::clean_page( $specs, $request->get_param( 'page_settings' ) ?: [] )[0] : [];
+		$page_settings = 'page' === $mode ? Prompt_Builder::clean_page( $specs, $raw_page_settings ?: [] )[0] : [];
 
 		if ( $page_settings ) {
 			$saved = get_post_meta( $id, '_refraction_page_settings', true );

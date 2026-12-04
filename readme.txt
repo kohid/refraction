@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.152.6
+Stable tag: 0.152.7
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,9 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.152.7 =
+* Ask Claude with Claude Code: a finished result now goes straight onto the page it was asked for (Edit this page edits the live page; Make a draft and Create a new page edit that draft), saved as the person who asked, after a revision of the page. No second click and no extra draft; the panel shows it as On the page, with View the page. A result that cannot go on the page (the section to change is gone) waits as Ready, as before.
 
 = 0.152.6 =
 * Ask Claude: Attach a document (Word .docx, Markdown or text; or drop it on the panel) and Claude builds from it: its copy, its sections and their order, and its pictures, which go into the media library and are used where they were in the document. Works with Claude Code, the Claude.ai chat and the API key.

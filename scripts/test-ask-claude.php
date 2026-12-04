@@ -162,7 +162,8 @@ t( 'chat request: task, images note, description and the selected element', fals
 
 // The Claude Code queue.
 t( 'queue: start, result and decline from a waiting request', J::can( 'start', 'queued' ) && J::can( 'result', 'queued' ) && J::can( 'decline', 'queued' ) && 'building' === J::next( 'start' ) && 'ready' === J::next( 'result' ) );
-t( 'queue: a ready or declined request does not move again', ! J::can( 'start', 'ready' ) && ! J::can( 'result', 'ready' ) && ! J::can( 'decline', 'declined' ) && ! J::can( 'requeue', 'queued' ) && ! J::can( 'nonsense', 'queued' ) );
+t( 'queue: a ready or declined request is not started or declined again', ! J::can( 'start', 'ready' ) && ! J::can( 'decline', 'ready' ) && ! J::can( 'decline', 'declined' ) && ! J::can( 'result', 'declined' ) && ! J::can( 'requeue', 'queued' ) && ! J::can( 'nonsense', 'queued' ) );
+t( 'queue: a ready result may be sent again, and then goes on the page once', J::can( 'result', 'ready' ) && J::can( 'applied', 'ready' ) && 'applied' === J::next( 'applied' ) && ! J::can( 'applied', 'building' ) && ! J::can( 'result', 'applied' ) && ! J::can( 'applied', 'applied' ) );
 t( 'queue: a result can be resent while building', J::can( 'result', 'building' ) && J::can( 'start', 'building' ) );
 t( 'queue: building for more than 30 minutes goes back to the queue', J::is_stale( 'building', 1000, 1000 + 1801 ) && ! J::is_stale( 'building', 1000, 1000 + 1700 ) && ! J::is_stale( 'queued', 1000, 99999 ) && ! J::is_stale( 'building', 0, 99999 ) );
 t( 'queue: watching while the last beat is under 30 seconds old', J::watching( 100, 120 ) && ! J::watching( 100, 131 ) && ! J::watching( 0, 10 ) );

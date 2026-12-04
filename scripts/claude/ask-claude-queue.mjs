@@ -187,7 +187,7 @@ try {
 	} else if ( 'result' === command ) {
 		const file = flag( 'file' ) || fail( 'give --file with the answer' );
 		const data = await call( 'POST', `/${ needId() }/result`, { answer: readFileSync( file, 'utf8' ) } );
-		console.log( `#${ data.id } is now ${ data.state }${ data.dropped && data.dropped.length ? `; left out: ${ data.dropped.join( '; ' ) }` : '' }${ ignoredNote( data ) }` );
+		console.log( `#${ data.id } is now ${ data.state }${ data.applied ? ' (put on the page for the person who asked; a revision was saved first)' : '' }${ data.not_applied ? ` (not put on the page: ${ data.not_applied }; it waits in their panel)` : '' }${ data.dropped && data.dropped.length ? `; left out: ${ data.dropped.join( '; ' ) }` : '' }${ ignoredNote( data ) }` );
 	} else if ( 'decline' === command ) {
 		const data = await call( 'POST', `/${ needId() }/decline`, { note: flag( 'note', '' ) } );
 		console.log( `#${ data.id } is now ${ data.state }` );

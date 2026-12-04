@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 import { __ } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 import { Alert, Box, Button, Chip, Link, Stack, Typography } from '@elementor/ui';
-import { context, insert, pageIsEmpty, selected, useWork, workId } from './insert';
+import { context, insert, loadPage, pageIsEmpty, selected, setWork, useWork, workId } from './insert';
 
 const cfg = () => window.refractionAskClaude || {};
 const path = ( suffix = '' ) => `/${ cfg().route }/jobs${ suffix }`;
@@ -13,6 +13,7 @@ const STATES = {
 	queued: __( 'Waiting for Claude Code', 'refraction' ),
 	building: __( 'Claude is building', 'refraction' ),
 	ready: __( 'Ready', 'refraction' ),
+	applied: __( 'On the page', 'refraction' ),
 	declined: __( 'Declined', 'refraction' ),
 };
 
@@ -39,7 +40,8 @@ function Setup() {
 
 /**
  * The Claude Code mode: the request waits in a queue on the site; a Claude Code session (on the person's Claude plan,
- * no API credit) builds it and sends it back; the person puts it on the page from here. The site never calls Claude.
+ * no API credit) builds it and sends it back, and the site puts it on the page for the person who asked (0.152.7; a
+ * revision first). A result that could not go on the page waits here as Ready. The site never calls Claude.
  *
  * @param {Object}  props
  * @param {boolean} props.active    Whether the panel is open (polling stops when it is closed).
@@ -61,7 +63,16 @@ export function CodeFlow( { active, mode, prompt, useStyles } ) {
 	const load = React.useCallback( async () => {
 		try {
 			const data = await apiFetch( { path: `${ path() }?post_id=${ pageId }` } );
-			setJobs( data.jobs );
+			setJobs( ( before ) => {
+				// A result Claude Code just put on the page: read the page again, and offer to reload it.
+				const known = new Set( before.filter( ( j ) => 'applied' === j.state ).map( ( j ) => j.id ) );
+
+				if ( before.length && data.jobs.some( ( j ) => 'applied' === j.state && ! known.has( j.id ) ) ) {
+					loadPage( pageId ).then( ( page ) => setWork( { page, applied: Date.now() } ) ).catch( () => null );
+				}
+
+				return data.jobs;
+			} );
 			setWatching( data.watching );
 		} catch ( e ) {
 			// The next poll tries again.
@@ -163,10 +174,17 @@ export function CodeFlow( { active, mode, prompt, useStyles } ) {
 							{ confirm === job.id && <Alert severity="warning" data-ask-claude="confirm" sx={ { mt: 1 } }>{ __( 'This replaces everything on the page. A revision of the page is saved first: WordPress Revisions bring it back. Press Put it on the page again to continue.', 'refraction' ) }</Alert> }
 						</>
 					) }
+					{ 'applied' === job.state && (
+						<>
+							{ job.summary && <Typography variant="body2" sx={ { mt: 0.5 } }>{ job.summary }</Typography> }
+							<Typography variant="caption" display="block" className="rf-ac-muted">{ __( 'Claude put this on the page. A revision was saved first: WordPress Revisions bring the old version back.', 'refraction' ) }</Typography>
+						</>
+					) }
 					{ 'declined' === job.state && job.note && <Typography variant="body2" sx={ { mt: 0.5 } }>{ job.note }</Typography> }
 					<Stack direction="row" gap={ 1 } sx={ { mt: 1 } }>
 						{ 'ready' === job.state && <Button size="small" variant="contained" onClick={ () => add( job ) } data-ask-claude="job-insert">{ __( 'Put it on the page', 'refraction' ) }</Button> }
-						<Button size="small" onClick={ () => remove( job ) } data-ask-claude="job-remove">{ 'ready' === job.state || 'declined' === job.state ? __( 'Discard', 'refraction' ) : __( 'Cancel', 'refraction' ) }</Button>
+						{ 'applied' === job.state && job.view && <Button size="small" variant="contained" href={ job.view } target="_blank" rel="noopener noreferrer" data-ask-claude="job-view">{ __( 'View the page', 'refraction' ) }</Button> }
+						<Button size="small" onClick={ () => remove( job ) } data-ask-claude="job-remove">{ { ready: __( 'Discard', 'refraction' ), declined: __( 'Discard', 'refraction' ), applied: __( 'Clear', 'refraction' ) }[ job.state ] || __( 'Cancel', 'refraction' ) }</Button>
 					</Stack>
 				</Box>
 			) ) }

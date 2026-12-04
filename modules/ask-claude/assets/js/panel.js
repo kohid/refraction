@@ -41,7 +41,7 @@ const SOURCES = {
 };
 
 const SOURCE_HELP = {
-	code: __( 'Uses your Claude Pro or Max plan: the request waits here, Claude Code builds it, and you put it on the page. No API key or credit.', 'refraction' ),
+	code: __( 'Uses your Claude Pro or Max plan: the request waits here, Claude Code builds it and puts it on the page (a revision is saved first). No API key or credit.', 'refraction' ),
 	chat: __( 'Uses your Claude Pro or Max plan: copy a prompt into a Claude.ai chat and paste the answer back. No API key or credit.', 'refraction' ),
 	api: __( 'Builds here in one step with an Anthropic API key, billed per use to that key. A Claude Pro or Max plan does not cover this.', 'refraction' ),
 };

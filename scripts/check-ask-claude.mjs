@@ -252,19 +252,25 @@ async function main() {
 			{ elType: 'widget', widgetType: 'heading', settings: { title: 'Bread, early' }, elements: [] },
 			{ elType: 'widget', widgetType: 'html', settings: { html: '<script>alert(1)</script>' }, elements: [] },
 		] } ], summary: 'A warm bakery page.' } ) );
-		const accepted = q( 'result', job.id, '--file', answerFile );
-		check( 'code', 'a good answer is checked (unsafe widget left out) and becomes Ready', /is now ready/.test( accepted ) && /html/.test( accepted ), accepted );
-		check( 'preview', 'sending the result deletes the preview draft', ! ( await ( await fetch( previewUrl ) ).text() ).includes( 'PREVIEWHEAD' ) );
-		await p.waitForSelector( '[data-ask-claude="job"][data-state="ready"]', { timeout: 15000 } ).catch( () => null );
-		await p.screenshot( { path: join( SHOTS, 'panel-code.png' ) } );
 		const revisionsBefore = revisions( home.id );
-		await p.click( '[data-ask-claude="job-insert"]' );
+		const drafts = () => JSON.parse( wp( [ 'post', 'list', '--post_type=page', '--post_status=draft', '--format=json', '--fields=ID' ] ) || '[]' ).length;
+		const draftsBefore = drafts() - 1; // The preview draft, deleted with the result.
+		const accepted = q( 'result', job.id, '--file', answerFile );
+		check( 'code', 'a good answer is checked (unsafe widget left out) and put on the page for the person who asked', /is now applied/.test( accepted ) && /put on the page/.test( accepted ) && /html/.test( accepted ), accepted );
+		check( 'preview', 'sending the result deletes the preview draft', ! ( await ( await fetch( previewUrl ) ).text() ).includes( 'PREVIEWHEAD' ) );
+		await p.waitForSelector( '[data-ask-claude="job"][data-state="applied"]', { timeout: 15000 } ).catch( () => null );
 		await p.waitForSelector( '[data-ask-claude="applied"]', { timeout: 15000 } ).catch( () => null );
+		await p.screenshot( { path: join( SHOTS, 'panel-code.png' ) } );
 		const codeTree = topLevel( home.id );
-		check( 'code', 'Put it on the page saves it to the page and clears the request', 1 === codeTree.length && /heading:Bread, early/.test( codeTree[ 0 ] ) && ! /html/.test( codeTree[ 0 ] ) && 0 === await p.locator( '[data-ask-claude="job"]' ).count() && /warm bakery/.test( await p.textContent( '[data-ask-claude="done"]' ) ), JSON.stringify( codeTree ) );
+		check( 'code', 'the live page itself is edited (no draft): the panel says it is on the page, with a View link', 1 === codeTree.length && /heading:Bread, early/.test( codeTree[ 0 ] ) && ! /html/.test( codeTree[ 0 ] ) && 'publish' === wp( [ 'post', 'get', String( home.id ), '--field=post_status' ] ).trim() && /On the page/.test( await p.textContent( '[data-ask-claude="job"][data-state="applied"]' ).catch( () => '' ) ) && await p.locator( '[data-ask-claude="job-view"]' ).isVisible(), JSON.stringify( codeTree ) );
+		check( 'code', 'no draft page was made for it', draftsBefore === drafts(), `${ draftsBefore } -> ${ drafts() }` );
 		const pageSettings = JSON.parse( wp( [ 'post', 'meta', 'get', String( home.id ), '_refraction_page_settings', '--format=json' ], { allowFail: true } ) || '{}' ) || {};
 		check( 'page settings', 'it also sets the page settings of a whole-page answer', 'yes' === pageSettings.rf_loader, JSON.stringify( pageSettings ) );
 		check( 'code', 'a revision of the page is saved first, and on this page a Reload shows it', revisions( home.id ) > revisionsBefore && await p.locator( '[data-ask-claude="reload"]' ).isVisible(), `${ revisionsBefore } -> ${ revisions( home.id ) }` );
+		check( 'code', 'a result that is on the page is not sent again', /Not possible/.test( qFails( 'result', job.id, '--file', answerFile ) ) );
+		await p.click( '[data-ask-claude="job"][data-state="applied"] [data-ask-claude="job-remove"]' );
+		await p.waitForFunction( () => ! document.querySelector( '[data-ask-claude="job"][data-state="applied"]' ), null, { timeout: 10000 } ).catch( () => null );
+		check( 'code', 'Clear removes it from the panel', 0 === await p.locator( '[data-ask-claude="job"]' ).count() );
 		const liveHtml = await ( await fetch( home.url ) ).text();
 		check( 'code', 'the live page shows it', /Bread, early/.test( liveHtml ) );
 		await p.evaluate( ( id ) => wp.apiFetch( { path: '/refraction/v1/ask-claude/jobs', method: 'POST', data: { post_id: id, prompt: 'A spinning globe made of HTML', mode: 'section' } } ), home.id );
