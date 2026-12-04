@@ -451,7 +451,9 @@ class Schema {
 			}
 		}
 		unset( $option );
-		$unit_price = 'number' === $type && is_numeric( $raw['unit_price'] ?? null ) && (float) $raw['unit_price'] >= 0 ? round( (float) $raw['unit_price'], 2 ) : null;
+		// A price for each number (0.155.0): a table of number|price rows in place of one price for each.
+		$unit_prices = 'number' === $type ? self::price_table( $raw ) : [];
+		$unit_price = 'number' === $type && ! $unit_prices && is_numeric( $raw['unit_price'] ?? null ) && (float) $raw['unit_price'] >= 0 ? round( (float) $raw['unit_price'], 2 ) : null;
 		$layout_text = 'html' === $type ? self::html( $raw['content'] ?? '' ) : ( 'paragraph' === $type ? self::textarea( $raw['content'] ?? '', 2000 ) : self::text( $raw['content'] ?? '', 300 ) );
 
 		return [
@@ -466,7 +468,7 @@ class Schema {
 			'swaps' => $swaps,
 			// Choice prices (0.122.0): shown beside the names, and a Total can add them up.
 			'choice_prices' => in_array( $type, [ 'select', 'radio', 'checkbox' ], true ) && ( ! array_key_exists( 'choice_prices', $raw ) || ! empty( $raw['choice_prices'] ) ),
-			'priced' => null !== $unit_price || (bool) array_filter( $extras, static function ( $extra ) {
+			'priced' => null !== $unit_price || (bool) $unit_prices || (bool) array_filter( $extras, static function ( $extra ) {
 				return null !== $extra['price'];
 			} ) || (bool) array_filter( $swaps, static function ( $swap ) {
 				return null !== $swap['price'];
@@ -597,7 +599,11 @@ class Schema {
 			'arrange' => in_array( $type, [ 'radio', 'checkbox' ], true ) && in_array( $raw['choice_look'] ?? '', [ 'tiles', 'cards', 'images' ], true ) ? self::arrange( $raw['arrange'] ?? null ) : null,
 			// A Number field's price for each one and its words beside the number (0.154.0): "2 Full Bath".
 			'unit_price' => $unit_price,
-			'unit_price_shown' => null !== $unit_price && ! empty( $raw['unit_price_shown'] ),
+			// A price for each number (0.155.0): [ [ number, price ], ... ] in order; past the last row it keeps adding the
+			// last step ('step') or stays at the last price ('stay').
+			'unit_prices' => $unit_prices,
+			'unit_prices_after' => 'stay' === ( $raw['unit_prices_after'] ?? $raw['price_after'] ?? '' ) ? 'stay' : 'step',
+			'unit_price_shown' => ( null !== $unit_price || $unit_prices ) && ! empty( $raw['unit_price_shown'] ),
 			'affix_text' => 'number' === $type ? self::text( $raw['affix_text'] ?? '', 40 ) : '',
 			'affix_side' => 'number' === $type && 'left' === ( $raw['affix_side'] ?? '' ) ? 'left' : 'right',
 		];
@@ -1967,8 +1973,78 @@ class Schema {
 		return $sum;
 	}
 
+	/**
+	 * A Number field's price table (0.155.0), from the panel's "number|price" lines or a definition cleaned before:
+	 * [ [ number, price ], ... ] sorted by number, at most 100 rows, no negatives, one row per number.
+	 *
+	 * @return array<int,array{0:float,1:float}>
+	 */
+	private static function price_table( array $raw ): array {
+		if ( is_array( $raw['unit_prices'] ?? null ) ) {
+			$pairs = $raw['unit_prices'];
+		} elseif ( 'table' === ( $raw['price_by'] ?? '' ) ) {
+			$pairs = array_map( static function ( $line ) {
+				return array_map( 'trim', preg_split( '/\s*[|:=]\s*/', $line, 2 ) );
+			}, preg_split( '/\r\n|\r|\n/', is_scalar( $raw['price_table'] ?? null ) ? (string) $raw['price_table'] : '' ) );
+		} else {
+			return [];
+		}
+
+		$rows = [];
+
+		foreach ( $pairs as $pair ) {
+			if ( ! is_array( $pair ) || ! is_numeric( $pair[0] ?? null ) || ! is_numeric( $pair[1] ?? null ) || (float) $pair[0] < 0 || (float) $pair[1] < 0 ) {
+				continue;
+			}
+
+			$rows[ (string) (float) $pair[0] ] = [ (float) $pair[0], round( (float) $pair[1], 2 ) ];
+		}
+
+		usort( $rows, static function ( $a, $b ) {
+			return $a[0] <=> $b[0];
+		} );
+
+		return array_slice( $rows, 0, 100 );
+	}
+
+	/**
+	 * What a number costs in a price table (0.155.0): the row for it or the row below it (0 below the first row);
+	 * past the last row, the last step again for each one more ('step') or the last price ('stay'). Mirrors tablePrice().
+	 *
+	 * @param array<int,array{0:float,1:float}> $rows  The table.
+	 * @param string                            $after 'step' or 'stay'.
+	 * @param float                             $n     The number.
+	 */
+	public static function table_price( array $rows, string $after, float $n ): float {
+		$below = null;
+
+		foreach ( $rows as $i => $row ) {
+			if ( $row[0] <= $n ) {
+				$below = $i;
+			}
+		}
+
+		if ( null === $below ) {
+			return 0.0;
+		}
+
+		$last = count( $rows ) - 1;
+		$price = $rows[ $below ][1];
+
+		if ( $below === $last && $last > 0 && 'stay' !== $after && $n > $rows[ $last ][0] ) {
+			$step = ( $rows[ $last ][1] - $rows[ $last - 1 ][1] ) / ( $rows[ $last ][0] - $rows[ $last - 1 ][0] );
+			$price += $step * ( $n - $rows[ $last ][0] );
+		}
+
+		return round( max( 0.0, $price ), 2 );
+	}
+
 	/** What an answer costs in a Total that adds up prices: a Number with a price is how many times that (0.154.0). */
 	public static function price_of( array $field, $value ): float {
+		if ( 'number' === $field['type'] && ! empty( $field['unit_prices'] ) ) {
+			return self::table_price( $field['unit_prices'], (string) ( $field['unit_prices_after'] ?? 'step' ), self::number_of( $field, $value ) );
+		}
+
 		if ( 'number' === $field['type'] && null !== ( $field['unit_price'] ?? null ) ) {
 			return round( self::number_of( $field, $value ) * (float) $field['unit_price'], 2 );
 		}

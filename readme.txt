@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.154.0
+Stable tag: 0.155.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,11 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.155.0 =
+* Form Builder, Number: a price for each number. Price > A price for each number takes one number|price line each (1|0, 2|30, 3|50, 4|70, 5|90): 2 Full Bath costs 30 in all. Past the last row it keeps adding the last step (6 = 110) or stays at the last price. Total amount, the Itemization and the server's total all count it, and Show the price writes the price of the number picked now beside the label.
+* Form Builder, Itemization: the Title and the Total line can be hidden; a new line, Text or a field's answer (no price), shows words alone or a field's name and its answer (email, phone, date...), never counted in the total.
+* Form Builder, Number: the minus and plus buttons work in Edit Mode too, so the price and the Itemization follow them there.
 
 = 0.154.0 =
 * Form Builder, Choice (one) and Choices (many): Place the parts yourself (Icon tiles, Cards with text, Image cards). Put each choice's name, picture or icon, price, line of text, badge and number field top, middle or bottom, left, center or right, or hide it. On narrow tiles a part that does not fit moves under the one before it.

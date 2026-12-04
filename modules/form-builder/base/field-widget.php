@@ -226,24 +226,61 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 				],
 				'condition' => [ 'affix_text!' => '' ],
 			] );
+			// One price for each, or a price for each number (0.155.0): 1 Full Bath 0, 2 Full Bath 30, 3 Full Bath 50...
+			$this->add_control( 'price_by', [
+				'label' => esc_html__( 'Price', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'separator' => 'before',
+				'options' => [
+					'' => esc_html__( 'The same price for each one', 'refraction' ),
+					'table' => esc_html__( 'A price for each number', 'refraction' ),
+				],
+			] );
 			$this->add_control( 'unit_price', [
 				'label' => esc_html__( 'Price for each', 'refraction' ),
 				'type' => Controls_Manager::NUMBER,
 				'min' => 0,
 				'step' => 0.01,
 				'placeholder' => '25',
-				'separator' => 'before',
 				'description' => esc_html__( 'Optional. A Total amount that adds up prices counts the number times this (3 × 25 = 75); the Itemization shows it as a line. In a Total amount formula, {key} is still the number itself.', 'refraction' ),
 				'dynamic' => [ 'active' => true ],
+				'condition' => [ 'price_by' => '' ],
 			] );
+			$this->add_control( 'price_table', [
+				'label' => esc_html__( 'Prices (number|price, one a line)', 'refraction' ),
+				'type' => Controls_Manager::TEXTAREA,
+				'rows' => 6,
+				'placeholder' => "1|0\n2|30\n3|50\n4|70\n5|90",
+				'description' => esc_html__( 'What the whole answer costs at each number: 2|30 means 2 costs 30 in all. A number between two rows costs the row below it; below the first row it costs nothing.', 'refraction' ),
+				'condition' => [ 'price_by' => 'table' ],
+				'dynamic' => [ 'active' => false ],
+			] );
+			$this->add_control( 'price_after', [
+				'label' => esc_html__( 'Past the last row', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => 'step',
+				'options' => [
+					'step' => esc_html__( 'Keep adding the last step (90, 110, 130...)', 'refraction' ),
+					'stay' => esc_html__( 'Stay at the last price', 'refraction' ),
+				],
+				'condition' => [ 'price_by' => 'table' ],
+			] );
+			$priced = [
+				'relation' => 'or',
+				'terms' => [
+					[ 'terms' => [ [ 'name' => 'price_by', 'value' => '' ], [ 'name' => 'unit_price', 'operator' => '!==', 'value' => '' ] ] ],
+					[ 'name' => 'price_by', 'value' => 'table' ],
+				],
+			];
 			$this->add_control( 'unit_price_shown', [
 				'label' => esc_html__( 'Show the price', 'refraction' ),
 				'type' => Controls_Manager::SWITCHER,
 				'default' => 'yes',
-				'description' => esc_html__( 'Beside the label ($25 each). Off: it is still counted, only not shown.', 'refraction' ),
-				'condition' => [ 'unit_price!' => '' ],
+				'description' => esc_html__( 'Beside the label: $25 each, or with a price for each number the price of the number picked now. Off: it is still counted, only not shown.', 'refraction' ),
+				'conditions' => $priced,
 			] );
-			$this->register_currency_choice( [ 'unit_price!' => '' ] );
+			$this->register_currency_choice( [], $priced );
 		}
 
 		if ( $this->has( 'suggestions' ) ) {
@@ -382,20 +419,22 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 	 * Content (0.122.0): the currency this field's amounts are written in. "The form's" follows Form settings > Currency;
 	 * any other choice is this field's own symbol (the form's position and separators stay).
 	 */
-	protected function register_currency_choice( array $condition = [] ): void {
+	protected function register_currency_choice( array $condition = [], array $conditions = [] ): void {
+		$when = $conditions ? [ 'conditions' => $conditions ] : [];
+
 		$this->add_control( 'currency_choice', [
 			'label' => esc_html__( 'Currency', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
 			'default' => '',
 			'options' => [ '' => esc_html__( 'The form\'s (Form settings > Currency)', 'refraction' ) ] + Money::symbols() + [ 'custom' => esc_html__( 'Other symbol', 'refraction' ) ],
 			'condition' => $condition,
-		] );
+		] + $when );
 		$this->add_control( 'currency_custom', [
 			'label' => esc_html__( 'Symbol', 'refraction' ),
 			'type' => Controls_Manager::TEXT,
 			'placeholder' => 'CHF',
 			'condition' => $condition + [ 'currency_choice' => 'custom' ],
-		] );
+		] + $when );
 	}
 
 	/** The symbol chosen on the field, '' for the form's own. */
@@ -1174,7 +1213,10 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'arrange' => $yes( 'choice_arrange' ) ? array_map( static function ( $part ) use ( $s ) {
 				return (string) ( $s[ 'arrange_' . $part ] ?? Schema::ARRANGE_DEFAULTS[ $part ] );
 			}, array_combine( array_keys( Schema::ARRANGE_DEFAULTS ), array_keys( Schema::ARRANGE_DEFAULTS ) ) ) : null,
-			'unit_price' => $s['unit_price'] ?? '',
+			'unit_price' => 'table' === ( $s['price_by'] ?? '' ) ? '' : ( $s['unit_price'] ?? '' ),
+			'price_by' => (string) ( $s['price_by'] ?? '' ),
+			'price_table' => (string) ( $s['price_table'] ?? '' ),
+			'price_after' => (string) ( $s['price_after'] ?? 'step' ),
 			'unit_price_shown' => $yes( 'unit_price_shown' ),
 			'affix_text' => (string) ( $s['affix_text'] ?? '' ),
 			'affix_side' => (string) ( $s['affix_side'] ?? 'right' ),

@@ -25,13 +25,14 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Its lines come from: a choice field (a line for each picked choice, or one line for the field), a number field times
  * a rate ("6 Hours @ $25/hour"), a fixed fee, or a discount (a fixed amount or another field's number), shown after the
- * subtotal.
+ * subtotal. A line can also be words alone, or a field's answer with no price ("Email  ann@example.com", 0.155.0); the
+ * title and the total can be hidden (0.155.0).
  */
 class Itemization extends Widget_Base {
 
 	use Field_Settings;
 
-	const SOURCES = [ 'choices', 'number', 'fee', 'discount' ];
+	const SOURCES = [ 'choices', 'number', 'fee', 'discount', 'info' ];
 
 	public function get_name() {
 		return 'rfb-itemization';
@@ -55,7 +56,8 @@ class Itemization extends Widget_Base {
 
 	protected function register_controls() {
 		$this->start_controls_section( 'section_itemization', [ 'label' => esc_html__( 'Itemization', 'refraction' ) ] );
-		$this->add_control( 'title', [ 'label' => esc_html__( 'Title', 'refraction' ), 'type' => Controls_Manager::TEXT, 'default' => esc_html__( 'Itemization', 'refraction' ), 'label_block' => true ] );
+		$this->add_control( 'show_title', [ 'label' => esc_html__( 'Title', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'default' => 'yes', 'label_on' => esc_html__( 'Show', 'refraction' ), 'label_off' => esc_html__( 'Hide', 'refraction' ) ] );
+		$this->add_control( 'title', [ 'label' => esc_html__( 'Title text', 'refraction' ), 'type' => Controls_Manager::TEXT, 'default' => esc_html__( 'Itemization', 'refraction' ), 'label_block' => true, 'condition' => [ 'show_title' => 'yes' ] ] );
 
 		$line = new Repeater();
 		$line->add_control( 'source', [
@@ -67,13 +69,14 @@ class Itemization extends Widget_Base {
 				'number' => esc_html__( 'A number times a rate', 'refraction' ),
 				'fee' => esc_html__( 'A fixed fee', 'refraction' ),
 				'discount' => esc_html__( 'A discount (after the subtotal)', 'refraction' ),
+				'info' => esc_html__( 'Text, or a field\'s answer (no price)', 'refraction' ),
 			],
 		] );
 		$line->add_control( 'field', [
 			'label' => esc_html__( 'Field (key)', 'refraction' ),
 			'type' => Controls_Manager::TEXT,
 			'placeholder' => 'bedrooms',
-			'description' => esc_html__( 'The field\'s key (Advanced > Records table > Field key, or made from its label).', 'refraction' ),
+			'description' => esc_html__( 'The field\'s key (Advanced > Records table > Field key, or made from its label). For text: empty shows the text alone; a key shows the field\'s answer, such as an email, phone or date.', 'refraction' ),
 			'condition' => [ 'source!' => 'fee' ],
 			'dynamic' => [ 'active' => false ],
 		] );
@@ -109,7 +112,13 @@ class Itemization extends Widget_Base {
 			'label' => esc_html__( 'Show at 0', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
 			'description' => esc_html__( 'Off: the line shows once it costs something (a discount always shows).', 'refraction' ),
-			'condition' => [ 'source!' => [ 'fee', 'discount' ] ],
+			'condition' => [ 'source!' => [ 'fee', 'discount', 'info' ] ],
+		] );
+		$line->add_control( 'show_empty', [
+			'label' => esc_html__( 'Show before it is answered', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'description' => esc_html__( 'Off: the line shows once the field has an answer. On: a dash until then.', 'refraction' ),
+			'condition' => [ 'source' => 'info', 'field!' => '' ],
 		] );
 		$this->add_control( 'lines', [
 			'label' => esc_html__( 'Lines', 'refraction' ),
@@ -122,12 +131,13 @@ class Itemization extends Widget_Base {
 			],
 			'prevent_empty' => false,
 			'separator' => 'before',
-			'title_field' => '{{{ ( label || field || source ) + ( "fee" === source || "discount" === source ? " (" + ( amount || 0 ) + ")" : "" ) }}}',
+			'title_field' => '{{{ ( label || field || source ) + ( "fee" === source || "discount" === source ? " (" + ( amount || 0 ) + ")" : "" ) + ( "info" === source && field && label ? ": {" + field + "}" : "" ) }}}',
 			'description' => esc_html__( 'A choice field with no key listed shows every field with prices, in page order.', 'refraction' ),
 		] );
 		$this->add_control( 'show_subtotal', [ 'label' => esc_html__( 'Subtotal line', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'default' => 'yes', 'separator' => 'before' ] );
 		$this->add_control( 'subtotal_label', [ 'label' => esc_html__( 'Subtotal text', 'refraction' ), 'type' => Controls_Manager::TEXT, 'default' => esc_html__( 'Subtotal', 'refraction' ), 'condition' => [ 'show_subtotal' => 'yes' ] ] );
-		$this->add_control( 'total_label', [ 'label' => esc_html__( 'Total text', 'refraction' ), 'type' => Controls_Manager::TEXT, 'default' => esc_html__( 'Total', 'refraction' ) ] );
+		$this->add_control( 'show_total', [ 'label' => esc_html__( 'Total line', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'default' => 'yes', 'label_on' => esc_html__( 'Show', 'refraction' ), 'label_off' => esc_html__( 'Hide', 'refraction' ) ] );
+		$this->add_control( 'total_label', [ 'label' => esc_html__( 'Total text', 'refraction' ), 'type' => Controls_Manager::TEXT, 'default' => esc_html__( 'Total', 'refraction' ), 'condition' => [ 'show_total' => 'yes' ] ] );
 		$this->add_control( 'empty', [ 'label' => esc_html__( 'Text before anything is picked', 'refraction' ), 'type' => Controls_Manager::TEXT, 'default' => esc_html__( 'Pick a service to see the price.', 'refraction' ), 'label_block' => true ] );
 		$this->add_control( 'hint', [
 			'type' => Controls_Manager::RAW_HTML,
@@ -191,6 +201,7 @@ class Itemization extends Widget_Base {
 				'amount' => $number( $row['amount'] ?? 0 ),
 				'bold' => 'yes' === ( $row['bold'] ?? '' ),
 				'always' => 'yes' === ( $row['always'] ?? '' ),
+				'show_empty' => 'yes' === ( $row['show_empty'] ?? '' ),
 			];
 		}
 
@@ -201,14 +212,14 @@ class Itemization extends Widget_Base {
 		$s = $this->get_settings_for_display();
 		$document = Form_Document::current() ?? Plugin::$instance->documents->get( (int) get_the_ID() );
 		$cfg = Money::config( $document instanceof Form_Document ? (array) ( $document->form_settings()['settings'] ?? [] ) : [] );
-		$title = trim( (string) ( $s['title'] ?? '' ) );
+		$title = 'yes' === ( $s['show_title'] ?? 'yes' ) ? trim( (string) ( $s['title'] ?? '' ) ) : '';
 		$config = [
 			'lines' => $this->lines(),
 			'symbol' => $cfg['currency_symbol'],
 			'after' => 'after' === $cfg['currency_position'],
 			'money' => Money::js( $cfg ),
 			'subtotal' => 'yes' === ( $s['show_subtotal'] ?? '' ) ? sanitize_text_field( (string) ( $s['subtotal_label'] ?? '' ) ) : null,
-			'total' => sanitize_text_field( (string) ( $s['total_label'] ?? '' ) ),
+			'total' => 'yes' === ( $s['show_total'] ?? 'yes' ) ? sanitize_text_field( (string) ( $s['total_label'] ?? '' ) ) : null,
 		];
 
 		Shortcodes::enqueue();

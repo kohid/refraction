@@ -95,3 +95,5 @@ Things that went wrong once and how to get them right the first time. Read this 
 - Check the latest tag before choosing a version (`git tag --sort=-v:refname`). The cloud session cannot push tags (GitHub 403): give the owner the one tag command. `v0.152.0-foundation.3` is a stray tag without a release.
 - ESLint here wants JSDoc `@param {type} name`, parentheses around mixed `*` and `-`, and capitalised comments: run `npx eslint --fix` and then fix the rest by hand.
 - PHP 7.4 is supported: no `array_is_list()`, `str_contains()` or other PHP 8 functions.
+- `php scripts/test-form-builder.php` runs without WordPress: every WordPress function the classes call needs a stub at its top (it stopped at `sanitize_hex_color()` from `Settings::clean()` until 0.155.0 added one). Run it before trusting a Schema change.
+- A control shown when either of two settings applies (a Number's Show the price: a price for each, or a price table) needs `conditions` with `relation: or`, not `condition`; `register_currency_choice( [], $conditions )` takes them.

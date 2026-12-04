@@ -16,6 +16,11 @@ require $root . '/scripts/fixtures/form-builder-presets.php';
 use Refraction\Modules\FormBuilder\Classes\Schema as S;
 use Refraction\Modules\FormBuilder\Classes\Presets as P;
 
+// WordPress functions the classes call, for running without WordPress.
+if ( ! function_exists( 'sanitize_hex_color' ) ) {
+	function sanitize_hex_color( $c ) { return is_string( $c ) && preg_match( '/^#([A-Fa-f0-9]{3}){1,2}$/', $c ) ? $c : null; }
+}
+
 $pass = 0; $fail = 0;
 function t( $name, $ok ) { global $pass, $fail; if ( $ok ) { $pass++; } else { $fail++; echo "FAIL $name\n"; } }
 
@@ -781,6 +786,15 @@ t( 'flight: one way (one day) or a return; the return can not be in the past', !
 $md = $bv( [ 'days' => '2026-11-18, 2026-11-16,2026-11-17' ] );
 t( 'several days: tidied in order, counted in a Total, at most the maximum, no closed day', ! isset( $md['errors']['days'] ) && '2026-11-16, 2026-11-17, 2026-11-18' === $md['values']['days'] && '30.00' === $md['values']['nightly'] && isset( $bv( [ 'days' => '2026-11-16, 2026-11-17, 2026-11-18, 2026-11-19' ] )['errors']['days'] ) && isset( $bv( [ 'days' => '2026-11-15' ] )['errors']['days'] ) );
 S::$now = null;
+
+// A price for each number (0.155.0): 1 Full Bath 0, 2 Full Bath 30 ... and on past the last row.
+$tbl = S::clean_field( [ 'label' => 'Full Bath', 'key' => 'baths', 'type' => 'number', 'price_by' => 'table', 'price_table' => "1|0\n2 | 30\n3|50\n4|70\n5|90\nrubbish\n-1|5", 'unit_price_shown' => '1' ] );
+t( 'price table: rows read as number|price in order, rubbish and negatives left out; the field is priced', [ [ 1.0, 0.0 ], [ 2.0, 30.0 ], [ 3.0, 50.0 ], [ 4.0, 70.0 ], [ 5.0, 90.0 ] ] === $tbl['unit_prices'] && 'step' === $tbl['unit_prices_after'] && true === $tbl['priced'] && null === $tbl['unit_price'] && true === $tbl['unit_price_shown'] );
+t( 'price table: each listed number costs its own price, not number times price', 0.0 === S::price_of( $tbl, '1' ) && 30.0 === S::price_of( $tbl, '2' ) && 90.0 === S::price_of( $tbl, '5' ) );
+t( 'price table: past the last row it keeps adding the last step (6 = 110, 8 = 150); below the first costs 0', 110.0 === S::price_of( $tbl, '6' ) && 150.0 === S::price_of( $tbl, '8' ) && 0.0 === S::price_of( $tbl, '0' ) );
+$stay = S::clean_field( [ 'label' => 'Rooms', 'type' => 'number', 'price_by' => 'table', 'price_table' => "5|100\n1|20", 'price_after' => 'stay' ] );
+t( 'price table: rows sorted; a number between rows costs the row below; Stay at the last price holds', [ [ 1.0, 20.0 ], [ 5.0, 100.0 ] ] === $stay['unit_prices'] && 20.0 === S::price_of( $stay, '3' ) && 100.0 === S::price_of( $stay, '9' ) );
+t( 'price table: survives being cleaned again; a plain price for each still works; no table on other types', $tbl['unit_prices'] === S::clean_field( $tbl )['unit_prices'] && 75.0 === S::price_of( S::clean_field( [ 'label' => 'N', 'type' => 'number', 'unit_price' => 25 ] ), '3' ) && [] === S::clean_field( [ 'label' => 'T', 'type' => 'text', 'price_by' => 'table', 'price_table' => '1|2' ] )['unit_prices'] );
 
 // Form buttons (0.99.0): the Button widget's type, size and ID on the form's buttons.
 foreach ( [ 'esc_html__' => 'return $t;', 'esc_attr' => 'return htmlspecialchars( (string) $t, ENT_QUOTES );', 'sanitize_html_class' => 'return preg_replace( "/[^A-Za-z0-9_-]/", "", (string) $t );' ] as $fn => $body ) {

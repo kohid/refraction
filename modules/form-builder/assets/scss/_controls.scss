@@ -3973,6 +3973,26 @@ $rfb-widths: (
 		&.is-discount dd {
 			color: var(--rfb-it-amount, var(--rfb-muted, #7e8299));
 		}
+
+		// A field's answer with no price (0.155.0): an email or an address may be long, so it wraps instead of
+		// pushing the box wider than a phone.
+		&.is-info dt {
+			flex: none;
+			max-width: 50%;
+			overflow-wrap: normal;
+		}
+
+		&.is-info dd {
+			flex: 1 1 0;
+			min-width: 0;
+			color: var(--rfb-it-ink, inherit);
+			overflow-wrap: anywhere;
+		}
+
+		// Words alone: the text takes the whole line.
+		&.is-text dd {
+			display: none;
+		}
 	}
 
 	.rfb-it-note {

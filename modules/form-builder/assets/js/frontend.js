@@ -2031,7 +2031,74 @@
 		const each = wrapper.querySelector( 'input[data-rfb-price-each]' );
 		const n = numberOf( form, wrapper.dataset.rfbKey );
 
+		if ( each && each.dataset.rfbPriceTable ) {
+			return tablePrice( each, n );
+		}
+
 		return each ? Math.round( n * ( Number( each.dataset.rfbPriceEach ) || 0 ) * 100 ) / 100 : n;
+	}
+
+	/**
+	 * A price for each number (0.155.0, mirrors Schema::table_price): the row for the number or the row below it (0
+	 * below the first row); past the last row the last step again for each one more, or the last price ('stay').
+	 *
+	 * @param {HTMLInputElement} input The number's box (data-rfb-price-table: { rows: [ [ n, price ] ], after }).
+	 * @param {number}           n     The number.
+	 * @return {number} The price.
+	 */
+	function tablePrice( input, n ) {
+		let table;
+
+		try {
+			table = JSON.parse( input.dataset.rfbPriceTable );
+		} catch ( e ) {
+			return 0;
+		}
+
+		const rows = Array.isArray( table.rows ) ? table.rows : [];
+		const below = rows.reduce( ( found, row, i ) => ( row[ 0 ] <= n ? i : found ), -1 );
+
+		if ( below < 0 ) {
+			return 0;
+		}
+
+		const last = rows.length - 1;
+		let price = rows[ below ][ 1 ];
+
+		if ( below === last && last > 0 && 'stay' !== table.after && n > rows[ last ][ 0 ] ) {
+			price += ( ( rows[ last ][ 1 ] - rows[ last - 1 ][ 1 ] ) / ( rows[ last ][ 0 ] - rows[ last - 1 ][ 0 ] ) ) * ( n - rows[ last ][ 0 ] );
+		}
+
+		return Math.round( Math.max( 0, price ) * 100 ) / 100;
+	}
+
+	/**
+	 * The price beside a Number field's label when it has a price for each number (0.155.0): the price of the number in
+	 * the box now. The editor writes it again in the currency set there (refreshEditor) from data-rfb-price.
+	 *
+	 * @param {Element} root The form, or the editor's page.
+	 */
+	function applyUnitPrices( root ) {
+		root.querySelectorAll( '.rfb-unit-price.is-table .rfb-opt-price[data-rfb-price-live]' ).forEach( ( out ) => {
+			const wrapper = out.closest( '.rfb-field' );
+			const input = wrapper ? wrapper.querySelector( 'input[data-rfb-price-table]' ) : null;
+
+			if ( ! input ) {
+				return;
+			}
+
+			let live = {};
+
+			try {
+				live = JSON.parse( out.dataset.rfbPriceLive );
+			} catch ( e ) {}
+
+			const value = parseFloat( input.value );
+			const price = tablePrice( input, Number.isFinite( value ) ? value : 0 );
+
+			out.dataset.rfbPrice = String( price );
+			out.textContent = formatMoney( price, Object.assign( { t: ',', d: '.', n: 2 }, live.money || {} ), { symbol: live.symbol || '', after: !! live.after } );
+		} );
 	}
 
 	/**
@@ -2351,11 +2418,37 @@
 			return [ { label: fieldName( wrapper ), amount: numberOf( form, wrapper.dataset.rfbKey ) } ];
 		};
 		const find = ( key ) => form.querySelector( `.rfb-field[data-rfb-key="${ CSS.escape( key ) }"], [data-rfb-key="${ CSS.escape( key ) }"]` );
+		const i18n = ( () => {
+			try {
+				return JSON.parse( ( form.closest && form.closest( '[data-rfb-i18n]' ) ? form.closest( '[data-rfb-i18n]' ) : form ).dataset.rfbI18n || '{}' );
+			} catch ( e ) {
+				return {};
+			}
+		} )();
 		const lines = [];
 		let picked = false;
 
 		( conf.lines || [] ).forEach( ( line ) => {
 			const base = { note: line.note || '', bold: !! line.bold, discount: 'discount' === line.source };
+
+			// Words alone, or a field's answer with no price (0.155.0): "Email  ann@example.com". Never counted.
+			if ( 'info' === line.source ) {
+				if ( ! line.field ) {
+					lines.push( Object.assign( base, { label: line.label, value: '', info: true, amount: 0 } ) );
+					return;
+				}
+
+				const wrapper = find( line.field );
+				const text = shown( wrapper ) ? answerText( wrapper, i18n ) : '';
+
+				picked = picked || '' !== text;
+
+				if ( '' !== text || line.show_empty || editing ) {
+					lines.push( Object.assign( base, { label: line.label || ( wrapper ? fieldName( wrapper ) : line.field ), value: '' !== text ? text : '—', info: true, amount: 0 } ) );
+				}
+
+				return;
+			}
 
 			if ( 'fee' === line.source ) {
 				lines.push( Object.assign( base, { label: line.label, amount: Number( line.amount ) || 0 } ) );
@@ -2476,17 +2569,28 @@
 
 			const items = lines.filter( ( l ) => ! l.discount );
 			const discounts = lines.filter( ( l ) => l.discount );
-			const subtotal = items.reduce( ( sum, l ) => sum + l.amount, 0 );
+			const subtotal = items.reduce( ( sum, l ) => sum + ( l.info ? 0 : l.amount ), 0 );
 			const off = discounts.reduce( ( sum, l ) => sum + l.amount, 0 );
 
-			items.forEach( ( l ) => row( l.bold ? 'is-bold' : '', l.label, l.none ? '—' : money( l.amount ), l.note ) );
+			items.forEach( ( l ) => {
+				if ( l.info ) {
+					row( 'is-info' + ( l.bold ? ' is-bold' : '' ) + ( l.value ? '' : ' is-text' ), l.label, l.value, l.note );
+					return;
+				}
+
+				row( l.bold ? 'is-bold' : '', l.label, l.none ? '—' : money( l.amount ), l.note );
+			} );
 
 			if ( null !== conf.subtotal && undefined !== conf.subtotal ) {
 				row( 'rfb-it-sub', conf.subtotal, money( subtotal ) );
 			}
 
 			discounts.forEach( ( l ) => row( 'is-discount' + ( l.bold ? ' is-bold' : '' ), l.label, '-' + money( l.amount ), l.note ) );
-			row( 'rfb-it-total', conf.total, money( Math.max( 0, subtotal - off ) ) );
+
+			// Total line: hidden when switched off (0.155.0).
+			if ( null !== conf.total && undefined !== conf.total ) {
+				row( 'rfb-it-total', conf.total, money( Math.max( 0, subtotal - off ) ) );
+			}
 		} );
 	}
 
@@ -3250,8 +3354,9 @@
 		root.querySelectorAll( '[data-rfb-flags]' ).forEach( ( el ) => once( el ) && initCountry( el ) );
 		root.querySelectorAll( 'input[data-rfb-picker]' ).forEach( ( el ) => once( el ) && initPicker( el ) );
 		root.querySelectorAll( '[data-rfb-address]' ).forEach( ( el ) => once( el ) && initAddress( el ) );
-		// A choice's number field (0.153.0); in the editor's preview too.
-		root.querySelectorAll( '[data-rfb-qty]' ).forEach( ( el ) => once( el ) && initStepper( el ) );
+		// A choice's number field (0.153.0) and a Number field's minus and plus (in Edit Mode too since 0.155.0, so the
+		// price and the Itemization follow them there).
+		root.querySelectorAll( '[data-rfb-qty], [data-rfb-count]' ).forEach( ( el ) => once( el ) && initStepper( el ) );
 
 		// The Steps widget's layout in the editor's preview (0.100.0).
 		( root.matches && root.matches( '[data-rfb-steps-preview]' ) ? [ root ] : Array.from( root.querySelectorAll( '[data-rfb-steps-preview]' ) ) ).forEach( previewSteps );
@@ -3572,12 +3677,12 @@
 		form.querySelectorAll( '[data-rfb-tabs]' ).forEach( initTabs );
 		form.querySelectorAll( '.rfb-cards' ).forEach( initCards );
 		form.querySelectorAll( '[data-rfb-need-one]' ).forEach( ( set ) => initNeedOne( set, form ) );
-		form.querySelectorAll( '[data-rfb-count]:not([data-rfb-qty])' ).forEach( initStepper );
 		enhance( form );
 		form.querySelectorAll( 'input[data-rfb-closed], input[data-rfb-hours]' ).forEach( ( input ) => initWhen( input, form ) );
 
 		const update = () => {
 			applyConditions( form );
+			applyUnitPrices( form );
 			applyTotals( form );
 			applySummary( form );
 			applyItemization( form );
@@ -3645,6 +3750,8 @@
 	function refreshEditor() {
 		const m = editorMoney();
 		const root = document.body;
+
+		applyUnitPrices( root );
 
 		if ( m ) {
 			const money = { t: m.t, d: m.d, n: m.n };

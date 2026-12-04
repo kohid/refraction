@@ -253,7 +253,7 @@ class Field_Renderer {
 			echo '<label class="rfb-switch" for="' . esc_attr( $id ) . '"><input type="checkbox" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="1"' . checked( '1' === (string) $value, true, false ) . $described_attr . '><span class="rfb-switch-track" aria-hidden="true"></span><span class="rfb-switch-text">' . self::label_text( $field, $id ) . '</span></label>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		} else {
 			$value = null === $value ? $field['default'] : $value;
-			echo '<label class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . ' for="' . esc_attr( $id ) . '">' . self::label_text( $field, $id ) . self::unit_price( $field, $ctx ) . '</label>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<label class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . ' for="' . esc_attr( $id ) . '">' . self::label_text( $field, $id ) . self::unit_price( $field, $ctx, $value ) . '</label>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			$icon = in_array( $field['type'], [ 'country', 'currency', 'address' ], true ) ? '' : self::field_icon( $field );
 
 			// An icon at the left of the box (0.93.0): the box keeps its own markup, the icon sits over its padding.
@@ -388,7 +388,11 @@ class Field_Renderer {
 		$html_type = 'date' === $type && 'single' !== ( $field['calendar'] ?? 'single' ) ? 'text' : ( $html_types[ $type ] ?? 'text' );
 		$input = '<input class="rfb-input" type="' . esc_attr( $html_type ) . '" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $value ) . '" placeholder="' . esc_attr( $field['placeholder'] ) . '"' . $attributes . $required . $described_attr . '>';
 
-		if ( 'number' === $type && null !== ( $field['unit_price'] ?? null ) ) {
+		if ( 'number' === $type && ! empty( $field['unit_prices'] ) ) {
+			// A price for each number (0.155.0): the script reads the table (tablePrice) for a Total amount and the Itemization.
+			$table = wp_json_encode( [ 'rows' => $field['unit_prices'], 'after' => $field['unit_prices_after'] ?? 'step' ] );
+			$input = str_replace( '<input class="rfb-input"', '<input class="rfb-input" data-rfb-price-each="0" data-rfb-price-table="' . esc_attr( (string) $table ) . '"', $input );
+		} elseif ( 'number' === $type && null !== ( $field['unit_price'] ?? null ) ) {
 			// What one costs (0.154.0): the script counts the number times this in a Total amount and the Itemization.
 			$input = str_replace( '<input class="rfb-input"', '<input class="rfb-input" data-rfb-price-each="' . esc_attr( (string) $field['unit_price'] ) . '"', $input );
 		}
@@ -419,16 +423,26 @@ class Field_Renderer {
 		}
 	}
 
-	/** A Number field's price for each one beside its label (0.154.0): "$25 each". */
-	private static function unit_price( array $field, array $ctx ): string {
+	/** A Number field's price beside its label: "$25 each" (0.154.0), or the price of the number in the box (0.155.0). */
+	private static function unit_price( array $field, array $ctx, $value = '' ): string {
 		if ( 'number' !== $field['type'] || empty( $field['unit_price_shown'] ) ) {
 			return '';
+		}
+
+		$money = self::money( $field, $ctx );
+
+		if ( ! empty( $field['unit_prices'] ) ) {
+			// A price for each number (0.155.0): the price of the number in the box, written again by the script as it changes.
+			$price = Schema::table_price( $field['unit_prices'], (string) ( $field['unit_prices_after'] ?? 'step' ), is_numeric( $value ) ? (float) $value : 0.0 );
+			$live = wp_json_encode( [ 'symbol' => $money['currency_symbol'], 'after' => 'after' === $money['currency_position'], 'money' => Money::js( $money ) ] );
+
+			return ' <span class="rfb-unit-price is-table"><span class="rfb-opt-price"' . self::follows_form( $field ) . ' data-rfb-price="' . esc_attr( (string) $price ) . '" data-rfb-price-live="' . esc_attr( (string) $live ) . '">' . esc_html( Money::display( $price, $money ) ) . '</span></span>';
 		}
 
 		/* translators: %s: a price, such as $25 */
 		$each = esc_html__( '%s each', 'refraction' );
 
-		return ' <span class="rfb-unit-price">' . sprintf( $each, '<span class="rfb-opt-price"' . self::follows_form( $field ) . ' data-rfb-price="' . esc_attr( (string) $field['unit_price'] ) . '">' . esc_html( Money::display( $field['unit_price'], self::money( $field, $ctx ) ) ) . '</span>' ) . '</span>';
+		return ' <span class="rfb-unit-price">' . sprintf( $each, '<span class="rfb-opt-price"' . self::follows_form( $field ) . ' data-rfb-price="' . esc_attr( (string) $field['unit_price'] ) . '">' . esc_html( Money::display( $field['unit_price'], $money ) ) . '</span>' ) . '</span>';
 	}
 
 	/** The number a choice or card adds to a Total, as a data attribute (nothing when it has none). */
