@@ -1,98 +1,122 @@
-/**
- * Puts what Claude built into the open document through the editor's own commands, as one step that Undo reverts.
- */
-
-const preview = () => window.refraction.getPreviewContainer();
+import * as React from 'react';
+import apiFetch from '@wordpress/api-fetch';
 
 /**
- * The top-level container that holds a container (or itself), for "add a section after the selected element".
+ * The page Ask Claude works on, outside the editor (0.152.5: the panel opens from the WordPress admin bar). There is no
+ * open document to insert into, so the page is read from the site and every result is put into it on the server
+ * (refraction/v1/ask-claude/apply, which saves a revision first). The functions keep the names the panel's flows used
+ * in the editor: selected(), pageIsEmpty(), context() and insert().
  *
- * @param {Object} container An editor container.
- * @return {Object} Its top-level container.
+ * The work: { page } is the page described by the server (id, title, status, empty, sections, elements, view, edit);
+ * { section } is the id of the section chosen for "Change a section" (a top-level element of the page).
  */
-function topLevel( container ) {
-	let current = container;
+const route = () => `/${ ( window.refractionAskClaude || {} ).route }`;
 
-	while ( current && current.parent && current.parent.id !== preview().id && 'document' !== current.parent.type ) {
-		current = current.parent;
+let work = { page: null, section: '', applied: 0 };
+const listeners = new Set();
+
+export function getWork() {
+	return work;
+}
+
+export function setWork( next ) {
+	work = { ...work, ...next };
+
+	// A section that is no longer on the page is no longer chosen.
+	if ( work.section && work.page && ! work.page.sections.some( ( s ) => s.id === work.section ) ) {
+		work = { ...work, section: '' };
 	}
 
-	return current;
+	listeners.forEach( ( listener ) => listener( work ) );
 }
 
-function indexIn( container ) {
-	return container && container.parent ? container.parent.children.indexOf( container ) : -1;
+/** The work, kept up to date in a component. */
+export function useWork() {
+	const [ state, setState ] = React.useState( work );
+
+	React.useEffect( () => {
+		listeners.add( setState );
+
+		return () => listeners.delete( setState );
+	}, [] );
+
+	return state;
 }
 
+/** The id of the page being worked on (0: none yet). */
+export const workId = () => ( work.page ? work.page.id : 0 );
+
+/**
+ * Reads a page from the site and works on it.
+ *
+ * @param {number} postId The page.
+ * @return {Promise<Object>} The page.
+ */
+export async function loadPage( postId ) {
+	const page = await apiFetch( { path: `${ route() }/page?post_id=${ postId }` } );
+	setWork( { page, applied: 0 } );
+
+	return page;
+}
+
+/**
+ * Makes a page to work on: a draft copy of a page, or a new draft page.
+ *
+ * @param {string} kind   draft or new.
+ * @param {number} postId The page to copy (draft).
+ * @param {string} title  Its title (optional).
+ * @return {Promise<Object>} The new page.
+ */
+export async function makeWorkspace( kind, postId, title ) {
+	const page = await apiFetch( { path: `${ route() }/workspace`, method: 'POST', data: { kind, post_id: postId, title } } );
+	setWork( { page, section: '', applied: 0 } );
+
+	return page;
+}
+
+/** The chosen section, as { id } (what the flows send as the target), or null. */
 export function selected() {
-	const list = window.refraction.selection ? window.refraction.selection.getElements() : [];
-
-	return list && list.length ? list[ 0 ] : null;
+	return work.section ? { id: work.section } : null;
 }
 
 export function pageIsEmpty() {
-	return ! preview().children.length;
-}
-
-function create( parent, elements, at ) {
-	elements.forEach( ( model, i ) => {
-		window.$e.run( 'document/elements/create', { container: parent, model, options: { at: at + i, edit: false } } );
-	} );
+	return ! work.page || work.page.empty;
 }
 
 /**
- * @param {string} mode           page, section or selected.
- * @param {Array}  elements       The checked elements from the server.
- * @param {Object} [target]       For "selected": the element to replace (default: the selected one).
- * @param {Object} [pageSettings] For "page": page settings to set too (pages side by side, loading screen...).
- */
-export function insert( mode, elements, target = null, pageSettings = null ) {
-	const log = window.$e.internal( 'document/history/start-log', { type: 'add', title: 'Ask Claude' } );
-
-	try {
-		if ( 'page' === mode ) {
-			[ ...preview().children ].forEach( ( child ) => window.$e.run( 'document/elements/delete', { container: child } ) );
-			create( preview(), elements, 0 );
-
-			const document = window.refraction.documents && window.refraction.documents.getCurrent();
-
-			if ( document && pageSettings && Object.keys( pageSettings ).length ) {
-				window.$e.run( 'document/elements/settings', { container: document.container, settings: pageSettings, options: { external: true } } );
-			}
-		} else if ( 'section' === mode ) {
-			const after = selected() ? topLevel( selected() ) : null;
-			const at = after ? indexIn( after ) + 1 : preview().children.length;
-			create( preview(), elements, at );
-		} else {
-			const replaced = target || selected();
-			const parent = replaced.parent;
-			const at = indexIn( replaced );
-			// A container that replaces a top-level one is top-level too.
-			const top = parent.id === preview().id;
-			create( parent, elements.map( ( el ) => ( 'container' === el.elType ? { ...el, isInner: ! top } : el ) ), at );
-			window.$e.run( 'document/elements/delete', { container: replaced } );
-		}
-	} finally {
-		window.$e.internal( 'document/history/end-log', { id: log } );
-	}
-}
-
-/**
- * The current page (or the selected element) as JSON, without editor-only defaults, for Claude to match.
+ * The page (or the chosen section) as JSON, for Claude to match.
  *
  * @param {string} mode page, section or selected.
  * @return {string} JSON, or '' for a whole new page.
  */
 export function context( mode ) {
+	const elements = work.page ? work.page.elements : [];
+
 	if ( 'selected' === mode ) {
-		const target = selected();
+		const target = elements.find( ( element ) => element.id === work.section );
 
-		return target ? JSON.stringify( target.model.toJSON( { remove: [ 'default', 'editSettings', 'defaultEditSettings' ] } ) ) : '';
+		return target ? JSON.stringify( target ) : '';
 	}
 
-	if ( 'section' === mode ) {
-		return JSON.stringify( preview().children.map( ( child ) => child.model.toJSON( { remove: [ 'default', 'editSettings', 'defaultEditSettings' ] } ) ) );
-	}
+	return 'section' === mode ? JSON.stringify( elements ) : '';
+}
 
-	return '';
+/**
+ * Puts a result into the page on the server (a revision of the page is saved first).
+ *
+ * @param {string} mode           page, section (added after the chosen section, else at the end) or selected.
+ * @param {Array}  elements       The elements.
+ * @param {Object} [target]       For "selected": { id } of the section to replace (default: the chosen one).
+ * @param {Object} [pageSettings] For "page": page settings to set too.
+ * @return {Promise<Object>} The page as it is now.
+ */
+export async function insert( mode, elements, target = null, pageSettings = null ) {
+	const page = await apiFetch( {
+		path: `${ route() }/apply`,
+		method: 'POST',
+		data: { post_id: workId(), mode, target: target ? target.id : work.section, elements, page_settings: pageSettings || {} },
+	} );
+	setWork( { page, applied: Date.now() } );
+
+	return page;
 }

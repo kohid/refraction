@@ -1,0 +1,252 @@
+<?php
+namespace Refraction\Modules\AskClaude\Classes;
+
+use Refraction\Modules\AskClaude\Module;
+use Refraction\Plugin;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
+/**
+ * Ask Claude outside the editor (0.152.5: the panel opens from the WordPress admin bar). The panel cannot insert into an
+ * open document any more, so the page is read and written here:
+ *
+ * - GET  ask-claude/page      the page's top-level sections (for "Change a section" and as Claude's context).
+ * - POST ask-claude/workspace a page to work on: a draft copy of this page ("Make a draft") or a new draft page
+ *                             ("Create a new page"); "Edit this page" works on the page itself.
+ * - POST ask-claude/apply     puts a checked result into the page: the whole page, a section added (after the chosen
+ *                             one, else at the end) or a section replaced. A revision of the page is saved first, so
+ *                             WordPress Revisions can bring the old version back.
+ *
+ * Every result is checked again by Layout_Sanitizer here, whatever the panel sends.
+ */
+class Page_Rest {
+
+	const NS = 'refraction/v1';
+
+	/** Meta not copied into a draft: generated again for the copy. */
+	const SKIP_META = [ '_refraction_css', '_refraction_page_assets', '_refraction_element_cache', Draft_Preview::FLAG ];
+
+	private static function error( string $message, int $status ): \WP_Error {
+		return new \WP_Error( 'refraction_ask_claude', $message, [ 'status' => $status ] );
+	}
+
+	public function register(): void {
+		$edit = static function ( \WP_REST_Request $request ) {
+			return Module::can_use() && current_user_can( 'edit_post', (int) $request->get_param( 'post_id' ) );
+		};
+
+		register_rest_route( self::NS, '/ask-claude/page', [ 'methods' => 'GET', 'callback' => [ $this, 'page' ], 'permission_callback' => $edit ] );
+		register_rest_route( self::NS, '/ask-claude/apply', [ 'methods' => 'POST', 'callback' => [ $this, 'apply' ], 'permission_callback' => $edit ] );
+		register_rest_route( self::NS, '/ask-claude/workspace', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'workspace' ],
+			'permission_callback' => static function ( \WP_REST_Request $request ) {
+				$source = (int) $request->get_param( 'post_id' );
+
+				return Module::can_use() && current_user_can( 'edit_pages' ) && ( ! $source || current_user_can( 'edit_post', $source ) );
+			},
+		] );
+	}
+
+	/** The page's saved elements. */
+	public static function elements( int $post_id ): array {
+		$data = json_decode( (string) get_post_meta( $post_id, '_refraction_data', true ), true );
+
+		return is_array( $data ) ? array_values( $data ) : [];
+	}
+
+	/** A section's name in the panel: its first heading, else its own title, else its place. */
+	private static function label( array $element, int $index ): string {
+		$find = static function ( array $node ) use ( &$find ): string {
+			if ( 'heading' === ( $node['widgetType'] ?? '' ) && '' !== trim( wp_strip_all_tags( (string) ( $node['settings']['title'] ?? '' ) ) ) ) {
+				return trim( wp_strip_all_tags( (string) $node['settings']['title'] ) );
+			}
+
+			foreach ( (array) ( $node['elements'] ?? [] ) as $child ) {
+				$found = $find( (array) $child );
+
+				if ( '' !== $found ) {
+					return $found;
+				}
+			}
+
+			return '';
+		};
+		$name = $find( $element );
+
+		if ( '' === $name ) {
+			$name = trim( (string) ( $element['settings']['_title'] ?? '' ) );
+		}
+
+		/* translators: %d: Section number. */
+		$place = sprintf( __( 'Section %d', 'refraction' ), $index + 1 );
+
+		return '' === $name ? $place : $place . ': ' . wp_html_excerpt( $name, 60, '…' );
+	}
+
+	/** What the panel needs about a page. */
+	public static function describe( int $post_id ): array {
+		$post = get_post( $post_id );
+		$elements = self::elements( $post_id );
+		$sections = [];
+
+		foreach ( $elements as $i => $element ) {
+			$sections[] = [ 'id' => (string) ( $element['id'] ?? '' ), 'label' => self::label( (array) $element, $i ) ];
+		}
+
+		return [
+			'id' => $post_id,
+			'title' => $post ? get_the_title( $post ) : '',
+			'status' => $post ? $post->post_status : '',
+			'empty' => ! $elements,
+			'sections' => $sections,
+			'elements' => $elements,
+			'view' => self::view_link( $post_id ),
+			'edit' => admin_url( 'post.php?post=' . $post_id . '&action=refraction' ),
+		];
+	}
+
+	private static function view_link( int $post_id ): string {
+		return 'publish' === get_post_status( $post_id ) ? (string) get_permalink( $post_id ) : (string) get_preview_post_link( $post_id );
+	}
+
+	public function page( \WP_REST_Request $request ) {
+		$id = (int) $request->get_param( 'post_id' );
+
+		return get_post( $id ) ? self::describe( $id ) : self::error( __( 'This page no longer exists.', 'refraction' ), 404 );
+	}
+
+	/** A draft copy of the page, or a new draft page, for Claude to work on. */
+	public function workspace( \WP_REST_Request $request ) {
+		$source = get_post( (int) $request->get_param( 'post_id' ) );
+		$kind = 'draft' === $request->get_param( 'kind' ) ? 'draft' : 'new';
+		$title = sanitize_text_field( (string) $request->get_param( 'title' ) );
+
+		if ( 'draft' === $kind && ! $source ) {
+			return self::error( __( 'There is no page to make a draft of.', 'refraction' ), 400 );
+		}
+
+		if ( '' === $title ) {
+			/* translators: %s: Page title. */
+			$title = 'draft' === $kind ? sprintf( __( '%s (draft by Claude)', 'refraction' ), get_the_title( $source ) ) : __( 'New page by Claude', 'refraction' );
+		}
+
+		$id = wp_insert_post( [
+			'post_type' => 'draft' === $kind ? $source->post_type : 'page',
+			'post_status' => 'draft',
+			'post_title' => $title,
+			'post_parent' => 'draft' === $kind ? (int) $source->post_parent : 0,
+		], true );
+
+		if ( is_wp_error( $id ) ) {
+			return $id;
+		}
+
+		if ( 'draft' === $kind ) {
+			foreach ( get_post_meta( $source->ID ) as $key => $values ) {
+				if ( ( 0 === strpos( $key, '_refraction' ) || '_wp_page_template' === $key ) && ! in_array( $key, self::SKIP_META, true ) ) {
+					// Stored as given (slashes added back: update_post_meta strips them, and the JSON needs its own).
+					update_post_meta( $id, $key, wp_slash( maybe_unserialize( $values[0] ) ) );
+				}
+			}
+		} else {
+			update_post_meta( $id, '_refraction_edit_mode', 'builder' );
+			update_post_meta( $id, '_wp_page_template', 'refraction_header_footer' );
+		}
+
+		return self::describe( $id );
+	}
+
+	/** Every element gets an id, as the editor gives one to each element it creates. */
+	private static function with_ids( array $elements ): array {
+		return array_map( static function ( $element ) {
+			$element = (array) $element;
+			$element['id'] = ! empty( $element['id'] ) ? (string) $element['id'] : \Refraction\Utils::generate_random_string();
+			$element['elements'] = self::with_ids( (array) ( $element['elements'] ?? [] ) );
+
+			return $element;
+		}, array_values( $elements ) );
+	}
+
+	/** Puts a result into the page (see the class comment). */
+	public function apply( \WP_REST_Request $request ) {
+		$id = (int) $request->get_param( 'post_id' );
+		$mode = in_array( $request->get_param( 'mode' ), [ 'page', 'section', 'selected' ], true ) ? $request->get_param( 'mode' ) : 'section';
+		$target = (string) $request->get_param( 'target' );
+		$specs = new Widget_Specs( $id );
+		[ $elements, $dropped, $ok ] = Prompt_Builder::clean( $specs, $request->get_param( 'elements' ), 'selected' === $mode ? 'selected' : $mode );
+
+		if ( ! $ok ) {
+			return self::error( __( 'Nothing usable was left in this result after checking it.', 'refraction' ), 400 );
+		}
+
+		$elements = self::with_ids( $elements );
+		$page = self::elements( $id );
+		$at = -1;
+
+		foreach ( $page as $i => $element ) {
+			if ( '' !== $target && (string) ( $element['id'] ?? '' ) === $target ) {
+				$at = $i;
+			}
+		}
+
+		// A container that takes a section's place is a section (top level) too; widgets (a change may answer with one)
+		// go into a container of their own, as the top of a page holds containers only.
+		$top = array_map( static function ( $element ) {
+			if ( 'container' === ( $element['elType'] ?? '' ) ) {
+				$element['isInner'] = false;
+
+				return $element;
+			}
+
+			return [
+				'id' => \Refraction\Utils::generate_random_string(),
+				'elType' => 'container',
+				'isInner' => false,
+				'settings' => [ 'content_width' => 'full', 'flex_direction' => 'column' ],
+				'elements' => [ $element ],
+			];
+		}, $elements );
+
+		if ( 'page' === $mode ) {
+			$page = $top;
+		} elseif ( 'selected' === $mode ) {
+			if ( $at < 0 ) {
+				return self::error( __( 'That section is no longer on the page. Choose it again.', 'refraction' ), 409 );
+			}
+
+			array_splice( $page, $at, 1, $top );
+		} else {
+			array_splice( $page, $at < 0 ? count( $page ) : $at + 1, 0, $top );
+		}
+
+		$document = Plugin::$instance->documents->get( $id, false );
+
+		if ( ! $document ) {
+			return self::error( __( 'This page cannot be edited with Refraction.', 'refraction' ), 400 );
+		}
+
+		// The page as it was, kept as a revision (with its Refraction content: modules/history/revisions-manager.php).
+		if ( 'auto-draft' !== get_post_status( $id ) ) {
+			wp_save_post_revision( $id );
+		}
+
+		$data = [ 'elements' => $page ];
+		$page_settings = 'page' === $mode ? Prompt_Builder::clean_page( $specs, $request->get_param( 'page_settings' ) ?: [] )[0] : [];
+
+		if ( $page_settings ) {
+			$saved = get_post_meta( $id, '_refraction_page_settings', true );
+			$data['settings'] = array_merge( is_array( $saved ) ? $saved : [], $page_settings );
+		}
+
+		if ( false === $document->save( $data ) ) {
+			return self::error( __( 'The page could not be saved with this account.', 'refraction' ), 403 );
+		}
+
+		update_post_meta( $id, '_refraction_edit_mode', 'builder' );
+
+		return array_merge( self::describe( $id ), [ 'dropped' => $dropped ] );
+	}
+}

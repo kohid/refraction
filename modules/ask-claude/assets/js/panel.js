@@ -13,6 +13,7 @@ import {
 	FormControlLabel,
 	IconButton,
 	LinearProgress,
+	Link,
 	MenuItem,
 	Select,
 	Stack,
@@ -22,14 +23,15 @@ import {
 	Typography,
 } from '@elementor/ui';
 import { PhotoIcon, SettingsIcon, XIcon } from '@elementor/icons';
-import { context, insert, pageIsEmpty, selected } from './insert';
+import { context, insert, loadPage, makeWorkspace, pageIsEmpty, selected, setWork, useWork, workId } from './insert';
 import { ChatFlow } from './chat';
 import { CodeFlow } from './code';
 
 const cfg = () => window.refractionAskClaude || {};
 
 // The model menus open outside the panel: they get the panel's themed look through this class.
-const MENU = { PaperProps: { className: 'rf-ac-menu' } };
+// Over the site's own page now (a sticky theme header can sit high): above the panel, under the admin bar's menus.
+const MENU = { PaperProps: { className: 'rf-ac-menu' }, sx: { zIndex: 99999 } };
 
 // Where Claude runs: Claude Code or a Claude.ai chat on the person's own Claude plan, or the site's API key (API credit).
 const SOURCES = {
@@ -39,7 +41,7 @@ const SOURCES = {
 };
 
 const SOURCE_HELP = {
-	code: __( 'Uses your Claude Pro or Max plan: the request waits here, Claude Code builds it, and you insert it. No API key or credit.', 'refraction' ),
+	code: __( 'Uses your Claude Pro or Max plan: the request waits here, Claude Code builds it, and you put it on the page. No API key or credit.', 'refraction' ),
 	chat: __( 'Uses your Claude Pro or Max plan: copy a prompt into a Claude.ai chat and paste the answer back. No API key or credit.', 'refraction' ),
 	api: __( 'Builds here in one step with an Anthropic API key, billed per use to that key. A Claude Pro or Max plan does not cover this.', 'refraction' ),
 };
@@ -56,7 +58,156 @@ function storedSource() {
 const MODES = {
 	page: __( 'Whole page', 'refraction' ),
 	section: __( 'Add a section', 'refraction' ),
-	selected: __( 'Change selected', 'refraction' ),
+	selected: __( 'Change a section', 'refraction' ),
+};
+
+// What Claude works on (0.152.5, from the admin bar): the page itself, a draft copy of it, or a new page.
+const TASKS = {
+	edit: __( 'Edit this page', 'refraction' ),
+	draft: __( 'Make a draft', 'refraction' ),
+	new: __( 'Create a new page', 'refraction' ),
+};
+
+const TASK_HELP = {
+	edit: __( 'Changes the live page. A revision is saved first, so WordPress Revisions can bring the old version back.', 'refraction' ),
+	draft: __( 'Copies this page as a draft and changes the copy; the live page stays as it is.', 'refraction' ),
+	new: __( 'Makes a new draft page for Claude to build.', 'refraction' ),
+};
+
+/** After a result is on the page: where to see it (this very page: reload it). */
+function Done() {
+	const work = useWork();
+
+	if ( ! work.applied || ! work.page ) {
+		return null;
+	}
+
+	const here = Number( cfg().viewing ) === work.page.id;
+
+	return (
+		<Alert severity="success" sx={ { mt: 2 } } data-ask-claude="applied">
+			<Typography variant="body2">{ __( 'It is on the page now.', 'refraction' ) }</Typography>
+			{ here
+				? <Button size="small" variant="contained" sx={ { mt: 1 } } onClick={ () => window.location.reload() } data-ask-claude="reload">{ __( 'Reload to see it', 'refraction' ) }</Button>
+				: <Link href={ work.page.view } target="_blank" rel="noopener noreferrer" variant="body2">{ 'publish' === work.page.status ? __( 'View the page', 'refraction' ) : __( 'Preview the draft', 'refraction' ) }</Link> }
+		</Alert>
+	);
+}
+
+/**
+ * Which page Claude works on: this page, a draft copy of it, or a new page; and where that page is.
+ *
+ * @param {Object}  props
+ * @param {boolean} props.open Whether the panel is open.
+ */
+function Workspace( { open } ) {
+	const work = useWork();
+	const current = Number( cfg().postId ) || 0;
+	const [ task, setTask ] = React.useState( current ? 'edit' : 'new' );
+	const [ title, setTitle ] = React.useState( '' );
+	const [ busy, setBusy ] = React.useState( false );
+	const [ error, setError ] = React.useState( '' );
+
+	const load = React.useCallback( () => {
+		setError( '' );
+		loadPage( current ).catch( ( e ) => setError( e.message || __( 'This page could not be read.', 'refraction' ) ) );
+	}, [ current ] );
+
+	React.useEffect( () => {
+		if ( open && 'edit' === task && current && ( ! work.page || work.page.id !== current ) ) {
+			load();
+		}
+	}, [ open, task ] ); // eslint-disable-line react-hooks/exhaustive-deps
+
+	const choose = ( value ) => {
+		setTask( value );
+		setError( '' );
+
+		if ( 'edit' !== value ) {
+			setWork( { page: null, section: '' } );
+		}
+	};
+
+	const create = async () => {
+		setBusy( true );
+		setError( '' );
+
+		try {
+			await makeWorkspace( 'draft' === task ? 'draft' : 'new', current, title );
+			setTitle( '' );
+		} catch ( e ) {
+			setError( e.message || __( 'Something went wrong. Try again.', 'refraction' ) );
+		} finally {
+			setBusy( false );
+		}
+	};
+
+	const tasks = Object.entries( TASKS ).filter( ( [ id ] ) => current || 'new' === id );
+
+	return (
+		<Stack gap={ 1 } data-ask-claude="workspace">
+			<Typography variant="subtitle2" component="h3">{ __( 'What should Claude do?', 'refraction' ) }</Typography>
+			<ToggleButtonGroup size="small" exclusive fullWidth value={ task } onChange={ ( e, value ) => value && choose( value ) } aria-label={ __( 'What should Claude do?', 'refraction' ) }>
+				{ tasks.map( ( [ id, label ] ) => <ToggleButton key={ id } value={ id } data-ask-claude={ `task-${ id }` }>{ label }</ToggleButton> ) }
+			</ToggleButtonGroup>
+			<Typography variant="caption" className="rf-ac-muted">{ TASK_HELP[ task ] }</Typography>
+			{ 'edit' !== task && ! work.page && (
+				<Stack gap={ 1 }>
+					<TextField size="small" label={ __( 'Title (optional)', 'refraction' ) } value={ title } onChange={ ( e ) => setTitle( e.target.value ) } inputProps={ { 'data-ask-claude': 'workspace-title' } } />
+					<Button variant="contained" disabled={ busy } onClick={ create } data-ask-claude="workspace-create">{ 'draft' === task ? __( 'Make the draft', 'refraction' ) : __( 'Create the page', 'refraction' ) }</Button>
+				</Stack>
+			) }
+			{ work.page && (
+				<Box className="rf-ac-job" data-ask-claude="working-on" data-page={ work.page.id }>
+					<Typography variant="caption" className="rf-ac-muted">{ 'publish' === work.page.status ? __( 'Working on the live page', 'refraction' ) : __( 'Working on a draft', 'refraction' ) }</Typography>
+					<Typography variant="body2" className="rf-ac-job-title">{ work.page.title }</Typography>
+					<Stack direction="row" gap={ 1.5 } sx={ { mt: 0.5 } }>
+						<Link href={ work.page.view } target="_blank" rel="noopener noreferrer" variant="body2" data-ask-claude="work-view">{ 'publish' === work.page.status ? __( 'View', 'refraction' ) : __( 'Preview', 'refraction' ) }</Link>
+						<Link href={ work.page.edit } target="_blank" rel="noopener noreferrer" variant="body2">{ __( 'Edit with Refraction', 'refraction' ) }</Link>
+					</Stack>
+				</Box>
+			) }
+			{ error && <Alert severity="error" data-ask-claude="error">{ error }</Alert> }
+		</Stack>
+	);
+}
+
+Workspace.propTypes = {
+	open: PropTypes.bool.isRequired,
+};
+
+/**
+ * The section a change is for ("Change a section"), or the one a new section goes after ("Add a section").
+ *
+ * @param {Object} props
+ * @param {string} props.mode section or selected.
+ */
+function SectionPicker( { mode } ) {
+	const work = useWork();
+	const sections = work.page ? work.page.sections : [];
+
+	if ( ! sections.length ) {
+		return 'selected' === mode ? <Alert severity="info">{ __( 'This page has no sections yet: build the whole page or add a section first.', 'refraction' ) }</Alert> : null;
+	}
+
+	return (
+		<Select
+			size="small"
+			displayEmpty
+			value={ work.section }
+			onChange={ ( e ) => setWork( { section: e.target.value } ) }
+			inputProps={ { 'aria-label': 'selected' === mode ? __( 'Section to change', 'refraction' ) : __( 'Add it after', 'refraction' ), 'data-ask-claude': 'section' } }
+			SelectDisplayProps={ { 'data-ask-claude': 'section-pick', 'aria-label': 'selected' === mode ? __( 'Section to change', 'refraction' ) : __( 'Add it after', 'refraction' ) } }
+			MenuProps={ MENU }
+		>
+			<MenuItem value="">{ 'selected' === mode ? __( 'Choose the section to change', 'refraction' ) : __( 'At the end of the page', 'refraction' ) }</MenuItem>
+			{ sections.map( ( section ) => <MenuItem key={ section.id } value={ section.id }>{ 'selected' === mode ? section.label : `${ __( 'After', 'refraction' ) } ${ section.label }` }</MenuItem> ) }
+		</Select>
+	);
+}
+
+SectionPicker.propTypes = {
+	mode: PropTypes.string.isRequired,
 };
 
 /**
@@ -142,6 +293,7 @@ export function Panel( { open, onClose, initialMode } ) {
 	const [ settings, setSettings ] = React.useState( false );
 	const [ confirmReplace, setConfirmReplace ] = React.useState( false );
 	const max = Number( cfg().maxPrompt ) || 60000;
+	const work = useWork();
 	const [ source, setSourceState ] = React.useState( () => ( SOURCES[ storedSource() ] && storedSource() ) || ( cfg().phpOk && cfg().hasKey ? 'api' : 'code' ) );
 
 	const setSource = ( value ) => {
@@ -183,7 +335,7 @@ export function Panel( { open, onClose, initialMode } ) {
 
 	const run = async () => {
 		if ( 'selected' === mode && ! selected() ) {
-			setError( __( 'Select an element in the page first.', 'refraction' ) );
+			setError( __( 'Choose the section to change first.', 'refraction' ) );
 			return;
 		}
 
@@ -203,7 +355,7 @@ export function Panel( { open, onClose, initialMode } ) {
 				path: `/${ cfg().route }/generate`,
 				method: 'POST',
 				data: {
-					post_id: window.refraction.config.document.id,
+					post_id: workId(),
 					prompt,
 					mode,
 					model,
@@ -212,7 +364,7 @@ export function Panel( { open, onClose, initialMode } ) {
 					context: context( mode ),
 				},
 			} );
-			insert( mode, data.elements );
+			await insert( mode, data.elements );
 			setResult( data );
 		} catch ( e ) {
 			setError( e.message || __( 'Something went wrong. Try again.', 'refraction' ) );
@@ -252,12 +404,17 @@ export function Panel( { open, onClose, initialMode } ) {
 		// Claude Code and the chat run on the person's Claude plan: no model choice or image upload here.
 		const viaPlan = 'api' !== source;
 
+		if ( ! work.page ) {
+			return <Stack gap={ 2 }>{ sourcePicker }</Stack>;
+		}
+
 		return (
 			<Stack gap={ 2 }>
 				{ sourcePicker }
 				<ToggleButtonGroup size="small" exclusive fullWidth value={ mode } onChange={ ( e, value ) => value && setMode( value ) } aria-label={ __( 'What to build', 'refraction' ) }>
 					{ Object.entries( MODES ).map( ( [ id, label ] ) => <ToggleButton key={ id } value={ id } data-ask-claude={ `mode-${ id }` }>{ label }</ToggleButton> ) }
 				</ToggleButtonGroup>
+				{ 'page' !== mode && <SectionPicker mode={ mode } /> }
 				<TextField
 					multiline
 					minRows={ 8 }
@@ -284,7 +441,7 @@ export function Panel( { open, onClose, initialMode } ) {
 						<Select size="small" value={ model } onChange={ ( e ) => setModel( e.target.value ) } inputProps={ { 'aria-label': __( 'Model', 'refraction' ) } } MenuProps={ MENU }>
 							{ Object.entries( cfg().models || {} ).map( ( [ id, label ] ) => <MenuItem key={ id } value={ id }>{ label }</MenuItem> ) }
 						</Select>
-						{ confirmReplace && <Alert severity="warning" data-ask-claude="confirm">{ __( 'This replaces everything on the page. Undo brings it back. Press Generate again to continue.', 'refraction' ) }</Alert> }
+						{ confirmReplace && <Alert severity="warning" data-ask-claude="confirm">{ __( 'This replaces everything on the page. A revision of the page is saved first: WordPress Revisions bring it back. Press Generate again to continue.', 'refraction' ) }</Alert> }
 						<Button variant="contained" disabled={ busy || ! prompt.trim() } onClick={ run } data-ask-claude="generate">{ busy ? __( 'Building…', 'refraction' ) : __( 'Generate', 'refraction' ) }</Button>
 						{ busy && (
 							<Box>
@@ -317,7 +474,7 @@ export function Panel( { open, onClose, initialMode } ) {
 	};
 
 	return (
-		<Drawer anchor="right" open={ open } onClose={ onClose } variant="persistent" PaperProps={ { className: 'rf-ac-panel', sx: { width: 400, maxWidth: '100vw', top: 48, height: 'calc(100% - 48px)' }, 'data-ask-claude': 'panel' } }>
+		<Drawer anchor="right" open={ open } onClose={ onClose } variant="persistent" sx={ { zIndex: 99998 } } PaperProps={ { className: 'rf-ac-panel', sx: { width: 400, maxWidth: '100vw', top: 'var(--wp-admin--admin-bar--height, 32px)', height: 'calc(100% - var(--wp-admin--admin-bar--height, 32px))' }, 'data-ask-claude': 'panel' } }>
 			<Stack direction="row" alignItems="center" justifyContent="space-between" sx={ { px: 2, py: 1.5 } }>
 				<Typography variant="subtitle1" component="h2">{ __( 'Ask Claude', 'refraction' ) }</Typography>
 				<Stack direction="row">
@@ -326,7 +483,12 @@ export function Panel( { open, onClose, initialMode } ) {
 				</Stack>
 			</Stack>
 			<Divider />
-			<Box sx={ { p: 2, overflowY: 'auto' } }>{ body() }</Box>
+			<Box sx={ { p: 2, overflowY: 'auto' } }>
+				<Workspace open={ open } />
+				<Divider sx={ { my: 2 } } />
+				{ body() }
+				<Done />
+			</Box>
 		</Drawer>
 	);
 }

@@ -6,6 +6,7 @@ use Refraction\Modules\AskClaude\Classes\Draft_Preview;
 use Refraction\Modules\AskClaude\Classes\Job_Queue;
 use Refraction\Modules\AskClaude\Classes\Key_Store;
 use Refraction\Modules\AskClaude\Classes\Mcp_Server;
+use Refraction\Modules\AskClaude\Classes\Page_Rest;
 use Refraction\Modules\AskClaude\Classes\Queue_Rest;
 use Refraction\Modules\AskClaude\Classes\Rest;
 
@@ -14,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Ask Claude: a panel in the editor that builds a page, a section, or a new version of the selected element from a
+ * Ask Claude: a panel, opened from the WordPress admin bar (0.152.5; it was in the editor before), that builds a page, a section, or a new version of a chosen section from a
  * prompt (and reference images), using Refraction's own widgets. It calls Anthropic's API with the site's own API key,
  * only when someone presses Generate; nothing else in Refraction makes such calls. Needs PHP 8.1+ (the official SDK);
  * on older PHP the panel explains that and nothing is called. Its "Claude.ai chat" mode makes no call at all: the person
@@ -44,21 +45,88 @@ class Module extends BaseModule {
 		add_action( 'rest_api_init', [ new Rest(), 'register' ] );
 		add_action( 'rest_api_init', [ new Queue_Rest(), 'register' ] );
 		add_action( 'rest_api_init', [ new Mcp_Server(), 'register' ] );
+		add_action( 'rest_api_init', [ new Page_Rest(), 'register' ] );
 		Draft_Preview::register();
 		add_action( 'init', [ Job_Queue::class, 'register' ] );
-		add_action( 'refraction/editor/before_enqueue_scripts', [ $this, 'enqueue' ] );
+		add_action( 'admin_bar_menu', [ $this, 'admin_bar' ], 90 );
+		add_action( 'wp_enqueue_scripts', [ $this, 'enqueue' ] );
+		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue' ] );
 	}
 
-	public function enqueue(): void {
-		if ( ! self::can_use() ) {
+	/**
+	 * The page this screen is about, when the person may edit it with Refraction: the page shown on the site, or the
+	 * one open in wp-admin's post screen. 0 elsewhere (then the panel can only create a new page).
+	 */
+	public static function current_page(): int {
+		$id = 0;
+
+		if ( is_admin() ) {
+			$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+			$id = $screen && 'post' === $screen->base ? (int) ( $_GET['post'] ?? 0 ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		} elseif ( is_singular() ) {
+			$id = (int) get_queried_object_id();
+		}
+
+		if ( ! $id || ! current_user_can( 'edit_post', $id ) ) {
+			return 0;
+		}
+
+		$document = \Refraction\Plugin::$instance->documents->get( $id );
+
+		return $document && $document->is_editable_by_current_user() ? $id : 0;
+	}
+
+	/** Shown only where the panel can open: the admin bar of someone who may use it, outside the page editor. */
+	private static function show(): bool {
+		return self::can_use() && is_admin_bar_showing() && ! \Refraction\Plugin::$instance->editor->is_edit_mode();
+	}
+
+	/** @param \WP_Admin_Bar $bar */
+	public function admin_bar( $bar ): void {
+		if ( ! self::show() ) {
 			return;
 		}
 
+		$bar->add_node( [
+			'id' => 'refraction-ask-claude',
+			'title' => '<span class="ab-icon" aria-hidden="true"></span><span class="ab-label">' . esc_html__( 'Ask Claude', 'refraction' ) . '</span>',
+			'href' => '#',
+			'meta' => [ 'title' => esc_attr__( 'Ask Claude to build or change a page', 'refraction' ) ],
+		] );
+	}
+
+	/** Registers the UI and icon packages where wp-admin has not (the site's pages). */
+	private static function register_packages(): void {
+		foreach ( [ 'ui', 'icons' ] as $package ) {
+			$asset = REFRACTION_ASSETS_PATH . "js/packages/{$package}/{$package}.asset.php";
+
+			if ( wp_script_is( "refraction-v2-{$package}", 'registered' ) || ! is_readable( $asset ) ) {
+				continue;
+			}
+
+			$config = require $asset;
+			$min = \Refraction\Utils::is_script_debug() ? '' : '.min';
+			wp_register_script( $config['handle'] ?? "refraction-v2-{$package}", REFRACTION_ASSETS_URL . "js/packages/{$package}/{$package}{$min}.js", $config['deps'] ?? [], REFRACTION_VERSION, true );
+		}
+	}
+
+	public function enqueue(): void {
+		if ( ! self::show() ) {
+			return;
+		}
+
+		self::register_packages();
 		$min = \Refraction\Utils::is_script_debug() ? '' : '.min';
 		wp_enqueue_media();
 		wp_enqueue_style( self::SCRIPT, REFRACTION_ASSETS_URL . 'css/modules/ask-claude/editor' . $min . '.css', [], REFRACTION_VERSION );
-		wp_enqueue_script( self::SCRIPT, REFRACTION_ASSETS_URL . 'js/ask-claude-editor' . $min . '.js', [ 'react', 'react-dom', 'refraction-v2-ui', 'refraction-v2-icons', 'refraction-v2-editor-app-bar', 'wp-api-fetch', 'wp-i18n' ], REFRACTION_VERSION, true );
+		// The admin bar item's icon (a dashicon, as the bar's own items use).
+		wp_add_inline_style( self::SCRIPT, '#wp-admin-bar-refraction-ask-claude .ab-icon:before{content:"\\f339";top:2px}' );
+		wp_enqueue_script( self::SCRIPT, REFRACTION_ASSETS_URL . 'js/ask-claude-admin-bar' . $min . '.js', [ 'react', 'react-dom', 'refraction-v2-ui', 'refraction-v2-icons', 'wp-api-fetch', 'wp-i18n' ], REFRACTION_VERSION, true );
+		$current = self::current_page();
 		wp_localize_script( self::SCRIPT, 'refractionAskClaude', [
+			'postId' => $current,
+			// The page shown on the site: a result put into it is seen by reloading.
+			'viewing' => is_admin() ? 0 : $current,
 			'phpOk' => self::php_ok(),
 			'hasKey' => self::php_ok() && Key_Store::has_key(),
 			'masked' => self::php_ok() ? Key_Store::masked() : '',

@@ -87,7 +87,7 @@ export const BASE_ENTRIES = {
 	'build-scene-frontend': 'modules/build-scene/assets/js/frontend.js',
 	'scroll-sequence-frontend': 'modules/build-scene/assets/js/sequence-frontend.js',
 	'build-scene-editor': 'modules/build-scene/assets/js/editor.js',
-	'ask-claude-editor': 'modules/ask-claude/assets/js/editor.js',
+	'ask-claude-admin-bar': 'modules/ask-claude/assets/js/admin-bar.js',
 	'sticky-frontend': 'modules/motion-effects/assets/js/sticky.js',
 	'card-stack-frontend': 'modules/card-motion/assets/js/card-stack.js',
 	'slides-cards-frontend': 'modules/card-motion/assets/js/slides-cards.js',

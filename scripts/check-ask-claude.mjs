@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Ask Claude check (SQLite test site, Chromium, a fake Anthropic API on --api-port that costs nothing): the key is
- * saved encrypted and never reaches the browser; a whole page, a section after the selected element and a change of the
- * selected element (from the right-click menu) are built in the editor from what the official SDK received, cleaned
- * (unknown widgets and scripts dropped, library images only, site colors kept) and undone in one step; the requests
+ * Ask Claude check (SQLite test site, Chromium, a fake Anthropic API on --api-port that costs nothing). Since 0.152.5
+ * the panel opens from the WordPress admin bar (not the editor) and works on this page, a draft copy or a new page: the
+ * key is saved encrypted and never reaches the browser; a whole page, a section after a chosen section and a change of a
+ * chosen section are saved to the page from what the official SDK received, cleaned (unknown widgets and scripts
+ * dropped, library images only, site colors kept), each after a revision of the page is saved; the requests
  * carry the model, effort, tools, cached instructions, fallback and echoed thinking; refusals, the hourly limit,
  * reference images and who may use it (editors yes, key settings administrators only, authors and visitors no); and the
  * Claude.ai chat mode (no key: the prompt is copied, the pasted answer is checked and inserted, the site calls nobody);
@@ -97,8 +98,26 @@ async function openEditor( p, id ) {
 	await p.waitForTimeout( 1500 );
 }
 
-const topLevel = ( p ) => p.evaluate( () => refraction.getPreviewContainer().children.map( ( c ) => c.children.map( ( w ) => w.model.get( 'widgetType' ) + ':' + ( w.settings.get( 'title' ) || '' ) ).join( ',' ) ) );
+/** A page's saved sections, each as "widget:title,..." (what Ask Claude put on it). */
+const pageData = ( id ) => JSON.parse( wp( [ 'post', 'meta', 'get', String( id ), '_refraction_data' ], { allowFail: true } ) || '[]' ) || [];
+const topLevel = ( id ) => pageData( id ).map( ( c ) => ( c.elements || [] ).map( ( w ) => ( w.widgetType || w.elType ) + ':' + ( ( w.settings || {} ).title || '' ) ).join( ',' ) );
+const revisions = ( id ) => Number( wp( [ 'post', 'list', '--post_type=revision', `--post_parent=${ id }`, '--post_status=inherit', '--format=count' ] ).trim() );
 const askButton = ( p ) => p.locator( 'button[aria-label="Ask Claude"], [role="button"][aria-label="Ask Claude"]' ).first();
+
+/** Opens a page on the site and the Ask Claude panel from the admin bar. */
+async function openPanel( p, url ) {
+	await p.goto( url, { waitUntil: 'load', timeout: 120000 } );
+	await p.click( '#wp-admin-bar-refraction-ask-claude > .ab-item' );
+	await p.waitForSelector( '[data-ask-claude="panel"]' );
+	await p.waitForSelector( '[data-ask-claude="working-on"], [data-ask-claude="workspace-create"]', { timeout: 15000 } ).catch( () => null );
+}
+
+/** Picks a section in the panel's section picker by the start of its label. */
+async function pickSection( p, label ) {
+	await p.click( '[data-ask-claude="section-pick"]' );
+	await p.locator( 'li[role="option"]', { hasText: label } ).first().click();
+	await p.waitForTimeout( 200 );
+}
 
 async function generate( p, mode, prompt ) {
 	await p.click( `[data-ask-claude="mode-${ mode }"]` );
@@ -164,9 +183,14 @@ async function main() {
 		const { ctx, p } = await login( browser, 'admin' );
 		watch( p, 'admin' );
 		await openEditor( p, home.id );
-		check( 'editor', 'Ask Claude is in the top bar', await askButton( p ).isVisible() );
-		await askButton( p ).click();
+		check( 'editor', 'Ask Claude is no longer in the page editor', 0 === await askButton( p ).count() && 0 === await p.locator( '#wp-admin-bar-refraction-ask-claude' ).count() );
+		await p.goto( `${ BASE }/wp-admin/profile.php` );
+		await p.click( '#wp-admin-bar-refraction-ask-claude > .ab-item' );
 		await p.waitForSelector( '[data-ask-claude="panel"]' );
+		check( 'admin bar', 'in wp-admin the admin bar\'s Ask Claude opens the panel, offering a new page only', await p.locator( '[data-ask-claude="task-new"]' ).isVisible() && 0 === await p.locator( '[data-ask-claude="task-edit"]' ).count() && await p.locator( '[data-ask-claude="workspace-create"]' ).isVisible() );
+		await openPanel( p, home.url );
+		check( 'admin bar', 'on a page of the site it opens on "Edit this page", working on that page', await p.locator( '[data-ask-claude="task-edit"][aria-pressed="true"]' ).isVisible() && String( home.id ) === await p.getAttribute( '[data-ask-claude="working-on"]', 'data-page' ) );
+		await p.screenshot( { path: join( SHOTS, 'admin-bar-panel.png' ) } );
 
 		// ------------------------------------------------------------ Claude.ai chat: no key, no call from the site
 		// ------------------------------------------------------------ Claude Code queue: no key, the site calls nobody
@@ -233,13 +257,16 @@ async function main() {
 		check( 'preview', 'sending the result deletes the preview draft', ! ( await ( await fetch( previewUrl ) ).text() ).includes( 'PREVIEWHEAD' ) );
 		await p.waitForSelector( '[data-ask-claude="job"][data-state="ready"]', { timeout: 15000 } ).catch( () => null );
 		await p.screenshot( { path: join( SHOTS, 'panel-code.png' ) } );
+		const revisionsBefore = revisions( home.id );
 		await p.click( '[data-ask-claude="job-insert"]' );
-		await p.waitForTimeout( 1500 );
-		const codeTree = await topLevel( p );
-		check( 'code', 'Insert builds it in the editor and clears the request', 1 === codeTree.length && /heading:Bread, early/.test( codeTree[ 0 ] ) && ! /html/.test( codeTree[ 0 ] ) && 0 === await p.locator( '[data-ask-claude="job"]' ).count() && /warm bakery/.test( await p.textContent( '[data-ask-claude="done"]' ) ), JSON.stringify( codeTree ) );
-		check( 'page settings', 'Insert also sets the page settings of a whole-page answer', 'yes' === await p.evaluate( () => refraction.documents.getCurrent().container.settings.get( 'rf_loader' ) ) );
-		await p.evaluate( () => $e.run( 'document/history/undo' ) );
-		check( 'code', 'Undo removes it in one step', 0 === ( await topLevel( p ) ).length );
+		await p.waitForSelector( '[data-ask-claude="applied"]', { timeout: 15000 } ).catch( () => null );
+		const codeTree = topLevel( home.id );
+		check( 'code', 'Put it on the page saves it to the page and clears the request', 1 === codeTree.length && /heading:Bread, early/.test( codeTree[ 0 ] ) && ! /html/.test( codeTree[ 0 ] ) && 0 === await p.locator( '[data-ask-claude="job"]' ).count() && /warm bakery/.test( await p.textContent( '[data-ask-claude="done"]' ) ), JSON.stringify( codeTree ) );
+		const pageSettings = JSON.parse( wp( [ 'post', 'meta', 'get', String( home.id ), '_refraction_page_settings', '--format=json' ], { allowFail: true } ) || '{}' ) || {};
+		check( 'page settings', 'it also sets the page settings of a whole-page answer', 'yes' === pageSettings.rf_loader, JSON.stringify( pageSettings ) );
+		check( 'code', 'a revision of the page is saved first, and on this page a Reload shows it', revisions( home.id ) > revisionsBefore && await p.locator( '[data-ask-claude="reload"]' ).isVisible(), `${ revisionsBefore } -> ${ revisions( home.id ) }` );
+		const liveHtml = await ( await fetch( home.url ) ).text();
+		check( 'code', 'the live page shows it', /Bread, early/.test( liveHtml ) );
 		await p.evaluate( ( id ) => wp.apiFetch( { path: '/refraction/v1/ask-claude/jobs', method: 'POST', data: { post_id: id, prompt: 'A spinning globe made of HTML', mode: 'section' } } ), home.id );
 		const declined = q( 'list' ).match( /#(\d+)/ );
 		q( 'decline', declined ? declined[ 1 ] : 0, '--note', 'Raw HTML is not available; ask for a section with an image instead.' );
@@ -318,20 +345,23 @@ async function main() {
 		] } ], summary: 'A calm studio page.' }, null, 2 ) + '\n```\n\nWant any changes?';
 		await p.fill( '[data-ask-claude="chat-answer"]', answer );
 		await p.click( '[data-ask-claude="chat-insert"]' );
+		// The page has the bakery section now: a whole page first asks before it replaces it.
+		await p.waitForSelector( '[data-ask-claude="confirm"]', { timeout: 5000 } ).catch( () => null );
+		const chatConfirm = await p.textContent( '[data-ask-claude="confirm"]' ).catch( () => '' );
+		check( 'chat', 'a whole page over a page with content asks first, and says a revision is saved', /revision/.test( chatConfirm ), chatConfirm );
+		await p.click( '[data-ask-claude="chat-insert"]' );
 		await p.waitForSelector( '[data-ask-claude="done"], [data-ask-claude="error"]' );
-		const chatTree = await topLevel( p );
+		const chatTree = topLevel( home.id );
 		const chatDone = await p.textContent( '[data-ask-claude="done"]' ).catch( () => '' );
-		check( 'chat', 'the pasted answer is checked and built in the editor (unknown and unsafe widgets left out)', 1 === chatTree.length && /heading:Clay, slowly/.test( chatTree[ 0 ] ) && /text-editor/.test( chatTree[ 0 ] ) && ! /html/.test( chatTree[ 0 ] ) && /calm studio page/.test( chatDone ) && /html/.test( chatDone ), JSON.stringify( chatTree ) + ' ' + ( chatDone || await p.textContent( '[data-ask-claude="error"]' ).catch( () => '' ) ) );
-		const chatText = await p.evaluate( () => refraction.getPreviewContainer().children[ 0 ].children.find( ( w ) => 'text-editor' === w.model.get( 'widgetType' ) ).settings.get( 'editor' ) );
+		check( 'chat', 'the pasted answer is checked and saved to the page (unknown and unsafe widgets left out)', 1 === chatTree.length && /heading:Clay, slowly/.test( chatTree[ 0 ] ) && /text-editor/.test( chatTree[ 0 ] ) && ! /html/.test( chatTree[ 0 ] ) && /calm studio page/.test( chatDone ) && /html/.test( chatDone ), JSON.stringify( chatTree ) + ' ' + ( chatDone || await p.textContent( '[data-ask-claude="error"]' ).catch( () => '' ) ) );
+		const chatText = ( ( pageData( home.id )[ 0 ].elements || [] ).find( ( w ) => 'text-editor' === w.widgetType ) || { settings: {} } ).settings.editor || '';
 		check( 'chat', 'scripts in the text are removed', ! /script/.test( chatText ) && /Hand-thrown/.test( chatText ), chatText );
 		await p.screenshot( { path: join( SHOTS, 'panel-chat.png' ) } );
 		await p.click( '[data-ask-claude="mode-section"]' );
 		await p.fill( '[data-ask-claude="chat-answer"]', '```json\n{"elements": [{"elType": "container", "settings": {' );
 		await p.click( '[data-ask-claude="chat-insert"]' );
 		await p.waitForSelector( '[data-ask-claude="error"]' );
-		check( 'chat', 'an answer cut off halfway is explained, nothing is added', /continue/.test( await p.textContent( '[data-ask-claude="error"]' ) ) && 1 === ( await topLevel( p ) ).length );
-		await p.evaluate( () => $e.run( 'document/history/undo' ) );
-		check( 'chat', 'Undo removes it in one step', 0 === ( await topLevel( p ) ).length );
+		check( 'chat', 'an answer cut off halfway is explained, nothing is added', /continue/.test( await p.textContent( '[data-ask-claude="error"]' ) ) && 1 === topLevel( home.id ).length );
 		check( 'chat', 'the site called nobody', 0 === api.requests.length, api.requests.length );
 
 		// ------------------------------------------------------------ API key
@@ -347,27 +377,19 @@ async function main() {
 		const stored = wp( [ 'option', 'get', 'refraction_ask_claude', '--format=json' ] );
 		check( 'key', 'the key is stored encrypted, never in plain text', ! stored.includes( KEY ) && ! stored.includes( 'abcdefghij' ) && /"key"/.test( stored ) );
 		const html = await p.content();
-		check( 'key', 'the editor page never contains the key', ! html.includes( KEY ) );
+		check( 'key', 'the page never contains the key', ! html.includes( KEY ) );
 
 		// ------------------------------------------------------------ whole page
 		await generate( p, 'page', 'A home page for a builder of timber and stone houses.' );
 		const done = await p.textContent( '[data-ask-claude="done"]' ).catch( () => '' );
-		check( 'page', 'Claude\'s page is built in the editor and the summary shows', /hero for a home builder/.test( done ), done || await p.textContent( '[data-ask-claude="error"]' ).catch( () => '' ) );
-		const built = await topLevel( p );
+		check( 'page', 'Claude\'s page is saved and the summary shows', /hero for a home builder/.test( done ), done || await p.textContent( '[data-ask-claude="error"]' ).catch( () => '' ) );
+		const built = topLevel( home.id );
 		check( 'page', 'the elements arrive as editable widgets; the HTML widget is left out and said so', built.length === 2 && /heading:Houses that age well/.test( built[ 0 ] ) && /text-editor/.test( built[ 0 ] ) && /button/.test( built[ 0 ] ) && ! /html/.test( built[ 0 ] ) && /widget "html"/.test( done ), JSON.stringify( built ) );
-		const hero = await p.evaluate( () => {
-			const c = refraction.getPreviewContainer().children[ 0 ];
-			return { bg: c.settings.get( 'background_image' ), text: c.children[ 1 ].settings.get( 'editor' ), globals: c.children[ 0 ].settings.get( '__globals__' ) };
-		} );
+		const heroData = pageData( home.id )[ 0 ] || { settings: {}, elements: [ {}, {} ] };
+		const hero = { bg: heroData.settings.background_image, text: ( ( heroData.elements[ 1 ] || {} ).settings || {} ).editor, globals: ( ( heroData.elements[ 0 ] || {} ).settings || {} ).__globals__ };
 		check( 'page', 'the image is the library image, the script is gone, the site color is used', hero.bg && hero.bg.id === imageId && /oak-house/.test( hero.bg.url ) && ! /script|steal/.test( hero.text ) && hero.globals && hero.globals.title_color === 'globals/colors?id=primary', JSON.stringify( hero ) );
-		const preview = p.frameLocator( '#refraction-preview-iframe' );
-		check( 'page', 'the preview shows it', ( await preview.locator( 'h1' ).first().textContent() ).includes( 'Houses that age well' ) );
+		check( 'page', 'the live page shows it', /Houses that age well/.test( await ( await fetch( home.url ) ).text() ) );
 		await p.screenshot( { path: join( SHOTS, 'page.png' ) } );
-		await p.evaluate( () => $e.run( 'document/history/undo' ) );
-		await p.waitForTimeout( 800 );
-		check( 'page', 'one Undo removes everything Claude added', ( await topLevel( p ) ).length === 0, JSON.stringify( await topLevel( p ) ) );
-		await p.evaluate( () => $e.run( 'document/history/redo' ) );
-		await p.waitForTimeout( 800 );
 
 		// what the SDK sent
 		const first = api.requests[ 0 ];
@@ -382,24 +404,26 @@ async function main() {
 		check( 'request', 'the thinking block is sent back unchanged with the tool calls', echoed[ 0 ].type === 'thinking' && echoed[ 0 ].signature === 'sig-turn-1' && echoed[ 1 ].id === 'toolu_1' );
 
 		// ------------------------------------------------------------ a section after the selected element
-		await p.evaluate( () => $e.run( 'document/elements/select', { container: refraction.getPreviewContainer().children[ 0 ] } ) );
+		await p.click( '[data-ask-claude="mode-section"]' );
+		await pickSection( p, 'After Section 1' );
 		await generate( p, 'section', 'Three ways to start a project.' );
-		const withSection = await topLevel( p );
-		check( 'section', 'a new section is added after the selected one', withSection.length === 3 && /Three ways to start/.test( withSection[ 1 ] ) && /How we build/.test( withSection[ 2 ] ), JSON.stringify( withSection ) );
+		const withSection = topLevel( home.id );
+		check( 'section', 'a new section is added after the chosen one', withSection.length === 3 && /Three ways to start/.test( withSection[ 1 ] ) && /How we build/.test( withSection[ 2 ] ), JSON.stringify( withSection ) );
 		check( 'section', 'Claude saw the page it adds to', /Houses that age well/.test( JSON.stringify( api.requests[ api.requests.length - 2 ].body.messages[ 0 ] ) ) );
 
-		// ------------------------------------------------------------ change the selected element, from the right-click menu
-		await preview.locator( 'h1' ).first().click( { button: 'right' } );
-		await p.waitForSelector( '.refraction-context-menu-list__item-ask-claude', { timeout: 10000 } );
-		await p.click( '.refraction-context-menu-list__item-ask-claude' );
-		await p.waitForTimeout( 400 );
-		check( 'selected', 'the right-click entry opens the panel on "Change selected"', await p.locator( '[data-ask-claude="mode-selected"][aria-pressed="true"]' ).isVisible() );
+		// ------------------------------------------------------------ change a section, chosen in the panel
+		await p.click( '[data-ask-claude="mode-selected"]' );
+		await p.click( '[data-ask-claude="section-pick"]' );
+		const offered = await p.locator( 'li[role="option"]' ).allTextContents();
+		await p.keyboard.press( 'Escape' );
+		check( 'selected', '"Change a section" offers the page\'s sections by their first heading', offered.length === 4 && /Section 1: Houses that age well/.test( offered[ 1 ] ) && /Section 2: Three ways to start/.test( offered[ 2 ] ), JSON.stringify( offered ) );
+		await pickSection( p, 'Section 1:' );
 		await p.fill( '[data-ask-claude="prompt"]', 'Say homes instead of houses.' );
 		await p.click( '[data-ask-claude="generate"]' );
 		await p.waitForSelector( '[data-ask-claude="done"], [data-ask-claude="error"]', { timeout: 60000 } );
 		await p.waitForTimeout( 600 );
-		const changed = await topLevel( p );
-		check( 'selected', 'the selected heading is replaced in place', /^heading:Homes that age well,text-editor/.test( changed[ 0 ] ) && changed.length === 3, JSON.stringify( changed ) );
+		const changed = topLevel( home.id );
+		check( 'selected', 'the chosen section is replaced in place (a widget answer goes into a section of its own)', 'heading:Homes that age well' === changed[ 0 ] && changed.length === 3 && /Three ways/.test( changed[ 1 ] ), JSON.stringify( changed ) );
 
 		// ------------------------------------------------------------ a long brief
 		const brief = '# Luxury villa\n\n' + Array.from( { length: 300 }, ( _, i ) => `## Section ${ i }\nHeadline: Architecture beyond imagination, part ${ i }.\n` ).join( '\n' );
@@ -414,8 +438,6 @@ async function main() {
 		check( 'long', 'the whole brief reaches Claude', sentBrief.includes( 'part 299.' ), sentBrief.length );
 		const tooLong = await p.evaluate( ( id ) => wp.apiFetch( { path: '/refraction/v1/ask-claude/generate', method: 'POST', data: { post_id: id, prompt: 'x'.repeat( 60001 ), mode: 'section' } } ).then( () => 'ok', ( e ) => e.message ), home.id );
 		check( 'long', 'more than 60,000 characters is refused with a clear message', /longer than 60,000 characters/.test( tooLong ), tooLong );
-		await p.evaluate( () => $e.run( 'document/history/undo' ) );
-		await p.waitForTimeout( 400 );
 
 		// ------------------------------------------------------------ refusals and limits
 		await generate( p, 'section', 'NOCREDIT please' );
@@ -424,8 +446,9 @@ async function main() {
 		await p.click( '[data-ask-claude="switch-code"]' );
 		check( 'errors', 'with no credit, one click switches to Claude Code and keeps the description', await p.locator( '[data-ask-claude="code"]' ).isVisible() && 'NOCREDIT please' === await p.inputValue( '[data-ask-claude="prompt"]' ) && ! ( await p.locator( '[data-ask-claude="error"]' ).count() ) );
 		await p.click( '[data-ask-claude="source-api"]' );
+		const sectionsBefore = topLevel( home.id ).length;
 		await generate( p, 'section', 'REFUSE this one' );
-		check( 'errors', 'a refusal is explained, nothing is added', /declined/.test( await p.textContent( '[data-ask-claude="error"]' ) ) && ( await topLevel( p ) ).length === 3 );
+		check( 'errors', 'a refusal is explained, nothing is added', /declined/.test( await p.textContent( '[data-ask-claude="error"]' ) ) && topLevel( home.id ).length === sectionsBefore );
 		await p.screenshot( { path: join( SHOTS, 'panel.png' ) } );
 		const adminId = wp( [ 'user', 'get', 'admin', '--field=ID' ] ).trim();
 		wp( [ 'transient', 'set', `rf_ask_claude_${ adminId }`, '40', '3600' ] );
@@ -436,46 +459,32 @@ async function main() {
 		const withImage = api.requests.filter( ( r ) => 1 === r.body.messages.length ).pop();
 		const imageBlock = withImage.body.messages[ 0 ].content.find( ( b ) => 'image' === b.type );
 		check( 'images', 'reference images from the library are sent to Claude as JPEG', imageSent === 'ok' && imageBlock && imageBlock.source.type === 'base64' && imageBlock.source.media_type === 'image/jpeg' && imageBlock.source.data.length > 1000 );
+
+		// ------------------------------------------------------------ a draft copy, and a new page
+		const liveBefore = JSON.stringify( pageData( home.id ) );
+		await openPanel( p, home.url );
+		await p.click( '[data-ask-claude="task-draft"]' );
+		await p.click( '[data-ask-claude="workspace-create"]' );
+		await p.waitForSelector( '[data-ask-claude="working-on"]' );
+		const draftId = Number( await p.getAttribute( '[data-ask-claude="working-on"]', 'data-page' ) );
+		await p.click( '[data-ask-claude="source-api"]' );
+		await generate( p, 'section', 'Three ways to start a project.' );
+		const draftTree = topLevel( draftId );
+		check( 'draft', '"Make a draft" copies the page as a draft and changes the copy; the live page stays as it was', draftId && draftId !== Number( home.id ) && 'draft' === wp( [ 'post', 'get', String( draftId ), '--field=post_status' ] ).trim() && draftTree.length === topLevel( home.id ).length + 1 && liveBefore === JSON.stringify( pageData( home.id ) ), JSON.stringify( { draftId, draftTree } ) );
+		await p.click( '[data-ask-claude="task-new"]' );
+		await p.fill( '[data-ask-claude="workspace-title"]', 'Built by Claude' );
+		await p.click( '[data-ask-claude="workspace-create"]' );
+		await p.waitForSelector( '[data-ask-claude="working-on"]' );
+		const newId = Number( await p.getAttribute( '[data-ask-claude="working-on"]', 'data-page' ) );
+		await generate( p, 'page', 'A home page for a builder of timber and stone houses.' );
+		check( 'new page', '"Create a new page" makes a draft page with its title, and Claude builds it', newId && newId !== draftId && 'Built by Claude' === wp( [ 'post', 'get', String( newId ), '--field=post_title' ] ).trim() && 'draft' === wp( [ 'post', 'get', String( newId ), '--field=post_status' ] ).trim() && 2 === topLevel( newId ).length && await p.locator( '[data-ask-claude="applied"] a' ).isVisible(), JSON.stringify( { newId, tree: topLevel( newId ) } ) );
+		await p.screenshot( { path: join( SHOTS, 'panel-new-page.png' ) } );
 		await ctx.close();
-
-		// ------------------------------------------------------------ the interface theme
-		wp( [ 'user', 'meta', 'update', 'admin', 'refraction_ui_theme', 'blueprint' ] );
-		const themed = await login( browser, 'admin' );
-		watch( themed.p, 'themed' );
-		const themedPage = page( 'Themed', [] );
-		await openEditor( themed.p, themedPage.id );
-
-		if ( await themed.p.locator( '.dialog-widget:visible' ).count() ) {
-			await themed.p.locator( '.dialog-widget:visible .dialog-button' ).first().click();
-		}
-
-		await askButton( themed.p ).click();
-		await themed.p.waitForSelector( '[data-ask-claude="prompt"]' );
-		const look = await themed.p.evaluate( () => {
-			const probe = document.createElement( 'div' );
-			probe.style.background = 'var(--e-a-bg-default)';
-			document.body.appendChild( probe );
-			const expected = getComputedStyle( probe ).backgroundColor;
-			probe.remove();
-			const panel = document.querySelector( '[data-ask-claude="panel"]' );
-			const rgb = getComputedStyle( panel ).backgroundColor.match( /\d+/g ).map( Number );
-			return { theme: document.documentElement.getAttribute( 'data-refraction-theme' ), panel: getComputedStyle( panel ).backgroundColor, expected, dark: ( ( 0.2126 * rgb[ 0 ] ) + ( 0.7152 * rgb[ 1 ] ) + ( 0.0722 * rgb[ 2 ] ) ) < 80, field: getComputedStyle( document.querySelector( '[data-ask-claude="prompt"]' ) ).color };
-		} );
-		check( 'theme', 'the panel follows the interface theme (Blueprint: the editor\'s own dark background)', look.theme === 'blueprint' && look.panel === look.expected && look.dark && look.field !== 'rgba(0, 0, 0, 0.87)', JSON.stringify( look ) );
-		await themed.p.click( '[data-ask-claude="panel"] [aria-label="Model"]' );
-		await themed.p.waitForSelector( '.rf-ac-menu' );
-		const menuBg = await themed.p.evaluate( () => getComputedStyle( document.querySelector( '.rf-ac-menu' ) ).backgroundColor );
-		check( 'theme', 'its model menu too', menuBg === look.panel, `${ menuBg } vs ${ look.panel }` );
-		await themed.p.keyboard.press( 'Escape' );
-		await themed.p.screenshot( { path: join( SHOTS, 'panel-blueprint.png' ) } );
-		await themed.ctx.close();
-		wp( [ 'user', 'meta', 'delete', 'admin', 'refraction_ui_theme' ] );
 
 		// ------------------------------------------------------------ who may use it
 		const e = await login( browser, 'editor1' );
 		watch( e.p, 'editor' );
-		await openEditor( e.p, other.id );
-		await askButton( e.p ).click();
+		await openPanel( e.p, other.url );
 		await e.p.waitForSelector( '[data-ask-claude="prompt"]' );
 		check( 'roles', 'an editor can ask Claude but sees no key settings', ! ( await e.p.locator( '[aria-label="API key and model"]' ).count() ) && ! ( await e.p.content() ).includes( 'sk-ant-test' ) );
 		const editorSettings = await e.p.evaluate( () => wp.apiFetch( { path: '/refraction/v1/ask-claude/settings', method: 'POST', data: { key: 'sk-ant-evil-0123456789abcdefghijklmnop' } } ).then( () => 'ok', ( err ) => String( err.data && err.data.status ) ) );

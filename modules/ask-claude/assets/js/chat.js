@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 import { __ } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 import { Alert, Button, Link, Stack, TextField, Typography } from '@elementor/ui';
-import { context, insert, pageIsEmpty, selected } from './insert';
+import { context, insert, pageIsEmpty, selected, workId } from './insert';
 
 const cfg = () => window.refractionAskClaude || {};
 
@@ -47,11 +47,11 @@ export function ChatFlow( { mode, prompt, useStyles } ) {
 	const [ error, setError ] = React.useState( '' );
 	const [ result, setResult ] = React.useState( null );
 	const [ confirmReplace, setConfirmReplace ] = React.useState( false );
-	const postId = () => window.refraction.config.document.id;
+	const postId = () => workId();
 
 	const needsSelection = () => {
 		if ( 'selected' === mode && ! selected() ) {
-			setError( __( 'Select an element in the page first.', 'refraction' ) );
+			setError( __( 'Choose the section to change first.', 'refraction' ) );
 
 			return true;
 		}
@@ -95,7 +95,7 @@ export function ChatFlow( { mode, prompt, useStyles } ) {
 
 		try {
 			const data = await apiFetch( { path: `/${ cfg().route }/chat-import`, method: 'POST', data: { post_id: postId(), mode, answer } } );
-			insert( mode, data.elements, null, data.page_settings );
+			await insert( mode, data.elements, null, data.page_settings );
 			setResult( data );
 			setAnswer( '' );
 		} catch ( e ) {
@@ -134,8 +134,8 @@ export function ChatFlow( { mode, prompt, useStyles } ) {
 				onChange={ ( e ) => setAnswer( e.target.value ) }
 				inputProps={ { 'data-ask-claude': 'chat-answer', spellCheck: false } }
 			/>
-			{ confirmReplace && <Alert severity="warning" data-ask-claude="confirm">{ __( 'This replaces everything on the page. Undo brings it back. Press Insert again to continue.', 'refraction' ) }</Alert> }
-			<Button variant="contained" disabled={ busy || ! answer.trim() } onClick={ add } data-ask-claude="chat-insert">{ __( 'Insert into the page', 'refraction' ) }</Button>
+			{ confirmReplace && <Alert severity="warning" data-ask-claude="confirm">{ __( 'This replaces everything on the page. A revision of the page is saved first: WordPress Revisions bring it back. Press Put it on the page again to continue.', 'refraction' ) }</Alert> }
+			<Button variant="contained" disabled={ busy || ! answer.trim() } onClick={ add } data-ask-claude="chat-insert">{ __( 'Put it on the page', 'refraction' ) }</Button>
 			{ error && <Alert severity="error" data-ask-claude="error">{ error }</Alert> }
 			{ result && (
 				<Alert severity="success" data-ask-claude="done">

@@ -3,11 +3,11 @@ import PropTypes from 'prop-types';
 import { __ } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 import { Alert, Box, Button, Chip, Link, Stack, Typography } from '@elementor/ui';
-import { context, insert, pageIsEmpty, selected } from './insert';
+import { context, insert, pageIsEmpty, selected, useWork, workId } from './insert';
 
 const cfg = () => window.refractionAskClaude || {};
 const path = ( suffix = '' ) => `/${ cfg().route }/jobs${ suffix }`;
-const postId = () => window.refraction.config.document.id;
+const postId = () => workId();
 
 const STATES = {
 	queued: __( 'Waiting for Claude Code', 'refraction' ),
@@ -19,7 +19,7 @@ const STATES = {
 const MODE_LABELS = {
 	page: __( 'Whole page', 'refraction' ),
 	section: __( 'Section', 'refraction' ),
-	selected: __( 'Change selected', 'refraction' ),
+	selected: __( 'Change a section', 'refraction' ),
 };
 
 /** For administrators: how to let a Claude Code session watch this site's queue. */
@@ -39,7 +39,7 @@ function Setup() {
 
 /**
  * The Claude Code mode: the request waits in a queue on the site; a Claude Code session (on the person's Claude plan,
- * no API credit) builds it and sends it back; the person inserts it here. The site never calls Claude.
+ * no API credit) builds it and sends it back; the person puts it on the page from here. The site never calls Claude.
  *
  * @param {Object}  props
  * @param {boolean} props.active    Whether the panel is open (polling stops when it is closed).
@@ -54,19 +54,22 @@ export function CodeFlow( { active, mode, prompt, useStyles } ) {
 	const [ error, setError ] = React.useState( '' );
 	const [ done, setDone ] = React.useState( '' );
 	const [ confirm, setConfirm ] = React.useState( null );
+	// Requests are per page: a new page to work on (a draft, a new page) lists its own.
+	const work = useWork();
+	const pageId = work.page ? work.page.id : 0;
 
 	const load = React.useCallback( async () => {
 		try {
-			const data = await apiFetch( { path: `${ path() }?post_id=${ postId() }` } );
+			const data = await apiFetch( { path: `${ path() }?post_id=${ pageId }` } );
 			setJobs( data.jobs );
 			setWatching( data.watching );
 		} catch ( e ) {
 			// The next poll tries again.
 		}
-	}, [] );
+	}, [ pageId ] );
 
 	React.useEffect( () => {
-		if ( ! active ) {
+		if ( ! active || ! pageId ) {
 			return undefined;
 		}
 
@@ -74,13 +77,13 @@ export function CodeFlow( { active, mode, prompt, useStyles } ) {
 		const timer = setInterval( load, 5000 );
 
 		return () => clearInterval( timer );
-	}, [ active, load ] );
+	}, [ active, load, pageId ] );
 
 	const send = async () => {
 		const target = selected();
 
 		if ( 'selected' === mode && ! target ) {
-			setError( __( 'Select an element in the page first.', 'refraction' ) );
+			setError( __( 'Choose the section to change first.', 'refraction' ) );
 
 			return;
 		}
@@ -110,10 +113,10 @@ export function CodeFlow( { active, mode, prompt, useStyles } ) {
 		let target = null;
 
 		if ( 'selected' === job.mode ) {
-			target = window.refraction.getContainer ? window.refraction.getContainer( job.target ) : null;
+			target = work.page && work.page.sections.some( ( s ) => s.id === job.target ) ? { id: job.target } : null;
 
 			if ( ! target ) {
-				setError( __( 'The element this change was for is no longer on the page.', 'refraction' ) );
+				setError( __( 'The section this change was for is no longer on the page.', 'refraction' ) );
 
 				return;
 			}
@@ -126,9 +129,14 @@ export function CodeFlow( { active, mode, prompt, useStyles } ) {
 		}
 
 		setConfirm( null );
-		insert( job.mode, job.elements, target, job.page_settings );
-		setDone( job.summary || __( 'Done.', 'refraction' ) );
-		await remove( job );
+
+		try {
+			await insert( job.mode, job.elements, target, job.page_settings );
+			setDone( job.summary || __( 'Done.', 'refraction' ) );
+			await remove( job );
+		} catch ( e ) {
+			setError( e.message || __( 'Something went wrong. Try again.', 'refraction' ) );
+		}
 	};
 
 	return (
@@ -152,12 +160,12 @@ export function CodeFlow( { active, mode, prompt, useStyles } ) {
 						<>
 							{ job.summary && <Typography variant="body2" sx={ { mt: 0.5 } }>{ job.summary }</Typography> }
 							{ job.dropped && job.dropped.length > 0 && <Typography variant="caption" display="block" className="rf-ac-muted">{ __( 'Left out (not available here):', 'refraction' ) } { job.dropped.join( ', ' ) }</Typography> }
-							{ confirm === job.id && <Alert severity="warning" data-ask-claude="confirm" sx={ { mt: 1 } }>{ __( 'This replaces everything on the page. Undo brings it back. Press Insert again to continue.', 'refraction' ) }</Alert> }
+							{ confirm === job.id && <Alert severity="warning" data-ask-claude="confirm" sx={ { mt: 1 } }>{ __( 'This replaces everything on the page. A revision of the page is saved first: WordPress Revisions bring it back. Press Put it on the page again to continue.', 'refraction' ) }</Alert> }
 						</>
 					) }
 					{ 'declined' === job.state && job.note && <Typography variant="body2" sx={ { mt: 0.5 } }>{ job.note }</Typography> }
 					<Stack direction="row" gap={ 1 } sx={ { mt: 1 } }>
-						{ 'ready' === job.state && <Button size="small" variant="contained" onClick={ () => add( job ) } data-ask-claude="job-insert">{ __( 'Insert into the page', 'refraction' ) }</Button> }
+						{ 'ready' === job.state && <Button size="small" variant="contained" onClick={ () => add( job ) } data-ask-claude="job-insert">{ __( 'Put it on the page', 'refraction' ) }</Button> }
 						<Button size="small" onClick={ () => remove( job ) } data-ask-claude="job-remove">{ 'ready' === job.state || 'declined' === job.state ? __( 'Discard', 'refraction' ) : __( 'Cancel', 'refraction' ) }</Button>
 					</Stack>
 				</Box>

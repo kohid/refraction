@@ -35,6 +35,9 @@ Things that went wrong once and how to get them right the first time. Read this 
 
 - The settings map groups controls by name and type: a control named like a group's first field (`ring_size`, `_flex_size`) is not that group unless its type is the same too (it showed as "Image size (group)" and hid a duplicate label).
 
+- A panel that leaves the editor loses its document: read the page from the site and write results on the server (a REST route that checks the result again, gives every element an id, wraps widgets that land at the top level in a container, and saves a revision first with `wp_save_post_revision()`). Keep the old client functions' names so the flows using them barely change (Ask Claude's `insert.js`).
+- Loading a React panel on the site's own pages: register the UI and icon packages there too (wp-admin registers them only for itself), and raise the panel's z-index above sticky theme headers (and its menus above the panel).
+
 ## Phones and tablets
 
 - Refraction's phone breakpoint is **768 px and below** (the editor's views: 1024, 820, 768, 480, 430, 393, 375). Test tablets at 820 and 1024, phones at 390.

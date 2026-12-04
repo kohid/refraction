@@ -7,8 +7,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * The rules of the Claude Code queue, without WordPress (tested by scripts/test-ask-claude.php). A request is
- * queued in the editor, a Claude Code session (paid by the person's Claude plan, not API credit) starts it, builds
- * the elements and sends them back, and the person inserts them in the editor:
+ * queued in the Ask Claude panel, a Claude Code session (paid by the person's Claude plan, not API credit) starts it, builds
+ * the elements and sends them back, and the person puts them on the page from the panel:
  *
  *   queued -> building -> ready -> (inserted: the request is removed)
  *   queued | building -> declined (with a note)

@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * The Claude Code queue over REST (refraction/v1/ask-claude/jobs). The site never calls Claude here: people queue
  * requests from the editor, and a Claude Code session (on the person's own Claude plan) watches the queue with
  * scripts/claude/ask-claude-queue.mjs, reads each brief, builds the elements and sends them back. Every result is
- * checked by Layout_Sanitizer before it is stored; the person inserts it in the editor.
+ * checked by Layout_Sanitizer before it is stored; the person puts it on the page from the panel (Page_Rest).
  *
  * Editor routes: anyone who may edit the page (own requests). Builder routes: the refraction_claude_build capability
  * (role refraction_claude_builder, for an Application Password that can do nothing else) or administrators.
