@@ -575,7 +575,21 @@ class Field_Renderer {
 			return '';
 		}
 
-		return self::tip( [ 'paras' => preg_split( '/\n\s*\n/', $extra['tip'] ), 'trigger' => '', 'icon' => 'info', 'icon_custom' => null, 'position' => 'auto' ], $option_id . '-tip', 'rfb-opt-tip', $field );
+		$icon = $extra['tip_icon'] ?? 'info';
+		$custom = $extra['tip_icon_custom'] ?? null;
+		// Its own trigger, icon and position (0.158.0); what opens it: its own, else the field's.
+		$opens = [
+			'tip_on' => '' !== ( $extra['tip_on'] ?? '' ) ? $extra['tip_on'] : ( $field['tip_on'] ?? '' ),
+			'tip_open' => '' !== ( $extra['tip_open'] ?? '' ) ? $extra['tip_open'] : ( $field['tip_open'] ?? '' ),
+		];
+
+		return self::tip( [
+			'paras' => preg_split( '/\n\s*\n/', $extra['tip'] ),
+			'trigger' => (string) ( $extra['tip_trigger'] ?? '' ),
+			'icon' => 'custom' === $icon && ! $custom ? 'info' : $icon,
+			'icon_custom' => $custom,
+			'position' => (string) ( $extra['tip_position'] ?? 'auto' ),
+		], $option_id . '-tip', 'rfb-opt-tip', $opens );
 	}
 
 	/**

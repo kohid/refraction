@@ -890,6 +890,13 @@ class Schema {
 				'off_text' => self::text( $row['off_text'] ?? '', 40 ),
 				// The choice's own tooltip (0.153.0).
 				'tip' => self::textarea( $row['tip'] ?? '', 600 ),
+				// Its trigger, icon, position and what opens it (0.158.0): from the panel (opt_tip_*), or already cleaned.
+				'tip_trigger' => self::text( $row['opt_tip_trigger'] ?? $row['tip_trigger'] ?? '', 60 ),
+				'tip_icon' => in_array( $tip_icon = (string) ( $row['opt_tip_icon'] ?? $row['tip_icon'] ?? 'info' ), [ 'none', 'info', 'custom' ], true ) ? $tip_icon : 'info',
+				'tip_icon_custom' => self::option_icon( $row['opt_tip_icon_custom'] ?? $row['tip_icon_custom'] ?? null ),
+				'tip_position' => in_array( $tip_pos = (string) ( $row['opt_tip_position'] ?? $row['tip_position'] ?? 'auto' ), [ 'auto', 'top', 'bottom', 'left', 'right' ], true ) ? $tip_pos : 'auto',
+				'tip_on' => in_array( $tip_on = (string) ( $row['opt_tip_on'] ?? $row['tip_on'] ?? '' ), [ 'trigger', 'box' ], true ) ? $tip_on : '',
+				'tip_open' => in_array( $tip_open = (string) ( $row['opt_tip_open'] ?? $row['tip_open'] ?? '' ), [ 'hover', 'click' ], true ) ? $tip_open : '',
 				'qty' => $qty,
 				// A price for each number of it (0.157.0): what the choice costs at each count, in place of price x count.
 				'qty_prices' => $qty ? self::price_table( is_array( $row['qty_prices'] ?? null ) ? [ 'unit_prices' => $row['qty_prices'] ] : [ 'price_by' => $row['qty_price_by'] ?? '', 'price_table' => $row['qty_prices'] ?? '' ] ) : [],

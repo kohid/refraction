@@ -3939,6 +3939,14 @@ $rfb-widths: (
 		padding-top: calc(var(--rfb-mark-size, 22px) + 12px);
 	}
 
+	// A narrow tile with its own tooltip (0.158.0): the dot (top left) and the i (top right) take the corners of a
+	// phone's three-in-a-row tile, so its name starts under them.
+	@media (max-width: 767px) {
+		.rfb-look-tiles .rfb-check.has-tip:not(.is-arranged):not(.has-mark-icon) {
+			padding-top: 34px;
+		}
+	}
+
 	.rfb-look-tiles .rfb-check.is-arranged.has-mark-icon {
 		--rfb-arr-corner: calc(var(--rfb-mark-size, 22px) + 8px);
 	}

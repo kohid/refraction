@@ -106,4 +106,6 @@ Things that went wrong once and how to get them right the first time. Read this 
 - Moving controls into another section breaks older checks that click the old section (`section_tooltip`, Choices > Choice details): grep the check scripts for the old section id and update them in the same change.
 - Content-tab `rf-panel-category` headings are plain headings (no accordion as on the Style tab): a check must not wait for an `.rf-acc__head` there.
 - Newer Chromium reports `align-items: flex-start` as `flow-start` in computed style: accept both in checks.
+- A settings set that both a field and each of its repeater rows offer (a tooltip's trigger, icon, position): give the row controls their own names (`opt_tip_*`) so the settings map finds no duplicates, store them cleaned under the plain names, and read either name when cleaning, so a cleaned definition cleans the same again.
+- In a check, `.rfb-check ... locator( 'input' )` also finds a choice's Number field input: say `input[type=checkbox]`.
 

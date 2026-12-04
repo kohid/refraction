@@ -66,7 +66,7 @@ trait Field_Settings {
 			$this->start_controls_section( 'section_tooltip', [ 'label' => esc_html__( 'Tool Tip', 'refraction' ) ] );
 		} else {
 			// Inside another section (Choice details, 0.157.0): under a heading of its own.
-			$this->add_control( 'tip_heading', [ 'label' => esc_html__( 'Tool Tip', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
+			$this->add_control( 'tip_heading', [ 'label' => esc_html__( 'Tool Tip beside the field\'s name', 'refraction' ), 'description' => esc_html__( 'Each choice\'s own tooltip is in its row above.', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
 		}
 
 		$para = new Repeater();

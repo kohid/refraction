@@ -123,9 +123,9 @@ async function main() {
 				field_label: 'Extras', field_key: 'extras', field_options: 'org|30 Minutes of Organizing\nfan|Ceiling Fan\nblind|Clean Blinds', choice_look: 'tiles', choice_columns: 3, choice_prices: 'yes',
 				qty_btn_bg: '#1c9a5b', qty_btn_color: '#ffffff', qty_bg: '#fff3c4', qty_radius: { unit: 'px', size: 12 }, qty_height: { unit: 'px', size: 44 }, qty_typography_typography: 'custom', qty_typography_font_size: { unit: 'px', size: 18 },
 				option_extras: [
-					{ _id: 'e1', choice: 'org', price: 25, qty: 'yes', qty_max: 4 },
+					{ _id: 'e1', choice: 'org', price: 25, qty: 'yes', qty_max: 4, tip: 'We sort two shelves.', opt_tip_on: 'box' },
 					{ _id: 'e2', choice: 'fan', price: 10, qty: 'yes', qty_max: 6, qty_price_by: 'table', qty_prices: '1|10\n2|18\n3|25', qty_after: 'step' },
-					{ _id: 'e3', choice: 'blind', price: 10, qty: 'yes', qty_max: 4 },
+					{ _id: 'e3', choice: 'blind', price: 10, qty: 'yes', qty_max: 4, tip: 'Washed by hand.', opt_tip_trigger: 'Info', opt_tip_icon: 'none', opt_tip_position: 'left', opt_tip_open: 'click' },
 				],
 			} } );
 			add( box, { elType: 'widget', widgetType: 'rfb-field-email', settings: { field_label: 'Email', field_key: 'email' } } );
@@ -161,6 +161,17 @@ async function main() {
 		await page.waitForTimeout( 500 );
 		check( 'panel', 'a choice with a Number field: a price for each number (table, past the last row)', await visible( 'qty_price_by' ) && await visible( 'qty_prices' ) && await visible( 'qty_after' ) );
 		await page.screenshot( { path: join( SHOTS, 'panel-choice-details.png' ) } );
+		// A choice's own tooltip settings sit in its row, under its Tooltip text (0.158.0).
+		await page.locator( '.refraction-control-option_extras .refraction-repeater-row-item-title' ).nth( 2 ).click();
+		await page.waitForTimeout( 500 );
+		const rowTip = {};
+		for ( const id of [ 'tip', 'opt_tip_trigger', 'opt_tip_icon', 'opt_tip_position', 'opt_tip_on', 'opt_tip_open' ] ) {
+			rowTip[ id ] = 1 === await page.locator( `.refraction-control-option_extras .refraction-repeater-row-controls.editable .refraction-control-${ id }:visible` ).count();
+		}
+		check( 'panel', 'a choice\'s row: Tooltip, trigger text, trigger icon, position, opens from, opens on', Object.values( rowTip ).every( Boolean ), JSON.stringify( rowTip ) );
+		await page.locator( '.refraction-control-option_extras .refraction-repeater-row-controls.editable .refraction-control-opt_tip_open' ).scrollIntoViewIfNeeded();
+		await page.screenshot( { path: join( SHOTS, 'panel-choice-tooltip.png' ) } );
+		check( 'panel', 'the field\'s own Tool Tip is named as beside the field\'s name', ( await page.locator( '.refraction-control-tip_heading' ).textContent() ).includes( 'beside the field' ) );
 		await page.locator( '.rf-acc__head', { hasText: 'Tool Tip' } ).first().click( { timeout: 2000 } ).catch( () => {} );
 		await page.waitForTimeout( 500 );
 		check( 'panel', 'the Tool Tip settings are in Choice details', await visible( 'tip_heading' ) && await visible( 'tip_paras' ), String( await page.locator( '.refraction-control-section_choice_details ~ * .rf-acc__head' ).allTextContents().catch( () => [] ) ) );
@@ -190,6 +201,9 @@ async function main() {
 		// ------------------------------------------------------------ Edit Mode
 		const q = await qtyStyle( pf( 'extras' ) );
 		check( 'edit mode', 'Number field style shows: green buttons, white sign, yellow box, 12px corners, 44px high, 18px number', q.btnBg === GREEN && 'rgb(255, 255, 255)' === q.btnColor && 'rgb(255, 243, 196)' === q.inputBg && '12px' === q.radius && 44 === q.h && '18px' === q.size, JSON.stringify( q ) );
+		const tipOf = ( field ) => field.locator( '.rfb-check' ).nth( 2 ).locator( '.rfb-opt-tip' ).evaluate( ( t ) => ( { pos: t.dataset.rfbTipPos, open: t.dataset.rfbTipOpen || '', words: ( t.querySelector( '.rfb-tip-words' ) || {} ).textContent || '', icon: !! t.querySelector( '.rfb-tip-icon' ) } ) );
+		const et = await tipOf( pf( 'extras' ) );
+		check( 'edit mode', 'the choice\'s tooltip: words Info, no icon, on the left, opens on click', 'left' === et.pos && 'click' === et.open && 'Info' === et.words && ! et.icon, JSON.stringify( et ) );
 		const fanPlus = pf( 'extras' ).locator( '.rfb-check' ).nth( 1 ).locator( '[data-rfb-step="1"]' );
 		for ( let i = 0; i < 3; i++ ) { await fanPlus.click(); await page.waitForTimeout( 200 ); }
 		await page.waitForTimeout( 600 );
@@ -233,6 +247,20 @@ async function main() {
 		const it = v.locator( 'form .rfb-itemization' );
 		const sq = await qtyStyle( f( 'extras' ) );
 		check( 'site', 'Number field style on the site', sq.btnBg === GREEN && 44 === sq.h && '18px' === sq.size, JSON.stringify( sq ) );
+		// Opens from the whole choice: pointing anywhere on the tile shows its tooltip.
+		check( 'site', 'a choice whose tooltip opens from the whole choice is marked so', 'box' === await f( 'extras' ).locator( '.rfb-check' ).nth( 0 ).locator( '.rfb-opt-tip' ).getAttribute( 'data-rfb-tip-on' ) );
+		await f( 'extras' ).locator( '.rfb-check' ).nth( 0 ).locator( '.rfb-opt-label' ).hover();
+		await v.waitForTimeout( 300 );
+		const boxTip = await f( 'extras' ).locator( '.rfb-check' ).nth( 0 ).locator( '.rfb-opt-tip' ).evaluate( ( t ) => ( { hover: t.classList.contains( 'is-hover' ), shown: '0' !== getComputedStyle( t.querySelector( '.rfb-tip-bubble' ) ).opacity && 'hidden' !== getComputedStyle( t.querySelector( '.rfb-tip-bubble' ) ).visibility } ) );
+		check( 'site', 'pointing at the choice\'s name (not its i) shows its tooltip', boxTip.hover && boxTip.shown, JSON.stringify( boxTip ) );
+		await v.mouse.move( 0, 0 );
+		const st = await tipOf( f( 'extras' ) );
+		check( 'site', 'the choice\'s tooltip settings on the site', 'left' === st.pos && 'click' === st.open && 'Info' === st.words && ! st.icon, JSON.stringify( st ) );
+		await f( 'extras' ).locator( '.rfb-check' ).nth( 2 ).locator( '.rfb-tip-trigger' ).click();
+		await v.waitForTimeout( 300 );
+		check( 'site', 'a click on Info opens the bubble', 'true' === await f( 'extras' ).locator( '.rfb-check' ).nth( 2 ).locator( '.rfb-tip-trigger' ).getAttribute( 'aria-expanded' ) );
+		await v.keyboard.press( 'Escape' );
+		await f( 'extras' ).locator( '.rfb-check' ).nth( 2 ).locator( 'input[type=checkbox]' ).evaluate( ( el ) => { if ( el.checked ) { el.click(); } } );
 		const plus = ( n ) => f( 'extras' ).locator( '.rfb-check' ).nth( n ).locator( '[data-rfb-step="1"]' );
 		for ( let i = 0; i < 4; i++ ) { await plus( 1 ).click(); }
 		await plus( 0 ).click();
@@ -265,6 +293,23 @@ async function main() {
 		await pplus.tap();
 		await pplus.tap();
 		await ph.waitForTimeout( 300 );
+		await ph.locator( 'form [data-rfb-key="extras"] .rfb-check' ).nth( 2 ).locator( '.rfb-tip-trigger' ).tap();
+		await ph.waitForTimeout( 300 );
+		const bubble = await ph.locator( 'form [data-rfb-key="extras"] .rfb-check' ).nth( 2 ).locator( '.rfb-tip-bubble' ).evaluate( ( b ) => { const r = b.getBoundingClientRect(); return { open: 'true' === b.previousElementSibling.getAttribute( 'aria-expanded' ), inside: r.left >= 0 && r.right <= window.innerWidth }; } );
+		check( 'phone', 'a tap on Info opens the choice\'s tooltip, inside the screen', bubble.open && bubble.inside, JSON.stringify( bubble ) );
+		await ph.screenshot( { path: join( SHOTS, 'phone-tooltip.png' ) } );
+		await ph.locator( 'body' ).tap( { position: { x: 5, y: 5 } } );
+		await ph.locator( 'form [data-rfb-key="extras"] .rfb-check' ).nth( 0 ).locator( '.rfb-opt-label' ).tap();
+		await ph.waitForTimeout( 300 );
+		const clear = await ph.locator( 'form [data-rfb-key="extras"] .rfb-check' ).nth( 0 ).evaluate( ( c ) => {
+			const name = c.querySelector( '.rfb-opt-label' ).getBoundingClientRect();
+			const i = c.querySelector( '.rfb-tip-trigger' ).getBoundingClientRect();
+			return { nameTop: Math.round( name.top ), iBottom: Math.round( i.bottom ) };
+		} );
+		check( 'phone', 'on a narrow tile the name starts under the tooltip\'s i', clear.nameTop >= clear.iBottom - 1, JSON.stringify( clear ) );
+		check( 'phone', 'a tap anywhere on the choice opens its whole-choice tooltip', await ph.locator( 'form [data-rfb-key="extras"] .rfb-check' ).nth( 0 ).locator( '.rfb-opt-tip' ).evaluate( ( t ) => t.classList.contains( 'is-open' ) ) );
+		await ph.screenshot( { path: join( SHOTS, 'phone-box-tooltip.png' ) } );
+		await ph.locator( 'body' ).tap( { position: { x: 5, y: 5 } } );
 		const prow = await rowsOf( ph.locator( 'form .rfb-itemization' ) );
 		check( 'phone', 'taps on plus: Ceiling Fan × 2 $18.00 under the heading', 'Extras' === prow[ 0 ] && prow.some( ( r ) => r.startsWith( 'Ceiling Fan × 2' ) && r.endsWith( '$18.00' ) ), prow.join( ' / ' ) );
 		check( 'phone', 'nothing wider than the screen; the stepper fits its tile', await ph.evaluate( () => document.documentElement.scrollWidth <= window.innerWidth ) && await ph.locator( 'form [data-rfb-key="extras"] .rfb-check' ).nth( 1 ).evaluate( ( c ) => c.querySelector( '.rfb-opt-qty' ).getBoundingClientRect().right <= c.getBoundingClientRect().right + 1 ) );

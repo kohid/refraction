@@ -810,6 +810,17 @@ t( 'choice price table: 2 blinds cost 18 (not 2 x 10), 5 cost 39 (25 + 2 x 7); a
 t( 'choice price table: survives cleaning again; ignored without the number field', $blinds['option_extras'] === S::clean_field( $blinds )['option_extras'] && [] === S::clean_field( [ 'label' => 'E', 'type' => 'checkbox', 'options' => 'a', 'option_extras' => [ [ 'choice' => 'a', 'price' => 5, 'qty_price_by' => 'table', 'qty_prices' => '1|5' ] ] ] )['option_extras']['a']['qty_prices'] );
 t( 'choice price table: a choice with only a table (no Price) still makes the field priced', true === S::clean_field( [ 'label' => 'E', 'type' => 'checkbox', 'options' => 'a', 'option_extras' => [ [ 'choice' => 'a', 'qty' => 'yes', 'qty_price_by' => 'table', 'qty_prices' => "1|5\n2|8" ] ] ] )['priced'] );
 
+// A choice's own tooltip settings (0.158.0): trigger text, icon, position and what opens it, kept through a second clean.
+$tips = S::clean_field( [ 'label' => 'Extras', 'type' => 'checkbox', 'options' => "a|A\nb|B", 'option_extras' => [
+	[ 'choice' => 'a', 'tip' => 'Add $30.', 'opt_tip_trigger' => 'Why?', 'opt_tip_icon' => 'none', 'opt_tip_position' => 'left', 'opt_tip_on' => 'box', 'opt_tip_open' => 'click' ],
+	[ 'choice' => 'b', 'tip' => 'B tip', 'opt_tip_icon' => 'evil', 'opt_tip_position' => 'middle', 'opt_tip_open' => 'never' ],
+] ] );
+$ta = $tips['option_extras']['a'];
+$tb = $tips['option_extras']['b'];
+t( 'choice tooltip: its trigger, icon, position, opens from and on', 'Why?' === $ta['tip_trigger'] && 'none' === $ta['tip_icon'] && 'left' === $ta['tip_position'] && 'box' === $ta['tip_on'] && 'click' === $ta['tip_open'] );
+t( 'choice tooltip: unknown values fall back (info icon, auto, as the field)', 'info' === $tb['tip_icon'] && 'auto' === $tb['tip_position'] && '' === $tb['tip_open'] && '' === $tb['tip_on'] && '' === $tb['tip_trigger'] );
+t( 'choice tooltip: survives cleaning again', $tips['option_extras'] === S::clean_field( $tips )['option_extras'] );
+
 // Form buttons (0.99.0): the Button widget's type, size and ID on the form's buttons.
 foreach ( [ 'esc_html__' => 'return $t;', 'esc_attr' => 'return htmlspecialchars( (string) $t, ENT_QUOTES );', 'sanitize_html_class' => 'return preg_replace( "/[^A-Za-z0-9_-]/", "", (string) $t );' ] as $fn => $body ) {
 	if ( ! function_exists( $fn ) ) {

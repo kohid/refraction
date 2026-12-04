@@ -645,8 +645,73 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'type' => Controls_Manager::TEXTAREA,
 			'rows' => 3,
 			'placeholder' => esc_html__( 'Add $30. Does not include other extras.', 'refraction' ),
-			'description' => esc_html__( 'Shown from an i on the choice (Style > Tool Tip). The field\'s own Tool Tip is below the list.', 'refraction' ),
+			'description' => esc_html__( 'Shown from an i on the choice (Style > Tool Tip). A blank line starts another paragraph.', 'refraction' ),
+			'separator' => 'before',
 			'dynamic' => [ 'active' => true ],
+		] );
+		// The choice's tooltip settings, in its own row (0.158.0): no scrolling to the field's Tool Tip below the list.
+		$has_tip = [ 'tip!' => '' ];
+		$details->add_control( 'opt_tip_trigger', [
+			'label' => esc_html__( 'Tooltip trigger text', 'refraction' ),
+			'type' => Controls_Manager::TEXT,
+			'placeholder' => esc_html__( 'Optional', 'refraction' ),
+			'description' => esc_html__( 'Shown in place of the icon.', 'refraction' ),
+			'condition' => $has_tip,
+		] );
+		$details->add_control( 'opt_tip_icon', [
+			'label' => esc_html__( 'Trigger icon', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'default' => 'info',
+			'toggle' => false,
+			'options' => [
+				'none' => [ 'title' => esc_html__( 'None', 'refraction' ), 'icon' => 'rficon-ban' ],
+				'custom' => [ 'title' => esc_html__( 'Choose an icon', 'refraction' ), 'icon' => 'rficon-upload' ],
+				'info' => [ 'title' => esc_html__( 'Info', 'refraction' ), 'icon' => 'rficon-info-circle' ],
+			],
+			'condition' => $has_tip,
+		] );
+		$details->add_control( 'opt_tip_icon_custom', [
+			'label' => esc_html__( 'Icon', 'refraction' ),
+			'type' => Controls_Manager::ICONS,
+			'skin' => 'inline',
+			'label_block' => false,
+			'exclude_inline_options' => [ 'svg' ],
+			'condition' => $has_tip + [ 'opt_tip_icon' => 'custom' ],
+		] );
+		$details->add_control( 'opt_tip_position', [
+			'label' => esc_html__( 'Tooltip position', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'auto',
+			'options' => [
+				'auto' => esc_html__( 'Auto', 'refraction' ),
+				'top' => esc_html__( 'Above', 'refraction' ),
+				'bottom' => esc_html__( 'Below', 'refraction' ),
+				'left' => esc_html__( 'Left', 'refraction' ),
+				'right' => esc_html__( 'Right', 'refraction' ),
+			],
+			'condition' => $has_tip,
+		] );
+		$details->add_control( 'opt_tip_on', [
+			'label' => esc_html__( 'Opens from', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'As the field\'s Tool Tip', 'refraction' ),
+				'trigger' => esc_html__( 'The icon or words', 'refraction' ),
+				'box' => esc_html__( 'The whole choice box', 'refraction' ),
+			],
+			'condition' => $has_tip,
+		] );
+		$details->add_control( 'opt_tip_open', [
+			'label' => esc_html__( 'Opens on', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'As the field\'s Tool Tip', 'refraction' ),
+				'hover' => esc_html__( 'Hover (a tap on phones)', 'refraction' ),
+				'click' => esc_html__( 'Click or tap', 'refraction' ),
+			],
+			'condition' => $has_tip,
 		] );
 		// Not available when (0.124.0): the choice is greyed and can not be picked while another answer matches.
 		$details->add_control( 'off_field', [
