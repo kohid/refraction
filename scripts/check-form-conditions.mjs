@@ -179,6 +179,9 @@ async function main() {
 			}
 		}
 		await page.waitForTimeout( 300 );
+		// Choice details is its own section (0.157.0).
+		await page.locator( '.refraction-control-section_choice_details' ).click( { timeout: 5000 } ).catch( () => {} );
+		await page.waitForTimeout( 500 );
 		await page.locator( '.refraction-control-option_extras .refraction-repeater-row-item-title' ).first().click( { timeout: 5000 } ).catch( () => {} );
 		await page.waitForTimeout( 500 );
 		check( 'panel', 'a Choice details row has Not available when, its condition, value and text', ( await page.locator( '.refraction-control-option_extras .refraction-control-off_field input' ).first().inputValue() ) === 'passengers' && ( await page.locator( '.refraction-control-option_extras .refraction-control-off_text input' ).first().inputValue() ) === 'Too small' );

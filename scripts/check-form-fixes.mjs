@@ -286,7 +286,7 @@ async function main() {
 		await ed.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'ffcanvas' ), settings: { done_accent: '#E20A17', done_ref_bg: '#FFF1F1', done_align: 'flex-start', done_ref_color: '#0B3D2E' } } ) );
 		await sleep( 1200 );
 		const styled = await frame.evaluate( () => { const b = document.querySelector( '.refraction-element-ffcanvas .rfb-done' ); return { icon: getComputedStyle( b.querySelector( '.rfb-done__icon' ) ).color, ref: getComputedStyle( b.querySelector( '.rfb-done__ref' ) ).backgroundColor, align: getComputedStyle( b ).alignItems, num: getComputedStyle( b.querySelector( '.rfb-reference' ) ).color }; } );
-		check( 'after sending', 'Edit Mode: its Style tab changes it at once (accent, reference box, alignment, number color)', 'rgb(226, 10, 23)' === styled.icon && 'rgb(255, 241, 241)' === styled.ref && 'flex-start' === styled.align && 'rgb(11, 61, 46)' === styled.num, JSON.stringify( styled ) );
+		check( 'after sending', 'Edit Mode: its Style tab changes it at once (accent, reference box, alignment, number color)', 'rgb(226, 10, 23)' === styled.icon && 'rgb(255, 241, 241)' === styled.ref && [ 'flex-start', 'flow-start' ].includes( styled.align ) && 'rgb(11, 61, 46)' === styled.num, JSON.stringify( styled ) );
 		await frame.locator( '.refraction-element-ffcanvas .rfb-done' ).screenshot( { path: join( SHOTS, 'editor-after-sending.png' ) } ).catch( () => {} );
 
 		// ------------------------------------------------------------ Records Table

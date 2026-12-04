@@ -800,6 +800,16 @@ t( 'price table: survives being cleaned again; a plain price for each still work
 $mk = S::clean_field( [ 'label' => 'Extras', 'type' => 'checkbox', 'options' => "a\nb", 'choice_look' => 'tiles', 'mark_icon' => [ 'value' => 'fas fa-check', 'library' => 'fa-solid' ] ] );
 t( 'mark icon: kept on a choice field, survives cleaning again; none on other types, none for rubbish or uploaded svg', [ 'value' => 'fas fa-check', 'library' => 'fa-solid' ] === $mk['mark_icon'] && $mk['mark_icon'] === S::clean_field( $mk )['mark_icon'] && null === S::clean_field( [ 'label' => 'T', 'type' => 'text', 'mark_icon' => [ 'value' => 'fas fa-check', 'library' => 'fa-solid' ] ] )['mark_icon'] && null === S::clean_field( [ 'label' => 'R', 'type' => 'radio', 'options' => 'a', 'mark_icon' => [ 'value' => '<x>', 'library' => 'fa-solid' ] ] )['mark_icon'] && null === S::clean_field( [ 'label' => 'R', 'type' => 'radio', 'options' => 'a', 'mark_icon' => [ 'value' => [ 'id' => 5 ], 'library' => 'svg' ] ] )['mark_icon'] );
 
+// A price for each number on a choice's number field (0.157.0): Clean Blinds 1 = 10, 2 = 18, 3 = 25, then +7 each.
+$blinds = S::clean_field( [ 'label' => 'Extras', 'key' => 'extras', 'type' => 'checkbox', 'options' => "blind|Clean Blinds\nfan|Ceiling Fan", 'option_extras' => [
+	[ 'choice' => 'blind', 'price' => 10, 'qty' => 'yes', 'qty_max' => 9, 'qty_price_by' => 'table', 'qty_prices' => "1|10\n2|18\n3|25" ],
+	[ 'choice' => 'fan', 'price' => 10, 'qty' => 'yes' ],
+] ] );
+t( 'choice price table: kept on the choice in order, with Past the last row', [ [ 1.0, 10.0 ], [ 2.0, 18.0 ], [ 3.0, 25.0 ] ] === $blinds['option_extras']['blind']['qty_prices'] && 'step' === $blinds['option_extras']['blind']['qty_after'] && [] === $blinds['option_extras']['fan']['qty_prices'] );
+t( 'choice price table: 2 blinds cost 18 (not 2 x 10), 5 cost 39 (25 + 2 x 7); a fan without one still counts 10 each', 18.0 === S::number_of( $blinds, [ 'blind', 'blind' ] ) && 39.0 === S::number_of( $blinds, array_fill( 0, 5, 'blind' ) ) && 38.0 === S::number_of( $blinds, [ 'blind', 'blind', 'fan', 'fan' ] ) );
+t( 'choice price table: survives cleaning again; ignored without the number field', $blinds['option_extras'] === S::clean_field( $blinds )['option_extras'] && [] === S::clean_field( [ 'label' => 'E', 'type' => 'checkbox', 'options' => 'a', 'option_extras' => [ [ 'choice' => 'a', 'price' => 5, 'qty_price_by' => 'table', 'qty_prices' => '1|5' ] ] ] )['option_extras']['a']['qty_prices'] );
+t( 'choice price table: a choice with only a table (no Price) still makes the field priced', true === S::clean_field( [ 'label' => 'E', 'type' => 'checkbox', 'options' => 'a', 'option_extras' => [ [ 'choice' => 'a', 'qty' => 'yes', 'qty_price_by' => 'table', 'qty_prices' => "1|5\n2|8" ] ] ] )['priced'] );
+
 // Form buttons (0.99.0): the Button widget's type, size and ID on the form's buttons.
 foreach ( [ 'esc_html__' => 'return $t;', 'esc_attr' => 'return htmlspecialchars( (string) $t, ENT_QUOTES );', 'sanitize_html_class' => 'return preg_replace( "/[^A-Za-z0-9_-]/", "", (string) $t );' ] as $fn => $body ) {
 	if ( ! function_exists( $fn ) ) {

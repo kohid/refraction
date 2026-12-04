@@ -1830,7 +1830,7 @@
 		}
 
 		if ( 'radio' === type || 'checkbox' === type ) {
-			return Array.from( wrapper.querySelectorAll( 'input' ) ).filter( ( el ) => el.checked ).reduce( ( sum, el ) => sum + ( numberOfEl( el ) * qtyOf( el ) ), 0 );
+			return Array.from( wrapper.querySelectorAll( 'input' ) ).filter( ( el ) => el.checked ).reduce( ( sum, el ) => sum + choiceAmount( el ), 0 );
 		}
 
 		const value = fieldValue( form, null, key );
@@ -2047,10 +2047,32 @@
 	 * @return {number} The price.
 	 */
 	function tablePrice( input, n ) {
+		return tableAmount( input.dataset.rfbPriceTable, n );
+	}
+
+	/**
+	 * What a picked choice adds: its number once for each (its number field, 0.153.0), or with a price for each number
+	 * of it (0.157.0, data-rfb-qty-prices) its price at that count. Mirrors Schema::number_of().
+	 *
+	 * @param {HTMLInputElement} el The choice's input.
+	 * @return {number} The amount.
+	 */
+	function choiceAmount( el ) {
+		return el.dataset.rfbQtyPrices ? tableAmount( el.dataset.rfbQtyPrices, qtyOf( el ) ) : numberOfEl( el ) * qtyOf( el );
+	}
+
+	/**
+	 * A price table's price for a number (mirrors Schema::table_price).
+	 *
+	 * @param {string} json { rows: [ [ n, price ] ], after }.
+	 * @param {number} n    The number.
+	 * @return {number} The price.
+	 */
+	function tableAmount( json, n ) {
 		let table;
 
 		try {
-			table = JSON.parse( input.dataset.rfbPriceTable );
+			table = JSON.parse( json );
 		} catch ( e ) {
 			return 0;
 		}
@@ -2386,7 +2408,7 @@
 				return Array.from( wrapper.querySelectorAll( 'input[type=radio], input[type=checkbox]' ) ).filter( ( el ) => el.checked ).map( ( el ) => {
 					const n = qtyOf( el );
 
-					return { label: ( el.dataset.rfbLabel || el.value ) + ( n > 1 ? ' × ' + n : '' ), amount: numberOfEl( el ) * n };
+					return { label: ( el.dataset.rfbLabel || el.value ) + ( n > 1 ? ' × ' + n : '' ), amount: choiceAmount( el ) };
 				} );
 			}
 
@@ -2428,8 +2450,12 @@
 		const lines = [];
 		let picked = false;
 
-		( conf.lines || [] ).forEach( ( line ) => {
-			const base = { note: line.note || '', bold: !! line.bold, discount: 'discount' === line.source };
+		// One line of the list: its rows (0.157.0: a heading, a rule, its text hidden).
+		const addLine = ( line ) => {
+			// The id: the line's own style (Style per line, {{CURRENT_ITEM}}); notext: its Text hidden (0.157.0).
+			const base = { id: line.id || '', notext: !! line.hide_text, note: line.note || '', bold: !! line.bold, discount: 'discount' === line.source };
+			// The line's text, else the field's name; nothing while the Text is hidden.
+			const textOf = ( fallback ) => ( line.hide_text ? '' : line.label || fallback || '' );
 
 			// Words alone, or a field's answer with no price (0.155.0): "Email  ann@example.com". Never counted.
 			if ( 'info' === line.source ) {
@@ -2444,7 +2470,7 @@
 				picked = picked || '' !== text;
 
 				if ( '' !== text || line.show_empty || editing ) {
-					lines.push( Object.assign( base, { label: line.label || ( wrapper ? fieldName( wrapper ) : line.field ), value: '' !== text ? text : '—', info: true, amount: 0 } ) );
+					lines.push( Object.assign( base, { label: textOf( wrapper ? fieldName( wrapper ) : line.field ), value: '' !== text ? text : '—', info: true, amount: 0 } ) );
 				}
 
 				return;
@@ -2464,7 +2490,7 @@
 					amount = shown( wrapper ) ? numberOf( form, line.field ) : 0;
 				}
 
-				lines.push( Object.assign( base, { label: line.label || ( wrapper ? fieldName( wrapper ) : '' ), amount: Math.abs( amount ) } ) );
+				lines.push( Object.assign( base, { label: textOf( wrapper ? fieldName( wrapper ) : '' ), amount: Math.abs( amount ) } ) );
 				return;
 			}
 
@@ -2472,7 +2498,7 @@
 				const wrapper = line.field ? find( line.field ) : null;
 				const n = shown( wrapper ) ? numberOf( form, line.field ) : 0;
 				const rate = formatMoney( Number( line.rate ) || 0, conf.cfg, conf.cur );
-				const label = ( line.label || '{n} × {rate}' ).replace( /\{n\}/g, String( n ) ).replace( /\{rate\}/g, rate );
+				const label = textOf( '{n} × {rate}' ).replace( /\{n\}/g, String( n ) ).replace( /\{rate\}/g, rate );
 
 				if ( n || line.always || editing ) {
 					picked = picked || !! n;
@@ -2484,6 +2510,9 @@
 
 			// A field's answer: the one named, or every field with prices in page order.
 			const wrappers = line.field ? [ find( line.field ) ] : Array.from( form.querySelectorAll( '[data-rfb-priced]' ) );
+			// A line for each picked choice with a Text (0.157.0): the Text is a heading, the picks are set in under it.
+			const heading = 'one' !== line.split && ! line.hide_text && line.label;
+			const rows = [];
 
 			wrappers.filter( shown ).forEach( ( wrapper ) => {
 				const picks = picksOf( wrapper );
@@ -2492,18 +2521,35 @@
 
 				if ( 'one' === line.split ) {
 					if ( picks.length || line.always || editing ) {
-						lines.push( Object.assign( {}, base, { label: line.label || fieldName( wrapper ), amount: picks.reduce( ( sum, p ) => sum + p.amount, 0 ), none: ! picks.length } ) );
+						rows.push( Object.assign( {}, base, { label: textOf( fieldName( wrapper ) ), amount: picks.reduce( ( sum, p ) => sum + p.amount, 0 ), none: ! picks.length } ) );
 					}
 
 					return;
 				}
 
-				picks.forEach( ( p ) => lines.push( Object.assign( {}, base, p ) ) );
+				picks.forEach( ( p ) => rows.push( Object.assign( {}, base, p, { pick: true, notext: false } ) ) );
 
 				if ( ! picks.length && ( line.always || editing ) ) {
-					lines.push( Object.assign( {}, base, { label: line.label || fieldName( wrapper ), amount: 0, none: true } ) );
+					rows.push( Object.assign( {}, base, { label: heading ? fieldName( wrapper ) : textOf( fieldName( wrapper ) ), amount: 0, none: true, pick: true } ) );
 				}
 			} );
+
+			if ( heading && rows.length ) {
+				rows.unshift( Object.assign( {}, base, { label: line.label, head: true, amount: 0 } ) );
+			}
+
+			lines.push( ...rows );
+		};
+
+		( conf.lines || [] ).forEach( ( line ) => {
+			const start = lines.length;
+
+			addLine( line );
+
+			// A rule on top of the line's first row (0.157.0).
+			if ( line.rule && lines.length > start ) {
+				lines[ start ].rule = true;
+			}
 		} );
 
 		return { lines, picked };
@@ -2532,6 +2578,8 @@
 			const money = ( n ) => formatMoney( n, cfg, cur );
 			const { lines, picked } = itemizationLines( scope, Object.assign( {}, conf, { cfg, cur } ), !! editing );
 			const list = box.querySelector( '.rfb-it-list' );
+			// A line's classes: its own style (repeater item), a rule on top, a heading or a pick, its text hidden (0.157.0).
+			const own = ( l ) => [ l.id ? 'refraction-repeater-item-' + l.id : '', l.rule ? 'has-rule' : '', l.head ? 'is-head' : '', l.pick ? 'is-pick' : '', l.notext ? 'is-notext' : '' ].filter( Boolean ).join( ' ' );
 			const row = ( cls, label, amount, note ) => {
 				const div = document.createElement( 'div' );
 				const dt = document.createElement( 'dt' );
@@ -2569,23 +2617,28 @@
 
 			const items = lines.filter( ( l ) => ! l.discount );
 			const discounts = lines.filter( ( l ) => l.discount );
-			const subtotal = items.reduce( ( sum, l ) => sum + ( l.info ? 0 : l.amount ), 0 );
+			const subtotal = items.reduce( ( sum, l ) => sum + ( l.info || l.head ? 0 : l.amount ), 0 );
 			const off = discounts.reduce( ( sum, l ) => sum + l.amount, 0 );
 
 			items.forEach( ( l ) => {
 				if ( l.info ) {
-					row( 'is-info' + ( l.bold ? ' is-bold' : '' ) + ( l.value ? '' : ' is-text' ), l.label, l.value, l.note );
+					row( own( l ) + ' is-info' + ( l.bold ? ' is-bold' : '' ) + ( l.value ? '' : ' is-text' ), l.label, l.value, l.note );
 					return;
 				}
 
-				row( l.bold ? 'is-bold' : '', l.label, l.none ? '—' : money( l.amount ), l.note );
+				if ( l.head ) {
+					row( own( l ) + ' is-text' + ( l.bold ? ' is-bold' : '' ), l.label, '', l.note );
+					return;
+				}
+
+				row( own( l ) + ( l.bold ? ' is-bold' : '' ), l.label, l.none ? '—' : money( l.amount ), l.note );
 			} );
 
 			if ( null !== conf.subtotal && undefined !== conf.subtotal ) {
 				row( 'rfb-it-sub', conf.subtotal, money( subtotal ) );
 			}
 
-			discounts.forEach( ( l ) => row( 'is-discount' + ( l.bold ? ' is-bold' : '' ), l.label, '-' + money( l.amount ), l.note ) );
+			discounts.forEach( ( l ) => row( own( l ) + ' is-discount' + ( l.bold ? ' is-bold' : '' ), l.label, '-' + money( l.amount ), l.note ) );
 
 			// Total line: hidden when switched off (0.155.0).
 			if ( null !== conf.total && undefined !== conf.total ) {

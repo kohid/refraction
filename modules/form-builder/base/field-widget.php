@@ -300,7 +300,10 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 		$this->end_controls_section();
 		$tip = 'hidden' !== $this->field_type();
 
-		if ( $tip ) {
+		if ( $this->is_choice() ) {
+			// Choice details in a section of its own, with the field's Tool Tip inside (0.157.0).
+			$this->register_choice_details_section();
+		} elseif ( $tip ) {
 			$this->register_tooltip_controls();
 		}
 
@@ -548,6 +551,16 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'condition' => [ 'choice_look' => [ 'list', 'cards', 'images' ] ],
 		] );
 
+		$this->register_arrange_controls();
+	}
+
+	/**
+	 * Content > Choice details (0.157.0, its own section; was inside the field's first section): each choice's picture,
+	 * icon, text, badge, price, number field and tooltip, Show the prices and the currency, and the field's own Tool Tip
+	 * (was a section of its own). The settings keep their names, so saved values stay.
+	 */
+	private function register_choice_details_section(): void {
+		$this->start_controls_section( 'section_choice_details', [ 'label' => esc_html__( 'Choice details', 'refraction' ) ] );
 		// Each row's parts follow the Look ("@choice_look" is the widget's own Look, see controls/base.js).
 		$details = new Repeater();
 		$details->add_control( 'choice', [
@@ -597,13 +610,42 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 				'description' => esc_html__( 'Minus and plus buttons on the choice. More than 0 picks it; the price counts once for each.', 'refraction' ),
 			] );
 			$details->add_control( 'qty_max', [ 'label' => esc_html__( 'Highest number', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 1, 'max' => 999, 'default' => 10, 'condition' => [ 'qty' => 'yes' ] ] );
+			// A price for each number of the choice (0.157.0): 1 set 10, 2 sets 18, 3 sets 25... in place of price x count.
+			$details->add_control( 'qty_price_by', [
+				'label' => esc_html__( 'Price of the number', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'The Price for each one', 'refraction' ),
+					'table' => esc_html__( 'A price for each number', 'refraction' ),
+				],
+				'condition' => [ 'qty' => 'yes' ],
+			] );
+			$details->add_control( 'qty_prices', [
+				'label' => esc_html__( 'Prices (number|price, one a line)', 'refraction' ),
+				'type' => Controls_Manager::TEXTAREA,
+				'rows' => 5,
+				'placeholder' => "1|10\n2|18\n3|25",
+				'description' => esc_html__( 'What this choice costs in all at each number: 2|18 means 2 cost 18. A number between two rows costs the row below it. Price above is still shown beside the name.', 'refraction' ),
+				'condition' => [ 'qty' => 'yes', 'qty_price_by' => 'table' ],
+			] );
+			$details->add_control( 'qty_after', [
+				'label' => esc_html__( 'Past the last row', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => 'step',
+				'options' => [
+					'step' => esc_html__( 'Keep adding the last step', 'refraction' ),
+					'stay' => esc_html__( 'Stay at the last price', 'refraction' ),
+				],
+				'condition' => [ 'qty' => 'yes', 'qty_price_by' => 'table' ],
+			] );
 		}
 		$details->add_control( 'tip', [
 			'label' => esc_html__( 'Tooltip', 'refraction' ),
 			'type' => Controls_Manager::TEXTAREA,
 			'rows' => 3,
 			'placeholder' => esc_html__( 'Add $30. Does not include other extras.', 'refraction' ),
-			'description' => esc_html__( 'Shown from an i on the choice (Style > Tool Tip).', 'refraction' ),
+			'description' => esc_html__( 'Shown from an i on the choice (Style > Tool Tip). The field\'s own Tool Tip is below the list.', 'refraction' ),
 			'dynamic' => [ 'active' => true ],
 		] );
 		// Not available when (0.124.0): the choice is greyed and can not be picked while another answer matches.
@@ -633,7 +675,8 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'description' => esc_html__( 'Each choice\'s price beside its name, in the field\'s currency.', 'refraction' ),
 		] );
 		$this->register_currency_choice( [ 'choice_prices' => 'yes' ] );
-		$this->register_arrange_controls();
+		$this->register_tooltip_controls( false );
+		$this->end_controls_section();
 	}
 
 	/**
@@ -880,10 +923,66 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			$this->end_controls_section();
 		}
 
+		if ( 'checkbox' === $this->field_type() ) {
+			$this->register_choice_qty_style();
+		}
+
 		$this->start_controls_section( 'section_style_help', [ 'label' => esc_html__( 'Description and help', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
 		$help = '{{WRAPPER}} .rfb-description, {{WRAPPER}} .rfb-help';
 		$this->add_control( 'help_color', [ 'label' => esc_html__( 'Text color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $help => 'color: {{VALUE}};' ] ] );
 		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'help_typography', 'selector' => $help ] );
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style > Number field (0.157.0): the − 0 + of a choice with a Number field (Choice details), its buttons, number
+	 * box, size and font. Each setting is a --rfb-qty-* variable the stepper reads.
+	 */
+	private function register_choice_qty_style(): void {
+		$var = static function ( string $name, string $value = '{{VALUE}}' ): array {
+			return [ '{{WRAPPER}}' => $name . ': ' . $value . ';' ];
+		};
+
+		$this->start_controls_section( 'section_style_choice_qty', [
+			'label' => esc_html__( 'Number field', 'refraction' ),
+			'tab' => Controls_Manager::TAB_STYLE,
+		] );
+		$this->add_control( 'qty_style_note', [
+			'type' => Controls_Manager::RAW_HTML,
+			'raw' => esc_html__( 'The − 0 + of choices that have a Number field (Content > Choice details).', 'refraction' ),
+			'content_classes' => 'refraction-descriptor',
+		] );
+
+		$this->add_control( 'qty_btn_heading', [ 'label' => esc_html__( 'Minus and plus buttons', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
+		$this->start_controls_tabs( 'qty_btn_tabs' );
+		$this->start_controls_tab( 'qty_btn_normal', [ 'label' => esc_html__( 'Normal', 'refraction' ) ] );
+		$this->add_control( 'qty_btn_bg', [ 'label' => esc_html__( 'Background color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => $var( '--rfb-qty-btn-bg' ) ] );
+		$this->add_control( 'qty_btn_color', [ 'label' => esc_html__( 'Sign color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => $var( '--rfb-qty-btn-color' ) ] );
+		$this->end_controls_tab();
+		$this->start_controls_tab( 'qty_btn_hover', [ 'label' => esc_html__( 'Hover', 'refraction' ) ] );
+		$this->add_control( 'qty_btn_hover_bg', [ 'label' => esc_html__( 'Background color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => $var( '--rfb-qty-btn-hover-bg' ) ] );
+		$this->add_control( 'qty_btn_hover_color', [ 'label' => esc_html__( 'Sign color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => $var( '--rfb-qty-btn-hover-color' ) ] );
+		$this->end_controls_tab();
+		$this->end_controls_tabs();
+		$this->add_responsive_control( 'qty_btn_width', [ 'label' => esc_html__( 'Button width', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 20, 'max' => 80 ] ], 'selectors' => $var( '--rfb-qty-btn-w', '{{SIZE}}px' ), 'separator' => 'before' ] );
+		$this->add_responsive_control( 'qty_sign_size', [ 'label' => esc_html__( 'Sign size', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 10, 'max' => 40 ] ], 'selectors' => $var( '--rfb-qty-sign', '{{SIZE}}px' ) ] );
+
+		$this->add_control( 'qty_box_heading', [ 'label' => esc_html__( 'Number box', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
+		$this->add_control( 'qty_bg', [ 'label' => esc_html__( 'Background color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => $var( '--rfb-qty-bg' ) ] );
+		$this->add_control( 'qty_color', [ 'label' => esc_html__( 'Number color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => $var( '--rfb-qty-color' ) ] );
+		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'qty_typography', 'selector' => '{{WRAPPER}} .rfb-check .rfb-opt-qty input.rfb-qty-input' ] );
+
+		$this->add_control( 'qty_size_heading', [ 'label' => esc_html__( 'Size and border', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
+		$this->add_control( 'qty_border', [ 'label' => esc_html__( 'Border color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => $var( '--rfb-qty-border' ) ] );
+		$this->add_responsive_control( 'qty_radius', [ 'label' => esc_html__( 'Corners', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 0, 'max' => 40 ] ], 'selectors' => $var( '--rfb-qty-radius', '{{SIZE}}px' ) ] );
+		$this->add_responsive_control( 'qty_height', [ 'label' => esc_html__( 'Height', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 24, 'max' => 72 ] ], 'selectors' => $var( '--rfb-qty-h', '{{SIZE}}px' ) ] );
+		$this->add_responsive_control( 'qty_widest', [
+			'label' => esc_html__( 'Widest', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', '%' ],
+			'range' => [ 'px' => [ 'min' => 80, 'max' => 400 ], '%' => [ 'min' => 20, 'max' => 100 ] ],
+			'selectors' => $var( '--rfb-qty-max', '{{SIZE}}{{UNIT}}' ),
+		] );
 		$this->end_controls_section();
 	}
 

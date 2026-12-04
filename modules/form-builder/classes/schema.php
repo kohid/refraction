@@ -469,7 +469,7 @@ class Schema {
 			// Choice prices (0.122.0): shown beside the names, and a Total can add them up.
 			'choice_prices' => in_array( $type, [ 'select', 'radio', 'checkbox' ], true ) && ( ! array_key_exists( 'choice_prices', $raw ) || ! empty( $raw['choice_prices'] ) ),
 			'priced' => null !== $unit_price || (bool) $unit_prices || (bool) array_filter( $extras, static function ( $extra ) {
-				return null !== $extra['price'];
+				return null !== $extra['price'] || ! empty( $extra['qty_prices'] );
 			} ) || (bool) array_filter( $swaps, static function ( $swap ) {
 				return null !== $swap['price'];
 			} ),
@@ -872,6 +872,10 @@ class Schema {
 			}
 
 			$image = $row['image'] ?? 0;
+			// A number field on the choice (0.153.0): how many, up to this (0: no number field).
+			$qty = $with_qty && ( true === ( $row['qty'] ?? null ) || 'yes' === ( $row['qty'] ?? '' ) || ( is_numeric( $row['qty'] ?? null ) && (int) $row['qty'] > 0 ) )
+				? max( 1, min( 999, is_numeric( $row['qty_max'] ?? null ) && (int) $row['qty_max'] > 0 ? (int) $row['qty_max'] : ( is_numeric( $row['qty'] ?? null ) ? (int) $row['qty'] : 10 ) ) )
+				: 0;
 			$extra = [
 				'icon' => self::option_icon( $row['icon'] ?? null ),
 				'text' => self::text( $row['text'] ?? '', 160 ),
@@ -886,10 +890,10 @@ class Schema {
 				'off_text' => self::text( $row['off_text'] ?? '', 40 ),
 				// The choice's own tooltip (0.153.0).
 				'tip' => self::textarea( $row['tip'] ?? '', 600 ),
-				// A number field on the choice (0.153.0): how many, up to this (0: no number field).
-				'qty' => $with_qty && ( true === ( $row['qty'] ?? null ) || 'yes' === ( $row['qty'] ?? '' ) || ( is_numeric( $row['qty'] ?? null ) && (int) $row['qty'] > 0 ) )
-					? max( 1, min( 999, is_numeric( $row['qty_max'] ?? null ) && (int) $row['qty_max'] > 0 ? (int) $row['qty_max'] : ( is_numeric( $row['qty'] ?? null ) ? (int) $row['qty'] : 10 ) ) )
-					: 0,
+				'qty' => $qty,
+				// A price for each number of it (0.157.0): what the choice costs at each count, in place of price x count.
+				'qty_prices' => $qty ? self::price_table( is_array( $row['qty_prices'] ?? null ) ? [ 'unit_prices' => $row['qty_prices'] ] : [ 'price_by' => $row['qty_price_by'] ?? '', 'price_table' => $row['qty_prices'] ?? '' ] ) : [],
+				'qty_after' => 'stay' === ( $row['qty_after'] ?? '' ) ? 'stay' : 'step',
 			];
 
 			if ( $extra['off'] && ! $extra['off']['enabled'] ) {
@@ -1872,7 +1876,12 @@ class Schema {
 				$times = array_count_values( array_map( 'strval', array_filter( (array) $value, 'is_scalar' ) ) );
 
 				foreach ( $field['options'] as $option ) {
-					if ( isset( $times[ $option['value'] ] ) ) {
+					$table = $field['option_extras'][ $option['value'] ]['qty_prices'] ?? [];
+
+					// A price for each number of the choice (0.157.0): its price at that count.
+					if ( isset( $times[ $option['value'] ] ) && $table ) {
+						$sum += self::table_price( $table, (string) ( $field['option_extras'][ $option['value'] ]['qty_after'] ?? 'step' ), (float) $times[ $option['value'] ] );
+					} elseif ( isset( $times[ $option['value'] ] ) ) {
 						$sum += $times[ $option['value'] ] * ( null !== ( $option['number'] ?? null ) ? (float) $option['number'] : ( is_numeric( $option['value'] ) ? (float) $option['value'] : 0.0 ) );
 					}
 				}

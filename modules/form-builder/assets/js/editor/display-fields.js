@@ -55,8 +55,12 @@ function fillFieldList( model ) {
 	const controls = cache && cache.controls;
 	const lists = formFields( refraction.documents.getCurrent() );
 
-	// Display Conditions > Field, and Changes with the answers > When field (0.125.0).
-	[ [ DC_ITEMS, 'dc_field' ], [ 'rfb_swap_rows', 'field' ], [ 'rfb_swap_rows', 'field2' ], [ 'rfb_choice_swaps', 'field' ], [ 'rfb_choice_swaps', 'field2' ] ].forEach( ( [ repeater, name ] ) => {
+	// Display Conditions > Field, Changes with the answers > When field (0.125.0), and Itemization > Lines > Field (0.157.0).
+	[ [ DC_ITEMS, 'dc_field' ], [ 'rfb_swap_rows', 'field' ], [ 'rfb_swap_rows', 'field2' ], [ 'rfb_choice_swaps', 'field' ], [ 'rfb_choice_swaps', 'field2' ], [ 'lines', 'field' ] ].forEach( ( [ repeater, name ] ) => {
+		if ( 'lines' === repeater && 'rfb-itemization' !== type ) {
+			return;
+		}
+
 		const fields = controls && controls[ repeater ] && controls[ repeater ].fields;
 		// The repeater's fields come as a list (or keyed by name).
 		const field = fields && ( Array.isArray( fields ) ? fields : Object.values( fields ) ).find( ( f ) => name === f.name );
@@ -69,6 +73,18 @@ function fillFieldList( model ) {
 
 		lists.forEach( ( [ key, label ] ) => {
 			options[ key ] = label + ' (' + key + ')';
+		} );
+
+		// A key saved before that no field has now (typed by hand, or a field removed) stays picked, by its key.
+		const settings = model && model.get( 'settings' );
+		const saved = settings && settings.get && settings.get( repeater );
+
+		( saved && saved.models ? saved.models : [] ).forEach( ( item ) => {
+			const key = item.get( name );
+
+			if ( key && ! options[ key ] ) {
+				options[ key ] = key;
+			}
 		} );
 
 		field.options = options;

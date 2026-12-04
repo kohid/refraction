@@ -101,3 +101,9 @@ Things that went wrong once and how to get them right the first time. Read this 
 - An unpicked mark is drawn at `scale(0.5)`: measure its size with `offsetWidth`, not `getBoundingClientRect()`.
 - A Look's own rule can beat a placement rule of the same weight by `align-self: stretch` (image cards' picture): set what the placement needs explicitly (`align-self: auto`), and check the drawn size, not only the edge.
 - A control shown when either of two settings applies (a Number's Show the price: a price for each, or a price table) needs `conditions` with `relation: or`, not `condition`; `register_currency_choice( [], $conditions )` takes them.
+- Per-item styles of a repeater whose rows a script draws (Itemization lines): give each drawn row the class `refraction-repeater-item-{_id}` (pass `_id` in the config) and the `{{CURRENT_ITEM}}` selectors reach it in Edit Mode and on the site; typography group controls work inside a repeater. Prefer setting a CSS variable on `{{CURRENT_ITEM}}` over a property, so the weight of the base rule does not matter.
+- A SWITCHER with `default => 'yes'` saves '' when switched off, and a repeater row saved before the switch existed has no value at all: read it as `in_array( $row['x'] ?? 'yes', [ '', 'no' ], true )` for off.
+- Moving controls into another section breaks older checks that click the old section (`section_tooltip`, Choices > Choice details): grep the check scripts for the old section id and update them in the same change.
+- Content-tab `rf-panel-category` headings are plain headings (no accordion as on the Style tab): a check must not wait for an `.rf-acc__head` there.
+- Newer Chromium reports `align-items: flex-start` as `flow-start` in computed style: accept both in checks.
+

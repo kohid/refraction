@@ -72,13 +72,15 @@ class Itemization extends Widget_Base {
 				'info' => esc_html__( 'Text, or a field\'s answer (no price)', 'refraction' ),
 			],
 		] );
+		// The form's fields, picked from a list (0.157.0): the editor fills it with the fields on the page being edited
+		// (display-fields.js), so no key has to be typed.
 		$line->add_control( 'field', [
-			'label' => esc_html__( 'Field (key)', 'refraction' ),
-			'type' => Controls_Manager::TEXT,
-			'placeholder' => 'bedrooms',
-			'description' => esc_html__( 'The field\'s key (Advanced > Records table > Field key, or made from its label). For text: empty shows the text alone; a key shows the field\'s answer, such as an email, phone or date.', 'refraction' ),
+			'label' => esc_html__( 'Field', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'options' => [ '' => esc_html__( '— None —', 'refraction' ) ],
+			'default' => '',
+			'description' => esc_html__( 'A field of this form. None: for a field\'s answer, every field with prices in page order; for text, the text alone; for a discount, the Amount.', 'refraction' ),
 			'condition' => [ 'source!' => 'fee' ],
-			'dynamic' => [ 'active' => false ],
 		] );
 		$line->add_control( 'split', [
 			'label' => esc_html__( 'Show', 'refraction' ),
@@ -90,12 +92,21 @@ class Itemization extends Widget_Base {
 			],
 			'condition' => [ 'source' => 'choices' ],
 		] );
+		$line->add_control( 'show_text', [
+			'label' => esc_html__( 'Text', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'label_on' => esc_html__( 'Show', 'refraction' ),
+			'label_off' => esc_html__( 'Hide', 'refraction' ),
+		] );
 		$line->add_control( 'label', [
 			'label' => esc_html__( 'Text', 'refraction' ),
+			'show_label' => false,
 			'type' => Controls_Manager::TEXT,
 			'label_block' => true,
 			'placeholder' => esc_html__( 'Extras', 'refraction' ),
-			'description' => esc_html__( 'Empty: the choice\'s or the field\'s name. For a number line, {n} is the number and {rate} the rate: {n} Hours @ ({rate}/hour).', 'refraction' ),
+			'description' => esc_html__( 'Empty: the choice\'s or the field\'s name. With a line for each picked choice, the text is a heading above the choices. For a number line, {n} is the number and {rate} the rate: {n} Hours @ ({rate}/hour).', 'refraction' ),
+			'condition' => [ 'show_text' => 'yes' ],
 		] );
 		$line->add_control( 'rate', [ 'label' => esc_html__( 'Rate (each)', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 0, 'step' => 0.01, 'default' => 25, 'condition' => [ 'source' => 'number' ] ] );
 		$line->add_control( 'amount', [
@@ -120,6 +131,38 @@ class Itemization extends Widget_Base {
 			'description' => esc_html__( 'Off: the line shows once the field has an answer. On: a dash until then.', 'refraction' ),
 			'condition' => [ 'source' => 'info', 'field!' => '' ],
 		] );
+		// A rule above the line (0.157.0), like a divider.
+		$line->add_control( 'line_above', [ 'label' => esc_html__( 'Line on top (divider)', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'separator' => 'before' ] );
+		$line->add_control( 'line_above_color', [
+			'label' => esc_html__( 'Divider color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ '{{WRAPPER}} {{CURRENT_ITEM}}' => '--rfb-it-line-rule: {{VALUE}};' ],
+			'condition' => [ 'line_above' => 'yes' ],
+		] );
+		$line->add_control( 'line_above_width', [
+			'label' => esc_html__( 'Divider thickness', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 1, 'max' => 6 ] ],
+			'selectors' => [ '{{WRAPPER}} {{CURRENT_ITEM}}' => '--rfb-it-line-w: {{SIZE}}px;' ],
+			'condition' => [ 'line_above' => 'yes' ],
+		] );
+
+		// A heading with its choices under it (0.157.0): "Extras", then "Clean Blinds  $100" set in.
+		$choices = [ 'source' => 'choices', 'split' => 'each' ];
+		$line->add_control( 'pick_heading', [ 'label' => esc_html__( 'Picked choices', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'condition' => $choices ] );
+		$line->add_responsive_control( 'pick_indent', [
+			'label' => esc_html__( 'Text indent', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', 'em' ],
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 80 ], 'em' => [ 'min' => 0, 'max' => 5, 'step' => 0.1 ] ],
+			'selectors' => [ '{{WRAPPER}} {{CURRENT_ITEM}}' => '--rfb-it-indent: {{SIZE}}{{UNIT}};' ],
+			'condition' => $choices,
+		] );
+		$line->add_control( 'pick_color', [ 'label' => esc_html__( 'Color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ '{{WRAPPER}} .rfb-it-row{{CURRENT_ITEM}}.is-pick' => 'color: {{VALUE}};' ], 'condition' => $choices ] );
+		$line->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'pick_typography', 'label' => esc_html__( 'Choices font', 'refraction' ), 'selector' => '{{WRAPPER}} .rfb-it-row{{CURRENT_ITEM}}.is-pick', 'condition' => $choices ] );
+		$line->add_control( 'head_color', [ 'label' => esc_html__( 'Heading color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ '{{WRAPPER}} .rfb-it-row{{CURRENT_ITEM}}.is-head' => 'color: {{VALUE}};' ], 'condition' => $choices + [ 'show_text' => 'yes', 'label!' => '' ] ] );
+		$line->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'head_typography', 'label' => esc_html__( 'Heading font', 'refraction' ), 'selector' => '{{WRAPPER}} .rfb-it-row{{CURRENT_ITEM}}.is-head', 'condition' => $choices + [ 'show_text' => 'yes', 'label!' => '' ] ] );
+
 		$this->add_control( 'lines', [
 			'label' => esc_html__( 'Lines', 'refraction' ),
 			'type' => Controls_Manager::REPEATER,
@@ -131,8 +174,8 @@ class Itemization extends Widget_Base {
 			],
 			'prevent_empty' => false,
 			'separator' => 'before',
-			'title_field' => '{{{ ( label || field || source ) + ( "fee" === source || "discount" === source ? " (" + ( amount || 0 ) + ")" : "" ) + ( "info" === source && field && label ? ": {" + field + "}" : "" ) }}}',
-			'description' => esc_html__( 'A choice field with no key listed shows every field with prices, in page order.', 'refraction' ),
+			'title_field' => '{{{ ( ( "yes" === show_text && label ) || field || source ) + ( "fee" === source || "discount" === source ? " (" + ( amount || 0 ) + ")" : "" ) + ( "info" === source && field && label ? ": {" + field + "}" : "" ) }}}',
+			'description' => esc_html__( 'A field\'s answer with no field picked shows every field with prices, in page order.', 'refraction' ),
 		] );
 		$this->add_control( 'show_subtotal', [ 'label' => esc_html__( 'Subtotal line', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'default' => 'yes', 'separator' => 'before' ] );
 		$this->add_control( 'subtotal_label', [ 'label' => esc_html__( 'Subtotal text', 'refraction' ), 'type' => Controls_Manager::TEXT, 'default' => esc_html__( 'Subtotal', 'refraction' ), 'condition' => [ 'show_subtotal' => 'yes' ] ] );
@@ -191,11 +234,17 @@ class Itemization extends Widget_Base {
 				return is_numeric( $value ) ? (float) $value : 0.0;
 			};
 
+			// Text shown or hidden (0.157.0): a switch that is off saves ''; a line saved before has no value (shown).
+			$hide = in_array( $row['show_text'] ?? 'yes', [ '', 'no' ], true );
+
 			$out[] = [
+				'id' => sanitize_key( (string) ( $row['_id'] ?? '' ) ),
 				'source' => $source,
 				'field' => 'fee' === $source ? '' : Schema::key( (string) ( $row['field'] ?? '' ) ),
 				'split' => 'one' === ( $row['split'] ?? '' ) ? 'one' : 'each',
-				'label' => sanitize_text_field( (string) ( $row['label'] ?? '' ) ),
+				'label' => $hide ? '' : sanitize_text_field( (string) ( $row['label'] ?? '' ) ),
+				'hide_text' => $hide,
+				'rule' => 'yes' === ( $row['line_above'] ?? '' ),
 				'note' => sanitize_text_field( (string) ( $row['note'] ?? '' ) ),
 				'rate' => $number( $row['rate'] ?? 0 ),
 				'amount' => $number( $row['amount'] ?? 0 ),

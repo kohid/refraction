@@ -147,7 +147,8 @@ async function main() {
 		check( 'panel', 'nine places and Hidden', places.length === 10 && places[ 0 ] === 'Top left' && places[ 9 ] === 'Hidden', places.join( '|' ) );
 		check( 'panel', 'Hide the checkbox or radio circle is not offered for tiles (they show a dot)', ! ( await visible( 'ch_name_radio_hide' ) ) );
 		await page.screenshot( { path: join( SHOTS, 'panel-arrange.png' ) } );
-		await page.locator( '.refraction-control-section_tooltip' ).click();
+		// Choices keep their Tool Tip settings in Choice details (0.157.0).
+		await page.locator( '.refraction-control-section_choice_details' ).click();
 		await page.waitForTimeout( 400 );
 		check( 'panel', 'Tool Tip: Opens from and Opens on', await visible( 'tip_on' ) && await visible( 'tip_open' ) );
 		await page.screenshot( { path: join( SHOTS, 'panel-tooltip.png' ) } );

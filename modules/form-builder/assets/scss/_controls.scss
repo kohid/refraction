@@ -3675,14 +3675,15 @@ $rfb-widths: (
 	}
 
 	// ---- A number field on a choice (0.153.0): − 0 + under the choice; more than 0 picks it.
+	// Style > Number field (0.157.0) sets the --rfb-qty-* variables.
 	.rfb-check .rfb-opt-qty {
-		--rfb-step-w: 30px;
-		--rfb-step-sign: 17px;
+		--rfb-step-w: var(--rfb-qty-btn-w, 30px);
+		--rfb-step-sign: var(--rfb-qty-sign, 17px);
 		display: flex;
 		align-self: stretch;
 		width: 100%;
-		max-width: 132px;
-		min-height: 36px;
+		max-width: var(--rfb-qty-max, 132px);
+		min-height: var(--rfb-qty-h, 36px);
 		margin: 2px auto 0;
 		cursor: default;
 		font-weight: 600;
@@ -3693,8 +3694,11 @@ $rfb-widths: (
 			width: 100%;
 			min-width: 22px;
 			height: auto;
-			min-height: 36px;
+			min-height: var(--rfb-qty-h, 36px);
 			padding: 0;
+			border-color: var(--rfb-qty-border, var(--rfb-input-border));
+			background: var(--rfb-qty-bg, var(--rfb-input-bg));
+			color: var(--rfb-qty-color, inherit);
 			opacity: 1;
 			pointer-events: auto;
 			font-size: 14px;
@@ -3705,6 +3709,22 @@ $rfb-widths: (
 			flex: 0 0 var(--rfb-step-w);
 			min-width: 28px;
 			padding: 0;
+			border-color: var(--rfb-qty-border, var(--rfb-input-border));
+			background: var(--rfb-qty-btn-bg, var(--rfb-step-bg, var(--rfb-input-bg)));
+			color: var(--rfb-qty-btn-color, var(--rfb-step-color, var(--rfb-ink)));
+
+			&:first-child {
+				border-radius: var(--rfb-qty-radius, var(--rfb-radius)) 0 0 var(--rfb-qty-radius, var(--rfb-radius));
+			}
+
+			&:last-child {
+				border-radius: 0 var(--rfb-qty-radius, var(--rfb-radius)) var(--rfb-qty-radius, var(--rfb-radius)) 0;
+			}
+
+			&:hover {
+				background: var(--rfb-qty-btn-hover-bg, var(--rfb-qty-btn-bg, var(--rfb-step-hover-bg, var(--rfb-step-bg, var(--rfb-input-bg)))));
+				color: var(--rfb-qty-btn-hover-color, var(--rfb-step-hover-color, var(--rfb-primary)));
+			}
 		}
 	}
 
@@ -4114,6 +4134,34 @@ $rfb-widths: (
 		// Words alone: the text takes the whole line.
 		&.is-text dd {
 			display: none;
+		}
+
+		// A heading over its picked choices, the choices set in under it (0.157.0).
+		&.is-head {
+			font-weight: 700;
+		}
+
+		&.is-pick dt {
+			padding-inline-start: var(--rfb-it-indent, 0);
+		}
+
+		// Text hidden (0.157.0): an answer with no price starts the line.
+		&.is-notext dt:empty {
+			display: none;
+		}
+
+		&.is-notext.is-info dd {
+			text-align: start;
+		}
+
+		&.is-notext:not(.is-info) {
+			justify-content: flex-end;
+		}
+
+		// A line on top, like a divider (0.157.0).
+		&.has-rule {
+			padding-top: var(--rfb-it-gap);
+			border-top: var(--rfb-it-line-w, 1px) solid var(--rfb-it-line-rule, var(--rfb-it-rule, var(--rfb-input-border, #e4e6ef)));
 		}
 	}
 

@@ -163,6 +163,9 @@ async function main() {
 		await page.waitForTimeout( 800 );
 		// Selecting the widget in the preview ticked the tile under the pointer: untick it again.
 		await pf( 'extras' ).evaluate( ( el ) => el.querySelectorAll( 'input[type=checkbox]:checked' ).forEach( ( box ) => box.click() ) );
+		// Choice details is its own section (0.157.0).
+		await page.locator( '.refraction-control-section_choice_details' ).click();
+		await page.waitForTimeout( 500 );
 		await page.locator( '.refraction-control-option_extras .refraction-repeater-row-item-title' ).first().click();
 		await page.waitForTimeout( 400 );
 		check( 'panel', 'Choices (many) > Choice details: Number field, Highest number and Tooltip', ( await page.locator( '.refraction-control-option_extras .refraction-control-qty:visible' ).count() ) === 1 && ( await page.locator( '.refraction-control-option_extras .refraction-control-qty_max:visible' ).count() ) === 1 && ( await page.locator( '.refraction-control-option_extras .refraction-control-tip:visible textarea' ).count() ) === 1 );

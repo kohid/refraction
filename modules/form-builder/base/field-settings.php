@@ -61,8 +61,13 @@ trait Field_Settings {
 	 * Content > Tool Tip (0.153.0): words that open from an icon (or a word) beside the label, instead of a long
 	 * description under it. One empty paragraph to start: a tooltip shows once it has words.
 	 */
-	protected function register_tooltip_controls(): void {
-		$this->start_controls_section( 'section_tooltip', [ 'label' => esc_html__( 'Tool Tip', 'refraction' ) ] );
+	protected function register_tooltip_controls( bool $own_section = true ): void {
+		if ( $own_section ) {
+			$this->start_controls_section( 'section_tooltip', [ 'label' => esc_html__( 'Tool Tip', 'refraction' ) ] );
+		} else {
+			// Inside another section (Choice details, 0.157.0): under a heading of its own.
+			$this->add_control( 'tip_heading', [ 'label' => esc_html__( 'Tool Tip', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
+		}
 
 		$para = new Repeater();
 		$para->add_control( 'text', [
@@ -141,7 +146,10 @@ trait Field_Settings {
 			],
 			'description' => esc_html__( 'Click or tap: it stays open until a click elsewhere or Escape.', 'refraction' ),
 		] );
-		$this->end_controls_section();
+
+		if ( $own_section ) {
+			$this->end_controls_section();
+		}
 	}
 
 	/** Style > Tool Tip (0.153.0): the bubble and its trigger, for the field's tooltip and its choices' tooltips. */

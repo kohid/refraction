@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.156.0
+Stable tag: 0.157.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,12 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.157.0 =
+* Form Builder, Choices (one and many): Choice details is now its own section in the Content tab, outside Choices, and holds the Tool Tip settings (the separate Tool Tip section is gone for choices).
+* Form Builder, Choices (many), Choice details: a choice with a Number field can have a price for each number (1|10, 2|18, 3|25; past the last row it keeps adding the last step or stays). Total amount, the Itemization and the server's total all count it.
+* Form Builder, Choices (many): Style > Number field styles the − 0 + inside a choice: button background and sign color (and on hover), button width, sign size, number box background, number color and font, border color, corners, height and widest.
+* Form Builder, Itemization: each line picks its field from a list of the form's fields (no key to type); its Text can be shown or hidden; a line for each picked choice with a Text shows the Text as a heading with the picks set in under it, with their own Text indent, color and fonts; and any line can have a Line on top (divider) with its own color and thickness.
 
 = 0.156.0 =
 * Form Builder, Choices (many): Number field outside the box puts each choice's − 0 + under its tile or card instead of inside it.

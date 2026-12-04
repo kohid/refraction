@@ -131,6 +131,9 @@ async function main() {
 		check( 'panel', 'Label and Placeholder-type settings offer Dynamic Tags', ( await page.locator( '.refraction-control-field_label .refraction-control-dynamic-switcher' ).count() ) === 1 && ( await page.locator( '.refraction-control-field_description .refraction-control-dynamic-switcher' ).count() ) === 1 && ( await page.locator( '.refraction-control-field_options .refraction-control-dynamic-switcher' ).count() ) === 1 );
 		const markBox = await page.locator( '.refraction-control-required_mark:visible input[data-setting="required_mark"]' ).count();
 		check( 'panel', 'Required mark is a text box under Required', markBox === 1, `${ markBox } ${ await page.locator( '.refraction-control-required_mark' ).count() }` );
+		// Choice details is its own section (0.157.0).
+		await page.locator( '.refraction-control-section_choice_details' ).click();
+		await page.waitForTimeout( 500 );
 		check( 'panel', 'Choice details show with the List look', ( await page.locator( '.refraction-control-option_extras:visible' ).count() ) === 1 );
 		const titles = await page.$$eval( '.refraction-control-option_extras .refraction-repeater-row-item-title', ( els ) => els.map( ( e ) => e.textContent.trim() ) );
 		check( 'panel', 'each Choice details row names its choice and price', titles.join( '|' ) === 'car (55)|MPV Tours (75)', titles.join( '|' ) );
