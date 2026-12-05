@@ -109,6 +109,43 @@ class Itemization extends Widget_Base {
 			'condition' => [ 'show_text' => 'yes' ],
 		] );
 		$line->add_control( 'rate', [ 'label' => esc_html__( 'Rate (each)', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 0, 'step' => 0.01, 'default' => 25, 'condition' => [ 'source' => 'number' ] ] );
+		// The answer beside the text (0.161.0): "Sq ft (3000 - 3499 sq ft)", "Duration (3 hours)" or "Duration (25/hour) × 3".
+		// A line for each picked choice already shows each answer, so only one line for a field, or a number line, has it.
+		$answer_terms = [
+			'relation' => 'or',
+			'terms' => [
+				[ 'name' => 'source', 'operator' => '===', 'value' => 'number' ],
+				[
+					'relation' => 'and',
+					'terms' => [
+						[ 'name' => 'source', 'operator' => '===', 'value' => 'choices' ],
+						[ 'name' => 'split', 'operator' => '===', 'value' => 'one' ],
+					],
+				],
+			],
+		];
+		$line->add_control( 'answer', [
+			'label' => esc_html__( 'Answer beside the text', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'None', 'refraction' ),
+				'answer' => esc_html__( 'In brackets: Sq ft (3000 - 3499 sq ft)', 'refraction' ),
+				'times' => esc_html__( 'Times the number: Duration × 3', 'refraction' ),
+			],
+			'description' => esc_html__( 'What was chosen or typed in the field, after the text. With the text hidden, the answer alone. Times the number is for a number field; other fields show their answer in brackets.', 'refraction' ),
+			'conditions' => $answer_terms,
+		] );
+		$line->add_control( 'answer_words', [
+			'label' => esc_html__( 'Words after the number', 'refraction' ),
+			'type' => Controls_Manager::TEXT,
+			'placeholder' => esc_html__( 'hours', 'refraction' ),
+			'description' => esc_html__( 'For a number field: Duration (3 hours). Empty: the words beside the field\'s number, if any.', 'refraction' ),
+			'conditions' => [
+				'relation' => 'and',
+				'terms' => [ $answer_terms, [ 'name' => 'answer', 'operator' => '===', 'value' => 'answer' ] ],
+			],
+		] );
 		$line->add_control( 'amount', [
 			'label' => esc_html__( 'Amount', 'refraction' ),
 			'type' => Controls_Manager::NUMBER,
@@ -208,6 +245,8 @@ class Itemization extends Widget_Base {
 		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'title_typography', 'label' => esc_html__( 'Title', 'refraction' ), 'selector' => $box . ' .rfb-it-title' ] );
 		$this->add_control( 'line_color', [ 'label' => esc_html__( 'Line color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'separator' => 'before', 'selectors' => [ $box => '--rfb-it-ink: {{VALUE}};' ] ] );
 		$this->add_control( 'amount_color', [ 'label' => esc_html__( 'Amount color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $box => '--rfb-it-amount: {{VALUE}};' ] ] );
+		$this->add_control( 'answer_color', [ 'label' => esc_html__( 'Answer color', 'refraction' ), 'description' => esc_html__( 'The answer beside a line\'s text.', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $box => '--rfb-it-answer: {{VALUE}};' ] ] );
+		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'answer_typography', 'label' => esc_html__( 'Answer', 'refraction' ), 'selector' => $box . ' .rfb-it-answer' ] );
 		$this->add_control( 'note_color', [ 'label' => esc_html__( 'Note color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $box => '--rfb-it-note: {{VALUE}};' ] ] );
 		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'line_typography', 'label' => esc_html__( 'Lines', 'refraction' ), 'selector' => $box . ' .rfb-it-row' ] );
 		$this->add_control( 'rule_color', [ 'label' => esc_html__( 'Rule above the subtotal and total', 'refraction' ), 'type' => Controls_Manager::COLOR, 'separator' => 'before', 'selectors' => [ $box => '--rfb-it-rule: {{VALUE}};' ] ] );
@@ -246,6 +285,8 @@ class Itemization extends Widget_Base {
 				'hide_text' => $hide,
 				'rule' => 'yes' === ( $row['line_above'] ?? '' ),
 				'note' => sanitize_text_field( (string) ( $row['note'] ?? '' ) ),
+				'answer' => in_array( $row['answer'] ?? '', [ 'answer', 'times' ], true ) && ( 'number' === $source || ( 'choices' === $source && 'one' === ( $row['split'] ?? '' ) ) ) ? $row['answer'] : '',
+				'answer_words' => sanitize_text_field( (string) ( $row['answer_words'] ?? '' ) ),
 				'rate' => $number( $row['rate'] ?? 0 ),
 				'amount' => $number( $row['amount'] ?? 0 ),
 				'bold' => 'yes' === ( $row['bold'] ?? '' ),

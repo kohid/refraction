@@ -4266,6 +4266,11 @@ $rfb-widths: (
 		}
 	}
 
+	// The field's answer beside a line's text (0.161.0): wraps with the text on a phone.
+	.rfb-it-answer {
+		color: var(--rfb-it-answer, inherit);
+	}
+
 	.rfb-it-note {
 		margin-inline-start: 6px;
 		color: var(--rfb-it-note, var(--rfb-muted, #7e8299));

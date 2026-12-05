@@ -78,6 +78,8 @@ Things that went wrong once and how to get them right the first time. Read this 
 - Playwright in the editor: the floating panel covers the preview's left edge, so `hover()` there lands on the panel. Use `focus()` to check hover-style states, or point at something further right.
 - A widget's Content section is split into accordion groups by every HEADING control (General, then one per heading; `groupSection()` in the panel). New settings added after a heading land, closed, in that heading's group: give them their own heading (`classes => 'rf-panel-category'`) and open it in a check by its header (`.rf-acc__head` with its text), not by the heading control.
 - Parts placed in a row of a small box (a choice tile) must never draw over each other: a grid with `minmax(0, ...)` columns lets words overflow into the next cell. Use wrapping flex lines (sides `flex: 1 1 0` so the center stays centered) and check on a phone that no part's box crosses another's. Room kept for corner marks must be the same on both sides, or a centered part moves off center.
+- A repeater row's control can use `conditions` (relation and nested terms) as well as `condition`: an OR across two settings ("a number line, or one line for a field") needs `conditions`. A check that changes a row's settings with `$e.run( 'document/elements/settings' )` does not redraw the open row's panel: change the row's own select in the panel to test which controls show.
+- Form number fields with a minimum: from empty the first + gives the minimum (0), not 1. A check counting presses must start from a typed number.
 - `.rfb-look-*` sits on the field wrapper (`.rfb-field`), not on the `fieldset.rfb-choice`: a list is `.rfb-field:not([class*="rfb-look-"])`.
 
 ## Scripts and animation

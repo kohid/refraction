@@ -1255,7 +1255,7 @@ None found.
 **Style**
 
 - Box `section_itemization_style`: Background `bg`; Border (group) `border`; Box shadow (group) `shadow`; Rounded corners `radius`; Padding `padding`; Space between lines `row_gap`
-- Text `section_itemization_text`: Title color `title_color`; Typography (group) `title_typography`; Typography (group) `title_typography`; Line color `line_color`; Amount color `amount_color`; Note color `note_color`; Typography (group) `line_typography`; Typography (group) `line_typography`; Rule above the subtotal and total `rule_color`; Total color `total_color`; Typography (group) `total_typography`; Typography (group) `total_typography`
+- Text `section_itemization_text`: Title color `title_color`; Typography (group) `title_typography`; Typography (group) `title_typography`; Line color `line_color`; Amount color `amount_color`; Answer color `answer_color`; Typography (group) `answer_typography`; Typography (group) `answer_typography`; Note color `note_color`; Typography (group) `line_typography`; Typography (group) `line_typography`; Rule above the subtotal and total `rule_color`; Total color `total_color`; Typography (group) `total_typography`; Typography (group) `total_typography`
 
 ## Login `refraction-login`
 

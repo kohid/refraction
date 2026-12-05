@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.160.1
+Stable tag: 0.161.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,9 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.161.0 =
+* Form Builder, Itemization: a line can show the answer beside its text. Answer beside the text: In brackets shows what was picked in a dropdown ("Sq ft (3000 - 3499 sq ft) $45.00") or the number typed with its words ("Duration (3 hours) $75.00"; Words after the number, or the field's own words); Times the number shows "Duration (25/hour) × 3 $75.00". It is there on one line for a field and on number lines, follows every change, wraps on a phone, shows in Edit Mode as soon as it is chosen, and has its own color and font (Style > Text > Answer).
 
 = 0.160.1 =
 * Dynamic Tabs, Indicator > Moves: every way of moving (stretch, slide, spring, fade) now plays for its whole duration. Before, between tabs of different heights the content's height change stopped it and it snapped to the new tab, and Fade could stay half shown. A tab picked while the indicator still moves now starts from where it is.

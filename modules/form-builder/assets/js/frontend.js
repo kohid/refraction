@@ -2723,6 +2723,41 @@
 			const base = { id: line.id || '', notext: !! line.hide_text, note: line.note || '', bold: !! line.bold, discount: 'discount' === line.source };
 			// The line's text, else the field's name; nothing while the Text is hidden.
 			const textOf = ( fallback ) => ( line.hide_text ? '' : line.label || fallback || '' );
+			// The answer beside the text (0.161.0): "Sq ft (3000 - 3499 sq ft)", "Duration (3 hours)", "Duration (25/hour) × 3";
+			// with the text hidden, the answer alone. In the editor's preview a line with no answer yet shows where it goes.
+			const answerOf = ( label, wrapper, picks, n ) => {
+				if ( ! line.answer || ! wrapper ) {
+					return '';
+				}
+
+				const type = wrapper.dataset.rfbType;
+				let words = '';
+
+				if ( 'number' === type ) {
+					const unit = wrapper.querySelector( '.rfb-num-text' );
+					const own = line.answer_words || ( unit ? unit.textContent.trim() : '' );
+
+					if ( n ) {
+						words = ! line.answer_words && wrapper.querySelector( '.rfb-num-affix.is-left' ) ? own + ' ' + n : n + ( own ? ' ' + own : '' );
+					}
+				} else if ( [ 'select', 'radio', 'checkbox', 'choice_set' ].includes( type ) ) {
+					words = ( picks || ( shown( wrapper ) ? picksOf( wrapper ) : [] ) ).map( ( p ) => p.label ).join( ', ' );
+				} else if ( shown( wrapper ) ) {
+					words = answerText( wrapper, i18n );
+				}
+
+				if ( ! words && ! editing ) {
+					return '';
+				}
+
+				words = words || '…';
+
+				if ( ! label ) {
+					return words;
+				}
+
+				return 'times' === line.answer && n && ( 'number' === type || 'number' === line.source ) ? '× ' + n : '(' + words + ')';
+			};
 
 			// Words alone, or a field's answer with no price (0.155.0): "Email  ann@example.com". Never counted.
 			if ( 'info' === line.source ) {
@@ -2781,7 +2816,7 @@
 
 				if ( n || line.always || editing ) {
 					picked = picked || !! n;
-					lines.push( Object.assign( base, { label, amount: n * ( Number( line.rate ) || 0 ), none: ! n && editing } ) );
+					lines.push( Object.assign( base, { label, answer: answerOf( label, wrapper, null, n ), amount: n * ( Number( line.rate ) || 0 ), none: ! n && editing } ) );
 				}
 
 				return;
@@ -2800,7 +2835,9 @@
 
 				if ( 'one' === line.split ) {
 					if ( picks.length || line.always || editing ) {
-						rows.push( Object.assign( {}, base, { label: textOf( fieldName( wrapper ) ), amount: picks.reduce( ( sum, p ) => sum + p.amount, 0 ), none: ! picks.length } ) );
+						const label = textOf( fieldName( wrapper ) );
+
+						rows.push( Object.assign( {}, base, { label, answer: answerOf( label, wrapper, picks, 'number' === wrapper.dataset.rfbType ? numberOf( form, wrapper.dataset.rfbKey ) : 0 ), amount: picks.reduce( ( sum, p ) => sum + p.amount, 0 ), none: ! picks.length } ) );
 					}
 
 					return;
@@ -2871,13 +2908,22 @@
 			const list = box.querySelector( '.rfb-it-list' );
 			// A line's classes: its own style (repeater item), a rule on top, a heading or a pick, its text hidden (0.157.0).
 			const own = ( l ) => [ l.id ? 'refraction-repeater-item-' + l.id : '', l.rule ? 'has-rule' : '', l.head ? 'is-head' : '', l.pick ? 'is-pick' : '', l.notext ? 'is-notext' : '' ].filter( Boolean ).join( ' ' );
-			const row = ( cls, label, amount, note ) => {
+			const row = ( cls, label, amount, note, answer ) => {
 				const div = document.createElement( 'div' );
 				const dt = document.createElement( 'dt' );
 				const dd = document.createElement( 'dd' );
 
 				div.className = 'rfb-it-row' + ( cls ? ' ' + cls : '' );
 				dt.textContent = label;
+
+				// The field's answer beside the text (0.161.0).
+				if ( answer ) {
+					const span = document.createElement( 'span' );
+
+					span.className = 'rfb-it-answer';
+					span.textContent = answer;
+					dt.append( label ? ' ' : '', span );
+				}
 
 				if ( note ) {
 					const span = document.createElement( 'span' );
@@ -2936,7 +2982,7 @@
 					return;
 				}
 
-				row( own( l ) + ( l.bold ? ' is-bold' : '' ), l.label, l.none ? '—' : money( l.amount ), l.note );
+				row( own( l ) + ( l.bold ? ' is-bold' : '' ), l.label, l.none ? '—' : money( l.amount ), l.note, l.answer );
 			} );
 
 			if ( null !== conf.subtotal && undefined !== conf.subtotal ) {
