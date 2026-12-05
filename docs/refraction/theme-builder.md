@@ -87,6 +87,11 @@ render request replaces the global query with a `WP_Query` for that target (`Pre
 `refraction/widgets/ajax_render/query`), so every Theme Elements widget and template tag behaves as on the site. The
 choice only affects the editor.
 
+## Dashboard and User Profile (0.168.0)
+
+Two more tabs, added by `modules/dashboard-pages`: whole-page templates for signed-in visitors, not placed by
+display conditions. Settings > Reading chooses the page that shows each and its template. See `dashboard-pages.md`.
+
 ## Theme Elements widgets
 
 Category **Theme Elements**. Widgets marked (T) are offered in the panel only while editing a Theme Builder template;

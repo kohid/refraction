@@ -2,7 +2,8 @@
 
 Widgets for building a page where people work with Form Builder records (bookings, orders, enquiries): a menu on the
 left, a table of records in the middle, and the chosen record's details on the right. They live in their own
-**Records** category in the editor panel. Module: `modules/records-dashboard`.
+**Records** category in the editor panel, offered only while a **Dashboard** template is edited (0.168.0, see
+`dashboard-pages.md`). Module: `modules/records-dashboard`.
 
 Records come from a collection made in **Refraction > Builder** (or from a Form page). A plugin that keeps its
 bookings in its own tables (for example a separate booking plugin) is not read by these widgets.
@@ -78,6 +79,33 @@ It shows the record a table chose, or the one in `?record=ID` (when the viewer m
 record so the layout can be styled; its status buttons change nothing there. After a status change it sends
 `refraction:record-changed`, and the action `refraction/records_dashboard/status_changed` (`$id, $status, $definition`)
 runs on the server.
+
+## Record field widgets (`refraction-record-field-{type}`, 0.168.0)
+
+One widget for each Form Builder field type (`Base\Record_Field`, one small class in `widgets/record-field-*.php` per
+type, listed in `Module::FIELD_WIDGETS`), in the **Record Fields** category. Like the other Records widgets they are
+offered only while a Dashboard template is edited (`docs/refraction/dashboard-pages.md`).
+
+Each shows one field of the record chosen in a Records Table (`refraction:record-select`), or `?record=ID`, or the
+newest record in Edit Mode, and loads again on `refraction:record-changed`.
+
+- Content > Field: Collection, Field (only fields of the widget's type; the editor script narrows them to the
+  collection), Who can see it (default Administrators), Label (the field's own / my own words / none), Show it as
+  (the looks of its kind), kind settings, When it was left empty, Before a record is chosen.
+- Looks (`Classes\Field_View::KINDS`): text kinds with words before / after; Long text with line breaks or one
+  paragraph; Email, Phone and Website as a link, a button (the Button widget's own settings as a part, prefix `btn`,
+  shared parts rule) or text, with link words; Number as the form writes it or the number only (decimals); Amount and
+  Total in the collection's currency; Rating as stars or "4 / 5"; Date, Time, Date and time in the site's format or a
+  custom one; Dropdown, Choice (one) and Yes / No as text or a badge (Yes / No with its own words); Choices (many) and
+  Choice cards in a line, a list or badges; File upload in a line or a list (download links for administrators);
+  Signature as the picture for administrators, else "Signed".
+- Style > Field: label above or beside (per device, phone above), alignment, gap, label width, label and value
+  typography and colors, empty, link, words, star and badge colors; Button and Button icon sections for the button look.
+
+The page draws the value with `Field_View::html()`; the script asks with op `field` (same signed config). A button look
+is drawn once with placeholders (`Field_View::BUTTON_HREF` / `BUTTON_TEXT`) into a `<template>`, and each record's
+`.rf-rf-btn-slot` is filled from it (`Field_View::fill_buttons()` on the page, `fillButtons()` in
+`assets/js/frontend/handlers/record-field.js`).
 
 ## How the scripts ask for records
 

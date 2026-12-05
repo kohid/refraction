@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.167.0
+Stable tag: 0.168.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,12 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.168.0 =
+* Theme Builder: two new template types, Dashboard and User Profile, in the New Template list and as their own tabs. Settings > Reading gets a "Dashboard and User Profile" section to choose the page that shows each, its template (or the newest published) and who may open the Dashboard. Only signed-in visitors can open these pages; others are asked to sign in. Each template chooses "Only this template" or "With the site's header and footer".
+* Records Table, Sidebar Panel and Record Details are offered in the panel only while a Dashboard is edited (pages that already use them keep working).
+* New Record field widgets, one for each Form Builder field type (Text, Address, Long text, Name, Number, Amount, Email, Phone, Website, Country, Date, Time, Date and time, Dropdown, Choice (one), Choices (many), Choice cards, Yes / No, Rating, File upload, Signature, Hidden, Total, Promo code, Account), in their own Record Fields category of the Dashboard builder. Each shows that field of the record chosen in a Records Table, with its label above or beside it and looks that suit it: links or the Button widget's button for email, phone and website, badges or a list for choices, stars for a rating, date formats, words for Yes / No.
+* The Visitor Info dynamic tag can show the visitor's phone, address, city, state and zip code (from their form Account details, else their WooCommerce billing details), for User Profile pages.
 
 = 0.167.0 =
 * Nested Carousel is back to its first version, as the owner asked: the Stack effect, Slide Titles (with their icons and marker), the extra arrow and bullet styles and the settings categories were removed. Pages that used the Stack effect show the normal sliding carousel; settings that no longer exist are ignored.

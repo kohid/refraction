@@ -8,6 +8,8 @@ use Refraction\Widget_Base;
 use Refraction\Modules\RecordsDashboard\Classes\Records_View;
 use Refraction\Modules\RecordsDashboard\Module;
 use Refraction\Plugin;
+use Refraction\Modules\DashboardPages\Classes\Pages;
+use Refraction\Modules\DashboardPages\Documents\Dashboard;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -35,6 +37,11 @@ class Record_Details extends Widget_Base {
 
 	public function get_categories() {
 		return [ Module::CATEGORY ];
+	}
+
+	/** Offered in the panel only while a Dashboard template is edited (0.168.0). Pages built before keep it. */
+	public function show_in_panel() {
+		return Pages::editing( Dashboard::class );
 	}
 
 	public function get_keywords() {

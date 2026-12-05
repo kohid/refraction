@@ -54,6 +54,10 @@ module.exports = function( $ ) {
 	this.elementsHandlers[ 'refraction-sidebar-panel.default' ] = () => import( /* webpackChunkName: 'sidebar-panel' */ 'refraction/modules/records-dashboard/assets/js/frontend/handlers/sidebar-panel' );
 	this.elementsHandlers[ 'refraction-records-table.default' ] = () => import( /* webpackChunkName: 'records-table' */ 'refraction/modules/records-dashboard/assets/js/frontend/handlers/records-table' );
 	this.elementsHandlers[ 'refraction-record-details.default' ] = () => import( /* webpackChunkName: 'record-details' */ 'refraction/modules/records-dashboard/assets/js/frontend/handlers/record-details' );
+	// The Record field widgets (0.168.0) share one handler.
+	[ 'text', 'address', 'textarea', 'name', 'number', 'currency', 'email', 'phone', 'url', 'country', 'date', 'time', 'datetime', 'select', 'radio', 'checkbox', 'choice-set', 'toggle', 'rating', 'file', 'signature', 'hidden', 'total', 'promo', 'account' ].forEach( ( type ) => {
+		this.elementsHandlers[ `refraction-record-field-${ type }.default` ] = () => import( /* webpackChunkName: 'record-field' */ 'refraction/modules/records-dashboard/assets/js/frontend/handlers/record-field' );
+	} );
 	this.elementsHandlers[ 'refraction-event-calendar.default' ] = () => import( /* webpackChunkName: 'event-calendar' */ 'refraction/modules/events/assets/js/frontend/handlers/event-calendar' );
 	this.elementsHandlers[ 'refraction-event-gallery.default' ] = () => import( /* webpackChunkName: 'event-gallery' */ 'refraction/modules/events/assets/js/frontend/handlers/event-gallery' );
 

@@ -9,6 +9,8 @@ use Refraction\Group_Control_Box_Shadow;
 use Refraction\Group_Control_Typography;
 use Refraction\Modules\NestedElements\Base\Widget_Nested_Base;
 use Refraction\Modules\RecordsDashboard\Module;
+use Refraction\Modules\DashboardPages\Classes\Pages;
+use Refraction\Modules\DashboardPages\Documents\Dashboard;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -37,6 +39,11 @@ class Sidebar_Panel extends Widget_Nested_Base {
 
 	public function get_categories() {
 		return [ Module::CATEGORY, 'layout' ];
+	}
+
+	/** Offered in the panel only while a Dashboard template is edited (0.168.0). Pages built before keep it. */
+	public function show_in_panel() {
+		return Pages::editing( Dashboard::class );
 	}
 
 	public function get_keywords() {

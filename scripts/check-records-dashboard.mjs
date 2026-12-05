@@ -470,13 +470,24 @@ async function main() {
 		await anon.close();
 
 		// ------------------------------------------------------------ editor
-		const blank = page( 'Records editor', [ { id: id(), elType: 'container', settings: {}, elements: [] } ] );
+		// The Records widgets are offered only while a Dashboard template is edited (0.168.0).
+		const plain = page( 'Records not here', [ { id: id(), elType: 'container', settings: {}, elements: [] } ] );
+		await p.goto( `${ BASE }/wp-admin/post.php?post=${ plain.id }&action=refraction`, { timeout: 120000 } );
+		await p.waitForFunction( () => window.refraction && window.$e && refraction.documents?.getCurrent() && document.querySelector( '.refraction-panel-category' ), null, { timeout: 120000 } );
+		await sleep( 1500 );
+		const onPage = await p.evaluate( () => [ ...document.querySelectorAll( '.refraction-element .title' ) ].map( ( t ) => t.textContent.trim() ).filter( ( t ) => /^(Sidebar Panel|Records Table|Record Details)$/.test( t ) ) );
+		check( 'editor', 'a normal page does not offer the Records widgets', 0 === onPage.length, JSON.stringify( onPage ) );
+
+		const blank = { id: wp( [ 'post', 'create', '--post_type=refraction_library', '--post_status=publish', '--post_title=Records editor', '--porcelain' ] ).trim() };
+		wp( [ 'post', 'meta', 'update', blank.id, '_refraction_edit_mode', 'builder' ] );
+		wp( [ 'post', 'meta', 'update', blank.id, '_refraction_template_type', 'dashboard' ] );
+		wp( [ 'post', 'meta', 'update', blank.id, '_refraction_data', JSON.stringify( [ { id: id(), elType: 'container', settings: {}, elements: [] } ] ) ] );
 		await p.goto( `${ BASE }/wp-admin/post.php?post=${ blank.id }&action=refraction`, { timeout: 120000 } );
 		await p.waitForFunction( () => window.refraction && window.$e && refraction.documents?.getCurrent() && document.querySelector( '.refraction-panel-category' ), null, { timeout: 120000 } );
 		await sleep( 2500 );
 		const frame = p.frame( { name: 'refraction-preview-iframe' } ) || p.frames().find( ( f ) => f.url().includes( 'refraction-preview' ) );
 		const category = await p.evaluate( () => !! document.querySelector( '#refraction-panel-category-refraction-records' ) && [ ...document.querySelectorAll( '#refraction-panel-category-refraction-records .refraction-element .title' ) ].map( ( t ) => t.textContent.trim() ).join( '/' ) );
-		check( 'editor', 'a Records category with the three widgets', /Sidebar Panel/.test( category ) && /Records Table/.test( category ) && /Record Details/.test( category ), String( category ) );
+		check( 'editor', 'a Dashboard template: a Records category with the three widgets', /Sidebar Panel/.test( category ) && /Records Table/.test( category ) && /Record Details/.test( category ), String( category ) );
 
 		const made = await p.evaluate( async () => {
 			const box = refraction.getPreviewContainer().children[ 0 ];

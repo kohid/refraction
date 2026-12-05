@@ -1,9 +1,15 @@
 /**
- * Records Table and Record Details (0.147.0): once a collection is chosen, every field setting (Sort by, a column's
+ * Records Table, Record Details (0.147.0) and the Record field widgets (0.168.0): once a collection is chosen, every field setting (Sort by, a column's
  * Field, Second line, From / Stops / To, the details title) lists only that collection's fields, by their own label.
  * The panel's lists are built once for every collection, so the choices are narrowed here, as the panel draws them.
  */
 const WIDGETS = [ 'refraction-records-table', 'refraction-record-details' ];
+/**
+ * And every Record field widget (0.168.0): `refraction-record-field-email` and the like.
+ *
+ * @param {string} type The widget's name.
+ */
+const isFieldsWidget = ( type ) => WIDGETS.includes( type ) || String( type ).startsWith( 'refraction-record-field-' );
 const fieldsOf = () => window.refractionRecordsFields || {};
 
 let current = null;
@@ -63,7 +69,7 @@ const panelRoot = () => document.getElementById( 'refraction-panel' );
 
 window.addEventListener( 'refraction/init', () => {
 	window.refraction.hooks.addAction( 'panel/open_editor/widget', ( panel, model ) => {
-		current = WIDGETS.includes( model.get( 'widgetType' ) ) ? model : null;
+		current = isFieldsWidget( model.get( 'widgetType' ) ) ? model : null;
 
 		if ( ! current ) {
 			return;

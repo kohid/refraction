@@ -4,6 +4,7 @@ namespace Refraction\Modules\DynamicTags\Tags;
 use Refraction\Core\DynamicTags\Tag;
 use Refraction\Modules\DynamicTags\Module;
 use Refraction\Controls_Manager;
+use Refraction\Modules\FormBuilder\Classes\Account;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -41,6 +42,11 @@ class User_Info extends Tag {
 					'user_login' => esc_html__( 'Username', 'refraction' ),
 					'user_email' => esc_html__( 'Email', 'refraction' ),
 					'ID' => esc_html__( 'ID', 'refraction' ),
+					'phone' => esc_html__( 'Phone', 'refraction' ),
+					'address' => esc_html__( 'Address', 'refraction' ),
+					'city' => esc_html__( 'City', 'refraction' ),
+					'state' => esc_html__( 'State', 'refraction' ),
+					'zip_code' => esc_html__( 'Zip / postal code', 'refraction' ),
 				],
 			]
 		);
@@ -51,6 +57,12 @@ class User_Info extends Tag {
 		$field = (string) $this->get_settings( 'field' );
 		$allowed = [ 'display_name', 'user_login', 'user_email', 'first_name', 'last_name', 'ID' ];
 
+		if ( isset( Account::META[ $field ] ) ) {
+			$this->render_detail( $field );
+
+			return;
+		}
+
 		if ( ! is_user_logged_in() || ! in_array( $field, $allowed, true ) ) {
 			return;
 		}
@@ -58,5 +70,19 @@ class User_Info extends Tag {
 		$user = wp_get_current_user();
 
 		echo esc_html( (string) $user->$field );
+	}
+
+	/**
+	 * Phone, address, city, state and zip code (0.168.0): what the visitor gave in a form's Account (user meta rfb_*),
+	 * else their WooCommerce billing details.
+	 */
+	private function render_detail( string $field ): void {
+		if ( ! is_user_logged_in() || ! class_exists( Account::class ) ) {
+			return;
+		}
+
+		$details = Account::details( wp_get_current_user() );
+
+		echo esc_html( (string) ( $details[ $field ] ?? '' ) );
 	}
 }

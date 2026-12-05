@@ -994,3 +994,130 @@ body.rf-sbp-push-right {
 		color: var(--rf-rec-accent);
 	}
 }
+
+/* Record field widgets (0.168.0): one field of the chosen record, its label above or beside the value. */
+.refraction-widget-record-field {
+	--rf-rf-align: flex-start;
+	--rf-rf-text: start;
+	--rf-rf-label: #6b7280;
+	--rf-rf-star: #f5a623;
+	--rf-rf-star-off: #d9dce1;
+	--rf-rf-star-size: 20px;
+	--rf-rf-badge-bg: #e8edfb;
+	--rf-rf-badge-color: #2a4fc9;
+	--rf-rf-badge-off-bg: #eef0f3;
+	--rf-rf-badge-off-color: #4b5563;
+	--rf-rf-badge-radius: 999px;
+	min-width: 0;
+}
+
+.rf-rf {
+	min-width: 0;
+	transition: opacity 0.2s;
+
+	&.is-loading {
+		opacity: 0.55;
+	}
+}
+
+.rf-rf__inner {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	align-items: var(--rf-rf-align);
+	justify-content: var(--rf-rf-align);
+	text-align: var(--rf-rf-text);
+	flex-wrap: wrap;
+	min-width: 0;
+}
+
+.rf-rf-label {
+	flex: 0 0 auto;
+	width: var(--rf-rf-label-w, auto);
+	max-width: 100%;
+	color: var(--rf-rf-label);
+	font-size: 0.86em;
+}
+
+.rf-rf-value {
+	min-width: 0;
+	max-width: 100%;
+	overflow-wrap: anywhere;
+
+	&.is-empty {
+		color: var(--rf-rf-label);
+	}
+}
+
+.rf-rf-wait {
+	color: var(--rf-rf-label);
+}
+
+.rf-rf-affix--before {
+	margin-inline-end: 0.25em;
+}
+
+.rf-rf-affix--after {
+	margin-inline-start: 0.25em;
+}
+
+.rf-rf-link {
+	color: #2a4fc9;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.rf-rf-list {
+	margin: 0;
+	padding-inline-start: 1.2em;
+}
+
+.rf-rf-badges {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	justify-content: var(--rf-rf-align);
+}
+
+.rf-rf-badge {
+	display: inline-block;
+	padding: 3px 10px;
+	border-radius: var(--rf-rf-badge-radius);
+	background: var(--rf-rf-badge-bg);
+	color: var(--rf-rf-badge-color);
+	font-size: 0.9em;
+	line-height: 1.5;
+
+	&.is-off {
+		background: var(--rf-rf-badge-off-bg);
+		color: var(--rf-rf-badge-off-color);
+	}
+}
+
+.rf-rf-stars {
+	display: inline-flex;
+	gap: 2px;
+	vertical-align: middle;
+}
+
+.rf-rf-star {
+	width: var(--rf-rf-star-size);
+	height: var(--rf-rf-star-size);
+	fill: var(--rf-rf-star-off);
+
+	&.is-on {
+		fill: var(--rf-rf-star);
+	}
+}
+
+.rf-rf-signature {
+	display: block;
+	width: 220px;
+	max-width: 100%;
+	height: auto;
+}
+
+.rf-rf .rf-part {
+	display: inline-block;
+	max-width: 100%;
+}

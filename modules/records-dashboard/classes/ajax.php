@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * nonce, the widget's own signed settings and the access it was given checked again on every call.
  *
  * Operations: rows (a page of the table), csv (every matching record), record (one record's details), status (change
- * a record's status, editors only).
+ * a record's status, editors only), field (one field of a record, for the Record field widgets, 0.168.0).
  */
 class Ajax {
 
@@ -70,6 +70,16 @@ class Ajax {
 				}
 
 				wp_send_json_success( [ 'html' => Records_View::details( $definition, $config, $record ), 'id' => $id ] );
+				break;
+
+			case 'field':
+				$record = Records_View::records()->get( $id, $definition['slug'] );
+
+				if ( ! $record ) {
+					wp_send_json_error( [ 'message' => __( 'This record no longer exists.', 'refraction' ) ], 404 );
+				}
+
+				wp_send_json_success( [ 'html' => Field_View::html( $definition, $config, $record ), 'id' => $id ] );
 				break;
 
 			case 'status':

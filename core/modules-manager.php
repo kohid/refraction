@@ -153,6 +153,7 @@ class Modules_Manager {
 			'woocommerce',
 			'form-builder',
 			'records-dashboard',
+			'dashboard-pages',
 			'events',
 			'build-scene',
 			'ask-claude',
