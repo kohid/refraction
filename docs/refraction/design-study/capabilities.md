@@ -20,7 +20,6 @@ The study's map of Refraction's features that make a page memorable, with the se
 | Scroll Sequence | `scroll-sequence` (a video or frames played by the scroll) | Product turntables, journeys |
 | Timed Slides | `refraction-timed-slides` with many transitions and cards of the next slides | Destinations, tours, collections |
 | Phone Showcase | `refraction-phone-showcase`: steps beside a phone that changes screen, floating cards, store buttons | Apps, booking flows |
-| Nested Carousel stack | `refraction-nested-carousel`, effect Stack: cards open in place with bars above and below | Itineraries, FAQs, timelines |
 | Card stack | Image / Image Box `rf_stack`: fan, deck, carousel, shuffle, with `rf_stack_images`, glow, reflection | Places, products, rooms to browse |
 | Marquee | `refraction-marquee`: text, icons or logos, tilt, two rows, speeds up with the scroll | Services, places, client logos |
 | Hotspot, Flip Box, Animated Headline, Lottie, Text Path | The widgets of the same names | Explaining a picture, reveals, playful headings |

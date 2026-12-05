@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.166.0
+Stable tag: 0.167.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,9 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.167.0 =
+* Nested Carousel is back to its first version, as the owner asked: the Stack effect, Slide Titles (with their icons and marker), the extra arrow and bullet styles and the settings categories were removed. Pages that used the Stack effect show the normal sliding carousel; settings that no longer exist are ignored.
 
 = 0.166.0 =
 * Form Builder, Account: the Sign in tab now has Username / Email Address, Password, the "Forgot your password?" link and a Sign in button (the Button settings: type, size, icon, default an arrow on the right, typography, colors, border, corners, padding). Signing in happens without leaving the form, so nothing filled in on any step is lost; the tabs then say "You are signed in as …".

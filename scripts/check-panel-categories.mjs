@@ -103,7 +103,6 @@ async function main() {
 		const doc = page( 'Panel categories', [ box( 'top', {}, [
 			nav( 'nm', { sub_color_hover: '#c0ffee', sub_color_active: '#123456', toggle_bg_hover: '#abcdef', toggle_color: '#fedcba' } ),
 			{ id: 'bt', elType: 'widget', widgetType: 'button', settings: { text: 'Book a ride', rf_hl_words: 'ride' }, elements: [] },
-			{ id: 'nc', elType: 'widget', widgetType: 'refraction-nested-carousel', settings: { arrows: 'yes', arrow_bg_hover: '#ff00aa' }, elements: [] },
 			{ id: 'ts', elType: 'widget', widgetType: 'refraction-timed-slides', settings: { show_progress: '', show_count: '' }, elements: [] },
 		] ) ] );
 
@@ -182,19 +181,6 @@ async function main() {
 		st = await state();
 		check( 'shared', 'Highlighted Text is grouped: Text, Mark Behind', [ 'Text,Mark Behind', 'Text,Mark Behind,Drawing' ].includes( ( st.groups.length ? st.groups : st.cats ).join() ), JSON.stringify( st ) );
 		await a.screenshot( { path: join( SHOTS, 'highlighted-text.png' ) } );
-
-		// Nested Carousel > Arrows: Normal / Hover.
-		await edit( 'nc', 'Style' );
-		await openSection( 'section_style_arrows' );
-		st = await state();
-		const arrowGroups = ( st.groups.length ? st.groups : st.cats ).join();
-		if ( st.groups.length ) {
-			await a.locator( '.rf-section-groups__tab:has-text("Colors")' ).click();
-			await a.waitForTimeout( 500 );
-		}
-		const arrowStates = ( await state() ).states.join();
-		check( 'carousel', 'Arrows: Size And Place, Box, Colors with Normal / Hover', 'Size And Place,Box,Colors' === arrowGroups && 'Normal,Hover' === arrowStates, JSON.stringify( { arrowGroups, arrowStates } ) );
-		await a.screenshot( { path: join( SHOTS, 'carousel-arrows.png' ) } );
 
 		// Timed Slides: a category hides with its settings.
 		await edit( 'ts', 'Style' );

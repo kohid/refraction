@@ -21,6 +21,10 @@ Widget names: `refraction-off-canvas`, `refraction-mega-menu`, `refraction-neste
 
 ## Nested Carousel
 
+0.167.0: back to its first version (0.12-era, commit 8c613182) at the owner's request. The Stack effect (0.57.0), Slide
+Titles (0.73.0) with title icons, the extra arrow and bullet styles (0.62.0) and its settings categories were removed;
+a page that still has `effect: stack` falls back to Slide (`Carousel_Logic::sanitize()`).
+
 - Slides (repeater) are containers on the shared Swiper. Slides per view per device, spacing per device, effect slide or fade, horizontal or vertical (set a height), speed, loop, autoplay (time, pause on hover), arrows, pagination (bullets, fraction, progress bar), accessible name.
 - Accessibility: region with `aria-roledescription="carousel"`, slides are groups with "n / total" labels, slides out of view are `inert`, keyboard arrows, autoplay stops on focus and has a pause button, live region off while autoplay runs, no autoplay for reduced motion.
 - Slides out of view use `content-visibility: auto` (lazy rendering by the browser).

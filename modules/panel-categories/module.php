@@ -115,14 +115,6 @@ class Module extends BaseModule {
 			],
 
 			// Carousels and sliders.
-			'refraction-nested-carousel/section_options' => [
-				'slides_to_show' => esc_html__( 'Slides', 'refraction' ),
-				'effect' => $motion,
-				'autoplay' => esc_html__( 'Autoplay', 'refraction' ),
-				'arrows' => esc_html__( 'Navigation', 'refraction' ),
-				'title_nav' => esc_html__( 'Slide Titles', 'refraction' ),
-				'lazy_slides' => esc_html__( 'Speed', 'refraction' ),
-			],
 			'refraction-slides/section_options' => [
 				'layout' => $layout,
 				'navigation' => esc_html__( 'Navigation', 'refraction' ),

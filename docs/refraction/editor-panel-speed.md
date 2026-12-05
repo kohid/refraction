@@ -84,12 +84,11 @@ settings without categories got them:
   blocks: Highlighted Text (Text, Mark Behind, Drawing), Long Text and Tooltip, Card Stack, Query, Card.
 - **Reordered in their own files** (settings in a mixed order, hover colors next to normal ones): Nav Menu > Submenu
   (Effect, Panel, Items, Colors with Normal / Hover / Current Page), Hamburger Button (Icon, Box, Colors with Normal /
-  Hover, Animation), Mobile Menu (Button, Opened Menu, In The Panel); Nested Carousel > Arrows (Size And Place, Box,
-  Colors with Normal / Hover); Timed Slides > Arrows, line and number (Place, Arrows, Progress Line, Numbers). Only the
+  Hover, Animation), Mobile Menu (Button, Opened Menu, In The Panel); Timed Slides > Arrows, line and number (Place, Arrows, Progress Line, Numbers). Only the
   order, labels inside state tabs and separators changed; every id is the same.
 
 With the section groups above, a long section shows its categories as tabs. Check:
-`node scripts/check-panel-categories.mjs --site DIR --port N` (runs the audit, the Nav Menu and Nested Carousel tabs,
+`node scripts/check-panel-categories.mjs --site DIR --port N` (runs the audit, the Nav Menu tabs,
 the shared Highlighted Text categories, a category hiding with its settings, and saved colors still on the page).
 
 ## Shadow colors from the Global Colors (0.86.0)

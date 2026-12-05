@@ -23,15 +23,13 @@ Skipped:
 
 ## Style added
 
-- **Nested Carousel**:
-  - Arrows: hover color and background, icon size, corners, border, shadow, distance from the edge (side-by-side layout).
-  - Pagination: current bullet width (a pill), space between bullets, distance from the slides, fraction typography and color, progress bar height.
+- **Nested Carousel**: these additions were removed in 0.167.0 (the widget is back to its first version).
 - **Loop Carousel** (it had two colors only):
   - Arrows: background, hover colors, button and icon size, corners, distance from the edge.
   - Dots: current dot color, size, current dot width, space, distance from the slides.
 - **Share Buttons**: Primary and Secondary hover colors (custom color mode).
 
-`node scripts/check-widget-styles.mjs PORT SITE` checks the Nested Carousel arrows and bullets, the Share Buttons hover color, and the Phone Showcase cards and page width on a phone.
+`node scripts/check-widget-styles.mjs PORT SITE` checks the Share Buttons hover color, and the Phone Showcase cards and page width on a phone.
 
 ## Gaps left
 
