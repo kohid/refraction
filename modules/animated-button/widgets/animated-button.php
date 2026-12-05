@@ -1,0 +1,394 @@
+<?php
+namespace Refraction\Modules\AnimatedButton\Widgets;
+
+use Refraction\Controls_Manager;
+use Refraction\Group_Control_Box_Shadow;
+use Refraction\Group_Control_Typography;
+use Refraction\Icons_Manager;
+use Refraction\Modules\ProWidgets\Module as ProWidgets;
+use Refraction\Widget_Base;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
+/**
+ * Animated Button (0.162.0): one button, 22 designs.
+ *
+ * Markup: div.rf-ab (alignment) > span.rf-ab__wrap > a|button.rf-ab__btn.rf-ab--<design> > the design's parts.
+ * Every size is in em, so the font size scales the whole button. Colors, corners, padding and speed are CSS
+ * variables (--ab-*) that the Style tab writes; empty, each design keeps its own. Hover looks are in
+ * assets/scss/frontend.scss (on screens with a mouse, and on .is-on: a tap on a touch screen, keyboard focus, or
+ * "Show the hover look" in Edit Mode). What a click plays (Paper plane, Icon cycle) is the handler's, with animejs.
+ * Edit Mode draws the widget on the server, so a design chosen in the panel shows at once.
+ */
+class Animated_Button extends Widget_Base {
+
+	/** design => [ label, has an icon ] */
+	const DESIGNS = [
+		'soft-fill' => [ 'Soft fill', false ],
+		'angled' => [ 'Angled frame', false ],
+		'icon-cycle' => [ 'Icon cycle', true ],
+		'bloom' => [ 'Color bloom', false ],
+		'invert-sweep' => [ 'Invert sweep', true ],
+		'nebula' => [ 'Nebula glow', true ],
+		'arrow-reveal' => [ 'Arrow reveal', false ],
+		'slide-fill' => [ 'Slide fill', false ],
+		'pill-grow' => [ 'Growing pill', true ],
+		'glow-orb' => [ 'Glow orb', false ],
+		'gradient-border' => [ 'Running border', false ],
+		'circle-arrow' => [ 'Circle arrow', true ],
+		'rainbow' => [ 'Rainbow text', false ],
+		'gradient-glow' => [ 'Gradient glow', false ],
+		'plane' => [ 'Paper plane', true ],
+		'shine' => [ 'Shine', true ],
+		'gradient-ring' => [ 'Gradient ring', true ],
+		'stack-shadow' => [ 'Stacked shadow', false ],
+		'space' => [ 'Space', false ],
+		'gold' => [ 'Gold shimmer', false ],
+		'outline-wipe' => [ 'Outline wipe', false ],
+		'underline-wipe' => [ 'Underline wipe', true ],
+	];
+
+	public function get_name() {
+		return 'refraction-animated-button';
+	}
+
+	public function get_title() {
+		return esc_html__( 'Animated Button', 'refraction' );
+	}
+
+	public function get_icon() {
+		return 'rficon-button';
+	}
+
+	public function get_categories() {
+		return [ ProWidgets::CATEGORY ];
+	}
+
+	public function get_keywords() {
+		return [ 'button', 'animated', 'hover', 'effect', 'link', 'cta', 'glow', 'gradient', 'fill' ];
+	}
+
+	public function get_style_depends(): array {
+		return [ 'widget-animated-button' ];
+	}
+
+	/** The shared animejs, for what a click plays. */
+	public function get_script_depends(): array {
+		return [ 'refraction-anime' ];
+	}
+
+	protected function get_html_wrapper_class() {
+		return 'refraction-widget-animated-button';
+	}
+
+	/** @return string[] The designs that have an icon. */
+	private static function icon_designs(): array {
+		return array_keys( array_filter( self::DESIGNS, static fn( $d ) => $d[1] ) );
+	}
+
+	protected function register_controls() {
+		$designs = [];
+
+		foreach ( self::DESIGNS as $key => $design ) {
+			$designs[ $key ] = $design[0];
+		}
+
+		$this->start_controls_section( 'section_button', [ 'label' => esc_html__( 'Button', 'refraction' ) ] );
+		$this->add_control( 'design', [
+			'label' => esc_html__( 'Design', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'soft-fill',
+			'options' => $designs,
+			'frontend_available' => true,
+		] );
+		$this->add_control( 'text', [
+			'label' => esc_html__( 'Text', 'refraction' ),
+			'type' => Controls_Manager::TEXT,
+			'default' => esc_html__( 'Get started', 'refraction' ),
+			'dynamic' => [ 'active' => true ],
+			'label_block' => true,
+		] );
+		$this->add_control( 'text_done', [
+			'label' => esc_html__( 'Text after a click', 'refraction' ),
+			'type' => Controls_Manager::TEXT,
+			'default' => esc_html__( 'Sent', 'refraction' ),
+			'condition' => [ 'design' => 'plane' ],
+		] );
+		$this->add_control( 'back_after', [
+			'label' => esc_html__( 'Back to the text after (seconds)', 'refraction' ),
+			'type' => Controls_Manager::NUMBER,
+			'min' => 0,
+			'max' => 30,
+			'step' => 0.5,
+			'default' => 3,
+			'description' => esc_html__( '0: it stays.', 'refraction' ),
+			'condition' => [ 'design' => 'plane' ],
+			'frontend_available' => true,
+		] );
+		$this->add_control( 'link', [
+			'label' => esc_html__( 'Link', 'refraction' ),
+			'type' => Controls_Manager::URL,
+			'dynamic' => [ 'active' => true ],
+			'placeholder' => esc_html__( 'https://your-link.com', 'refraction' ),
+			'description' => esc_html__( 'Empty: a button that plays its click (Paper plane, Icon cycle) and does nothing else.', 'refraction' ),
+		] );
+		$this->add_control( 'icon_mode', [
+			'label' => esc_html__( 'Icon', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'The design\'s own', 'refraction' ),
+				'custom' => esc_html__( 'Choose one', 'refraction' ),
+				'none' => esc_html__( 'None', 'refraction' ),
+			],
+			'condition' => [ 'design' => self::icon_designs() ],
+		] );
+		$this->add_control( 'icon', [
+			'label' => esc_html__( 'Choose an icon', 'refraction' ),
+			'type' => Controls_Manager::ICONS,
+			'default' => [ 'value' => 'fas fa-arrow-right', 'library' => 'fa-solid' ],
+			'skin' => 'inline',
+			'label_block' => false,
+			'condition' => [ 'design' => self::icon_designs(), 'icon_mode' => 'custom' ],
+		] );
+		$this->add_responsive_control( 'align', [
+			'label' => esc_html__( 'Alignment', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'options' => [
+				'left' => [ 'title' => esc_html__( 'Left', 'refraction' ), 'icon' => 'rficon-text-align-left' ],
+				'center' => [ 'title' => esc_html__( 'Center', 'refraction' ), 'icon' => 'rficon-text-align-center' ],
+				'right' => [ 'title' => esc_html__( 'Right', 'refraction' ), 'icon' => 'rficon-text-align-right' ],
+				'stretch' => [ 'title' => esc_html__( 'Full width', 'refraction' ), 'icon' => 'rficon-text-align-justify' ],
+			],
+			'selectors_dictionary' => [
+				'left' => '--ab-align: flex-start; --ab-width: auto;',
+				'center' => '--ab-align: center; --ab-width: auto;',
+				'right' => '--ab-align: flex-end; --ab-width: auto;',
+				'stretch' => '--ab-align: stretch; --ab-width: 100%;',
+			],
+			'selectors' => [ '{{WRAPPER}} .rf-ab' => '{{VALUE}}' ],
+		] );
+		$this->add_control( 'button_id', [
+			'label' => esc_html__( 'Button ID', 'refraction' ),
+			'type' => Controls_Manager::TEXT,
+			'description' => esc_html__( 'For a link to it or a script: letters, numbers, - and _.', 'refraction' ),
+			'separator' => 'before',
+		] );
+		$this->add_control( 'preview_hover', [
+			'label' => esc_html__( 'Show the hover look in Edit Mode', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'description' => esc_html__( 'Only in Edit Mode, to see and set the colors of the hover look. Visitors see it when they point at the button or tap it.', 'refraction' ),
+			'prefix_class' => 'rf-ab-preview-hover-',
+		] );
+		$this->end_controls_section();
+
+		$this->start_controls_section( 'section_style', [ 'label' => esc_html__( 'Button', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
+		$box = '{{WRAPPER}} .rf-ab';
+		$this->add_group_control( Group_Control_Typography::get_type(), [
+			'name' => 'typography',
+			'selector' => '{{WRAPPER}} .rf-ab__btn',
+			'description' => esc_html__( 'The size scales the whole button.', 'refraction' ),
+		] );
+		$colors = [
+			'bg' => [ esc_html__( 'Button color', 'refraction' ), '' ],
+			'text_color' => [ esc_html__( 'Text color', 'refraction' ), '' ],
+			'hover_text' => [ esc_html__( 'Text color on hover', 'refraction' ), '' ],
+			'c1' => [ esc_html__( 'Effect color 1', 'refraction' ), esc_html__( 'The fill, glow, gradient or line the design draws. Empty: the design\'s own colors.', 'refraction' ) ],
+			'c2' => [ esc_html__( 'Effect color 2', 'refraction' ), '' ],
+			'c3' => [ esc_html__( 'Effect color 3', 'refraction' ), '' ],
+		];
+		$vars = [ 'bg' => '--ab-bg', 'text_color' => '--ab-text', 'hover_text' => '--ab-text-h', 'c1' => '--ab-c1', 'c2' => '--ab-c2', 'c3' => '--ab-c3' ];
+
+		foreach ( $colors as $id => [ $label, $description ] ) {
+			$this->add_control( $id, [
+				'label' => $label,
+				'type' => Controls_Manager::COLOR,
+				'description' => $description,
+				'selectors' => [ $box => $vars[ $id ] . ': {{VALUE}};' ],
+				'separator' => 'c1' === $id ? 'before' : '',
+			] );
+		}
+
+		$this->add_responsive_control( 'radius', [
+			'label' => esc_html__( 'Rounded corners', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', 'em' ],
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 60 ], 'em' => [ 'min' => 0, 'max' => 4, 'step' => 0.05 ] ],
+			'description' => esc_html__( 'Empty: the design\'s own.', 'refraction' ),
+			'selectors' => [ $box => '--ab-radius: {{SIZE}}{{UNIT}};' ],
+			'separator' => 'before',
+		] );
+		$this->add_responsive_control( 'padding', [
+			'label' => esc_html__( 'Padding', 'refraction' ),
+			'type' => Controls_Manager::DIMENSIONS,
+			'size_units' => [ 'px', 'em' ],
+			'selectors' => [ $box => '--ab-pad: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
+		] );
+		$this->add_responsive_control( 'min_width', [
+			'label' => esc_html__( 'Smallest width', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', 'em' ],
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 500 ], 'em' => [ 'min' => 0, 'max' => 30 ] ],
+			'selectors' => [ $box => '--ab-min-w: {{SIZE}}{{UNIT}};' ],
+		] );
+		$this->add_control( 'speed', [
+			'label' => esc_html__( 'Effect speed', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 0.25, 'max' => 3, 'step' => 0.05 ] ],
+			'description' => esc_html__( 'Times the design\'s own time: 2 is twice as slow, 0.5 twice as fast.', 'refraction' ),
+			'selectors' => [ $box => '--ab-speed: {{SIZE}};' ],
+		] );
+		$this->add_group_control( Group_Control_Box_Shadow::get_type(), [
+			'name' => 'shadow',
+			'selector' => '{{WRAPPER}} .rf-ab__btn',
+			'separator' => 'before',
+		] );
+		$this->end_controls_section();
+	}
+
+	/** An icon from the panel, or the design's own (an inline SVG), or none. */
+	private function icon( array $s, string $design ): string {
+		$mode = (string) ( $s['icon_mode'] ?? '' );
+
+		if ( 'none' === $mode ) {
+			return '';
+		}
+
+		if ( 'custom' === $mode && ! empty( $s['icon']['value'] ) ) {
+			return '<span class="rf-ab__icon rf-ab__icon--own" aria-hidden="true">' . Icons_Manager::try_get_icon_html( $s['icon'], [ 'aria-hidden' => 'true' ] ) . '</span>';
+		}
+
+		return self::svg( $design );
+	}
+
+	/** The design's own icon. */
+	private static function svg( string $design ): string {
+		$svg = static fn( string $view, string $body, string $class = '' ) => '<svg class="rf-ab__icon' . ( $class ? ' ' . $class : '' ) . '" viewBox="' . $view . '" aria-hidden="true" focusable="false">' . $body . '</svg>';
+		$path = static fn( string $d ) => '<path fill="currentColor" d="' . $d . '"></path>';
+
+		switch ( $design ) {
+			case 'icon-cycle':
+				return $svg( '0 0 24 24', $path( 'M21,18V19A2,2 0 0,1 19,21H5C3.89,21 3,20.1 3,19V5A2,2 0 0,1 5,3H19A2,2 0 0,1 21,5V6H12C10.89,6 10,6.9 10,8V16A2,2 0 0,0 12,18M12,16H22V8H12M16,13.5A1.5,1.5 0 0,1 14.5,12A1.5,1.5 0 0,1 16,10.5A1.5,1.5 0 0,1 17.5,12A1.5,1.5 0 0,1 16,13.5Z' ) );
+			case 'invert-sweep':
+				return $svg( '0 0 576 512', $path( 'M512 80c8.8 0 16 7.2 16 16v32H48V96c0-8.8 7.2-16 16-16H512zm16 144V416c0 8.8-7.2 16-16 16H64c-8.8 0-16-7.2-16-16V224H528zM64 32C28.7 32 0 60.7 0 96V416c0 35.3 28.7 64 64 64H512c35.3 0 64-28.7 64-64V96c0-35.3-28.7-64-64-64H64zm56 304c-13.3 0-24 10.7-24 24s10.7 24 24 24h48c13.3 0 24-10.7 24-24s-10.7-24-24-24H120zm128 0c-13.3 0-24 10.7-24 24s10.7 24 24 24H360c13.3 0 24-10.7 24-24s-10.7-24-24-24H248z' ) );
+			case 'nebula':
+				return $svg( '0 0 24 24', $path( 'M13 14h-2a8.999 8.999 0 0 0-7.968 4.81A10.136 10.136 0 0 1 3 18C3 12.477 7.477 8 13 8V3l10 8-10 8v-5z' ) );
+			case 'pill-grow':
+				return $svg( '0 0 13 10', '<path d="M1,5 L11,5"></path><polyline points="8 1 12 5 8 9"></polyline>', 'is-stroke' );
+			case 'circle-arrow':
+				return $svg( '0 0 74 74', '<circle stroke-width="3" stroke="currentColor" fill="none" r="35.5" cy="37" cx="37"></circle>' . $path( 'M25 35.5C24.1716 35.5 23.5 36.1716 23.5 37C23.5 37.8284 24.1716 38.5 25 38.5V35.5ZM49.0607 38.0607C49.6464 37.4749 49.6464 36.5251 49.0607 35.9393L39.5147 26.3934C38.9289 25.8076 37.9792 25.8076 37.3934 26.3934C36.8076 26.9792 36.8076 27.9289 37.3934 28.5147L45.8787 37L37.3934 45.4853C36.8076 46.0711 36.8076 47.0208 37.3934 47.6066C37.9792 48.1924 38.9289 48.1924 39.5147 47.6066L49.0607 38.0607ZM25 38.5L48 38.5V35.5L25 35.5V38.5Z' ) );
+			case 'plane':
+				return $svg( '0 0 24 24', $path( 'M14.2199 21.63C13.0399 21.63 11.3699 20.8 10.0499 16.83L9.32988 14.67L7.16988 13.95C3.20988 12.63 2.37988 10.96 2.37988 9.78001C2.37988 8.61001 3.20988 6.93001 7.16988 5.60001L15.6599 2.77001C17.7799 2.06001 19.5499 2.27001 20.6399 3.35001C21.7299 4.43001 21.9399 6.21001 21.2299 8.33001L18.3999 16.82C17.0699 20.8 15.3999 21.63 14.2199 21.63ZM7.63988 7.03001C4.85988 7.96001 3.86988 9.06001 3.86988 9.78001C3.86988 10.5 4.85988 11.6 7.63988 12.52L10.1599 13.36C10.3799 13.43 10.5599 13.61 10.6299 13.83L11.4699 16.35C12.3899 19.13 13.4999 20.12 14.2199 20.12C14.9399 20.12 16.0399 19.13 16.9699 16.35L19.7999 7.86001C20.3099 6.32001 20.2199 5.06001 19.5699 4.41001C18.9199 3.76001 17.6599 3.68001 16.1299 4.19001L7.63988 7.03001Z' ) . $path( 'M10.11 14.4C9.92005 14.4 9.73005 14.33 9.58005 14.18C9.29005 13.89 9.29005 13.41 9.58005 13.12L13.16 9.53C13.45 9.24 13.93 9.24 14.22 9.53C14.51 9.82 14.51 10.3 14.22 10.59L10.64 14.18C10.5 14.33 10.3 14.4 10.11 14.4Z' ) );
+			case 'shine':
+				return $svg( '0 0 24 24', '<path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25zm4.28 10.28a.75.75 0 000-1.06l-3-3a.75.75 0 10-1.06 1.06l1.72 1.72H8.25a.75.75 0 000 1.5h5.69l-1.72 1.72a.75.75 0 101.06 1.06l3-3z"></path>' );
+			case 'gradient-ring':
+				return $svg( '0 0 20 20', '<path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z"></path>' );
+			case 'underline-wipe':
+				return $svg( '0 0 24 24', '<path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>' );
+		}
+
+		return '';
+	}
+
+	/** The Icon cycle's icons that take turns, and the check a click shows. */
+	private static function cycle_icons(): string {
+		$icon = static fn( string $class, string $d ) => '<svg class="rf-ab__cycle ' . $class . '" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="' . $d . '"></path></svg>';
+
+		return $icon( 'is-1', 'M20,8H4V6H20M20,18H4V12H20M20,4H4C2.89,4 2,4.89 2,6V18C2,19.11 2.89,20 4,20H20C21.11,20 22,19.11 22,18V6C22,4.89 21.11,4 20,4Z' )
+			. $icon( 'is-2', 'M2,17H22V21H2V17M6.25,7H9V6H6V3H18V6H15V7H17.75L19,17H5L6.25,7M9,10H15V8H9V10M9,13H15V11H9V13Z' )
+			. $icon( 'is-3', 'M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z' )
+			. $icon( 'is-4 rf-ab__check', 'M9,16.17L4.83,12L3.41,13.41L9,19L21,7L19.59,5.59L9,16.17Z' );
+	}
+
+	/** One span per letter (Paper plane), read by screen readers as one word. */
+	private static function letters( string $text, int $from = 0 ): string {
+		$out = '';
+		$i = $from;
+
+		foreach ( preg_split( '//u', $text, -1, PREG_SPLIT_NO_EMPTY ) as $char ) {
+			$out .= '<span class="rf-ab__letter" style="--i:' . $i++ . '">' . ( ' ' === $char ? '&nbsp;' : esc_html( $char ) ) . '</span>';
+		}
+
+		return $out;
+	}
+
+	/** The parts inside the button for a design. */
+	private function inner( string $design, array $s ): string {
+		$raw = trim( (string) ( $s['text'] ?? '' ) );
+		$text = esc_html( $raw );
+		$label = '<span class="rf-ab__text">' . $text . '</span>';
+		$icon = $this->icon( $s, $design );
+		$copy = '<span class="rf-ab__copy" aria-hidden="true">' . $text . '</span>';
+
+		switch ( $design ) {
+			case 'soft-fill':
+			case 'slide-fill':
+			case 'gradient-border':
+			case 'gradient-glow':
+			case 'gold':
+			case 'stack-shadow':
+			case 'arrow-reveal':
+				return '<span class="rf-ab__fill" aria-hidden="true"></span>' . $label;
+			case 'angled':
+				return '<span class="rf-ab__shape" aria-hidden="true"></span>' . $label;
+			case 'icon-cycle':
+				return $label . '<span class="rf-ab__icons">' . ( $icon ? '<span class="rf-ab__rest">' . $icon . '</span>' : '' ) . self::cycle_icons() . '</span>';
+			case 'bloom':
+				return '<span class="rf-ab__bg" aria-hidden="true"><span class="rf-ab__layers"><span class="rf-ab__layer is-1"></span><span class="rf-ab__layer is-2"></span><span class="rf-ab__layer is-3"></span></span></span><span class="rf-ab__roll"><span class="rf-ab__text">' . $text . '</span>' . $copy . '</span>';
+			case 'nebula':
+				return '<span class="rf-ab__stars" aria-hidden="true"></span><span class="rf-ab__content">' . $label . $icon . '</span>';
+			case 'glow-orb':
+				return '<span class="rf-ab__orb" aria-hidden="true"><span></span></span>' . $label;
+			case 'rainbow':
+				return '<span class="rf-ab__text rf-ab__gtext">' . $text . '</span>';
+			case 'plane':
+				$done = trim( (string) ( $s['text_done'] ?? '' ) );
+				$check = '<svg class="rf-ab__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 22.75C6.07 22.75 1.25 17.93 1.25 12C1.25 6.07 6.07 1.25 12 1.25C17.93 1.25 22.75 6.07 22.75 12C22.75 17.93 17.93 22.75 12 22.75ZM12 2.75C6.9 2.75 2.75 6.9 2.75 12C2.75 17.1 6.9 21.25 12 21.25C17.1 21.25 21.25 17.1 21.25 12C21.25 6.9 17.1 2.75 12 2.75Z"></path><path fill="currentColor" d="M10.5795 15.5801C10.3795 15.5801 10.1895 15.5001 10.0495 15.3601L7.21945 12.5301C6.92945 12.2401 6.92945 11.7601 7.21945 11.4701C7.50945 11.1801 7.98945 11.1801 8.27945 11.4701L10.5795 13.7701L15.7195 8.6301C16.0095 8.3401 16.4895 8.3401 16.7795 8.6301C17.0695 8.9201 17.0695 9.4001 16.7795 9.6901L11.1095 15.3601C10.9695 15.5001 10.7795 15.5801 10.5795 15.5801Z"></path></svg>';
+
+				return '<span class="rf-ab__outline" aria-hidden="true"></span>'
+					. '<span class="rf-ab__state is-default">' . ( $icon ? '<span class="rf-ab__plane">' . $icon . '<span class="rf-ab__trail"></span></span>' : '' ) . '<span class="rf-ab__word" aria-hidden="true">' . self::letters( $raw ) . '</span><span class="screen-reader-text">' . $text . '</span></span>'
+					. '<span class="rf-ab__state is-sent" aria-hidden="true"><span class="rf-ab__plane">' . $check . '</span><span class="rf-ab__word">' . self::letters( '' !== $done ? $done : $raw ) . '</span></span>'
+					. '<span class="screen-reader-text rf-ab__live" aria-live="polite"></span>';
+			case 'gradient-ring':
+				return '<span class="rf-ab__ring" aria-hidden="true"></span><span class="rf-ab__content">' . $label . $icon . '</span>';
+			case 'space':
+				return '<span class="rf-ab__stars" aria-hidden="true"><span></span></span><span class="rf-ab__glow" aria-hidden="true"><span></span><span></span></span><strong class="rf-ab__text">' . $text . '</strong>';
+			case 'outline-wipe':
+				// A space on each side, as in the text: the wipe's bar starts before the first letter.
+				return '<span class="rf-ab__text">&nbsp;' . $text . '&nbsp;</span><span class="rf-ab__wipe" aria-hidden="true">&nbsp;' . $text . '&nbsp;</span>';
+			case 'underline-wipe':
+				return '<span class="rf-ab__label"><span class="rf-ab__text">' . $text . '</span><span class="rf-ab__wipe" aria-hidden="true">' . $text . '</span></span>' . $icon;
+		}
+
+		// invert-sweep, pill-grow, circle-arrow, shine: the text, then the icon.
+		return $label . $icon;
+	}
+
+	protected function render() {
+		$s = $this->get_settings_for_display();
+		$design = isset( self::DESIGNS[ $s['design'] ?? '' ] ) ? $s['design'] : 'soft-fill';
+		$url = (string) ( $s['link']['url'] ?? '' );
+		$tag = '' !== $url ? 'a' : 'button';
+
+		$this->add_render_attribute( 'button', 'class', [ 'rf-ab__btn', 'rf-ab--' . $design ] );
+
+		if ( 'a' === $tag ) {
+			$this->add_link_attributes( 'button', $s['link'] );
+		} else {
+			$this->add_render_attribute( 'button', 'type', 'button' );
+		}
+
+		$id = sanitize_html_class( (string) ( $s['button_id'] ?? '' ) );
+
+		if ( '' !== $id ) {
+			$this->add_render_attribute( 'button', 'id', $id );
+		}
+
+		echo '<div class="rf-ab rf-ab-design-' . esc_attr( $design ) . '"><span class="rf-ab__wrap">';
+		echo '<' . $tag . ' ' . $this->get_render_attribute_string( 'button' ) . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $tag is a or button.
+		echo $this->inner( $design, $s ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
+		echo '</' . $tag . '></span></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+}

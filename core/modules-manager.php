@@ -146,6 +146,7 @@ class Modules_Manager {
 			'before-after',
 			'image-stack',
 			'dynamic-tabs',
+			'animated-button',
 			'ring-diagram',
 			'texture',
 			'hover-motion',

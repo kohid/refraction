@@ -46,4 +46,4 @@ Timed Slides, Form Canvas and the Form Builder form on the Shortcode widget, Eve
 online; [events.md](events.md)), page loader and card motion, the Just Refraction theme ([just-refraction-theme.md](just-refraction-theme.md)),
 moving a site from Elementor ([migration.md](migration.md)), eight editor views ([devices.md](devices.md)), Site Settings scope and the
 floating editor panel ([site-settings-scope.md](site-settings-scope.md)), Solar icons with duotone ([solar-icons.md](solar-icons.md)), Dynamic Tabs (hand-made or from posts and categories, 14 transitions, tabs / strip / accordion / dropdown per
-device; [dynamic-tabs.md](dynamic-tabs.md)).
+device; [dynamic-tabs.md](dynamic-tabs.md)), Animated Button (22 designs with their own hover and click effects; [animated-button.md](animated-button.md)).

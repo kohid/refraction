@@ -1,0 +1,1528 @@
+// Animated Button (0.162.0): 22 designs. Markup: .rf-ab > .rf-ab__wrap > .rf-ab__btn.rf-ab--<design> > parts.
+//
+// Every size is in em, so the button's font size scales it all. The Style tab writes --ab-* variables (button color,
+// text, hover text, effect colors 1-3, corners, padding, smallest width, speed); each design falls back to its own.
+// Hover looks are CSS, written once for each design with on(): on a screen with a mouse (:hover), and with .is-on
+// (a tap on a touch screen, set by the script), keyboard focus, or "Show the hover look" in Edit Mode. What a click
+// plays (Paper plane, Icon cycle) is the script's, with animejs.
+
+// A design's own time, times the Effect speed.
+@function t($s) {
+	@return calc(#{$s} * var(--ab-speed, 1));
+}
+
+// The hover look of a design.
+@mixin on($d) {
+	@media (hover: hover) {
+		.rf-ab .rf-ab--#{$d}:hover {
+			@content;
+		}
+	}
+
+	.rf-ab .rf-ab--#{$d}.is-on,
+	.rf-ab .rf-ab--#{$d}:focus-visible,
+	.refraction-editor-active .rf-ab-preview-hover-yes .rf-ab .rf-ab--#{$d} {
+		@content;
+	}
+}
+
+.rf-ab {
+	display: flex;
+	flex-direction: column;
+	align-items: var(--ab-align, flex-start);
+	max-width: 100%;
+}
+
+.rf-ab__wrap {
+	position: relative;
+	display: inline-flex;
+	width: var(--ab-width, auto);
+	max-width: 100%;
+}
+
+// Themes and kits style every button and link (backgrounds, borders, hover colors, uppercase): a repeated class
+// puts them back, and each design (one class more specific) sets its own.
+.rf-ab__btn.rf-ab__btn {
+	position: relative;
+	display: inline-flex;
+	flex: 1 1 auto;
+	align-items: center;
+	justify-content: center;
+	gap: 0.6em;
+	box-sizing: border-box;
+	max-width: 100%;
+	min-width: var(--ab-min-w, 0);
+	margin: 0;
+	padding: var(--ab-pad, 0.8em 1.6em);
+	border: 0;
+	border-radius: var(--ab-radius, 0);
+	background: none;
+	box-shadow: none;
+	color: var(--ab-text, inherit);
+	font-family: inherit;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.25;
+	letter-spacing: normal;
+	text-align: center;
+	text-decoration: none;
+	text-transform: none;
+	white-space: normal;
+	cursor: pointer;
+	appearance: none;
+	-webkit-tap-highlight-color: transparent;
+	touch-action: manipulation;
+
+	&:focus-visible {
+		outline: 2px solid var(--ab-c1, currentColor);
+		outline-offset: 4px;
+	}
+}
+
+.rf-ab__text,
+.rf-ab__content,
+.rf-ab__label,
+.rf-ab__roll,
+.rf-ab__state {
+	position: relative;
+	z-index: 2;
+}
+
+.rf-ab__fill {
+	display: none;
+	position: absolute;
+	pointer-events: none;
+}
+
+.rf-ab__icon {
+	flex: none;
+	width: 1.15em;
+	height: 1.15em;
+
+	&.is-stroke {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+}
+
+.rf-ab__icon--own {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	position: relative;
+	z-index: 2;
+
+	svg {
+		width: 1em;
+		height: 1em;
+		fill: currentColor;
+	}
+
+	i {
+		font-size: 1em;
+	}
+}
+
+// ------------------------------------------------------------------ 1 Soft fill: a soft raised pill, a fill grows.
+.rf-ab .rf-ab--soft-fill {
+	min-width: var(--ab-min-w, 9em);
+	min-height: 3em;
+	padding: var(--ab-pad, 0 2em);
+	border-radius: var(--ab-radius, 30em);
+	overflow: hidden;
+	isolation: isolate;
+	background: var(--ab-bg, #e8e8ea);
+	color: var(--ab-text, #1d2a1f);
+	box-shadow: 0.4em 0.4em 0.8em rgba(0, 0, 0, 0.16), -0.4em -0.4em 0.8em rgba(255, 255, 255, 0.9);
+	transition: color t(0.5s) ease;
+
+	.rf-ab__fill {
+		display: block;
+		inset: 0 auto 0 0;
+		width: 0;
+		border-radius: inherit;
+		background-image: linear-gradient(to right, var(--ab-c1, #0fd850), var(--ab-c2, #f9f047));
+		transition: width t(0.5s) ease;
+	}
+}
+
+@include on(soft-fill) {
+	color: var(--ab-text-h, var(--ab-text, #1d2a1f));
+
+	.rf-ab__fill {
+		width: 100%;
+	}
+}
+
+// ------------------------------------------------------------------ 2 Angled frame: a slanted color slides in.
+.rf-ab-design-angled .rf-ab__wrap {
+	margin: 0.35em;
+
+	&::before,
+	&::after {
+		content: "";
+		position: absolute;
+		left: -0.3em;
+		width: calc(100% + 0.6em);
+		height: 50%;
+		border: 1px solid var(--ab-c2, var(--ab-bg, #0e1822));
+		pointer-events: none;
+	}
+
+	&::before {
+		top: -0.3em;
+		border-bottom: 0;
+	}
+
+	&::after {
+		bottom: -0.3em;
+		border-top: 0;
+	}
+}
+
+.rf-ab .rf-ab--angled {
+	padding: var(--ab-pad, 0.85em 2.2em);
+	border: 1px solid var(--ab-bg, #0e1822);
+	border-radius: var(--ab-radius, 0);
+	isolation: isolate;
+	background: var(--ab-bg, #0e1822);
+	color: var(--ab-text, #fff);
+	font-size: 14px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	transition: border-color t(0.3s) ease-in-out, color t(0.3s) ease-in-out;
+
+	.rf-ab__shape {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		overflow: hidden;
+		pointer-events: none;
+
+		&::before {
+			content: "";
+			position: absolute;
+			top: 0;
+			bottom: 0;
+			left: -30%;
+			width: 160%;
+			background: var(--ab-c1, #ff4655);
+			clip-path: polygon(21.7% 0, 100% 0, 78.3% 100%, 0 100%);
+			transform: translateX(100%);
+			transition: transform t(0.3s) ease-in-out;
+		}
+	}
+
+	&::before,
+	&::after {
+		content: "";
+		position: absolute;
+		transition: background-color t(0.15s) ease-in-out;
+	}
+
+	&::before {
+		top: -1px;
+		left: -1px;
+		width: 0.2em;
+		height: 0.2em;
+		background: var(--ab-bg, #0e1822);
+	}
+
+	&::after {
+		right: -1px;
+		bottom: -1px;
+		width: 0.3em;
+		height: 0.3em;
+		background: var(--ab-c1, #ff4655);
+	}
+}
+
+@include on(angled) {
+	border-color: var(--ab-c1, #ff4655);
+	color: var(--ab-text-h, var(--ab-text, #fff));
+
+	.rf-ab__shape::before {
+		transform: translateX(0);
+	}
+
+	&::before,
+	&::after {
+		background: #fff;
+	}
+}
+
+// ------------------------------------------------------------------ 3 Icon cycle: icons take turns; a click shows a check.
+.rf-ab .rf-ab--icon-cycle {
+	padding: var(--ab-pad, 0.75em 1.5em);
+	border-radius: var(--ab-radius, 0.5em);
+	background: var(--ab-bg, #1a1a1a);
+	color: var(--ab-text, #fff);
+	transition: transform t(0.3s) ease, box-shadow t(0.3s) ease;
+
+	.rf-ab__icons {
+		position: relative;
+		z-index: 2;
+		flex: none;
+		width: 1.5em;
+		height: 1.5em;
+		color: var(--ab-c1, #22c55e);
+	}
+
+	.rf-ab__rest,
+	.rf-ab__cycle {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 1.5em;
+		height: 1.5em;
+	}
+
+	.rf-ab__rest .rf-ab__icon,
+	.rf-ab__rest .rf-ab__icon--own {
+		width: 1.5em;
+		height: 1.5em;
+		font-size: 1.5em;
+	}
+
+	.rf-ab__rest .rf-ab__icon--own svg {
+		width: 1em;
+		height: 1em;
+	}
+
+	.rf-ab__cycle {
+		opacity: 0;
+		visibility: hidden;
+	}
+
+	&.is-done {
+		.rf-ab__rest,
+		.rf-ab__cycle {
+			animation: none;
+			opacity: 0;
+			visibility: hidden;
+		}
+
+		.rf-ab__check {
+			opacity: 1;
+			visibility: visible;
+		}
+	}
+}
+
+@include on(icon-cycle) {
+	transform: translateY(-2px);
+	box-shadow: 0 0.3em 0.95em rgba(0, 0, 0, 0.4);
+
+	.rf-ab__rest {
+		opacity: 0;
+		visibility: hidden;
+	}
+
+	.rf-ab__cycle {
+		animation: rf-ab-cycle t(2s) infinite;
+	}
+
+	.rf-ab__cycle.is-2 {
+		animation-delay: t(0.5s);
+	}
+
+	.rf-ab__cycle.is-3 {
+		animation-delay: t(1s);
+	}
+
+	.rf-ab__cycle.is-4 {
+		animation-delay: t(1.5s);
+	}
+}
+
+@keyframes rf-ab-cycle {
+	0% {
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(0.6em) scale(0.5);
+	}
+
+	6%,
+	19% {
+		opacity: 1;
+		visibility: visible;
+		transform: none;
+	}
+
+	25%,
+	100% {
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(-0.6em) scale(0.5);
+	}
+}
+
+// ------------------------------------------------------------------ 4 Color bloom: three circles bloom, the text rolls.
+.rf-ab .rf-ab--bloom {
+	min-height: 3.5em;
+	padding: var(--ab-pad, 0 2em);
+	border-radius: var(--ab-radius, 9999px);
+	color: var(--ab-text, #1d1d1f);
+	font-size: 18px;
+	letter-spacing: -0.03em;
+
+	.rf-ab__bg {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		border-radius: inherit;
+		background: var(--ab-bg, #ffd074);
+	}
+
+	.rf-ab__layers {
+		position: absolute;
+		top: -60%;
+		left: 50%;
+		width: max(200%, 10em);
+		aspect-ratio: 1;
+		transform: translateX(-50%);
+	}
+
+	.rf-ab__layer {
+		position: absolute;
+		inset: 0;
+		border-radius: 50%;
+		transform: scale(0);
+
+		&.is-1 {
+			background: var(--ab-c1, #a374ff);
+		}
+
+		&.is-2 {
+			background: var(--ab-c2, #17f1d1);
+		}
+
+		&.is-3 {
+			background: var(--ab-c3, var(--ab-bg, #ffd074));
+		}
+	}
+
+	.rf-ab__roll {
+		display: block;
+		overflow: hidden;
+		padding: 0.1em 0;
+	}
+
+	.rf-ab__text {
+		display: block;
+	}
+
+	.rf-ab__copy {
+		position: absolute;
+		inset: 0.1em 0;
+		opacity: 0;
+		color: var(--ab-text-h, var(--ab-text, #1d1d1f));
+		transform: translateY(70%);
+	}
+}
+
+@include on(bloom) {
+	$ease: cubic-bezier(0.19, 1, 0.22, 1);
+
+	.rf-ab__text {
+		opacity: 0;
+		transform: translateY(-70%);
+		transition: transform t(1.4s) $ease, opacity t(0.3s) linear;
+	}
+
+	.rf-ab__copy {
+		opacity: 1;
+		transform: none;
+		transition: transform t(1.4s) $ease, opacity t(1.4s) $ease;
+	}
+
+	.rf-ab__layer {
+		transform: scale(1);
+		transition: transform t(1.3s) $ease;
+	}
+
+	.rf-ab__layer.is-2 {
+		transition-delay: t(0.1s);
+	}
+
+	.rf-ab__layer.is-3 {
+		transition-delay: t(0.2s);
+	}
+}
+
+// ------------------------------------------------------------------ 5 Invert sweep: a circle sweeps over and turns the colors round.
+.rf-ab .rf-ab--invert-sweep {
+	min-width: var(--ab-min-w, 8.2em);
+	min-height: 2.5em;
+	padding: var(--ab-pad, 0.6em 1.4em);
+	overflow: hidden;
+	border-radius: var(--ab-radius, 0);
+	background: var(--ab-bg, #0f0f0f);
+	color: var(--ab-text, #fff);
+	box-shadow: 0.3em 0.3em 0.6em rgba(0, 0, 0, 0.1);
+	transition: transform t(0.3s);
+
+	&::before {
+		content: "";
+		position: absolute;
+		top: 0;
+		left: -100%;
+		width: 100%;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background: var(--ab-c1, #fff);
+		mix-blend-mode: difference;
+		pointer-events: none;
+		transition: transform t(0.3s), border-radius t(0.3s);
+	}
+
+	.rf-ab__icon {
+		width: 1em;
+	}
+
+	&:active {
+		transform: translate(0.3em, 0.3em);
+	}
+}
+
+@include on(invert-sweep) {
+	&::before {
+		border-radius: 0;
+		transform: translate(100%, -50%);
+	}
+}
+
+// ------------------------------------------------------------------ 6 Nebula glow: a glow turns round the edge, stars drift.
+.rf-ab .rf-ab--nebula {
+	padding: var(--ab-pad, 0.9em 2em);
+	overflow: hidden;
+	isolation: isolate;
+	border-radius: var(--ab-radius, 0.75em);
+	background: var(--ab-bg, #0c0c14);
+	color: var(--ab-text, #fff);
+	box-shadow: 0 0.5em 1.5em -0.5em color-mix(in srgb, var(--ab-c1, #8553f4) 45%, transparent);
+	transition: transform t(0.2s) cubic-bezier(0.25, 0.46, 0.45, 0.94);
+
+	&::before {
+		content: "";
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		z-index: 0;
+		width: max(220%, 12em);
+		aspect-ratio: 1;
+		background: conic-gradient(from 0deg, var(--ab-bg, #0c0c14) 0deg, var(--ab-c1, #8553f4) 60deg, var(--ab-c2, #3b82f6) 120deg, var(--ab-bg, #0c0c14) 180deg, var(--ab-c3, #f43f5e) 240deg, var(--ab-c1, #8553f4) 300deg, var(--ab-bg, #0c0c14) 360deg);
+		opacity: 0.7;
+		filter: blur(0.5em);
+		translate: -50% -50%;
+		animation: rf-ab-turn t(4s) linear infinite;
+		transition: opacity t(0.3s) ease;
+	}
+
+	&::after {
+		content: "";
+		position: absolute;
+		inset: 2px;
+		z-index: 1;
+		border-radius: calc(var(--ab-radius, 0.75em) - 2px);
+		background: var(--ab-bg, #0c0c14);
+	}
+
+	.rf-ab__content {
+		display: flex;
+		align-items: center;
+		gap: 0.75em;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+	}
+
+	.rf-ab__icon,
+	.rf-ab__icon--own {
+		width: 1.25em;
+		height: 1.25em;
+		transition: transform t(0.3s) ease;
+	}
+
+	.rf-ab__stars {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		pointer-events: none;
+		background-image: radial-gradient(circle at 20% 30%, #fff 1px, transparent 1.5px), radial-gradient(circle at 80% 70%, #fff 1px, transparent 1.5px), radial-gradient(circle at 40% 80%, #fff 0.5px, transparent 1px);
+		background-size: 120% 120%;
+		opacity: 0.3;
+		transition: opacity t(0.3s) ease;
+	}
+
+	&:active {
+		transform: scale(0.96);
+	}
+}
+
+@include on(nebula) {
+	&::before {
+		opacity: 1;
+		animation-duration: t(2s);
+	}
+
+	.rf-ab__icon,
+	.rf-ab__icon--own {
+		transform: translateX(0.25em) rotate(-10deg);
+	}
+
+	.rf-ab__stars {
+		opacity: 0.8;
+		animation: rf-ab-drift t(5s) linear infinite alternate;
+	}
+}
+
+@keyframes rf-ab-turn {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@keyframes rf-ab-drift {
+	to {
+		transform: scale(1.1) translate(-2%, -2%);
+	}
+}
+
+// ------------------------------------------------------------------ 7 Arrow reveal: the text moves over for a » that fades in.
+.rf-ab .rf-ab--arrow-reveal {
+	min-width: var(--ab-min-w, 8.2em);
+	padding: var(--ab-pad, 1em);
+	border-radius: var(--ab-radius, 4px);
+	background: var(--ab-bg, #3d405b);
+	color: var(--ab-text, #fff);
+	font-size: 17px;
+	transition: background-color t(0.5s), color t(0.5s);
+
+	.rf-ab__text {
+		display: inline-block;
+		transition: padding t(0.5s);
+
+		&::after {
+			content: "\00bb";
+			position: absolute;
+			top: 0;
+			right: -0.9em;
+			opacity: 0;
+			transition: opacity t(0.5s), right t(0.5s);
+		}
+	}
+}
+
+@include on(arrow-reveal) {
+	color: var(--ab-text-h, var(--ab-text, #fff));
+
+	.rf-ab__text {
+		padding-right: 0.9em;
+
+		&::after {
+			right: 0;
+			opacity: 1;
+		}
+	}
+}
+
+// ------------------------------------------------------------------ 8 Slide fill: a color slides across, the text changes color.
+.rf-ab .rf-ab--slide-fill {
+	padding: var(--ab-pad, 1.1em 1.6em);
+	overflow: hidden;
+	border-radius: var(--ab-radius, 5px);
+	background: var(--ab-bg, #183153);
+	color: var(--ab-text, #fff);
+	font-weight: 700;
+	letter-spacing: 0.2em;
+	box-shadow: 0 0.4em 1.5em rgba(0, 0, 0, 0.2);
+
+	.rf-ab__fill {
+		display: block;
+		inset: 0 0 0 auto;
+		width: 0;
+		background: var(--ab-c1, #ffd401);
+		transition: width t(0.4s) ease-in-out;
+	}
+
+	.rf-ab__text {
+		transition: color t(0.3s) ease-in-out;
+	}
+}
+
+@include on(slide-fill) {
+	.rf-ab__fill {
+		inset: 0 auto 0 0;
+		width: 100%;
+	}
+
+	.rf-ab__text {
+		color: var(--ab-text-h, var(--ab-bg, #183153));
+		animation: rf-ab-squeeze t(0.3s) ease-in-out;
+	}
+}
+
+@keyframes rf-ab-squeeze {
+	50% {
+		transform: scale(0.95);
+	}
+}
+
+// ------------------------------------------------------------------ 9 Growing pill: the round mark grows under the text.
+.rf-ab .rf-ab--pill-grow {
+	min-height: 2.8em;
+	padding: var(--ab-pad, 0.6em 1.1em);
+	color: var(--ab-text, #234567);
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	transition: transform t(0.2s) ease;
+
+	&::before {
+		content: "";
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 2.8em;
+		border-radius: var(--ab-radius, 3em);
+		background: var(--ab-c1, #b1dae7);
+		transition: width t(0.3s) ease;
+	}
+
+	.rf-ab__icon,
+	.rf-ab__icon--own {
+		position: relative;
+		z-index: 2;
+		width: 0.95em;
+		height: 0.7em;
+		transform: translateX(-0.3em);
+		transition: transform t(0.3s) ease;
+	}
+
+	&:active {
+		transform: scale(0.95);
+	}
+}
+
+@include on(pill-grow) {
+	color: var(--ab-text-h, var(--ab-text, #234567));
+
+	&::before {
+		width: 100%;
+	}
+
+	.rf-ab__icon,
+	.rf-ab__icon--own {
+		transform: none;
+	}
+}
+
+// ------------------------------------------------------------------ 10 Glow orb: a blurred color orb turns behind the text.
+.rf-ab .rf-ab--glow-orb {
+	padding: var(--ab-pad, 0.95em 1.9em);
+	overflow: hidden;
+	isolation: isolate;
+	border-radius: var(--ab-radius, 10em);
+	background: var(--ab-bg, #f1f1f4);
+	color: var(--ab-text, #252525);
+	font-weight: 700;
+	box-shadow: 0 0 0.45em -0.3em rgba(0, 0, 0, 0.5);
+	transition: transform t(0.1s), background-color t(0.3s), color t(0.3s);
+
+	.rf-ab__orb {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		pointer-events: none;
+
+		span {
+			flex: none;
+			width: 10em;
+			height: 10em;
+			border-radius: 50%;
+			background: linear-gradient(90deg, var(--ab-c1, #de004b), var(--ab-c2, #bf46ff) 49%, var(--ab-c3, #00d4ff));
+			opacity: 0.5;
+			filter: blur(1.25em);
+			animation: rf-ab-turn t(3s) linear infinite;
+			transition: width t(0.4s), height t(0.4s);
+		}
+	}
+
+	&:active {
+		transform: scale(0.97);
+	}
+}
+
+@include on(glow-orb) {
+	background: color-mix(in srgb, var(--ab-c3, #00d4ff) 24%, #fff);
+	color: var(--ab-text-h, #210055);
+
+	.rf-ab__orb span {
+		width: 8em;
+		height: 8em;
+	}
+}
+
+// ------------------------------------------------------------------ 11 Running border: a color band runs round the edge.
+.rf-ab .rf-ab--gradient-border {
+	padding: 0.19em;
+	overflow: hidden;
+	isolation: isolate;
+	border-radius: var(--ab-radius, 6px);
+	color: var(--ab-text, #fff);
+	font-size: 17px;
+
+	&::before {
+		content: "";
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 400%;
+		height: 100%;
+		background: linear-gradient(115deg, var(--ab-c1, #4fcf70), var(--ab-c2, #fad648), var(--ab-c3, #a767e5), #12bcfe, var(--ab-c1, #4fcf70));
+		background-size: 25% 100%;
+		translate: -5% 0;
+		animation: rf-ab-run t(0.75s) linear infinite paused;
+		transition: translate t(0.25s) ease-out;
+	}
+
+	.rf-ab__text {
+		display: block;
+		flex: 1 1 auto;
+		padding: var(--ab-pad, 0.95em 1.4em);
+		border-radius: calc(var(--ab-radius, 6px) - 3px);
+		background: var(--ab-bg, #000);
+	}
+}
+
+@include on(gradient-border) {
+	color: var(--ab-text-h, var(--ab-text, #fff));
+
+	&::before {
+		translate: 0 0;
+		animation-play-state: running;
+		transition-duration: t(0.75s);
+	}
+}
+
+@keyframes rf-ab-run {
+	to {
+		transform: translateX(-25%);
+	}
+}
+
+// ------------------------------------------------------------------ 12 Circle arrow: a bright pill, its round arrow nudges forward.
+.rf-ab .rf-ab--circle-arrow {
+	padding: var(--ab-pad, 0.6em 1.25em);
+	border: 1px solid transparent;
+	border-radius: var(--ab-radius, 100px);
+	background: var(--ab-bg, #cfef00);
+	color: var(--ab-text, #111);
+	font-weight: 700;
+	transition: background-color t(0.2s), transform t(0.2s);
+
+	.rf-ab__icon,
+	.rf-ab__icon--own {
+		width: 2.1em;
+		height: 2.1em;
+		margin-inline-start: 0.1em;
+		font-size: 1em;
+		transition: transform t(0.3s) ease-in-out;
+	}
+
+	&:active {
+		transform: scale(0.95);
+	}
+}
+
+@include on(circle-arrow) {
+	background: color-mix(in srgb, var(--ab-bg, #cfef00) 92%, #000);
+	color: var(--ab-text-h, var(--ab-text, #111));
+
+	.rf-ab__icon,
+	.rf-ab__icon--own {
+		transform: translateX(0.3em);
+	}
+}
+
+// ------------------------------------------------------------------ 13 Rainbow text: a turning rainbow edge, colors run through the text.
+$rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--ab-c3, #feca57), #ff9ff3, var(--ab-c1, #ff6b6b);
+
+.rf-ab .rf-ab--rainbow {
+	padding: var(--ab-pad, 1em 2em);
+	overflow: hidden;
+	isolation: isolate;
+	border-radius: var(--ab-radius, 50px);
+	color: var(--ab-text, #fff);
+	font-size: 18px;
+	font-weight: 700;
+	transition: transform t(0.2s) ease;
+
+	&::before {
+		content: "";
+		position: absolute;
+		top: -50%;
+		left: -50%;
+		z-index: -2;
+		width: 200%;
+		height: 200%;
+		background: conic-gradient(from 0deg, $rainbow);
+		filter: blur(10px);
+		transition: transform t(1.5s) ease-in-out;
+	}
+
+	&::after {
+		content: "";
+		position: absolute;
+		inset: 3px;
+		z-index: -1;
+		border-radius: calc(var(--ab-radius, 50px) - 3px);
+		background: var(--ab-bg, #000);
+		filter: blur(5px);
+	}
+
+	.rf-ab__gtext {
+		background: conic-gradient(from 0deg, $rainbow);
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
+	}
+
+	&:active {
+		transform: scale(0.99);
+	}
+}
+
+@include on(rainbow) {
+	transform: scale(1.03);
+
+	&::before {
+		transform: rotate(180deg);
+	}
+
+	.rf-ab__gtext {
+		animation: rf-ab-hue t(2s) linear infinite;
+	}
+}
+
+@keyframes rf-ab-hue {
+	to {
+		filter: hue-rotate(360deg);
+	}
+}
+
+// ------------------------------------------------------------------ 14 Gradient glow: a thin gradient edge that glows on hover.
+.rf-ab .rf-ab--gradient-glow {
+	padding: var(--ab-pad, 0.9em 1.6em);
+	isolation: isolate;
+	border-radius: var(--ab-radius, 10px);
+	background: linear-gradient(45deg, var(--ab-c1, #0ce39a), var(--ab-c2, #69007f), var(--ab-c3, #fc0987));
+	color: var(--ab-text, #fff);
+	font-size: 18px;
+
+	&::before,
+	&::after {
+		content: "";
+		position: absolute;
+		border-radius: calc(var(--ab-radius, 10px) - 1px);
+		transition: opacity t(0.5s);
+	}
+
+	&::before {
+		inset: 1px;
+		z-index: 0;
+		background: var(--ab-bg, #272727);
+	}
+
+	&::after {
+		inset: 0;
+		z-index: 1;
+		background: linear-gradient(45deg, var(--ab-c1, #0ce39a), var(--ab-c2, #69007f), var(--ab-c3, #fc0987));
+		opacity: 0;
+		filter: blur(20px);
+	}
+}
+
+@include on(gradient-glow) {
+	color: var(--ab-text-h, var(--ab-text, #fff));
+
+	&::before {
+		opacity: 0.7;
+	}
+
+	&::after {
+		opacity: 1;
+	}
+}
+
+// ------------------------------------------------------------------ 15 Paper plane: the letters wave; a click sends the plane off.
+.rf-ab .rf-ab--plane {
+	min-width: var(--ab-min-w, 12.5em);
+	min-height: 4.25em;
+	padding: var(--ab-pad, 1.1em 1.6em);
+	border-radius: var(--ab-radius, 14px);
+	color: var(--ab-text, #2a2a2a);
+	font-size: 18px;
+	text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+	box-shadow: 0 0.5px 0.5px 1px rgba(255, 255, 255, 0.2), 0 10px 20px rgba(0, 0, 0, 0.2), 0 4px 5px 0 rgba(0, 0, 0, 0.05);
+	transition: transform t(0.3s) ease, box-shadow t(0.3s) ease;
+
+	&::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: 0;
+		border: 2.5px solid transparent;
+		border-radius: var(--ab-radius, 14px);
+		background: linear-gradient(var(--ab-bg, #f7f8f7), var(--ab-c2, #e7e7e7)) padding-box, linear-gradient(to bottom, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.45)) border-box;
+		transition: transform t(0.4s) ease, box-shadow t(0.4s) ease;
+	}
+
+	&::before {
+		content: "";
+		position: absolute;
+		inset: 7px 6px 6px;
+		z-index: 2;
+		border-radius: 30px;
+		background: linear-gradient(to top, var(--ab-bg, #f7f8f7), var(--ab-c2, #e7e7e7));
+		filter: blur(0.5px);
+	}
+
+	.rf-ab__outline {
+		position: absolute;
+		inset: -2px -3.5px;
+		z-index: 1;
+		overflow: hidden;
+		border-radius: inherit;
+		opacity: 0;
+		transition: opacity t(0.4s) ease;
+
+		&::before {
+			content: "";
+			position: absolute;
+			inset: -100%;
+			background: conic-gradient(from 180deg, transparent 60%, #fff 80%, transparent 100%);
+			animation: rf-ab-turn t(2s) linear infinite paused;
+		}
+	}
+
+	.rf-ab__state {
+		z-index: 3;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding-inline-start: 1.8em;
+	}
+
+	.rf-ab__state.is-sent {
+		display: none;
+	}
+
+	.rf-ab__plane {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		margin: auto;
+		transform: scale(1.25);
+		transition: transform t(0.3s) ease;
+
+		svg {
+			overflow: visible;
+		}
+	}
+
+	.rf-ab__trail {
+		position: absolute;
+		top: 50%;
+		left: -0.3em;
+		width: 0;
+		height: 2px;
+		background: linear-gradient(to right, transparent, rgba(0, 0, 0, 0.5));
+	}
+
+	.rf-ab__word {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+	}
+
+	.rf-ab__letter {
+		display: block;
+	}
+
+	&.is-sending .rf-ab__state.is-default {
+		position: absolute;
+	}
+
+	&.is-sending .rf-ab__state.is-sent {
+		display: flex;
+	}
+}
+
+@include on(plane) {
+	transform: scale(1.02);
+	box-shadow: 0 0 1px 2px rgba(255, 255, 255, 0.3), 0 15px 30px rgba(0, 0, 0, 0.3), 0 10px 3px -3px rgba(0, 0, 0, 0.04);
+
+	&::after {
+		transform: scale(1.05, 1.1);
+		box-shadow: inset 0 -1px 3px 0 #fff;
+	}
+
+	.rf-ab__outline {
+		opacity: 1;
+
+		&::before {
+			animation-play-state: running;
+		}
+	}
+
+	.is-default .rf-ab__plane {
+		transform: rotate(45deg) scale(1.25);
+	}
+
+	.is-default .rf-ab__letter {
+		animation: rf-ab-wave t(0.5s) ease forwards calc(var(--i) * 0.02s * var(--ab-speed, 1));
+	}
+}
+
+.rf-ab .rf-ab--plane:active {
+	transform: scale(1);
+}
+
+@keyframes rf-ab-wave {
+	30% {
+		transform: translateY(4px);
+	}
+
+	50% {
+		color: var(--ab-c1, #ff5569);
+		transform: translateY(-3px);
+	}
+
+	100% {
+		transform: none;
+	}
+}
+
+// ------------------------------------------------------------------ 16 Shine: a streak of light runs across.
+.rf-ab .rf-ab--shine {
+	padding: var(--ab-pad, 0.5em 1.25em);
+	overflow: hidden;
+	border: 3px solid rgba(255, 255, 255, 0.3);
+	border-radius: var(--ab-radius, 9999px);
+	background: var(--ab-bg, #006bb3);
+	color: var(--ab-text, #fff);
+	font-size: 15px;
+	font-weight: 700;
+	box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+	transition: transform t(0.3s) ease-in-out, border-color t(0.3s) ease-in-out;
+
+	&::before {
+		content: "";
+		position: absolute;
+		top: 0;
+		left: -6.25em;
+		width: 6.25em;
+		height: 100%;
+		background-image: linear-gradient(120deg, transparent 30%, color-mix(in srgb, var(--ab-c1, #fff) 80%, transparent), transparent 70%);
+		opacity: 0.6;
+	}
+
+	.rf-ab__icon,
+	.rf-ab__icon--own {
+		width: 1.5em;
+		height: 1.5em;
+		font-size: 1.5em;
+		transition: transform t(0.3s) ease-in-out;
+	}
+
+	.rf-ab__icon--own svg {
+		width: 1em;
+		height: 1em;
+	}
+}
+
+@include on(shine) {
+	transform: scale(1.05);
+	border-color: rgba(255, 255, 255, 0.6);
+	color: var(--ab-text-h, var(--ab-text, #fff));
+
+	.rf-ab__icon,
+	.rf-ab__icon--own {
+		transform: translateX(4px);
+	}
+
+	&::before {
+		animation: rf-ab-shine t(1.5s) ease-out infinite;
+	}
+}
+
+@keyframes rf-ab-shine {
+	60%,
+	100% {
+		left: 100%;
+	}
+}
+
+// ------------------------------------------------------------------ 17 Gradient ring: a gradient edge lights up, the text steps forward.
+.rf-ab .rf-ab--gradient-ring {
+	padding: 2px;
+	border-radius: var(--ab-radius, 0.75em);
+	background: color-mix(in srgb, var(--ab-bg, #030712) 75%, #fff 12%);
+	color: var(--ab-text, #fff);
+	line-height: 1.5;
+	box-shadow: 0 25px 50px -12px rgba(24, 24, 27, 0.6);
+	transition: transform t(0.3s) ease-in-out;
+
+	.rf-ab__ring {
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		background: linear-gradient(to right, var(--ab-c1, #2dd4bf), var(--ab-c2, #3b82f6), var(--ab-c3, #a855f7));
+		opacity: 0;
+		transition: opacity t(0.5s);
+	}
+
+	.rf-ab__content {
+		display: flex;
+		flex: 1 1 auto;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5em;
+		padding: var(--ab-pad, 0.75em 1.5em);
+		border-radius: calc(var(--ab-radius, 0.75em) - 2px);
+		background: var(--ab-bg, #030712);
+	}
+
+	.rf-ab__text,
+	.rf-ab__icon,
+	.rf-ab__icon--own {
+		transition: transform t(0.5s);
+	}
+
+	.rf-ab__icon {
+		width: 1.5em;
+		height: 1.5em;
+	}
+
+	&:active {
+		transform: scale(0.95);
+	}
+}
+
+@include on(gradient-ring) {
+	transform: scale(1.05);
+
+	.rf-ab__ring {
+		opacity: 1;
+	}
+
+	.rf-ab__text,
+	.rf-ab__icon,
+	.rf-ab__icon--own {
+		transform: translateX(0.25em);
+	}
+}
+
+// ------------------------------------------------------------------ 18 Stacked shadow: lifts, with two colored layers under it.
+.rf-ab .rf-ab--stack-shadow {
+	min-width: var(--ab-min-w, 8.2em);
+	min-height: 2.5em;
+	padding: var(--ab-pad, 0.55em 1.4em);
+	border-radius: var(--ab-radius, 5px);
+	background: var(--ab-bg, #171717);
+	color: var(--ab-text, #fff);
+	font-size: 17px;
+	font-weight: 500;
+	transition: transform t(0.4s), box-shadow t(0.4s);
+
+	&:active {
+		transform: translateY(-0.3em);
+		box-shadow: 0 0.12em 0 -0.12em var(--ab-c1, #f85959), 0 0.5em 0 -0.25em var(--ab-c2, #39a2db), 0 0.75em 0.6em -0.2em var(--ab-c2, #39a2db);
+		transition-duration: t(0.2s);
+	}
+}
+
+@include on(stack-shadow) {
+	color: var(--ab-text-h, var(--ab-text, #fff));
+	transform: translateY(-0.6em);
+	box-shadow: 0 0.44em 0 -0.12em var(--ab-c1, #f85959), 0 0.94em 0 -0.25em var(--ab-c2, #39a2db), 0 1em 0.6em -0.2em var(--ab-c2, #39a2db);
+}
+
+// ------------------------------------------------------------------ 19 Space: stars drift past inside a glowing edge.
+.rf-ab .rf-ab--space {
+	min-width: var(--ab-min-w, 13em);
+	min-height: 3em;
+	padding: var(--ab-pad, 0.6em 1.6em);
+	overflow: hidden;
+	isolation: isolate;
+	border: double 4px transparent;
+	border-radius: var(--ab-radius, 5em);
+	background-image: linear-gradient(var(--ab-bg, #212121), var(--ab-bg, #212121)), linear-gradient(137.48deg, var(--ab-c1, #ffdb3b) 10%, var(--ab-c2, #fe53bb) 45%, var(--ab-c3, #8f51ea) 67%, #0044ff 87%);
+	background-size: 300% 300%;
+	background-origin: border-box;
+	background-clip: padding-box, border-box;
+	animation: rf-ab-sway t(5s) ease infinite;
+	transition: transform t(0.5s);
+
+	.rf-ab__text {
+		color: var(--ab-text, #fff);
+		font-size: 0.75em;
+		letter-spacing: 0.35em;
+		text-shadow: 0 0 4px #fff;
+		text-transform: uppercase;
+	}
+
+	.rf-ab__stars {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		overflow: hidden;
+		border-radius: inherit;
+		transition: background-color t(0.5s);
+
+		span {
+			position: relative;
+			display: block;
+			width: 200em;
+			height: 200em;
+
+			&::before,
+			&::after {
+				content: "";
+				position: absolute;
+				background-image: radial-gradient(#fff 1px, transparent 1%);
+				background-size: 50px 50px;
+			}
+
+			&::before {
+				top: 0;
+				left: -50%;
+				width: 170%;
+				height: 500%;
+				opacity: 0.5;
+				animation: rf-ab-stars-up t(60s) linear infinite;
+			}
+
+			&::after {
+				top: -10em;
+				left: -100em;
+				width: 100%;
+				height: 100%;
+				animation: rf-ab-turn t(90s) linear infinite reverse;
+			}
+		}
+	}
+
+	.rf-ab__glow {
+		position: absolute;
+		z-index: -1;
+		display: flex;
+		width: 12em;
+		pointer-events: none;
+
+		span {
+			width: 100%;
+			height: 1.9em;
+			filter: blur(2em);
+			animation: rf-ab-pulse t(4s) infinite;
+
+			&:first-child {
+				background: color-mix(in srgb, var(--ab-c2, #fe53bb) 64%, transparent);
+			}
+
+			&:last-child {
+				background: color-mix(in srgb, var(--ab-c3, #8f51ea) 70%, transparent);
+			}
+		}
+	}
+
+	&:active {
+		border: double 4px var(--ab-c2, #fe53bb);
+		animation: none;
+	}
+}
+
+@include on(space) {
+	transform: scale(1.1);
+
+	.rf-ab__stars {
+		z-index: 1;
+		background-color: var(--ab-bg, #212121);
+	}
+}
+
+@keyframes rf-ab-sway {
+	50% {
+		background-position: 100% 50%;
+	}
+}
+
+@keyframes rf-ab-stars-up {
+	to {
+		transform: translateY(-135em);
+	}
+}
+
+@keyframes rf-ab-pulse {
+	0%,
+	100% {
+		transform: scale(0.75);
+	}
+
+	70% {
+		transform: scale(1);
+	}
+}
+
+// ------------------------------------------------------------------ 20 Gold shimmer: the gold edge shimmers across.
+.rf-ab .rf-ab--gold {
+	min-width: var(--ab-min-w, 8.75em);
+	min-height: 2.5em;
+	padding: var(--ab-pad, 0.6em 1.6em);
+	overflow: hidden;
+	border-radius: var(--ab-radius, 10px);
+	background: linear-gradient(to right, var(--ab-c1, #77530a), var(--ab-c2, #ffd277), var(--ab-c1, #77530a), var(--ab-c1, #77530a), var(--ab-c2, #ffd277), var(--ab-c1, #77530a));
+	background-position: left;
+	background-size: 250%;
+	color: var(--ab-text, var(--ab-c2, #ffd277));
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	transition: background-position t(1s), transform t(0.2s);
+
+	.rf-ab__fill {
+		display: block;
+		inset: 5% 1.5%;
+		border-radius: calc(var(--ab-radius, 10px) - 2px);
+		background: var(--ab-bg, rgba(0, 0, 0, 0.84));
+	}
+
+	&:active {
+		transform: scale(0.95);
+	}
+}
+
+@include on(gold) {
+	background-position: right;
+	color: var(--ab-text-h, var(--ab-text, var(--ab-c2, #ffd277)));
+}
+
+// ------------------------------------------------------------------ 21 Outline wipe: outlined letters fill with a glowing color.
+.rf-ab .rf-ab--outline-wipe {
+	padding: var(--ab-pad, 0);
+	border-radius: var(--ab-radius, 0);
+	color: transparent;
+	font-size: 32px;
+	font-weight: 700;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	-webkit-text-stroke: 1px var(--ab-text, rgba(29, 29, 31, 0.6));
+
+	.rf-ab__wipe {
+		position: absolute;
+		inset: var(--ab-pad, 0);
+		z-index: 3;
+		box-sizing: border-box;
+		width: 0;
+		overflow: hidden;
+		border-right: 0.19em solid var(--ab-c1, #37ff8b);
+		color: var(--ab-c1, #37ff8b);
+		-webkit-text-stroke: 1px var(--ab-c1, #37ff8b);
+		transition: width t(0.5s), filter t(0.5s);
+	}
+}
+
+@include on(outline-wipe) {
+	.rf-ab__wipe {
+		width: 100%;
+		filter: drop-shadow(0 0 23px var(--ab-c1, #37ff8b));
+	}
+}
+
+// ------------------------------------------------------------------ 22 Underline wipe: the text fills from the left, a line draws under it.
+.rf-ab .rf-ab--underline-wipe {
+	gap: 0.5em;
+	padding: var(--ab-pad, 0.2em 0);
+	color: var(--ab-text, #111);
+	font-size: 20px;
+	white-space: nowrap;
+
+	&::after {
+		content: "";
+		position: absolute;
+		bottom: -0.15em;
+		left: 0;
+		width: 0;
+		height: 2px;
+		background: var(--ab-c1, #c84747);
+		transition: width t(0.3s) ease-out;
+	}
+
+	.rf-ab__wipe {
+		position: absolute;
+		inset: 0;
+		width: 0;
+		overflow: hidden;
+		color: var(--ab-text-h, var(--ab-c1, #c84747));
+		transition: width t(0.3s) ease-out;
+	}
+
+	.rf-ab__icon,
+	.rf-ab__icon--own {
+		width: 0.75em;
+		height: 0.75em;
+		transition: transform t(0.2s), color t(0.2s);
+		transition-delay: t(0.2s);
+	}
+}
+
+@include on(underline-wipe) {
+	&::after,
+	.rf-ab__wipe {
+		width: 100%;
+	}
+
+	.rf-ab__icon,
+	.rf-ab__icon--own {
+		color: var(--ab-text-h, var(--ab-c1, #c84747));
+		transform: translateX(0.25em);
+	}
+}
+
+// ------------------------------------------------------------------ phones: nothing wider than the screen.
+// The wipes cover the text letter for letter, so their text stays on one line: on a phone it is smaller instead.
+@media (max-width: 767px) {
+	.rf-ab .rf-ab--outline-wipe {
+		font-size: min(32px, 7.5vw);
+	}
+
+	.rf-ab .rf-ab--underline-wipe {
+		font-size: min(20px, 5vw);
+	}
+}
+
+// Reduced motion: no turning, drifting or running; a hover look shows at once.
+@media (prefers-reduced-motion: reduce) {
+	.rf-ab .rf-ab__btn,
+	.rf-ab .rf-ab__btn *,
+	.rf-ab .rf-ab__btn::before,
+	.rf-ab .rf-ab__btn::after,
+	.rf-ab .rf-ab__btn *::before,
+	.rf-ab .rf-ab__btn *::after {
+		animation: none !important;
+		transition-duration: 0.01ms !important;
+		transition-delay: 0s !important;
+	}
+}

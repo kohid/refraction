@@ -80,6 +80,9 @@ Things that went wrong once and how to get them right the first time. Read this 
 - Parts placed in a row of a small box (a choice tile) must never draw over each other: a grid with `minmax(0, ...)` columns lets words overflow into the next cell. Use wrapping flex lines (sides `flex: 1 1 0` so the center stays centered) and check on a phone that no part's box crosses another's. Room kept for corner marks must be the same on both sides, or a centered part moves off center.
 - A repeater row's control can use `conditions` (relation and nested terms) as well as `condition`: an OR across two settings ("a number line, or one line for a field") needs `conditions`. A check that changes a row's settings with `$e.run( 'document/elements/settings' )` does not redraw the open row's panel: change the row's own select in the panel to test which controls show.
 - Form number fields with a minimum: from empty the first + gives the minimum (0), not 1. A check counting presses must start from a typed number.
+- Highlight Words adds itself to every widget with a text control: a widget that splits or repeats its text (letters in spans, a copy laid over the text for a wipe) must be in its `EXCLUDE`, or the highlight spans break the look.
+- animejs v4 `utils.set( el, { opacity: '' } )` does not take the inline style off: remove the properties (`el.style.removeProperty`) to give the look back to the CSS.
+- A hover look that must also work on phones: write it once in a mixin for `:hover` inside `@media (hover: hover)`, a class the script sets on a tap (`.is-on`), and `:focus-visible`; plain `:hover` sticks after a tap on touch screens.
 - `.rfb-look-*` sits on the field wrapper (`.rfb-field`), not on the `fieldset.rfb-choice`: a list is `.rfb-field:not([class*="rfb-look-"])`.
 
 ## Scripts and animation

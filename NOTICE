@@ -35,3 +35,9 @@ The icon library's Solar icons in assets/lib/solar are the Solar icon set by 480
 Attribution 4.0 International (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/).
 They come from the @iconify-json/solar package, split by style by scripts/build-solar-icons.mjs, which
 also marks the second layer of the duotone icons with a class so that its color can be changed.
+
+Animated Button designs
+-----------------------
+The Animated Button widget's 22 designs (modules/animated-button) are rewritten after button
+designs the owner supplied from Uiverse.io (MIT license) and CodePen; their markup and styles
+were adapted (sizes in em, colors as settings, touch and reduced motion) for this plugin.
