@@ -31,13 +31,14 @@ Module `modules/animated-button` (0.162.0), widget `refraction-animated-button`.
 
 ## Settings
 
-Content > Button: Design, Text (dynamic tags), Text after a click and Back after (Paper plane), **Acts as** (0.163.0: a link or a button; Steps: Back; Steps: Next; Form: Submit, see below), Link (empty: a `button type=button` that plays its click; not offered while it acts as a form button), Icon (the design's own, one you choose, or none; only the designs with an icon), Alignment (per device: left, center, right, full width), Button ID, **Show the hover look in Edit Mode** (to see and set the hover look while editing; visitors never see it unless they point or tap).
+Content > Button: Design, Text (dynamic tags), Text after a click and Back after (Paper plane), **Acts as** (0.163.0: a link or a button; Steps: Back; Steps: Next; Form: Submit, see below), **Controls** (0.164.0: which Steps widget, see below), Link (empty: a `button type=button` that plays its click; not offered while it acts as a form button), Icon (the design's own, one you choose, or none; 0.164.0: every design takes a chosen icon, the 13 without one of their own have none until one is chosen), Alignment (per device: left, center, right, full width), Button ID, **Show the hover look in Edit Mode** (to see and set the hover look while editing; visitors never see it unless they point or tap).
 
 Style (0.163.0; every color and size left empty keeps the design's own):
 
 - **Button**: font (its size scales the whole button); Normal / Hover tabs: Button color, Text color, and on Hover a Box shadow; Padding, Smallest width (per device), Box shadow (replaces the design's own shadow).
 - **Border and corners**: Border (the design's own, none, solid, double, dotted, dashed, groove), width (per device), color Normal / Hover; Rounded corners. The designs that draw their edge themselves (Nebula, Running border, Rainbow, Gradient glow, Paper plane, Gradient ring, Space and the two text wipes) leave the border out and say where their edge is set: in their own section.
-- **Icon** (designs with an icon): Size (per device), Space to the text, Position (before or after the text), Color Normal / Hover, Motion on hover (the design's own, none, forward, back, up, down, grows, spins round, nudges again and again) and how far it moves.
+- **Gradient border** (0.164.0, every design): on/off, width, angle, colors 1-3 for Normal and Hover, the gradient stays / runs along the edge / turns round, all the time or on hover, and how long once round. It is a real element, `span.rf-ab__frame` (first in the button, `inset: 0`, `border-radius: inherit`, z-index above the parts), a gradient masked to a ring as wide as its padding (`mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)`). No `::before` / `::after`, so it leaves the pseudo elements the designs draw with alone, and it moves with the button. Turning animates a registered angle (`@property --ab-gb-turn`) in a `conic-gradient`; running moves a 300% background.
+- **Icon** (a design with its own icon, or any design with a chosen one): Size (per device), Space to the text, Position (before or after the text), Color Normal / Hover, Motion on hover (the design's own, none, forward, back, up, down, grows, spins round, nudges again and again) and how far it moves.
 - **Effect and motion**: Effect speed (times the design's own time), Easing (the design's own, smooth, ease, starts slow, ends slow, slow at both ends, even, overshoots and settles, snappy), Button on hover (lifts, grows, lifts and grows, shrinks, tilts), Button when pressed (shrinks, pushes down), Asks for attention (pulses, wobbles, bounces, shakes) and every how many seconds.
 - **Design: <name>**, only for the chosen design, its own settings from its reference:
 
@@ -51,7 +52,7 @@ Style (0.163.0; every color and size left empty keeps the design's own):
 | Nebula glow | Glow colors 1-3, edge thickness, glow turn time (and on hover), stars shown or hidden |
 | Arrow reveal | Mark (», →, ›, ➜, +, ✓), its color, the room it takes |
 | Slide fill | Fill color, the text squeezes or stays |
-| Growing pill | Pill color, pill size before hover |
+| Growing pill | Pill color, pill color on hover (0.164.0), pill size before hover; Button color Normal / Hover now fills behind it (it had none) |
 | Glow orb | Orb colors 1-3, orb size (and on hover), blur, turn time |
 | Running border | Band colors 1-4, edge thickness, run time, runs on hover or all the time |
 | Rainbow text | Rainbow colors 1-3, edge thickness, edge blur, rainbow or plain text |
@@ -77,6 +78,8 @@ Put Animated Buttons in a form (anywhere in it, for example in a row after the S
 - Site (`form-builder` frontend.js, `syncStepRoles()` / `bindStepRoles()`): on each step change the Steps widget's own Back, Next (and Submit) that have an animated stand-in get `.rfb-step-replaced` (hidden), and each animated button's widget gets `.rf-ab-step-off` where its own would be hidden (Back on the first step, Next on the last, Submit before the last). A click on the animated Back or Next clicks the own one, so the step's checks and the step change stay the Steps widget's; Submit sends the form natively (the form checks every step first).
 - Edit Mode (`previewSteps()`): the same, and the animated buttons that do not show on the step stay in place faded (opacity .35, dashed outline) so they can still be clicked and edited; a click on the animated Back or Next moves the preview (and selects that button, as any click in Edit Mode does). An Animated Button drawn again (a setting changed) sends `refraction:step-role` so the Steps widget sorts them at once.
 - Without a Steps widget, Submit still submits its form; Back and Next do nothing.
+
+**Controls (0.164.0).** With more than one Steps widget on a page, "Controls" says which one a button drives. Edit Mode fills the list (`assets/js/editor.js`, `animated-button-editor`) with the page's Steps widgets named by their step titles ("Steps 2: Extras → Notes"; the value is the element id), and "Pick it on the page" takes the Steps widget clicked in the preview (the Connector's way of picking: capturing mousedown / click, Esc cancels). The button carries `data-rf-step-target`. `stepRoleButtons()` gives each Steps widget the buttons aimed at it, anywhere on the page, plus the buttons aimed at none inside its form when it is the form's first Steps widget (in Edit Mode, the page's first). On the site the Steps widgets of one form make one run of steps, so a button aimed at any of them drives that run; a Submit outside the form sends it (`requestSubmit()`). `TARGETS` in the editor script lists the widgets a button can drive, for more kinds later.
 
 Check: `scripts/check-animated-button-steps.mjs` (Edit Mode, the panel note, and on desktop and phone: which buttons show on each step, the required field stopping Next, Back, Submit sending the form).
 

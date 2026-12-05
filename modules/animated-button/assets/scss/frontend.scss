@@ -95,6 +95,8 @@
 }
 
 .rf-ab__icon {
+	position: relative;
+	z-index: 2;
 	flex: none;
 	width: 1.15em;
 	height: 1.15em;
@@ -685,6 +687,9 @@
 .rf-ab .rf-ab--pill-grow {
 	min-height: var(--ab-pill, 2.8em);
 	padding: var(--ab-pad, 0.6em 1.1em);
+	border-radius: var(--ab-radius, 3em);
+	// No button color of its own (the pill is the look); Button color (Normal / Hover) fills behind it.
+	background: var(--ab-bg, transparent);
 	color: var(--ab-text, #234567);
 	font-weight: 700;
 	letter-spacing: 0.05em;
@@ -697,7 +702,7 @@
 		width: var(--ab-pill, 2.8em);
 		border-radius: var(--ab-radius, 3em);
 		background: var(--ab-c1, #b1dae7);
-		transition: width t(0.3s) ease;
+		transition: width t(0.3s) ease, background-color t(0.3s) ease;
 	}
 
 	.rf-ab__icon,
@@ -720,6 +725,7 @@
 
 	&::before {
 		width: 100%;
+		background: var(--ab-c1-h, var(--ab-c1, #b1dae7));
 	}
 
 	.rf-ab__icon,
@@ -802,8 +808,11 @@
 	}
 
 	.rf-ab__text {
-		display: block;
+		display: flex;
 		flex: 1 1 auto;
+		align-items: center;
+		justify-content: center;
+		gap: 0.6em;
 		padding: var(--ab-pad, 0.95em 1.4em);
 		border-radius: calc(var(--ab-radius, 6px) - 3px);
 		background: var(--ab-bg, #000);
@@ -1440,7 +1449,15 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 	letter-spacing: 0.1em;
 	text-transform: uppercase;
 	white-space: nowrap;
+	background: var(--ab-bg, transparent);
 	-webkit-text-stroke: var(--ab-stroke, 1px) var(--ab-text, rgba(29, 29, 31, 0.6));
+
+	// A chosen icon is drawn, not outlined like the letters.
+	.rf-ab__icon,
+	.rf-ab__icon--own {
+		color: var(--ab-text, rgba(29, 29, 31, 0.6));
+		-webkit-text-stroke: 0;
+	}
 
 	.rf-ab__wipe {
 		position: absolute;
@@ -1467,6 +1484,7 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 .rf-ab .rf-ab--underline-wipe {
 	gap: 0.5em;
 	padding: var(--ab-pad, 0.2em 0);
+	background: var(--ab-bg, transparent);
 	color: var(--ab-text, #111);
 	font-size: 20px;
 	white-space: nowrap;
@@ -1724,6 +1742,74 @@ $ab-attention: pulse, wobble, bounce, shake;
 	8%,
 	16% {
 		transform: translateX(0.2em);
+	}
+}
+
+// ------------------------------------------------------------------ Gradient border (0.164.0), any design
+// A real element (span.rf-ab__frame, first in the button): a gradient, masked to a ring as wide as its padding. No
+// ::before / ::after, so it leaves the designs' own pseudo elements alone; inside the button, it moves with it.
+@property --ab-gb-turn {
+	syntax: "<angle>";
+	inherits: false;
+	initial-value: 0deg;
+}
+
+.rf-ab .rf-ab__frame {
+	position: absolute;
+	inset: 0;
+	z-index: 4;
+	box-sizing: border-box;
+	padding: var(--ab-gb-w, 2px);
+	border-radius: inherit;
+	background: linear-gradient(var(--ab-gb-angle, 135deg), var(--ab-gb1, #ff4d8d), var(--ab-gb2, #7b5cff), var(--ab-gb3, #22d3ee), var(--ab-gb1, #ff4d8d));
+	background-size: 100% 100%;
+	pointer-events: none;
+	-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+.rf-ab-gb-run .rf-ab .rf-ab__frame {
+	background-size: 300% 300%;
+	animation: rf-ab-gb-run var(--ab-gb-time, 3s) linear infinite alternate;
+}
+
+.rf-ab-gb-turn .rf-ab .rf-ab__frame {
+	background: conic-gradient(from var(--ab-gb-turn), var(--ab-gb1, #ff4d8d), var(--ab-gb2, #7b5cff), var(--ab-gb3, #22d3ee), var(--ab-gb1, #ff4d8d));
+	animation: rf-ab-gb-turn var(--ab-gb-time, 3s) linear infinite;
+}
+
+// "On hover": still until pointed at, tapped or focused.
+.rf-ab-gb-when-hover .rf-ab .rf-ab__frame {
+	animation-play-state: paused;
+}
+
+@include hovered(".rf-ab-gb-when-hover") {
+	.rf-ab__frame {
+		animation-play-state: running;
+	}
+}
+
+// Hover colors: the normal color written twice by the panel, as the button and text colors.
+@include hovered {
+	--ab-gb1: var(--ab-gb1-h, var(--ab-gb1-n));
+	--ab-gb2: var(--ab-gb2-h, var(--ab-gb2-n));
+	--ab-gb3: var(--ab-gb3-h, var(--ab-gb3-n));
+}
+
+@keyframes rf-ab-gb-run {
+	from {
+		background-position: 0% 50%;
+	}
+
+	to {
+		background-position: 100% 50%;
+	}
+}
+
+@keyframes rf-ab-gb-turn {
+	to {
+		--ab-gb-turn: 360deg;
 	}
 }
 

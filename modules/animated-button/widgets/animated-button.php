@@ -214,6 +214,7 @@ class Animated_Button extends Widget_Base {
 			],
 			'pill-grow' => [
 				[ 'c1', esc_html__( 'Pill color', 'refraction' ), 'color', '--ab-c1' ],
+				[ 'c1_hover', esc_html__( 'Pill color on hover', 'refraction' ), 'color', '--ab-c1-h' ],
 				[ 'size', esc_html__( 'Pill size before hover', 'refraction' ), 'size', '--ab-pill', [ 'own' => '2.8em', 'max' => 10 ] ],
 			],
 			'glow-orb' => array_merge( $colors3( esc_html__( 'Orb', 'refraction' ) ), [
@@ -418,6 +419,25 @@ class Animated_Button extends Widget_Base {
 			'description' => esc_html__( 'In a form with a Steps widget, this button takes the place of the Steps widget\'s own Back, Next or Submit: it shows on the same steps and does the same. Submit sends the form (any form).', 'refraction' ),
 			'separator' => 'before',
 		] );
+		// Which Steps widget it drives (0.164.0): Edit Mode lists the page's Steps widgets by their step titles
+		// (assets/js/editor.js), or one is picked on the page. Empty: the first Steps widget of its form.
+		$this->add_control( 'step_target', [
+			'label' => esc_html__( 'Controls', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [ '' => esc_html__( 'The Steps widget of its form', 'refraction' ) ],
+			'label_block' => true,
+			'description' => esc_html__( 'With more than one Steps widget, choose the one this button drives. It can then sit anywhere on the page, also outside the form.', 'refraction' ),
+			'condition' => [ 'step_role!' => '' ],
+		] );
+		$this->add_control( 'step_target_pick', [
+			'type' => Controls_Manager::BUTTON,
+			'label' => esc_html__( 'Or', 'refraction' ),
+			'text' => esc_html__( 'Pick it on the page', 'refraction' ),
+			'event' => 'refraction:animatedButtonPick',
+			'description' => esc_html__( 'Then click the Steps widget on the page (Esc cancels).', 'refraction' ),
+			'condition' => [ 'step_role!' => '' ],
+		] );
 		$this->add_control( 'link', [
 			'label' => esc_html__( 'Link', 'refraction' ),
 			'type' => Controls_Manager::URL,
@@ -435,7 +455,8 @@ class Animated_Button extends Widget_Base {
 				'custom' => esc_html__( 'Choose one', 'refraction' ),
 				'none' => esc_html__( 'None', 'refraction' ),
 			],
-			'condition' => [ 'design' => self::icon_designs() ],
+			// Every design takes an icon (0.164.0); the designs without one of their own have none until one is chosen.
+			'description' => esc_html__( 'Designs without an icon of their own have none until you choose one.', 'refraction' ),
 			'separator' => 'before',
 		] );
 		$this->add_control( 'icon', [
@@ -444,7 +465,7 @@ class Animated_Button extends Widget_Base {
 			'default' => [ 'value' => 'fas fa-arrow-right', 'library' => 'fa-solid' ],
 			'skin' => 'inline',
 			'label_block' => false,
-			'condition' => [ 'design' => self::icon_designs(), 'icon_mode' => 'custom' ],
+			'condition' => [ 'icon_mode' => 'custom' ],
 		] );
 		$this->add_responsive_control( 'align', [
 			'label' => esc_html__( 'Alignment', 'refraction' ),
@@ -616,7 +637,20 @@ class Animated_Button extends Widget_Base {
 		$this->start_controls_section( 'section_style_icon', [
 			'label' => esc_html__( 'Icon', 'refraction' ),
 			'tab' => Controls_Manager::TAB_STYLE,
-			'condition' => [ 'design' => self::icon_designs(), 'icon_mode!' => 'none' ],
+			// A design with its own icon (unless none), or any design with a chosen one.
+			'conditions' => [
+				'relation' => 'or',
+				'terms' => [
+					[ 'name' => 'icon_mode', 'operator' => '===', 'value' => 'custom' ],
+					[
+						'relation' => 'and',
+						'terms' => [
+							[ 'name' => 'design', 'operator' => 'in', 'value' => self::icon_designs() ],
+							[ 'name' => 'icon_mode', 'operator' => '!==', 'value' => 'none' ],
+						],
+					],
+				],
+			],
 		] );
 		$this->add_responsive_control( 'icon_size', [
 			'label' => esc_html__( 'Size', 'refraction' ),
@@ -770,6 +804,88 @@ class Animated_Button extends Widget_Base {
 		] );
 		$this->end_controls_section();
 
+		// ---------------------------------------------------------------- Gradient border (0.164.0), every design.
+		// A real element (span.rf-ab__frame) inside the button, a gradient masked to a ring: no ::before / ::after,
+		// so it never fights the pseudo elements the designs draw with, and it moves with the button.
+		$this->start_controls_section( 'section_style_gradient_border', [ 'label' => esc_html__( 'Gradient border', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
+		$this->add_control( 'gb', [
+			'label' => esc_html__( 'Gradient border', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'description' => esc_html__( 'Any design. Drawn over the button\'s edge, inside its corners.', 'refraction' ),
+		] );
+		$gb = [ 'gb' => 'yes' ];
+		$this->add_responsive_control( 'gb_width', [
+			'label' => esc_html__( 'Width', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', 'em' ],
+			'range' => [ 'px' => [ 'min' => 1, 'max' => 16 ], 'em' => [ 'min' => 0.05, 'max' => 1, 'step' => 0.01 ] ],
+			'description' => esc_html__( 'Empty: 2px.', 'refraction' ),
+			'selectors' => [ $box => '--ab-gb-w: {{SIZE}}{{UNIT}};' ],
+			'condition' => $gb,
+		] );
+		$this->add_control( 'gb_angle', [
+			'label' => esc_html__( 'Angle', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'deg' ],
+			'range' => [ 'deg' => [ 'min' => 0, 'max' => 360 ] ],
+			'description' => esc_html__( 'Empty: 135deg.', 'refraction' ),
+			'selectors' => [ $box => '--ab-gb-angle: {{SIZE}}deg;' ],
+			'condition' => $gb,
+		] );
+		$this->start_controls_tabs( 'tabs_gb', [ 'condition' => $gb ] );
+
+		foreach ( [ 'normal' => esc_html__( 'Normal', 'refraction' ), 'hover' => esc_html__( 'Hover', 'refraction' ) ] as $state => $state_label ) {
+			$this->start_controls_tab( 'tab_gb_' . $state, [ 'label' => $state_label ] );
+
+			foreach ( [ 1, 2, 3 ] as $n ) {
+				$this->add_control( 'gb_c' . $n . ( 'hover' === $state ? '_hover' : '' ), [
+					/* translators: %d: 1, 2 or 3. */
+					'label' => sprintf( esc_html__( 'Color %d', 'refraction' ), $n ),
+					'type' => Controls_Manager::COLOR,
+					// The panel writes a normal color twice: on hover the color becomes the hover one, else stays.
+					'selectors' => [ $box => 'hover' === $state ? '--ab-gb' . $n . '-h: {{VALUE}};' : '--ab-gb' . $n . ': {{VALUE}}; --ab-gb' . $n . '-n: {{VALUE}};' ],
+				] );
+			}
+
+			$this->end_controls_tab();
+		}
+
+		$this->end_controls_tabs();
+		$this->add_control( 'gb_motion', [
+			'label' => esc_html__( 'The gradient', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'Stays', 'refraction' ),
+				'run' => esc_html__( 'Runs along the edge', 'refraction' ),
+				'turn' => esc_html__( 'Turns round', 'refraction' ),
+			],
+			'prefix_class' => 'rf-ab-gb-',
+			'condition' => $gb,
+		] );
+		$this->add_control( 'gb_when', [
+			'label' => esc_html__( 'Moves', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'All the time', 'refraction' ),
+				'hover' => esc_html__( 'On hover', 'refraction' ),
+			],
+			'prefix_class' => 'rf-ab-gb-when-',
+			'condition' => $gb + [ 'gb_motion!' => '' ],
+		] );
+		$this->add_control( 'gb_time', [
+			'label' => esc_html__( 'Once round in (seconds)', 'refraction' ),
+			'type' => Controls_Manager::NUMBER,
+			'min' => 0.2,
+			'max' => 30,
+			'step' => 0.1,
+			'placeholder' => '3',
+			'selectors' => [ $box => '--ab-gb-time: {{VALUE}}s;' ],
+			'condition' => $gb + [ 'gb_motion!' => '' ],
+		] );
+		$this->end_controls_section();
+
 		// ---------------------------------------------------------------- Each design's own settings.
 		foreach ( self::design_params() as $design => $params ) {
 			$this->start_controls_section( 'section_design_' . str_replace( '-', '_', $design ), [
@@ -869,19 +985,20 @@ class Animated_Button extends Widget_Base {
 			case 'gold':
 			case 'stack-shadow':
 			case 'arrow-reveal':
-				return '<span class="rf-ab__fill" aria-hidden="true"></span>' . $label;
+				// The Running border's face is its text box: a chosen icon goes in it.
+				return '<span class="rf-ab__fill" aria-hidden="true"></span>' . ( 'gradient-border' === $design && $icon ? '<span class="rf-ab__text">' . $text . $icon . '</span>' : $label . $icon );
 			case 'angled':
-				return '<span class="rf-ab__shape" aria-hidden="true"></span>' . $label;
+				return '<span class="rf-ab__shape" aria-hidden="true"></span>' . $label . $icon;
 			case 'icon-cycle':
 				return $label . '<span class="rf-ab__icons">' . ( $icon ? '<span class="rf-ab__rest">' . $icon . '</span>' : '' ) . self::cycle_icons() . '</span>';
 			case 'bloom':
-				return '<span class="rf-ab__bg" aria-hidden="true"><span class="rf-ab__layers"><span class="rf-ab__layer is-1"></span><span class="rf-ab__layer is-2"></span><span class="rf-ab__layer is-3"></span></span></span><span class="rf-ab__roll"><span class="rf-ab__text">' . $text . '</span>' . $copy . '</span>';
+				return '<span class="rf-ab__bg" aria-hidden="true"><span class="rf-ab__layers"><span class="rf-ab__layer is-1"></span><span class="rf-ab__layer is-2"></span><span class="rf-ab__layer is-3"></span></span></span><span class="rf-ab__roll"><span class="rf-ab__text">' . $text . '</span>' . $copy . '</span>' . $icon;
 			case 'nebula':
 				return '<span class="rf-ab__stars" aria-hidden="true"></span><span class="rf-ab__content">' . $label . $icon . '</span>';
 			case 'glow-orb':
-				return '<span class="rf-ab__orb" aria-hidden="true"><span></span></span>' . $label;
+				return '<span class="rf-ab__orb" aria-hidden="true"><span></span></span>' . $label . $icon;
 			case 'rainbow':
-				return '<span class="rf-ab__text rf-ab__gtext">' . $text . '</span>';
+				return '<span class="rf-ab__text rf-ab__gtext">' . $text . '</span>' . $icon;
 			case 'plane':
 				$done = trim( (string) ( $s['text_done'] ?? '' ) );
 				$check = '<svg class="rf-ab__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 22.75C6.07 22.75 1.25 17.93 1.25 12C1.25 6.07 6.07 1.25 12 1.25C17.93 1.25 22.75 6.07 22.75 12C22.75 17.93 17.93 22.75 12 22.75ZM12 2.75C6.9 2.75 2.75 6.9 2.75 12C2.75 17.1 6.9 21.25 12 21.25C17.1 21.25 21.25 17.1 21.25 12C21.25 6.9 17.1 2.75 12 2.75Z"></path><path fill="currentColor" d="M10.5795 15.5801C10.3795 15.5801 10.1895 15.5001 10.0495 15.3601L7.21945 12.5301C6.92945 12.2401 6.92945 11.7601 7.21945 11.4701C7.50945 11.1801 7.98945 11.1801 8.27945 11.4701L10.5795 13.7701L15.7195 8.6301C16.0095 8.3401 16.4895 8.3401 16.7795 8.6301C17.0695 8.9201 17.0695 9.4001 16.7795 9.6901L11.1095 15.3601C10.9695 15.5001 10.7795 15.5801 10.5795 15.5801Z"></path></svg>';
@@ -893,15 +1010,15 @@ class Animated_Button extends Widget_Base {
 			case 'gradient-ring':
 				return '<span class="rf-ab__ring" aria-hidden="true"></span><span class="rf-ab__content">' . $label . $icon . '</span>';
 			case 'space':
-				return '<span class="rf-ab__stars" aria-hidden="true"><span></span></span><span class="rf-ab__glow" aria-hidden="true"><span></span><span></span></span><strong class="rf-ab__text">' . $text . '</strong>';
+				return '<span class="rf-ab__stars" aria-hidden="true"><span></span></span><span class="rf-ab__glow" aria-hidden="true"><span></span><span></span></span><strong class="rf-ab__text">' . $text . '</strong>' . $icon;
 			case 'outline-wipe':
 				// A space on each side, as in the text: the wipe's bar starts before the first letter.
-				return '<span class="rf-ab__text">&nbsp;' . $text . '&nbsp;</span><span class="rf-ab__wipe" aria-hidden="true">&nbsp;' . $text . '&nbsp;</span>';
+				return '<span class="rf-ab__text">&nbsp;' . $text . '&nbsp;</span><span class="rf-ab__wipe" aria-hidden="true">&nbsp;' . $text . '&nbsp;</span>' . $icon;
 			case 'underline-wipe':
 				return '<span class="rf-ab__label"><span class="rf-ab__text">' . $text . '</span><span class="rf-ab__wipe" aria-hidden="true">' . $text . '</span></span>' . $icon;
 		}
 
-		// invert-sweep, pill-grow, circle-arrow, shine: the text, then the icon.
+		// invert-sweep, pill-grow, circle-arrow, shine, stack-shadow...: the text, then the icon.
 		return $label . $icon;
 	}
 
@@ -924,6 +1041,13 @@ class Animated_Button extends Widget_Base {
 		// Steps widget's own would show, and a click does what that one does.
 		if ( '' !== $role ) {
 			$this->add_render_attribute( 'button', 'data-rf-step-role', $role );
+
+			// The Steps widget it drives (an element id), when one was chosen (0.164.0).
+			$target = preg_replace( '/[^a-z0-9]/i', '', (string) ( $s['step_target'] ?? '' ) );
+
+			if ( '' !== $target ) {
+				$this->add_render_attribute( 'button', 'data-rf-step-target', $target );
+			}
 		}
 
 		$id = sanitize_html_class( (string) ( $s['button_id'] ?? '' ) );
@@ -934,6 +1058,11 @@ class Animated_Button extends Widget_Base {
 
 		echo '<div class="rf-ab rf-ab-design-' . esc_attr( $design ) . '"><span class="rf-ab__wrap">';
 		echo '<' . $tag . ' ' . $this->get_render_attribute_string( 'button' ) . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $tag is a or button.
+		// The gradient border (0.164.0): a real element, first, under the design's own parts' text.
+		if ( 'yes' === ( $s['gb'] ?? '' ) ) {
+			echo '<span class="rf-ab__frame" aria-hidden="true"></span>';
+		}
+
 		echo $this->inner( $design, $s ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
 		echo '</' . $tag . '></span></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}

@@ -8,6 +8,9 @@
  * - site: on each step only the right animated buttons show and none of the Steps widget's own; Next keeps the
  *   step's checks (an empty required field stops it); Back goes back; Submit (the form's one submit) sends the form.
  * - phone (390, touch): the buttons fit, a tap on Next goes on.
+ * - 0.164.0, "Controls": Next is aimed at its Steps widget by id (the site honours it); a second Steps widget in
+ *   the form: the panel lists both by their step titles, a button aimed at the second moves only that one in Edit
+ *   Mode, and "Pick it on the page" aims a button at the Steps widget clicked.
  *
  * Usage: node scripts/check-animated-button-steps.mjs [--site /tmp/dt-site] [--port 8791] [--shots /tmp/ab-steps-shots]
  */
@@ -132,7 +135,7 @@ async function main() {
 			add( steps.children[ 1 ], { elType: 'widget', widgetType: 'rfb-field-email', settings: { field_label: 'Email', field_key: 'email' } } );
 			const row = root;
 			add( row, { elType: 'widget', widgetType: 'refraction-animated-button', settings: { design: 'underline-wipe', text: 'Go back', step_role: 'back' } } );
-			add( row, { elType: 'widget', widgetType: 'refraction-animated-button', settings: { design: 'soft-fill', text: 'Continue', step_role: 'next' } } );
+			add( row, { elType: 'widget', widgetType: 'refraction-animated-button', settings: { design: 'soft-fill', text: 'Continue', step_role: 'next', step_target: steps.id } } );
 			add( row, { elType: 'widget', widgetType: 'refraction-animated-button', settings: { design: 'gradient-ring', text: 'Book it', step_role: 'submit' } } );
 			await new Promise( ( r ) => setTimeout( r, 400 ) );
 			await $e.run( 'document/elements/settings', { container: refraction.settings.page.getEditedView().getContainer(), settings: { post_title: 'Animated steps', rfb_min_seconds: 0, rfb_hourly_limit: 0 } } );
@@ -231,6 +234,50 @@ async function main() {
 			check( device, 'the animated Submit sends the form', sent.length > 0, sent );
 			await ctx.close();
 		}
+
+		// ------------------------------------------------------------ 0.164.0: which Steps widget a button drives
+		const ids = await page.evaluate( async () => {
+			const find = ( c ) => c.children.flatMap( ( x ) => [ x, ...find( x ) ] );
+			const all = find( refraction.getPreviewContainer() );
+			const root = all.find( ( c ) => 'container' === c.model.get( 'elType' ) );
+			const add = ( container, model ) => $e.run( 'document/elements/create', { container, model, options: { edit: false } } );
+			const steps2 = add( root, { elType: 'widget', widgetType: 'rfb-steps', settings: { steps: [ { _id: 'sx1', step_title: 'Extras' }, { _id: 'sx2', step_title: 'Notes' } ] } } );
+			add( steps2.children[ 0 ], { elType: 'widget', widgetType: 'rfb-field-text', settings: { field_label: 'Extras', field_key: 'extras' } } );
+			add( steps2.children[ 1 ], { elType: 'widget', widgetType: 'rfb-field-text', settings: { field_label: 'Notes', field_key: 'notes' } } );
+			const ab = add( root, { elType: 'widget', widgetType: 'refraction-animated-button', settings: { design: 'shine', text: 'Next extras', step_role: 'next', step_target: steps2.id } } );
+			await new Promise( ( res ) => setTimeout( res, 300 ) );
+			return { s1: all.find( ( c ) => 'rfb-steps' === c.model.get( 'widgetType' ) ).id, s2: steps2.id, ab: ab.id };
+		} );
+		await page.waitForTimeout( 3000 );
+		const at = ( id ) => frame.evaluate( ( i ) => [ ...document.querySelectorAll( `.refraction-element-${ i } .rfb-steps-editor > .rfb-step-slot` ) ].findIndex( ( x ) => ! x.classList.contains( 'rfb-ed-hidden' ) ), id );
+		const before = { s1: await at( ids.s1 ), s2: await at( ids.s2 ) };
+		const off = () => frame.evaluate( ( i ) => document.querySelector( `.refraction-element-${ i }` ).classList.contains( 'rf-ab-step-off' ), ids.ab );
+		const offBefore = await off();
+		await frame.locator( `.refraction-element-${ ids.ab } .rf-ab__btn` ).dispatchEvent( 'click' );
+		await page.waitForTimeout( 800 );
+		const after = { s1: await at( ids.s1 ), s2: await at( ids.s2 ) };
+		check( 'edit mode', 'a Next aimed at the second Steps widget moves only that one, and fades on its last step', 0 === before.s2 && 1 === after.s2 && before.s1 === after.s1 && ! offBefore && await off(), JSON.stringify( { before, after, offBefore } ) );
+
+		await page.evaluate( ( i ) => $e.run( 'document/elements/select', { container: refraction.getContainer( i ) } ), ids.ab );
+		await page.waitForTimeout( 1200 );
+		const list = await page.evaluate( () => {
+			const sel = document.querySelector( '.refraction-control-step_target select' );
+			return sel ? { options: [ ...sel.options ].map( ( o ) => o.textContent.trim() ), value: sel.value } : null;
+		} );
+		check( 'panel', '"Controls" lists the page\'s Steps widgets by their step titles, with this one chosen', list && list.options.includes( 'Steps 1: Your details → Contact' ) && list.options.includes( 'Steps 2: Extras → Notes' ) && ids.s2 === list.value, JSON.stringify( list ) );
+		await page.locator( '.refraction-control-step_target' ).scrollIntoViewIfNeeded();
+		await page.screenshot( { path: join( SHOTS, 'panel-controls.png' ), clip: { x: 0, y: 0, width: 420, height: 1000 } } );
+
+		await page.locator( '.refraction-control-step_target_pick button' ).click();
+		await page.waitForTimeout( 400 );
+		await frame.evaluate( ( i ) => {
+			const el = document.querySelector( `.refraction-element-${ i } .rfb-steps-editor` );
+			el.dispatchEvent( new MouseEvent( 'mousedown', { bubbles: true } ) );
+			el.dispatchEvent( new MouseEvent( 'click', { bubbles: true } ) );
+		}, ids.s1 );
+		await page.waitForTimeout( 900 );
+		const picked = await page.evaluate( ( i ) => refraction.getContainer( i ).settings.get( 'step_target' ), ids.ab );
+		check( 'edit mode', '"Pick it on the page": a click on the first Steps widget aims the button at it', ids.s1 === picked, String( picked ) );
 	} catch ( e ) {
 		failures++;
 		console.log( 'FAIL  script / ' + ( e.stack || e.message ).slice( 0, 900 ) );

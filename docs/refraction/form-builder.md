@@ -113,7 +113,7 @@ built once in `classes/form-buttons.php`:
 An Animated Button in a form with "Acts as" Steps: Back / Steps: Next / Form: Submit takes the place of the Steps
 widget's own button, on the site and in Edit Mode: `syncStepRoles()` / `bindStepRoles()` in `frontend.js`, the own
 button hidden with `.rfb-step-replaced`, the animated one hidden off its steps with `.rf-ab-step-off` (faded in Edit
-Mode). `Editor_Forms::has_submit()` and `formHasSubmit()` count an animated Submit. Details:
+Mode). `Editor_Forms::has_submit()` and `formHasSubmit()` count an animated Submit. 0.164.0: a button's "Controls" (`data-rf-step-target`) aims it at one Steps widget; `stepRoleButtons()` decides which buttons each Steps widget drives. Details:
 `docs/refraction/animated-button.md`; check: `scripts/check-animated-button-steps.mjs`.
 
 ## Steps layouts in Edit Mode (0.100.0)

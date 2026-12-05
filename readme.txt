@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.163.0
+Stable tag: 0.164.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,12 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.164.0 =
+* Animated Button: every design can have an icon now. Choose one under Icon. The designs without an icon of their own show none until you do, and the Icon style settings (size, color, position, motion) work for all of them.
+* Animated Button: a gradient border for every design (Style > Gradient border): width, angle, three colors for Normal and Hover, and a gradient that stays, runs along the edge or turns round, all the time or only on hover. It is drawn by its own element, not ::before / ::after, so it never clashes with a design's own effects.
+* Animated Button, Growing pill: the button color (Normal and Hover) now shows behind it, and the pill has a color on hover.
+* Animated Button as Back, Next or Submit: a new "Controls" setting chooses which Steps widget the button drives, from a list of the page's Steps widgets named by their step titles, or with "Pick it on the page". A button aimed at a Steps widget can sit anywhere on the page.
 
 = 0.163.0 =
 * Animated Button: every design has its own settings now, taken from its reference, in its own "Design" section on the Style tab: its fill, slant, circle, glow, orb, band, rainbow, ring, layer, edge or gold colors; the side a fill or sweep comes from; edge thickness; glow and blur sizes; how long its glow turns or its shine crosses, and whether it runs all the time; stars on or off; the Arrow reveal's mark; the underline's color, thickness and gap; and more. These replace the three "effect colors", and pages that used them keep their colors.

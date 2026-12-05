@@ -26,6 +26,15 @@ class Module extends BaseModule {
 		parent::__construct();
 
 		add_action( 'refraction/frontend/after_register_styles', [ $this, 'register_styles' ] );
+		add_action( 'refraction/editor/after_enqueue_scripts', [ $this, 'editor_scripts' ] );
+	}
+
+	/** Edit Mode: the "Controls" list of Steps widgets and picking one on the page (assets/js/editor.js, 0.164.0). */
+	public function editor_scripts() {
+		$min = \Refraction\Utils::is_script_debug() ? '' : '.min';
+
+		wp_enqueue_script( 'refraction-animated-button-editor', REFRACTION_ASSETS_URL . 'js/animated-button-editor' . $min . '.js', [ 'wp-i18n' ], REFRACTION_VERSION, true );
+		wp_set_script_translations( 'refraction-animated-button-editor', 'refraction' );
 	}
 
 	/** `assets/scss/frontend.scss` is built to `/assets/css/widget-animated-button.min.css`. */
