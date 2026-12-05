@@ -40,6 +40,7 @@ export const BASE_ENTRIES = {
 	'nested-carousel': 'modules/nested-carousel/assets/js/editor/index.js',
 	'timed-slides': 'modules/timed-slides/assets/js/editor/index.js',
 	'image-stack': 'modules/image-stack/assets/js/editor/index.js',
+	'dynamic-tabs': 'modules/dynamic-tabs/assets/js/editor/index.js',
 	'ring-diagram': 'modules/ring-diagram/assets/js/editor/index.js',
 	'focus-stack': 'modules/focus-stack/assets/js/editor/index.js',
 	'showcase-wheel': 'modules/showcase-wheel/assets/js/editor/index.js',

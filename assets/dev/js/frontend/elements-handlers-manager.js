@@ -45,6 +45,7 @@ module.exports = function( $ ) {
 	this.elementsHandlers[ 'refraction-pin-board.default' ] = () => import( /* webpackChunkName: 'pin-board' */ 'refraction/modules/pin-board/assets/js/frontend/handlers/pin-board' );
 	this.elementsHandlers[ 'refraction-before-after.default' ] = () => import( /* webpackChunkName: 'before-after' */ 'refraction/modules/before-after/assets/js/frontend/handlers/before-after' );
 	this.elementsHandlers[ 'refraction-image-stack.default' ] = () => import( /* webpackChunkName: 'image-stack' */ 'refraction/modules/image-stack/assets/js/frontend/handlers/image-stack' );
+	this.elementsHandlers[ 'refraction-dynamic-tabs.default' ] = () => import( /* webpackChunkName: 'dynamic-tabs' */ 'refraction/modules/dynamic-tabs/assets/js/frontend/handlers/dynamic-tabs' );
 	this.elementsHandlers[ 'refraction-ring-diagram.default' ] = () => import( /* webpackChunkName: 'ring-diagram' */ 'refraction/modules/ring-diagram/assets/js/frontend/handlers/ring-diagram' );
 	this.elementsHandlers[ 'refraction-connector.default' ] = () => import( /* webpackChunkName: 'connector' */ 'refraction/modules/connector/assets/js/frontend/handlers/connector' );
 	this.elementsHandlers[ 'refraction-timeline.default' ] = () => import( /* webpackChunkName: 'timeline' */ 'refraction/modules/timeline/assets/js/frontend/handlers/timeline' );

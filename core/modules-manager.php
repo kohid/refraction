@@ -145,6 +145,7 @@ class Modules_Manager {
 			'first-screen',
 			'before-after',
 			'image-stack',
+			'dynamic-tabs',
 			'ring-diagram',
 			'texture',
 			'hover-motion',

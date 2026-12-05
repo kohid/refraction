@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.159.0
+Stable tag: 0.160.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,9 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.160.0 =
+* New widget: Dynamic Tabs. Make your own tabs (any widgets in each tab), or let the site make them: a tab per post (drawn with a Loop Item template), or a tab per category with its posts in a grid. 14 ways to change tabs: fade, slide, slide up, push, zoom in, zoom out, blur, soft zoom, flip, cube, stack, wipe and circle reveal (or none), with duration, easing, smooth height, and the widgets inside coming in one after another. Tab header motion: an indicator (line, line on top, pill, box or dot) that stretches, slides, springs, fades or jumps to the open tab; hover fills (up, from the side, from the middle), lift or glow; the open tab's icon can pop, bounce, spin or wiggle; autoplay with a timer line or fill; and the tabs can come in one after another when they come into view. Per screen size the tabs show as tabs (top, bottom, left or right), a strip that scrolls sideways (phones by default), an accordion or a dropdown. Swipe on phones, arrow keys, links to #name open a tab, and everything shows in Edit Mode as soon as it is chosen. Reduced motion is respected.
 
 = 0.159.0 =
 * Form Builder: new Promo code field. Visitors type a code (SAVE10) and press Apply. A good code takes a percentage or a fixed amount off every Total that adds up prices, and shows as a discount line in the Itemization ("Promo code (SAVE10)"). Each code can have a last day, a number of uses and a lowest total. Your codes stay on the server: the browser asks about one code at a time (at most 20 tries in 10 minutes), and the server checks the code again and counts the use when the form is sent. Style: the Apply button (all the Button settings), the button beside or under the box (per device), the Remove button, and the message colors. "Show in the editor" shows the applied or not-valid message in Edit Mode so you can style it.

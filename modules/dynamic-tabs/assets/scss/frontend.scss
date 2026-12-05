@@ -1,0 +1,506 @@
+// Dynamic Tabs (modules/dynamic-tabs). One markup for every layout: the script reads --rf-dt-mode (per screen size)
+// and sets .rf-dt--tabs / --strip / --accordion / --dropdown. The accordion uses display: contents and order, so each
+// panel sits under its own tab without moving any element (the editor keeps its containers where they are).
+// Motion (indicator, content change, timer, entrance) is played by the script with animejs; CSS only does the hover
+// looks and the resting states.
+
+.rf-dt {
+	--rf-dt-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+	display: flex;
+	flex-direction: var(--rf-dt-dir, column);
+	gap: var(--rf-dt-space, 20px);
+	width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+	}
+}
+
+// ------------------------------------------------------------------ the tab row
+
+.rf-dt__nav {
+	position: relative;
+	flex: 0 0 auto;
+	min-width: 0;
+}
+
+.rf-dt__track {
+	position: relative;
+	display: flex;
+	flex-direction: var(--rf-dt-nav-dir, row);
+	justify-content: var(--rf-dt-justify, flex-start);
+	align-items: stretch;
+	gap: var(--rf-dt-gap, 4px);
+	min-width: 0;
+	box-shadow: inset 0 -1px 0 var(--rf-dt-rail, #E3E6EA);
+	overflow-x: auto;
+	overflow-y: hidden;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+	-webkit-overflow-scrolling: touch;
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
+
+	// More tabs past an end: that end fades.
+	&.has-more-end {
+		-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+		mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+	}
+
+	&.has-more-start {
+		-webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+		mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+	}
+
+	&.has-more-start.has-more-end {
+		-webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+		mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+	}
+}
+
+.rf-dt.is-flip:not(.is-side) .rf-dt__track {
+	box-shadow: inset 0 1px 0 var(--rf-dt-rail, #E3E6EA);
+}
+
+// Repeated class: themes and kits style every button (hover backgrounds, borders, uppercase).
+.rf-dt .rf-dt__tab.rf-dt__tab {
+	appearance: none;
+	position: relative;
+	z-index: 1;
+	isolation: isolate;
+	display: flex;
+	align-items: center;
+	justify-content: var(--rf-dt-align, center);
+	flex: var(--rf-dt-grow, 0) 0 auto;
+	min-height: 44px;
+	margin: 0;
+	padding: var(--rf-dt-pad, 12px 18px);
+	border: var(--rf-dt-border-w, 0px) solid var(--rf-dt-border, transparent);
+	border-radius: var(--rf-dt-radius, 8px);
+	background: var(--rf-dt-bg, transparent);
+	box-shadow: none;
+	color: var(--rf-dt-color, #5B6270);
+	font: inherit;
+	letter-spacing: inherit;
+	text-transform: none;
+	text-align: inherit;
+	line-height: 1.3;
+	white-space: nowrap;
+	cursor: pointer;
+	overflow: hidden;
+	-webkit-tap-highlight-color: transparent;
+	touch-action: manipulation;
+	transition: color 0.25s, background-color 0.25s, border-color 0.25s, box-shadow 0.3s, transform 0.35s var(--rf-dt-ease);
+
+	&:focus {
+		outline: none;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--rf-dt-ind, #2563EB);
+		outline-offset: -2px;
+	}
+
+	&.is-active {
+		color: var(--rf-dt-color-active, #111827);
+		background: var(--rf-dt-bg-active, var(--rf-dt-bg, transparent));
+		border-color: var(--rf-dt-border-active, var(--rf-dt-border, transparent));
+
+		.rf-dt__icon {
+			color: var(--rf-dt-icon-color-active, var(--rf-dt-icon-color, currentColor));
+		}
+
+		.rf-dt__inner {
+			transform: scale(var(--rf-dt-active-scale, 1));
+		}
+
+		.rf-dt__fill {
+			opacity: 0;
+		}
+	}
+}
+
+@media (hover: hover) {
+	.rf-dt .rf-dt__tab.rf-dt__tab:hover:not(.is-active) {
+		color: var(--rf-dt-color-hover, #111827);
+		border-color: var(--rf-dt-border-hover, var(--rf-dt-border, transparent));
+		background: var(--rf-dt-bg-hover, var(--rf-dt-bg, transparent));
+
+		.rf-dt__icon {
+			color: var(--rf-dt-icon-color-hover, var(--rf-dt-icon-color, currentColor));
+		}
+	}
+
+	// Fills: the hover color grows over the tab instead of showing at once.
+	[class*="rf-dt-hover-fill"] .rf-dt .rf-dt__tab.rf-dt__tab:hover:not(.is-active) {
+		background: var(--rf-dt-bg, transparent);
+	}
+
+	[class*="rf-dt-hover-fill"] .rf-dt__tab:hover .rf-dt__fill {
+		transform: none;
+	}
+
+	.rf-dt-hover-lift .rf-dt .rf-dt__tab.rf-dt__tab:hover:not(.is-active) {
+		transform: translateY(-3px);
+	}
+
+	.rf-dt-hover-glow .rf-dt .rf-dt__tab.rf-dt__tab:hover:not(.is-active) {
+		box-shadow: 0 6px 22px -6px var(--rf-dt-ind, rgba(37, 99, 235, 0.55));
+	}
+}
+
+.rf-dt__fill {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: inherit;
+	background: var(--rf-dt-bg-hover, rgba(17, 24, 39, 0.06));
+	pointer-events: none;
+	transform: scaleY(0);
+	transform-origin: 50% 100%;
+	transition: transform 0.4s var(--rf-dt-ease), opacity 0.25s;
+}
+
+.rf-dt-hover-fill-side .rf-dt__fill {
+	transform: scaleX(0);
+	transform-origin: 0 50%;
+}
+
+.rf-dt-hover-fill-center .rf-dt__fill {
+	transform: scale(0.4);
+	opacity: 0;
+	border-radius: 999px;
+}
+
+.rf-dt-hover-fill-center .rf-dt__tab:hover .rf-dt__fill {
+	opacity: 1;
+	border-radius: inherit;
+}
+
+.rf-dt__inner {
+	display: flex;
+	flex-direction: var(--rf-dt-icon-dir, row);
+	align-items: center;
+	gap: var(--rf-dt-icon-gap, 8px);
+	min-width: 0;
+	transition: transform 0.35s var(--rf-dt-ease);
+}
+
+.rf-dt__text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.rf-dt__title {
+	font-weight: 500;
+}
+
+.rf-dt__sub {
+	font-size: 0.8em;
+	opacity: 0.7;
+	white-space: normal;
+}
+
+.rf-dt__icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	font-size: var(--rf-dt-icon, 18px);
+	line-height: 1;
+	color: var(--rf-dt-icon-color, currentColor);
+	transition: color 0.25s;
+
+	svg {
+		width: 1em;
+		height: 1em;
+		fill: currentColor;
+	}
+
+	img {
+		width: calc(var(--rf-dt-icon, 18px) * 1.8);
+		height: calc(var(--rf-dt-icon, 18px) * 1.8);
+		object-fit: cover;
+		border-radius: 6px;
+	}
+}
+
+.rf-dt__badge {
+	display: inline-flex;
+	align-items: center;
+	min-width: 1.6em;
+	justify-content: center;
+	padding: 0.15em 0.55em;
+	border-radius: 999px;
+	font-size: 0.72em;
+	font-weight: 600;
+	line-height: 1.4;
+	color: var(--rf-dt-badge-color, #fff);
+	background: var(--rf-dt-badge-bg, #2563EB);
+}
+
+.rf-dt__arrow {
+	display: none;
+}
+
+// The autoplay timer: a line under the open tab (or a fill behind it), played by the script.
+.rf-dt__timer {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 2px;
+	background: var(--rf-dt-timer, var(--rf-dt-ind, #2563EB));
+	transform: scaleX(0);
+	transform-origin: 0 50%;
+	pointer-events: none;
+}
+
+.rf-dt--timer-fill .rf-dt__timer {
+	top: 0;
+	height: auto;
+	z-index: -1;
+	opacity: 0.14;
+}
+
+.rf-dt--timer-none .rf-dt__timer {
+	display: none;
+}
+
+// ------------------------------------------------------------------ the indicator (placed by the script)
+
+.rf-dt__indicator {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 0;
+	width: 0;
+	height: var(--rf-dt-ind-h, 3px);
+	border-radius: var(--rf-dt-ind-radius, 3px);
+	background: var(--rf-dt-ind, #2563EB);
+	opacity: 0;
+	pointer-events: none;
+	will-change: transform, width;
+
+	&.is-on {
+		opacity: 1;
+	}
+}
+
+.rf-dt-ind-pill .rf-dt__indicator {
+	border-radius: var(--rf-dt-ind-radius, 999px);
+	background: var(--rf-dt-ind, #E8EEFD);
+}
+
+.rf-dt-ind-box .rf-dt__indicator {
+	border-radius: var(--rf-dt-ind-radius, 8px);
+	background: var(--rf-dt-ind, #fff);
+	box-shadow: 0 1px 2px rgba(17, 24, 39, 0.06), 0 4px 14px -4px rgba(17, 24, 39, 0.16);
+}
+
+.rf-dt-ind-dot .rf-dt__indicator {
+	border-radius: 50%;
+}
+
+.rf-dt-ind-none .rf-dt__indicator {
+	display: none;
+}
+
+// ------------------------------------------------------------------ the content
+
+.rf-dt__panels {
+	position: relative;
+	flex: 1 1 auto;
+	min-width: 0;
+	touch-action: pan-y;
+
+	// A panel sliding in or out never makes the page wider than the screen.
+	&.is-moving {
+		overflow-x: clip;
+	}
+
+	&.is-3d {
+		perspective: 1400px;
+	}
+
+	&.is-clipped {
+		overflow: clip;
+	}
+}
+
+// Before the script: the first panel shows. After: only the open one.
+.rf-dt:not(.is-ready) > .rf-dt__panels > .rf-dt__panel:not(:first-child),
+.rf-dt.is-ready > .rf-dt__panels > .rf-dt__panel:not(.is-active) {
+	display: none;
+}
+
+.rf-dt__panel {
+	min-width: 0;
+	backface-visibility: hidden;
+}
+
+.rf-dt__grid {
+	display: grid;
+	grid-template-columns: repeat(var(--rf-dt-cols, 3), minmax(0, 1fr));
+	gap: var(--rf-dt-grid-gap, 20px);
+}
+
+.rf-dt__empty {
+	margin: 0;
+	padding: 24px;
+	text-align: center;
+	opacity: 0.7;
+}
+
+.rf-dt[data-remote] {
+	min-height: 120px;
+}
+
+// ------------------------------------------------------------------ tabs in a column beside the content
+
+.rf-dt.is-side {
+	> .rf-dt__nav {
+		flex: 0 0 var(--rf-dt-nav-w, 240px);
+		width: var(--rf-dt-nav-w, 240px);
+		max-width: 50%;
+	}
+
+	.rf-dt__track {
+		flex-direction: column;
+		overflow: visible;
+		box-shadow: inset -1px 0 0 var(--rf-dt-rail, #E3E6EA);
+	}
+
+	&.is-flip .rf-dt__track {
+		box-shadow: inset 1px 0 0 var(--rf-dt-rail, #E3E6EA);
+	}
+
+	.rf-dt__tab.rf-dt__tab {
+		flex: 0 0 auto;
+		white-space: normal;
+	}
+}
+
+// ------------------------------------------------------------------ the strip (phones by default)
+
+.rf-dt.rf-dt--strip,
+.rf-dt.rf-dt--dropdown,
+.rf-dt.rf-dt--accordion {
+	flex-direction: column;
+}
+
+.rf-dt--strip {
+	.rf-dt__track {
+		flex-direction: row;
+		justify-content: flex-start;
+		scroll-snap-type: x proximity;
+		scroll-padding-inline: 24px;
+	}
+
+	.rf-dt__tab.rf-dt__tab {
+		flex: 0 0 auto;
+		scroll-snap-align: center;
+	}
+}
+
+// ------------------------------------------------------------------ the dropdown
+
+.rf-dt__select {
+	display: none;
+}
+
+.rf-dt--dropdown {
+	.rf-dt__track {
+		display: none;
+	}
+
+	.rf-dt__select {
+		display: block;
+		width: 100%;
+		max-width: 100%;
+		min-height: 48px;
+		margin: 0;
+		padding: 0 42px 0 14px;
+		border: 1px solid #D5D9E0;
+		border-radius: 8px;
+		// 16px at least: phones zoom into smaller boxes.
+		font: inherit;
+		font-size: max(16px, 1em);
+		color: inherit;
+		background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%235B6270' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 16px center / 12px 8px;
+		appearance: none;
+		cursor: pointer;
+
+		&:focus-visible {
+			outline: 2px solid var(--rf-dt-ind, #2563EB);
+			outline-offset: 2px;
+		}
+	}
+}
+
+// ------------------------------------------------------------------ the accordion
+
+.rf-dt--accordion {
+	gap: var(--rf-dt-acc-gap, 0px);
+
+	> .rf-dt__nav,
+	> .rf-dt__nav > .rf-dt__track,
+	> .rf-dt__panels {
+		display: contents;
+	}
+
+	.rf-dt__indicator,
+	.rf-dt__select,
+	.rf-dt__timer {
+		display: none;
+	}
+
+	.rf-dt__tab.rf-dt__tab {
+		width: 100%;
+		justify-content: space-between;
+		gap: 12px;
+		white-space: normal;
+		text-align: start;
+		border-radius: var(--rf-dt-radius, 0px);
+		box-shadow: inset 0 -1px 0 var(--rf-dt-acc-line, #E3E6EA);
+	}
+
+	.rf-dt__arrow {
+		display: block;
+		flex: 0 0 auto;
+		width: 9px;
+		height: 9px;
+		margin-right: 4px;
+		border-right: 2px solid var(--rf-dt-arrow, currentColor);
+		border-bottom: 2px solid var(--rf-dt-arrow, currentColor);
+		transform: translateY(-2px) rotate(45deg);
+		transition: transform 0.35s var(--rf-dt-ease);
+	}
+
+	.rf-dt__tab.is-active .rf-dt__arrow {
+		transform: translateY(2px) rotate(-135deg);
+	}
+
+	> .rf-dt__panels > .rf-dt__panel.is-active {
+		box-shadow: inset 0 -1px 0 var(--rf-dt-acc-line, #E3E6EA);
+	}
+}
+
+// ------------------------------------------------------------------ reduced motion
+
+@media (prefers-reduced-motion: reduce) {
+	.rf-dt .rf-dt__tab.rf-dt__tab,
+	.rf-dt__fill,
+	.rf-dt__inner,
+	.rf-dt__arrow {
+		transition: none;
+	}
+}
