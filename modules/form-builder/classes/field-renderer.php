@@ -215,6 +215,12 @@ class Field_Renderer {
 			return;
 		}
 
+		if ( 'account' === $type ) {
+			self::account( $field, $value, $name, $id, $label_class, $error );
+			echo '</div>';
+			return;
+		}
+
 		if ( 'group' === $type ) {
 			echo '<fieldset class="rfb-group"><legend class="rfb-legend">' . self::heading( $field, 'rfb-legend-text' ) . '</legend>' . self::description( $field, $id ) . '<div class="rfb-form-grid" data-rfb-scope>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			self::render_fields( $field['children'], is_array( $value ) ? $value : [], $name, $errors, $ctx, $path );
@@ -385,6 +391,12 @@ class Field_Renderer {
 			$attributes .= ' data-rfb-phone="' . esc_attr( $field['phone_pattern'] ) . '" maxlength="' . strlen( $field['phone_pattern'] ) . '" inputmode="tel" autocomplete="tel"';
 		}
 		$list = '';
+
+		if ( '' !== ( $field['address_part'] ?? '' ) ) {
+			// A City, State or Zip box of an Address (0.165.0): a picked suggestion fills it (frontend.js initAddress).
+			$fill = [ 'city' => 'address-level2', 'state' => 'address-level1', 'postcode' => 'postal-code', 'country' => 'country-name' ];
+			$attributes .= ' data-rfb-addr-part="' . esc_attr( $field['address_part'] ) . '" autocomplete="' . esc_attr( $fill[ $field['address_part'] ] ?? 'on' ) . '"';
+		}
 
 		if ( 'text' === $type && ! empty( $field['suggestions'] ) ) {
 			// Typing suggestions from the site's own list (no outside address service).
@@ -841,6 +853,11 @@ class Field_Renderer {
 			$config['strict'] = __( 'Choose an address from the list.', 'refraction' );
 		}
 
+		if ( ! empty( $field['address_parts'] ) ) {
+			// City, State and Zip boxes (0.165.0): part => their field keys; the box itself then takes only the street.
+			$config['parts'] = (object) array_intersect_key( $field['address_keys'], array_flip( $field['address_parts'] ) );
+		}
+
 		$value = null === $value ? $field['default'] : $value;
 		$list = $id . '-addresses';
 		$icon = self::field_icon( $field );
@@ -850,6 +867,72 @@ class Field_Renderer {
 		echo '<input class="rfb-input" type="text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $value ) . '" placeholder="' . esc_attr( $field['placeholder'] ) . '" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="' . esc_attr( $list ) . '"' . $required . $described_attr . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '' !== $icon ? '</div>' : '';
 		echo '<ul class="rfb-address-list" id="' . esc_attr( $list ) . '" role="listbox" aria-label="' . esc_attr( $field['label'] ) . '" hidden></ul></div>';
+	}
+
+	/**
+	 * The Account field (0.165.0): a bar of tabs (Guest Booking, Create an account, Sign in) and under it the chosen
+	 * one's boxes. The answer is the chosen tab (a hidden input); the passwords are posted as rfb_account[key][...],
+	 * outside the form's values, so they are never saved. Boxes of the tabs not chosen are disabled (not sent, not
+	 * checked). A visitor signed in already sees who they are instead.
+	 */
+	private static function account( array $field, $value, string $name, string $id, string $label_class, string $error ): void {
+		$set = $field['account'];
+		$words = $set['words'];
+		$editing = class_exists( 'Refraction\\Plugin' ) && isset( \Refraction\Plugin::$instance->editor ) && \Refraction\Plugin::$instance->editor->is_edit_mode();
+		$member = $editing ? 'member' === $set['preview'] : function_exists( 'is_user_logged_in' ) && is_user_logged_in();
+		$chosen = is_scalar( $value ) && in_array( (string) $value, $set['tabs'], true ) ? (string) $value : $set['first'];
+		$chosen = $editing && in_array( $set['preview'], $set['tabs'], true ) ? $set['preview'] : $chosen;
+		$secret = 'rfb_account[' . $field['key'] . ']';
+		$config = [
+			/* translators: %d: the fewest characters. */
+			'short' => sprintf( __( 'Choose a password of at least %d characters.', 'refraction' ), $set['min'] ),
+			'mismatch' => __( 'The passwords do not match.', 'refraction' ),
+		];
+
+		echo '<span class="' . esc_attr( $label_class ) . '" id="' . esc_attr( $id ) . '-label">' . self::label_text( $field, $id ) . '</span>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped parts.
+		echo '<div class="rfb-account' . ( $member ? ' is-member' : '' ) . '" data-rfb-account="' . esc_attr( (string) wp_json_encode( $config ) ) . '" role="group" aria-labelledby="' . esc_attr( $id ) . '-label">';
+
+		if ( $member ) {
+			$user = function_exists( 'wp_get_current_user' ) ? wp_get_current_user() : null;
+			$who = $user && $user->exists() ? $user->display_name : __( 'Your name', 'refraction' );
+			echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="member" data-rfb-account-value>';
+			echo '<p class="rfb-account-member">' . esc_html( str_replace( '{name}', $who, $words['member'] ) ) . '</p></div>';
+			echo '' !== $error ? '<p class="rfb-error" role="alert">' . esc_html( $error ) . '</p>' : '';
+			return;
+		}
+
+		echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="' . esc_attr( $chosen ) . '" data-rfb-account-value>';
+		echo '<div class="rfb-account-tabs" role="tablist">';
+
+		foreach ( $set['tabs'] as $tab ) {
+			$on = $tab === $chosen;
+			echo '<button type="button" class="rfb-account-tab' . ( $on ? ' is-active' : '' ) . '" role="tab" id="' . esc_attr( $id . '-tab-' . $tab ) . '" aria-controls="' . esc_attr( $id . '-' . $tab ) . '" aria-selected="' . ( $on ? 'true' : 'false' ) . '" tabindex="' . ( $on ? '0' : '-1' ) . '" data-rfb-account-tab="' . esc_attr( $tab ) . '">' . esc_html( $words[ $tab ] ) . '</button>';
+		}
+
+		echo '</div>';
+
+		foreach ( $set['tabs'] as $tab ) {
+			$on = $tab === $chosen;
+			$off = $on ? '' : ' disabled';
+			echo '<div class="rfb-account-panel rfb-account-' . esc_attr( $tab ) . '" id="' . esc_attr( $id . '-' . $tab ) . '" role="tabpanel" aria-labelledby="' . esc_attr( $id . '-tab-' . $tab ) . '" data-rfb-account-panel="' . esc_attr( $tab ) . '"' . ( $on ? '' : ' hidden' ) . '>';
+			$text = '' !== $set['texts'][ $tab ] ? '<p class="rfb-account-text">' . esc_html( $set['texts'][ $tab ] ) . '</p>' : '';
+
+			if ( 'register' === $tab ) {
+				echo '<div class="rfb-account-boxes">';
+				echo '<div class="rfb-account-box"><label class="rfb-label" for="' . esc_attr( $id ) . '-pass">' . esc_html( $words['pass'] ) . '</label><input class="rfb-input" type="password" id="' . esc_attr( $id ) . '-pass" name="' . esc_attr( $secret ) . '[pass]" autocomplete="new-password" minlength="' . (int) $set['min'] . '" required aria-required="true" data-rfb-pass' . $off . '></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo '<div class="rfb-account-box"><label class="rfb-label" for="' . esc_attr( $id ) . '-pass2">' . esc_html( $words['pass2'] ) . '</label><input class="rfb-input" type="password" id="' . esc_attr( $id ) . '-pass2" name="' . esc_attr( $secret ) . '[pass2]" autocomplete="new-password" required aria-required="true" data-rfb-pass2' . $off . '></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo '</div>';
+			} elseif ( 'signin' === $tab ) {
+				$forgot = function_exists( 'wp_lostpassword_url' ) ? wp_lostpassword_url() : '';
+				echo '<div class="rfb-account-boxes"><div class="rfb-account-box"><label class="rfb-label" for="' . esc_attr( $id ) . '-signin">' . esc_html( $words['signin_pass'] ) . '</label><input class="rfb-input" type="password" id="' . esc_attr( $id ) . '-signin" name="' . esc_attr( $secret ) . '[signin]" autocomplete="current-password" required aria-required="true"' . $off . '></div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo '' !== $forgot ? '<a class="rfb-account-forgot" href="' . esc_url( $forgot ) . '" target="_blank" rel="noopener">' . esc_html( $words['forgot'] ) . '</a>' : '';
+			}
+
+			echo $text . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
+		}
+
+		echo '</div>';
+		echo '' !== $error ? '<p class="rfb-error" role="alert">' . esc_html( $error ) . '</p>' : '';
 	}
 
 	/** The panel ids and open state helpers shared by Accordion and Tabs. */

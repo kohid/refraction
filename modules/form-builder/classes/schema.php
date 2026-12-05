@@ -135,6 +135,7 @@ class Schema {
 					'hidden' => self::t( 'Hidden field' ),
 					'total' => self::t( 'Total amount' ),
 					'promo' => self::t( 'Promo code' ),
+					'account' => self::t( 'Account' ),
 				],
 			],
 		];
@@ -172,7 +173,7 @@ class Schema {
 			'text' => 'text-fields', 'address' => 'location-on', 'textarea' => 'notes', 'name' => 'badge', 'number' => 'pin', 'currency' => 'payments', 'email' => 'mail',
 			'phone' => 'call', 'url' => 'link', 'country' => 'public', 'date' => 'calendar-month', 'time' => 'schedule', 'datetime' => 'event',
 			'select' => 'arrow-drop-down-circle', 'radio' => 'radio-button-checked', 'checkbox' => 'check-box', 'toggle' => 'toggle-on', 'rating' => 'star',
-			'file' => 'upload-file', 'signature' => 'draw', 'hidden' => 'visibility-off', 'summary' => 'checklist', 'total' => 'payments', 'promo' => 'redeem',
+			'file' => 'upload-file', 'signature' => 'draw', 'hidden' => 'visibility-off', 'summary' => 'checklist', 'total' => 'payments', 'promo' => 'redeem', 'account' => 'person',
 		];
 	}
 
@@ -258,6 +259,11 @@ class Schema {
 
 		if ( 'file' === $type ) {
 			return ! in_array( $root, [ 'repeater', 'card' ], true );
+		}
+
+		// An Account (0.165.0) is one per booking: never inside a Group, Repeater or card.
+		if ( 'account' === $type ) {
+			return '' === $root;
 		}
 
 		return ! ( 'signature' === $type && 'card' === $root );
@@ -379,6 +385,21 @@ class Schema {
 				$options
 			)
 		);
+	}
+
+	/** An Address's part boxes as part => field key (0.165.0). */
+	private static function address_keys( $raw ): array {
+		$out = [];
+
+		foreach ( Address::PARTS as $part ) {
+			$key = is_array( $raw ) && isset( $raw[ $part ] ) ? self::key( (string) $raw[ $part ] ) : '';
+
+			if ( '' !== $key ) {
+				$out[ $part ] = $key;
+			}
+		}
+
+		return $out;
 	}
 
 	/** Allowed upload extensions (a field picks a subset). */
@@ -564,6 +585,8 @@ class Schema {
 			'promo_bad' => 'promo' === $type ? ( self::text( $raw['promo_bad'] ?? '', 120 ) ?: self::t( 'This code is not valid.' ) ) : '',
 			'promo_remove' => 'promo' === $type ? ( self::text( $raw['promo_remove'] ?? '', 30 ) ?: self::t( 'Remove' ) ) : '',
 			// The Apply button's look classes (Form_Buttons::classes: type, size, hover animation).
+			// Account (0.165.0): book as a guest, create an account or sign in (Classes\Account).
+			'account' => 'account' === $type ? Account::clean( $raw['account'] ?? [] ) : [],
 			'promo_class' => 'promo' === $type ? trim( (string) preg_replace( '/[^A-Za-z0-9_\- ]/', '', (string) ( $raw['promo_class'] ?? '' ) ) ) : '',
 			'notice_hours' => in_array( $type, [ 'date', 'datetime' ], true ) ? max( 0, min( 8760, (int) ( $raw['notice_hours'] ?? 0 ) ) ) : 0,
 			'max_days' => in_array( $type, [ 'date', 'datetime' ], true ) ? max( 0, min( 1095, (int) ( $raw['max_days'] ?? 0 ) ) ) : 0,
@@ -584,6 +607,12 @@ class Schema {
 			'address_source' => 'address' === $type && 'osm' === ( $raw['address_source'] ?? '' ) ? 'osm' : '',
 			'address_near' => 'address' === $type && Address::near( (string) ( $raw['address_near'] ?? '' ) ) ? implode( ', ', Address::near( (string) $raw['address_near'] ) ) : '',
 			'address_country' => 'address' === $type ? implode( ', ', Address::countries( (string) ( $raw['address_country'] ?? '' ) ) ) : '',
+			// City, State and Zip boxes beside an Address (0.165.0): the parts asked for, and the keys their answers are
+			// saved under (each its own field after the Address, so each is its own column in the records table).
+			'address_parts' => 'address' === $type ? Address::clean_parts( $raw['address_parts'] ?? [] ) : [],
+			'address_keys' => 'address' === $type ? self::address_keys( $raw['address_keys'] ?? [] ) : [],
+			// One of those boxes: which part a picked suggestion puts in it.
+			'address_part' => 'text' === $type && '' !== (string) ( $raw['address_part'] ?? '' ) && in_array( $raw['address_part'], Address::PARTS, true ) ? (string) $raw['address_part'] : '',
 			// Field extras (0.93.0): an icon in the box, a growing long text, a phone pattern, the country's flag.
 			'icon' => in_array( $type, self::ICON_TYPES, true ) ? self::option_icon( $raw['icon'] ?? null ) : null,
 			'icon_last' => 'name' === $type ? self::option_icon( $raw['icon_last'] ?? null ) : null,
@@ -1760,6 +1789,11 @@ class Schema {
 
 				return $check['ok'] ? $out( $check['code'], false ) : $out( $value, false, $field['promo_bad'] );
 
+			case 'account':
+				return in_array( $value, Account::allowed( $field ), true )
+					? $out( $value, false )
+					: $out( $value, false, self::t( 'Please choose how to book.' ) );
+
 			case 'address':
 				return ! empty( $field['address_strict'] ) && ! Address::allows( $field, $value )
 					? $out( $value, false, self::t( 'Choose an address from the list.' ) )
@@ -2238,6 +2272,10 @@ class Schema {
 			}
 
 			return implode( ' ', $words );
+		}
+
+		if ( 'account' === $field['type'] ) {
+			return Account::label( is_scalar( $value ) ? (string) $value : '' );
 		}
 
 		if ( 'country' === $field['type'] ) {

@@ -87,7 +87,9 @@ class Shortcodes {
 			wp_send_json_success( [ 'items' => [] ] );
 		}
 
-		wp_send_json_success( [ 'items' => Address::suggest( $field, $typed ) ] );
+		// Each with its parts (0.165.0): a picked one fills the field's City, State and Zip boxes.
+		$places = Address::suggest_places( $field, $typed );
+		wp_send_json_success( [ 'items' => array_column( $places, 'label' ), 'places' => $places ] );
 	}
 
 	/**
@@ -640,6 +642,24 @@ class Shortcodes {
 
 		if ( $errors ) {
 			$fail( $errors, $result['values'] );
+		}
+
+		// Account fields (0.165.0): a taken email, short or different passwords or a wrong password stop the form; then
+		// the account is created or the visitor signed in. The passwords are never part of the values.
+		$posted = isset( $_POST['rfb_account'] ) && is_array( $_POST['rfb_account'] ) ? wp_unslash( $_POST['rfb_account'] ) : []; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce checked above; passwords are kept as typed and only checked.
+		$account = Account::check( $definition, $result['values'], $posted );
+
+		if ( $account['errors'] ) {
+			Uploads::prune( $slug, $stored['added'], [] );
+			$fail( $account['errors'], $result['values'] );
+		}
+
+		$result['values'] = $account['values'];
+		$problem = Account::apply( $account['todo'] );
+
+		if ( '' !== $problem ) {
+			Uploads::prune( $slug, $stored['added'], [] );
+			$fail( [ '_form' => $problem ], $result['values'] );
 		}
 
 		$id = $this->records->insert( $definition, $result['values'], $definition['default_status'] );

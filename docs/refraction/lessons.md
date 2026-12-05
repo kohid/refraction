@@ -93,6 +93,10 @@ Things that went wrong once and how to get them right the first time. Read this 
 - A SELECT whose choices come from the page (the Steps widgets to drive): give PHP one fixed option, and in the editor set the choices on both `refraction.widgetsCache[ widget ].controls[ name ].options` and the open control view (`model.set( 'options' )`, `render()`) when the panel opens and when the setting that shows it changes. Store an element id, never a label.
 - `.rfb-look-*` sits on the field wrapper (`.rfb-field`), not on the `fieldset.rfb-choice`: a list is `.rfb-field:not([class*="rfb-look-"])`.
 
+- A widget that saves more than one answer (an Address's City, State and Zip boxes): `Editor_Forms::collect` asks the widget for its extra fields (`part_fields()`), keys them from the main field's final key and keeps the key map on the main field; the widget draws them in `after_field()` through `render_field()`, so Group and Repeater names stay right. Each is then a field of its own: records column, CSV, rules and emails need nothing more.
+- Secrets typed in a form (passwords): post them outside `values[...]` (`rfb_account[key][...]`), so Schema never sees them and they can never be saved with a record; disable the inputs of the tabs not chosen, so they are neither sent nor checked by the browser.
+- A cached answer whose stored shape changes (Photon labels became places with parts): give the cache a new name (`rfb_osm2_`) rather than reading both shapes.
+
 ## Scripts and animation
 
 - animejs is one shared file (`refraction-anime`, `window.refractionVendors.anime`); every `animejs` import is mapped to it. Add `refraction-anime` to a widget's `get_script_depends()`. Frontend handler chunks are ~30 KB anyway (the base handler): check `refractionVendors` is in a chunk, not its size.

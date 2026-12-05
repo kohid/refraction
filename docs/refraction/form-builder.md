@@ -473,3 +473,37 @@ Check: `scripts/check-form-extras.mjs` (panel, Edit Mode, site, a 390 px touch p
 - Drawn by `itemizationLines()` (`answerOf()`) as `dt > span.rfb-it-answer` after the text, before the note; it wraps with the text on a phone. Style > Text: **Answer color** (`--rfb-it-answer`; empty: the line's color) and **Answer** font.
 - The config (`Itemization::lines()`) carries `answer` only for the lines that can have it, and `answer_words`.
 - Check: `scripts/check-form-itemization-answer.mjs` (panel, Edit Mode at once and its color, the site, a 390 px phone with a long answer).
+
+## Address City, State and Zip boxes; Account field (0.165.0)
+
+- **Address > City, State and Zip boxes** (`address_parts`: City, State / Province, Postal / Zip code, Country; none by
+  default). Each chosen part is its own field right after the Address (`Editor_Forms::collect` asks the widget's
+  `part_fields()`), under a key made from the Address's (`pickup_city`, `pickup_state`...; the Address keeps them in
+  `address_keys`), so each is its own answer, its own records table column (Boxes as columns in the records table, on by
+  default), CSV column, rule target and email line. The boxes are drawn by the Address widget (`after_field()`) in a
+  `.rfb-addr-group` with it; each has its label and placeholder, and is required when the address is (Boxes required
+  too). Picking a suggestion fills them and keeps only the street in the address box: Real addresses (OpenStreetMap)
+  give every part (`Address::places()`: the place's name with number and street, city, state, postcode, country; a town
+  found by its name is its own city), and a line of the owner's list gives them when written
+  `Address | City | State | Zip | Country` (shown with commas, `Address::split_line()`). With boxes, "Only addresses
+  from the list" takes the street of a listed address. The suggestion request answers `places` beside `items`.
+- Style > City, State and Zip boxes: each box's share of the row per device (50% / 25% / 25% on computers and tablets;
+  city on its own line and state and zip side by side on phones), the spaces, labels, and the boxes' height, font,
+  colors, border, corners and padding (empty: as Style > Input).
+- **Account** (`modules/form-builder/widgets/field-account.php`, type `account`, `Classes\Account`): tabs Guest Booking /
+  Create an account / Sign in (choose which, which opens first, and "Show in the editor", including "a visitor signed
+  in already"). Create an account asks Password and Confirm Password (at least Shortest password, 8 by default; the
+  browser checks the two match); Sign in asks the password, with a "Forgot your password?" link to WordPress's own page.
+  The email is the form's Email field (Email field key, or the first one); the name its first Name field.
+- On submit (`Shortcodes::submit` → `Account::check()` then `apply()`): a taken email ("Sign in instead"), a short or
+  different password, or a wrong password (at most 10 tries in 10 minutes per connection) stop the form on the field.
+  Then the WordPress user is made (the site's role for new users unless that role can edit posts, then subscriber;
+  the office gets WordPress's new-user note) or the visitor is signed in, and the booking is saved. The record keeps
+  only the choice (guest, register, signin, or member for someone signed in before): the passwords are posted as
+  `rfb_account[key][...]`, outside the form's values, and never saved. The boxes of the tabs not chosen are disabled,
+  so they are not sent or checked. Only at the top level of a form (never inside a Group, Repeater or card).
+- Style > Account tabs: side by side or one under another (per device), the bar's color, space and corners, the tabs'
+  height, corners, font and Normal / Hover / Chosen colors (green bar, light green chosen tab by default). Style >
+  Account boxes: space under the tabs, password boxes side by side or one under another (one under another on phones),
+  labels, texts and the link. The password boxes take Style > Input.
+- Check: `scripts/check-form-account-address.mjs`; tests in `scripts/test-form-builder.php`.

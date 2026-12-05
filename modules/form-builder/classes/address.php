@@ -22,6 +22,39 @@ class Address {
 	/** The most lines read from a file. */
 	const MAX_LINES = 50000;
 
+	/**
+	 * The boxes an Address can fill beside itself (0.165.0), in order. A suggestion picked fills them: an OpenStreetMap
+	 * place gives each part, a line of the owner's list gives them when written "Address | City | State | Zip".
+	 */
+	const PARTS = [ 'city', 'state', 'postcode', 'country' ];
+
+	/** Cleans the parts chosen for a field: known ones, in PARTS order. */
+	public static function clean_parts( $raw ): array {
+		$raw = array_map( 'strval', is_array( $raw ) ? array_filter( $raw, 'is_scalar' ) : explode( ',', (string) $raw ) );
+
+		return array_values( array_intersect( self::PARTS, array_map( 'trim', $raw ) ) );
+	}
+
+	/**
+	 * A line of the owner's list split into its parts: "3911 S Figueroa St | Los Angeles | CA | 90037" gives the street
+	 * and city, state, postcode, country in turn. A line without "|" is all street.
+	 */
+	public static function split_line( string $line ): array {
+		$cells = array_map( 'trim', explode( '|', $line ) );
+		$parts = [ 'street' => (string) array_shift( $cells ) ];
+
+		foreach ( self::PARTS as $i => $part ) {
+			$parts[ $part ] = (string) ( $cells[ $i ] ?? '' );
+		}
+
+		return $parts;
+	}
+
+	/** A line as visitors read it: "|" between parts shows as ", " (empty parts left out). */
+	public static function label_of( string $line ): string {
+		return implode( ', ', array_filter( array_map( 'trim', explode( '|', $line ) ), 'strlen' ) );
+	}
+
 	/** The addresses of a field: its own list, then its file's lines (each once). */
 	public static function lines( array $field ): array {
 		$lines = (array) ( $field['address_list'] ?? [] );
@@ -94,7 +127,7 @@ class Address {
 	private static function fold( string $text ): string {
 		$text = function_exists( 'mb_strtolower' ) ? mb_strtolower( $text ) : strtolower( $text );
 
-		return trim( (string) preg_replace( '/[\s,]+/u', ' ', $text ) );
+		return trim( (string) preg_replace( '/[\s,|]+/u', ' ', $text ) );
 	}
 
 	/**
@@ -149,14 +182,28 @@ class Address {
 	 * addresses up) OpenStreetMap's, each once, at most the field's "Suggestions shown".
 	 */
 	public static function suggest( array $field, string $typed ): array {
-		$max = max( 1, (int) ( $field['address_max'] ?? 8 ) );
-		$found = self::search( self::lines( $field ), $typed, $max );
+		return array_column( self::suggest_places( $field, $typed ), 'label' );
+	}
 
-		if ( self::is_online( $field ) && count( $found ) < $max ) {
-			$found = array_values( array_unique( array_merge( $found, self::lookup( $field, $typed, $max ) ) ) );
+	/**
+	 * The suggestions with their parts (0.165.0): each [ label, street, city, state, postcode, country ], so a picked one
+	 * fills the field's City, State and Zip boxes. The owner's lines keep their "|" in the label (the script shows ", ").
+	 */
+	public static function suggest_places( array $field, string $typed ): array {
+		$max = max( 1, (int) ( $field['address_max'] ?? 8 ) );
+		$found = [];
+
+		foreach ( self::search( self::lines( $field ), $typed, $max ) as $line ) {
+			$found[ self::fold( $line ) ] = [ 'label' => $line ] + self::split_line( $line );
 		}
 
-		return array_slice( $found, 0, $max );
+		if ( self::is_online( $field ) && count( $found ) < $max ) {
+			foreach ( self::lookup_places( $field, $typed, $max ) as $place ) {
+				$found += [ self::fold( $place['label'] ) => $place ];
+			}
+		}
+
+		return array_slice( array_values( $found ), 0, $max );
 	}
 
 	/**
@@ -165,6 +212,11 @@ class Address {
 	 * countries. Kept for a week per question, so the service is asked once for a common search.
 	 */
 	public static function lookup( array $field, string $typed, int $max = 8 ): array {
+		return array_column( self::lookup_places( $field, $typed, $max ), 'label' );
+	}
+
+	/** OpenStreetMap places for what was typed, each with its label and parts (see places()). */
+	public static function lookup_places( array $field, string $typed, int $max = 8 ): array {
 		$typed = trim( preg_replace( '/\s+/u', ' ', $typed ) );
 
 		if ( ( function_exists( 'mb_strlen' ) ? mb_strlen( $typed ) : strlen( $typed ) ) < 2 || ! function_exists( 'wp_remote_get' ) ) {
@@ -180,7 +232,8 @@ class Address {
 		}
 
 		$countries = self::countries( (string) ( $field['address_country'] ?? '' ) );
-		$cache = 'rfb_osm_' . md5( wp_json_encode( [ $query, $countries ] ) );
+		// Places with their parts since 0.165.0 (a new name, so lists kept as bare labels before are not read).
+		$cache = 'rfb_osm2_' . md5( wp_json_encode( [ $query, $countries ] ) );
 		$labels = get_transient( $cache );
 
 		if ( ! is_array( $labels ) ) {
@@ -190,7 +243,7 @@ class Address {
 				return [];
 			}
 
-			$labels = self::labels( (array) json_decode( (string) wp_remote_retrieve_body( $response ), true ), $countries );
+			$labels = self::places( (array) json_decode( (string) wp_remote_retrieve_body( $response ), true ), $countries );
 			set_transient( $cache, $labels, WEEK_IN_SECONDS );
 		}
 
@@ -205,7 +258,19 @@ class Address {
 	 * @param string[] $countries Two-letter codes to keep (none: all).
 	 */
 	public static function labels( array $geo, array $countries = [] ): array {
-		$labels = [];
+		return array_column( self::places( $geo, $countries ), 'label' );
+	}
+
+	/**
+	 * Photon's places with their parts (0.165.0): the label as above, and the street (the place's name, then house
+	 * number and street), city (else the town or village it is), state, postcode and country, for the City, State and
+	 * Zip boxes.
+	 *
+	 * @param array    $geo       Photon's answer (GeoJSON).
+	 * @param string[] $countries Two-letter codes to keep (none: all).
+	 */
+	public static function places( array $geo, array $countries = [] ): array {
+		$places = [];
 
 		foreach ( (array) ( $geo['features'] ?? [] ) as $feature ) {
 			$p = (array) ( $feature['properties'] ?? [] );
@@ -227,12 +292,33 @@ class Address {
 
 			$label = implode( ', ', $parts );
 
-			if ( '' !== $label && ! in_array( $label, $labels, true ) ) {
-				$labels[] = $label;
+			if ( '' === $label || isset( $places[ $label ] ) ) {
+				continue;
 			}
+
+			$name = self::line( (string) ( $p['name'] ?? '' ) );
+			$type = (string) ( $p['type'] ?? '' );
+			$city = self::line( (string) ( $p['city'] ?? '' ) );
+			// A town, village or city found by its name is its own city, not a street.
+			$is_town = in_array( $type, [ 'city', 'town', 'village', 'locality', 'district', 'county', 'state', 'country' ], true );
+			$city = '' !== $city ? $city : ( in_array( $type, [ 'city', 'town', 'village', 'locality' ], true ) ? $name : '' );
+			$line = array_values( array_filter( [ $is_town ? '' : $name, self::line( $street ) ], 'strlen' ) );
+
+			if ( 2 === count( $line ) && 0 === strcasecmp( $line[0], $line[1] ) ) {
+				array_pop( $line );
+			}
+
+			$places[ $label ] = [
+				'label' => $label,
+				'street' => implode( ', ', $line ),
+				'city' => $city,
+				'state' => self::line( (string) ( $p['state'] ?? '' ) ),
+				'postcode' => self::line( (string) ( $p['postcode'] ?? '' ) ),
+				'country' => self::line( (string) ( $p['country'] ?? '' ) ),
+			];
 		}
 
-		return $labels;
+		return array_values( $places );
 	}
 
 	/** "57.48, -4.22" as [ lat, lng ], or null. */
@@ -250,20 +336,22 @@ class Address {
 	/** Whether an answer is one of the field's addresses (for "Only addresses from the list"). */
 	public static function allows( array $field, string $value ): bool {
 		$value = self::fold( $value );
+		// With City, State and Zip boxes (0.165.0) the Address box holds only the street of the picked address.
+		$split = ! empty( $field['address_parts'] );
 
 		// Looked up: the answer must be one OpenStreetMap gives for itself.
 		if ( self::is_online( $field ) ) {
 			$first = trim( (string) strtok( $value, ',' ) );
 
-			foreach ( array_merge( self::lookup( $field, $value, 20 ), self::lookup( $field, $first, 20 ) ) as $label ) {
-				if ( self::fold( $label ) === $value ) {
+			foreach ( array_merge( self::lookup_places( $field, $value, 20 ), self::lookup_places( $field, $first, 20 ) ) as $place ) {
+				if ( self::fold( $place['label'] ) === $value || ( $split && self::fold( $place['street'] ) === $value ) ) {
 					return true;
 				}
 			}
 		}
 
 		foreach ( self::lines( $field ) as $line ) {
-			if ( self::fold( $line ) === $value ) {
+			if ( self::fold( $line ) === $value || ( $split && self::fold( self::split_line( $line )['street'] ) === $value ) ) {
 				return true;
 			}
 		}

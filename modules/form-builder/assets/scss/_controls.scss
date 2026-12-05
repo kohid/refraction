@@ -266,6 +266,109 @@ $rfb-widths: (
 		margin-top: var(--rfb-addr-offset, 4px);
 	}
 
+	// Account (0.165.0): a bar of tabs (Guest Booking, Create an account, Sign in), then the chosen tab's boxes.
+	.rfb-account-tabs {
+		display: flex;
+		flex-direction: row;
+		gap: var(--rfb-acct-gap, 4px);
+		padding: var(--rfb-acct-bar-pad, 4px);
+		border-radius: var(--rfb-acct-bar-radius, 10px);
+		background: var(--rfb-acct-bar, #1f4d36);
+	}
+
+	.rfb-account-tab {
+		display: flex;
+		flex: 1 1 0;
+		align-items: center;
+		justify-content: center;
+		min-width: 0;
+		min-height: var(--rfb-acct-tab-h, 44px);
+		margin: 0;
+		padding: 6px 10px;
+		border: 0;
+		border-radius: var(--rfb-acct-tab-radius, 7px);
+		background: var(--rfb-acct-normal-bg, transparent);
+		color: var(--rfb-acct-normal-color, #fff);
+		cursor: pointer;
+		font: inherit;
+		font-weight: 600;
+		line-height: 1.2;
+		text-align: center;
+		transition: background-color 0.2s, color 0.2s;
+
+		@media (hover: hover) {
+			&:hover:not(.is-active) {
+				background: var(--rfb-acct-hover-bg, rgba(255, 255, 255, 0.12));
+				color: var(--rfb-acct-hover-color, var(--rfb-acct-normal-color, #fff));
+			}
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--rfb-acct-active-bg, #a7d38c);
+			outline-offset: 2px;
+		}
+
+		&.is-active {
+			background: var(--rfb-acct-active-bg, #a7d38c);
+			color: var(--rfb-acct-active-color, #133222);
+		}
+	}
+
+	.rfb-account-panel {
+		margin-top: var(--rfb-acct-space, 16px);
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	.rfb-account-boxes {
+		display: grid;
+		grid-template-columns: repeat(var(--rfb-acct-cols, 2), minmax(0, 1fr));
+		gap: var(--rfb-acct-box-gap, 16px);
+	}
+
+	.rfb-account-box {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		min-width: 0;
+	}
+
+	.rfb-account-text,
+	.rfb-account-member {
+		margin: 10px 0 0;
+		color: var(--rfb-muted);
+	}
+
+	.rfb-account-member {
+		margin: 0;
+	}
+
+	.rfb-account-forgot {
+		display: inline-block;
+		margin-top: 8px;
+		color: var(--rfb-primary, #2271b1);
+		font-size: 0.9em;
+	}
+
+	// City, State and Zip boxes under an Address (0.165.0): side by side, each its share of the row (Style > City, State
+	// and Zip boxes), wrapping on narrow screens.
+	.rfb-addr-parts {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: var(--rfb-addr-gap, 12px);
+		row-gap: 12px;
+		margin-top: 12px;
+
+		// Doubled: a box's width share beats the full-width rule of a form field.
+		> .rfb-field.rfb-field {
+			flex: 1 1 140px;
+			min-width: 0;
+			margin: 0;
+		}
+	}
+
 	.rfb-address-empty {
 		padding: 10px 16px;
 		color: var(--rfb-muted);

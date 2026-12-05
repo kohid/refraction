@@ -3887,6 +3887,7 @@
 		root.querySelectorAll( 'input[data-rfb-picker]' ).forEach( ( el ) => once( el ) && initPicker( el ) );
 		root.querySelectorAll( '[data-rfb-address]' ).forEach( ( el ) => once( el ) && initAddress( el ) );
 		root.querySelectorAll( '[data-rfb-promo]' ).forEach( ( el ) => once( el ) && initPromo( el ) );
+		root.querySelectorAll( '[data-rfb-account]' ).forEach( ( el ) => once( el ) && initAccount( el ) );
 		// A choice's number field (0.153.0) and a Number field's minus and plus (in Edit Mode too since 0.155.0, so the
 		// price and the Itemization follow them there).
 		root.querySelectorAll( '[data-rfb-qty], [data-rfb-count]' ).forEach( ( el ) => once( el ) && initStepper( el ) );
@@ -3895,9 +3896,107 @@
 		( root.matches && root.matches( '[data-rfb-steps-preview]' ) ? [ root ] : Array.from( root.querySelectorAll( '[data-rfb-steps-preview]' ) ) ).forEach( previewSteps );
 	}
 
+	// ---------------------------------------------------------------- account (0.165.0)
+
+	/**
+	 * An Account field: its tabs (Guest Booking, Create an account, Sign in) choose the answer and show that tab's
+	 * boxes. The boxes of the other tabs are disabled, so they are neither sent nor checked; the two new passwords must
+	 * match before the form is sent (the server checks again).
+	 *
+	 * @param {HTMLElement} box The .rfb-account wrapper.
+	 */
+	function initAccount( box ) {
+		const tabs = Array.from( box.querySelectorAll( '[data-rfb-account-tab]' ) );
+		const answer = box.querySelector( '[data-rfb-account-value]' );
+		const pass = box.querySelector( '[data-rfb-pass]' );
+		const again = box.querySelector( '[data-rfb-pass2]' );
+		let cfg = {};
+
+		try {
+			cfg = JSON.parse( box.dataset.rfbAccount || '{}' );
+		} catch ( e ) {}
+
+		const choose = ( name, focus ) => {
+			tabs.forEach( ( tab ) => {
+				const on = tab.dataset.rfbAccountTab === name;
+
+				tab.classList.toggle( 'is-active', on );
+				tab.setAttribute( 'aria-selected', on ? 'true' : 'false' );
+				tab.tabIndex = on ? 0 : -1;
+
+				if ( on && focus ) {
+					tab.focus();
+				}
+			} );
+			box.querySelectorAll( '[data-rfb-account-panel]' ).forEach( ( panel ) => {
+				const on = panel.dataset.rfbAccountPanel === name;
+
+				panel.hidden = ! on;
+				panel.querySelectorAll( 'input' ).forEach( ( input ) => {
+					input.disabled = ! on;
+				} );
+			} );
+
+			if ( answer && answer.value !== name ) {
+				answer.value = name;
+				answer.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+			}
+		};
+
+		tabs.forEach( ( tab, i ) => {
+			tab.addEventListener( 'click', () => choose( tab.dataset.rfbAccountTab, false ) );
+			tab.addEventListener( 'keydown', ( event ) => {
+				const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ event.key ];
+
+				if ( step ) {
+					event.preventDefault();
+					choose( tabs[ ( i + step + tabs.length ) % tabs.length ].dataset.rfbAccountTab, true );
+				}
+			} );
+		} );
+
+		const match = () => {
+			if ( pass && again ) {
+				again.setCustomValidity( again.value && pass.value !== again.value ? cfg.mismatch || '' : '' );
+			}
+		};
+
+		pass?.addEventListener( 'input', match );
+		again?.addEventListener( 'input', match );
+	}
+
 	// ---------------------------------------------------------------- address (0.123.0)
 
-	const foldAddress = ( text ) => String( text ).toLowerCase().replace( /[\s,]+/g, ' ' ).trim();
+	const foldAddress = ( text ) => String( text ).toLowerCase().replace( /[\s,|]+/g, ' ' ).trim();
+
+	// The parts an Address can fill beside itself (0.165.0, mirrors Classes\Address::PARTS).
+	const ADDRESS_PARTS = [ 'city', 'state', 'postcode', 'country' ];
+
+	/**
+	 * A line of the owner's list split into its parts (mirrors Classes\Address::split_line): "Street | City | State |
+	 * Zip | Country"; a line without "|" is all street.
+	 *
+	 * @param {string} line The line.
+	 * @return {Object} street, city, state, postcode, country.
+	 */
+	function splitAddress( line ) {
+		const cells = String( line ).split( '|' ).map( ( cell ) => cell.trim() );
+		const parts = { street: cells.shift() || '' };
+
+		ADDRESS_PARTS.forEach( ( part, i ) => {
+			parts[ part ] = cells[ i ] || '';
+		} );
+
+		return parts;
+	}
+
+	/**
+	 * A line as visitors read it: "|" between parts shows as ", ".
+	 *
+	 * @param {string} line The line.
+	 * @return {string} The words shown.
+	 */
+	const addressLabel = ( line ) => String( line ).split( '|' ).map( ( cell ) => cell.trim() ).filter( Boolean ).join( ', ' );
 
 	/**
 	 * The addresses that match what was typed, best first (mirrors Classes\Address::search): every word typed starts a
@@ -3947,7 +4046,18 @@
 
 		const min = Math.max( 1, Number( cfg.min ) || 2 );
 		const max = Number( cfg.max ) || 8;
+		// City, State and Zip boxes (0.165.0): in the widget's own group, else the form's boxes with their keys.
+		const group = box.closest( '.rfb-addr-group' );
+		const partBox = ( part ) => {
+			const key = cfg.parts && cfg.parts[ part ];
+			const home = group || box.closest( 'form' ) || document;
+
+			return ( group && group.querySelector( `input[data-rfb-addr-part="${ part }"]` ) ) ||
+				( key ? home.querySelector( `[data-rfb-key="${ CSS.escape( key ) }"] input` ) : null );
+		};
+		const split = !! group || !! ( cfg.parts && Object.keys( cfg.parts ).length );
 		let items = [];
+		let places = [];
 		let active = -1;
 		let timer = 0;
 		let asked = 0;
@@ -3976,8 +4086,9 @@
 			}
 		};
 
-		const show = ( found, typed ) => {
+		const show = ( found, typed, parts ) => {
 			items = found;
+			places = Array.isArray( parts ) ? parts : [];
 			list.textContent = '';
 
 			found.forEach( ( text, i ) => {
@@ -3986,7 +4097,7 @@
 				option.className = 'rfb-address-option';
 				option.id = list.id + '-' + i;
 				option.setAttribute( 'role', 'option' );
-				option.textContent = text;
+				option.textContent = addressLabel( text );
 				list.appendChild( option );
 			} );
 
@@ -4008,11 +4119,27 @@
 				return;
 			}
 
-			input.value = items[ index ];
+			const place = places[ index ] || splitAddress( items[ index ] );
+
+			// With City, State and Zip boxes the box keeps the street and each box its part (0.165.0).
+			input.value = split && place.street ? place.street : addressLabel( items[ index ] );
 			input.setCustomValidity( '' );
 			open( false );
 			input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 			input.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+
+			if ( split ) {
+				ADDRESS_PARTS.forEach( ( part ) => {
+					const target = partBox( part );
+
+					if ( target ) {
+						target.value = place[ part ] || '';
+						target.setCustomValidity( '' );
+						target.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+						target.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+					}
+				} );
+			}
 		};
 
 		const lookup = () => {
@@ -4041,7 +4168,7 @@
 					.then( ( r ) => {
 						// Only the answer to what is in the box now.
 						if ( ticket === asked && r && r.success ) {
-							show( r.data.items || [], typed );
+							show( r.data.items || [], typed, r.data.places );
 						}
 					} )
 					.catch( () => {} );
@@ -4090,7 +4217,10 @@
 			open( false );
 
 			// "Only addresses from the list": the browser says so before sending (the server checks again).
-			if ( cfg.strict && input.value.trim() && ! ( cfg.list || items ).some( ( line ) => foldAddress( line ) === foldAddress( input.value ) ) ) {
+			const typed = foldAddress( input.value );
+			const known = ( cfg.list || items ).some( ( line, i ) => foldAddress( line ) === typed || ( split && foldAddress( ( places[ i ] && ! cfg.list ? places[ i ] : splitAddress( line ) ).street ) === typed ) );
+
+			if ( cfg.strict && typed && ! known ) {
 				input.setCustomValidity( cfg.strict );
 			}
 		} );

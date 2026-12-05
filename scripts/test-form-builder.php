@@ -11,6 +11,8 @@ require $root . '/modules/form-builder/classes/field-style.php';
 require $root . '/modules/form-builder/classes/settings.php';
 require $root . '/modules/form-builder/classes/money.php';
 require $root . '/modules/form-builder/classes/formula.php';
+require $root . '/modules/form-builder/classes/address.php';
+require $root . '/modules/form-builder/classes/account.php';
 require $root . '/scripts/fixtures/form-builder-presets.php';
 
 use Refraction\Modules\FormBuilder\Classes\Schema as S;
@@ -856,6 +858,48 @@ t( 'promo submit: under its lowest total a code takes nothing off (60 stays 60);
 S::$promo_uses = [ 'code' => [ 'SAVE10' => 0 ] ];
 t( 'promo submit: the uses are read per field', 90.0 === (float) S::validate( $pdef, [ 'extras' => [ 'a', 'b' ], 'code' => 'SAVE10' ] )['values']['price'] );
 S::$promo_uses = [];
+
+// Address parts (0.165.0): City, State and Zip boxes filled from a picked suggestion.
+use Refraction\Modules\FormBuilder\Classes\Address as AD;
+use Refraction\Modules\FormBuilder\Classes\Account as AC;
+t( 'address parts: known ones kept in order, others dropped', [ 'city', 'state', 'postcode' ] === AD::clean_parts( [ 'postcode', 'evil', 'city', 'state' ] ) && [] === AD::clean_parts( '' ) );
+$line = AD::split_line( '3911 S Figueroa St | Los Angeles | CA | 90037' );
+t( 'address parts: a list line "Street | City | State | Zip" splits into its parts', '3911 S Figueroa St' === $line['street'] && 'Los Angeles' === $line['city'] && 'CA' === $line['state'] && '90037' === $line['postcode'] && '' === $line['country'] );
+t( 'address parts: a line without | is all street; shown with commas', 'Inverness, Highland' === AD::split_line( 'Inverness, Highland' )['street'] && '1 A St, Town, 123' === AD::label_of( '1 A St | Town || 123' ) );
+t( 'address parts: the list search matches across | as across commas', [ '3911 S Figueroa St | Los Angeles | CA | 90037' ] === AD::search( [ '3911 S Figueroa St | Los Angeles | CA | 90037', 'Nairn, Highland' ], 'figueroa los', 5 ) );
+$geo = [ 'features' => [
+	[ 'properties' => [ 'name' => 'Los Angeles Memorial Coliseum', 'housenumber' => '3911', 'street' => 'South Figueroa Street', 'district' => 'Exposition Park', 'city' => 'Los Angeles', 'county' => 'Los Angeles County', 'state' => 'California', 'postcode' => '90037', 'country' => 'United States', 'countrycode' => 'US', 'type' => 'house' ] ],
+	[ 'properties' => [ 'name' => 'Inverness', 'county' => 'Highland', 'state' => 'Scotland', 'country' => 'United Kingdom', 'countrycode' => 'GB', 'type' => 'city' ] ],
+] ];
+$places = AD::places( $geo );
+t( 'address parts: an OpenStreetMap place gives its street (name, number and street), city, state, zip and country', 'Los Angeles Memorial Coliseum, 3911 South Figueroa Street' === $places[0]['street'] && 'Los Angeles' === $places[0]['city'] && 'California' === $places[0]['state'] && '90037' === $places[0]['postcode'] && 'United States' === $places[0]['country'] );
+t( 'address parts: a town found by its name is its own city, with no street', '' === $places[1]['street'] && 'Inverness' === $places[1]['city'] && 'Scotland' === $places[1]['state'] );
+t( 'address parts: the labels are as before', AD::labels( $geo ) === array_column( $places, 'label' ) && 0 === strpos( $places[0]['label'], 'Los Angeles Memorial Coliseum, 3911 South Figueroa Street' ) );
+t( 'address parts: the countries filter still applies', 1 === count( AD::places( $geo, [ 'GB' ] ) ) );
+$adef = S::definition( [ 'fields' => [
+	[ 'key' => 'pickup', 'label' => 'Pickup', 'type' => 'address', 'address_list' => "3911 S Figueroa St | Los Angeles | CA | 90037", 'address_strict' => true, 'address_parts' => [ 'city', 'postcode' ], 'address_keys' => [ 'city' => 'pickup_city', 'postcode' => 'pickup_postcode', 'evil' => 'x' ] ],
+	[ 'key' => 'pickup_city', 'label' => 'City', 'type' => 'text', 'address_part' => 'city', 'in_table' => true ],
+	[ 'key' => 'pickup_postcode', 'label' => 'Zip', 'type' => 'text', 'address_part' => 'nope' ],
+] ] );
+$ap = S::field( $adef, 'pickup' );
+t( 'address parts: the Address keeps its parts and their keys; the boxes know their part', [ 'city', 'postcode' ] === $ap['address_parts'] && [ 'city' => 'pickup_city', 'postcode' => 'pickup_postcode' ] === $ap['address_keys'] && 'city' === S::field( $adef, 'pickup_city' )['address_part'] && '' === S::field( $adef, 'pickup_postcode' )['address_part'] && S::field( $adef, 'pickup_city' )['in_table'] );
+$ar = S::validate( $adef, [ 'pickup' => '3911 S Figueroa St', 'pickup_city' => 'Los Angeles', 'pickup_postcode' => '90037' ] );
+t( 'address parts: with boxes, "only from the list" takes the street of a listed line; each part is its own answer', [] === $ar['errors'] && 'Los Angeles' === $ar['values']['pickup_city'] && '90037' === $ar['values']['pickup_postcode'] );
+t( 'address parts: a street not in the list is still refused', isset( S::validate( $adef, [ 'pickup' => '1 Nowhere Road' ] )['errors']['pickup'] ) );
+
+// Account (0.165.0): book as a guest, create an account or sign in.
+$acc = AC::clean( [ 'tabs' => [ 'signin', 'guest', 'evil' ], 'first' => 'register', 'min' => 2, 'words' => [ 'guest' => 'Guest <b>x</b>' ], 'email' => 'Work Email' ] );
+t( 'account: tabs kept in their own order, a first tab that is not shown falls back, a short password minimum is raised to 6', [ 'guest', 'signin' ] === $acc['tabs'] && 'guest' === $acc['first'] && 6 === $acc['min'] && 'work_email' === $acc['email'] );
+t( 'account: words are cleaned, empty ones take their defaults', 'Guest x' === $acc['words']['guest'] && 'Confirm Password' === $acc['words']['pass2'] && 'Create an account' === AC::clean( [] )['words']['register'] && AC::TABS === AC::clean( [ 'tabs' => [] ] )['tabs'] );
+$cdef = S::definition( [ 'fields' => [
+	[ 'key' => 'email', 'label' => 'Email', 'type' => 'email' ],
+	[ 'key' => 'acct', 'label' => 'Account', 'type' => 'account', 'account' => [ 'tabs' => [ 'guest', 'register' ] ], 'in_table' => true ],
+	[ 'label' => 'Rows', 'type' => 'repeater', 'children' => [ [ 'key' => 'inner_acct', 'label' => 'Inner', 'type' => 'account' ] ] ],
+] ] );
+t( 'account: an Account field is never inside a Repeater; it can be a table column', null === S::field( $cdef, 'inner_acct' ) && S::field( $cdef, 'acct' )['in_table'] );
+t( 'account: the answer must be one of its tabs (or signed in)', [] === S::validate( $cdef, [ 'acct' => 'register' ] )['errors'] && isset( S::validate( $cdef, [ 'acct' => 'signin' ] )['errors']['acct'] ) && [] === S::validate( $cdef, [ 'acct' => 'member' ] )['errors'] );
+t( 'account: the records table shows the choice in words', 'New account' === S::display( S::field( $cdef, 'acct' ), 'register' ) && 'Guest' === S::display( S::field( $cdef, 'acct' ), 'guest' ) );
+t( 'account: no password ever reaches the answers', ! array_key_exists( 'pass', S::validate( $cdef, [ 'acct' => 'register', 'pass' => 'secret123' ] )['values'] ) );
 
 // Form buttons (0.99.0): the Button widget's type, size and ID on the form's buttons.
 foreach ( [ 'esc_html__' => 'return $t;', 'esc_attr' => 'return htmlspecialchars( (string) $t, ENT_QUOTES );', 'sanitize_html_class' => 'return preg_replace( "/[^A-Za-z0-9_-]/", "", (string) $t );' ] as $fn => $body ) {

@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.164.0
+Stable tag: 0.165.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.165.0 =
+* Form Builder, Address: new City, State and Zip boxes under the address (City, State / Province, Postal / Zip code, Country; choose which). Picking a suggested address fills them and leaves the street in the address box. Real addresses (OpenStreetMap) give every part; in your own list write a line as "Address | City | State | Zip". Each box is its own answer and its own column in the records table, CSV, rules and emails. Each has its own label, placeholder, width per device (side by side on computers, City on its own line on phones), and style: height, font, text and placeholder color, background, border, corners and padding.
+* Form Builder: new Account field. Tabs for Guest Booking, Create an account and Sign in sit above the booking's Back and Submit buttons. Create an account asks for a password and asks for it again; when the booking is sent, it makes a WordPress user with the form's email and name, and signs the visitor in. Sign in checks the password of the account with the form's email, with a "Forgot your password?" link. A taken email, short or different passwords and a wrong password are shown on the field. The record keeps only which one was chosen, never a password. Style the bar, the tabs (Normal, Hover, Chosen), the password boxes (side by side, or one under another on phones) and the texts. A visitor who is signed in already sees who they are instead.
 
 = 0.164.0 =
 * Animated Button: every design can have an icon now. Choose one under Icon. The designs without an icon of their own show none until you do, and the Icon style settings (size, color, position, motion) work for all of them.

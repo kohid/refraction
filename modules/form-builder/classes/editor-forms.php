@@ -222,7 +222,21 @@ class Editor_Forms {
 					$raw['default'] = $picked > 0 && isset( $raw['children'][ $picked - 1 ] ) ? $raw['children'][ $picked - 1 ]['key'] : '';
 				}
 
+				// An Address's City, State and Zip boxes (0.165.0): each its own field right after it (own key, own
+				// column in the records table), under keys made from the Address's ("pickup_city").
+				$extra = [];
+
+				if ( method_exists( $widget, 'part_fields' ) ) {
+					foreach ( $widget->part_fields( $raw ) as $part => $part_raw ) {
+						$part_raw['key'] = $key( $element['id'] . '-' . $part, $part_raw );
+						$part_raw['guards'] = $inner;
+						$raw['address_keys'][ $part ] = $part_raw['key'];
+						$extra[] = $part_raw;
+					}
+				}
+
 				$fields[] = $raw;
+				$fields = array_merge( $fields, $extra );
 				continue;
 			}
 

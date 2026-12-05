@@ -1551,6 +1551,12 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			$field = Schema::apply_swap( $field, $field['swaps'][ $preview - 1 ] );
 		}
 
+		$this->render_field( $field, $state );
+		$this->after_field( $field, $state );
+	}
+
+	/** Draws a cleaned field with the answers, errors and names of the form being drawn (or none). */
+	protected function render_field( array $field, array $state ): void {
 		// Inside a Group or a Repeater row the names, paths and answers are that container's (see Editor_Forms::scope()).
 		$scope = Editor_Forms::scope();
 		$values = $scope ? $scope['values'] : (array) $state['values'];
@@ -1560,4 +1566,12 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 
 		Field_Renderer::render( $field, array_key_exists( $key, $values ) ? $values[ $key ] : null, $name, (array) $state['errors'], (array) $state['ctx'], $path );
 	}
+
+	/**
+	 * What a widget draws after its field (an Address's City, State and Zip boxes, 0.165.0).
+	 *
+	 * @param array $field The field just drawn.
+	 * @param array $state The form being drawn: definition (when saved), values, errors, ctx.
+	 */
+	protected function after_field( array $field, array $state ): void {}
 }
