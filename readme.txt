@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.160.0
+Stable tag: 0.160.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,11 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.160.1 =
+* Dynamic Tabs, Indicator > Moves: every way of moving (stretch, slide, spring, fade) now plays for its whole duration. Before, between tabs of different heights the content's height change stopped it and it snapped to the new tab, and Fade could stay half shown. A tab picked while the indicator still moves now starts from where it is.
+* Dynamic Tabs, autoplay timer: the fill now grows in the timer color at a strength you choose (Fill strength, 30% by default) with the tab's round corners (it used to be a faint block with a square edge over the pill). With a pill or box indicator the tabs take its corners, so the pill, the hover fill and the timer fill are one shape. The timer's look now has its own group: Style > Indicator > Autoplay timer (color, line thickness, fill strength). It shows still on the open tab in Edit Mode, and changes as soon as you choose a line or a fill.
+* Dynamic Tabs, Changing tabs: the Easing now applies to every transition (Flip included) and to the widgets coming in one after another. The height between tabs always glides, so a bouncing or springy easing bounces the content but never the page below. "Height changes smoothly" is hidden when the Transition is None.
 
 = 0.160.0 =
 * New widget: Dynamic Tabs. Make your own tabs (any widgets in each tab), or let the site make them: a tab per post (drawn with a Loop Item template), or a tab per category with its posts in a grid. 14 ways to change tabs: fade, slide, slide up, push, zoom in, zoom out, blur, soft zoom, flip, cube, stack, wipe and circle reveal (or none), with duration, easing, smooth height, and the widgets inside coming in one after another. Tab header motion: an indicator (line, line on top, pill, box or dot) that stretches, slides, springs, fades or jumps to the open tab; hover fills (up, from the side, from the middle), lift or glow; the open tab's icon can pop, bounce, spin or wiggle; autoplay with a timer line or fill; and the tabs can come in one after another when they come into view. Per screen size the tabs show as tabs (top, bottom, left or right), a strip that scrolls sideways (phones by default), an accordion or a dropdown. Swipe on phones, arrow keys, links to #name open a tab, and everything shows in Edit Mode as soon as it is chosen. Reduced motion is respected.

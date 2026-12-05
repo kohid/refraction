@@ -257,18 +257,30 @@
 	left: 0;
 	right: 0;
 	bottom: 0;
-	height: 2px;
+	height: var(--rf-dt-timer-h, 2px);
 	background: var(--rf-dt-timer, var(--rf-dt-ind, #2563EB));
-	transform: scaleX(0);
-	transform-origin: 0 50%;
+	// Grows by clipping (the script), so a fill keeps its round corners; hidden until then.
+	clip-path: inset(0% 100% 0% 0%);
 	pointer-events: none;
 }
 
+// A fill across the open tab, in the timer color at its strength, shaped like the tab (or the pill or box behind it).
 .rf-dt--timer-fill .rf-dt__timer {
 	top: 0;
 	height: auto;
 	z-index: -1;
-	opacity: 0.14;
+	opacity: var(--rf-dt-timer-alpha, 0.3);
+	border-radius: inherit;
+}
+
+// With a pill or a box behind the open tab, the tab takes its corners (unless Tabs > Corners is set), so the pill, the
+// hover fill and the timer fill are one shape.
+.rf-dt-ind-pill .rf-dt .rf-dt__tab.rf-dt__tab {
+	border-radius: var(--rf-dt-radius, var(--rf-dt-ind-radius, 999px));
+}
+
+.rf-dt-ind-box .rf-dt .rf-dt__tab.rf-dt__tab {
+	border-radius: var(--rf-dt-radius, var(--rf-dt-ind-radius, 8px));
 }
 
 .rf-dt--timer-none .rf-dt__timer {

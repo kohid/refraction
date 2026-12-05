@@ -1,6 +1,6 @@
 import Base from 'refraction-frontend/handlers/base';
 // The shared animejs (window.refractionVendors.anime, the `refraction-anime` script the widget depends on).
-import { animate, createTimeline, stagger, utils, cubicBezier } from 'animejs';
+import { animate, createTimeline, stagger, utils, cubicBezier, spring } from 'animejs';
 
 /**
  * Dynamic Tabs (0.160.0): opens a tab and plays the change, all with animejs.
@@ -101,6 +101,8 @@ export default class DynamicTabs extends Base {
 			transition: TRANSITIONS.includes( s.transition ) ? s.transition : 'slide',
 			duration: num( s.transition_duration, 550, 100, 3000 ),
 			ease: EASE[ s.transition_easing ] || EASE.glide,
+			// A height never bounces or overshoots (the page below would jump): those easings glide there instead.
+			heightEase: [ 'spring', 'anticipate', 'bounce', 'elastic' ].includes( s.transition_easing ) ? EASE.glide : ( EASE[ s.transition_easing ] || EASE.glide ),
 			inner: 'yes' === s.transition_inner,
 			innerGap: num( s.transition_inner_gap, 70, 0, 1000 ),
 			height: 'yes' === s.smooth_height,
@@ -330,11 +332,28 @@ export default class DynamicTabs extends Base {
 		this.bindPause();
 
 		if ( window.ResizeObserver ) {
+			// Only a new width, or tabs of a new size, place the tabs and the indicator again. The content's height
+			// changes on every frame of a tab change (smooth height): reacting to it stopped the indicator's motion
+			// and snapped it to the end.
+			const sizes = () => [ root.offsetWidth, this.track ? this.track.offsetWidth : 0, this.track ? this.track.offsetHeight : 0 ].join();
+
+			this.sizes = sizes();
 			this.resized = new ResizeObserver( () => {
+				const now = sizes();
+
+				if ( now === this.sizes ) {
+					return;
+				}
+
+				this.sizes = now;
 				window.cancelAnimationFrame( this.resizeFrame );
 				this.resizeFrame = window.requestAnimationFrame( () => this.refresh() );
 			} );
 			this.resized.observe( root );
+
+			if ( this.track ) {
+				this.resized.observe( this.track );
+			}
 		}
 	}
 
@@ -453,10 +472,14 @@ export default class DynamicTabs extends Base {
 			this.change( prev, next, to >= from ? 1 : -1, before );
 		}
 
-		this.placeIndicator( ! how.quiet, from );
+		this.placeIndicator( ! how.quiet );
 
 		if ( ! how.quiet ) {
 			this.iconMotion( this.tabs[ to ] );
+		}
+
+		if ( this.isEdit && this.opts.autoplay ) {
+			this.autoplay();
 		}
 
 		this.reveal( this.tabs[ to ] );
@@ -553,12 +576,12 @@ export default class DynamicTabs extends Base {
 				utils.set( next, { opacity: 0 } );
 			}
 
-			this.motion.push( animate( next, { ...fx.enter, duration: half, delay: fx.sequence && prev ? half : 0, ease: fx.sequence ? 'outQuad' : o.ease } ) );
+			this.motion.push( animate( next, { ...fx.enter, duration: half, delay: fx.sequence && prev ? half : 0, ease: o.ease } ) );
 		}
 
 		if ( o.height && Math.abs( h1 - h0 ) > 1 ) {
 			box.style.overflow = 'clip';
-			this.motion.push( animate( box, { height: [ h0, h1 ], duration: Math.max( 250, duration * 0.8 ), ease: o.ease } ) );
+			this.motion.push( animate( box, { height: [ h0, h1 ], duration: Math.max( 250, duration * 0.8 ), ease: o.heightEase } ) );
 		}
 
 		this.innerIn( next, fx.sequence && prev ? half : duration * 0.25 );
@@ -612,7 +635,7 @@ export default class DynamicTabs extends Base {
 
 		if ( widgets.length ) {
 			utils.set( widgets, { opacity: 0, y: 18 } );
-			this.motion.push( animate( widgets, { opacity: [ 0, 1 ], y: [ 18, 0 ], duration: Math.max( 300, o.duration * 0.8 ), delay: stagger( o.innerGap, { start } ), ease: 'outCubic', onComplete: () => widgets.forEach( ( w ) => this.clean( w ) ) } ) );
+			this.motion.push( animate( widgets, { opacity: [ 0, 1 ], y: [ 18, 0 ], duration: Math.max( 300, o.duration * 0.8 ), delay: stagger( o.innerGap, { start } ), ease: o.ease, onComplete: () => widgets.forEach( ( w ) => this.clean( w ) ) } ) );
 		}
 	}
 
@@ -625,7 +648,7 @@ export default class DynamicTabs extends Base {
 			const h = prev.offsetHeight;
 
 			prev.style.overflow = 'clip';
-			this.motion.push( animate( prev, { height: [ h, 0 ], opacity: [ 1, 0 ], duration: d, ease: this.opts.ease, onComplete: () => {
+			this.motion.push( animate( prev, { height: [ h, 0 ], opacity: [ 1, 0 ], duration: d, ease: this.opts.heightEase, onComplete: () => {
 				prev.classList.remove( 'is-active' );
 				this.clean( prev );
 			} } ) );
@@ -635,7 +658,7 @@ export default class DynamicTabs extends Base {
 			const h = next.offsetHeight;
 
 			next.style.overflow = 'clip';
-			this.motion.push( animate( next, { height: [ 0, h ], opacity: [ 0, 1 ], duration: d, ease: this.opts.ease, onComplete: () => this.clean( next ) } ) );
+			this.motion.push( animate( next, { height: [ 0, h ], opacity: [ 0, 1 ], duration: d, ease: this.opts.heightEase, onComplete: () => this.clean( next ) } ) );
 			this.innerIn( next, d * 0.3 );
 		}
 	}
@@ -677,9 +700,8 @@ export default class DynamicTabs extends Base {
 	 * Moves the indicator to the open tab.
 	 *
 	 * @param {boolean} moving Played (false: put there at once).
-	 * @param {number}  from   The tab it comes from.
 	 */
-	placeIndicator( moving, from = -1 ) {
+	placeIndicator( moving ) {
 		const ind = this.indicator;
 		const tab = this.tabs[ this.active ];
 		const o = this.opts;
@@ -699,12 +721,19 @@ export default class DynamicTabs extends Base {
 		}
 
 		const to = this.indicatorBox( tab );
-		const old = from > -1 && this.tabs[ from ] && ind.classList.contains( 'is-on' ) ? this.indicatorBox( this.tabs[ from ] ) : null;
+		// Where it is now: at the tab it was on, or part way when a tab is picked while it still moves.
+		const old = ind.classList.contains( 'is-on' ) ? this.indicatorNow() : null;
 
 		ind.classList.add( 'is-on' );
 
 		if ( ! moving || ! old || 'jump' === o.indMotion || this.reduced() ) {
 			utils.set( ind, { x: to.x, y: to.y, width: to.w, height: to.h } );
+
+			// A fade stopped part way must not leave it half shown (the entrance keeps it hidden until it plays).
+			if ( ! this.introArmed ) {
+				ind.style.removeProperty( 'opacity' );
+			}
+
 			return;
 		}
 
@@ -712,7 +741,7 @@ export default class DynamicTabs extends Base {
 
 		if ( 'fade' === o.indMotion ) {
 			this.indMotion = createTimeline()
-				.add( ind, { opacity: 0, duration: d / 2, ease: 'outQuad' } )
+				.add( ind, { opacity: [ Number( getComputedStyle( ind ).opacity ), 0 ], duration: d / 2, ease: 'outQuad' } )
 				.add( ind, { x: to.x, y: to.y, width: to.w, height: to.h, duration: 0 } )
 				.add( ind, { opacity: 1, duration: d / 2, ease: 'inQuad' } );
 			return;
@@ -733,7 +762,21 @@ export default class DynamicTabs extends Base {
 			return;
 		}
 
-		this.indMotion = animate( ind, { x: to.x, y: to.y, width: to.w, height: to.h, duration: d, ease: 'spring' === o.indMotion ? 'outElastic(1, .6)' : 'outQuart' } );
+		// Spring: a real spring that goes past and settles over about the chosen time (an elastic curve got there in a
+		// few frames and only wobbled, which looked like a jump).
+		this.indMotion = animate( ind, { x: to.x, y: to.y, width: to.w, height: to.h, duration: d, ease: 'spring' === o.indMotion ? spring( { bounce: 0.45, duration: d } ) : 'outQuart' } );
+	}
+
+	/**
+	 * The indicator's box as drawn now (its translate and size).
+	 *
+	 * @return {Object} x, y, w, h.
+	 */
+	indicatorNow() {
+		const ind = this.indicator;
+		const m = new DOMMatrix( getComputedStyle( ind ).transform );
+
+		return { x: m.m41, y: m.m42, w: ind.offsetWidth, h: ind.offsetHeight };
 	}
 
 	// The open tab's icon (or picture) moves once.
@@ -757,31 +800,44 @@ export default class DynamicTabs extends Base {
 
 	// ------------------------------------------------------------------ autoplay
 
+	/**
+	 * Autoplay: the open tab's timer (a line or a fill) grows by clipping, so its round corners stay round, then the
+	 * next tab opens. In Edit Mode the timer shows still, part way, so its look can be set; no tab changes by itself.
+	 */
 	autoplay() {
 		const o = this.opts;
+		const root = this.elements.root;
 
 		this.stopAutoplay( true );
+		root.classList.toggle( 'rf-dt--timer-fill', 'fill' === o.timer );
+		root.classList.toggle( 'rf-dt--timer-none', 'none' === o.timer );
 
-		if ( ! o.autoplay || this.isEdit || this.reduced() || this.count() < 2 || 'accordion' === this.mode ) {
+		if ( ! o.autoplay || this.count() < 2 || 'accordion' === this.mode ) {
 			return;
 		}
 
 		const tab = this.tabs[ Math.max( 0, this.active ) ];
 		const timer = tab && tab.querySelector( '.rf-dt__timer' );
 
-		this.elements.root.classList.toggle( 'rf-dt--timer-fill', 'fill' === o.timer );
-		this.elements.root.classList.toggle( 'rf-dt--timer-none', 'none' === o.timer );
-
 		if ( ! timer ) {
 			return;
 		}
 
+		if ( this.isEdit ) {
+			timer.style.clipPath = 'inset(0% 40% 0% 0%)';
+			return;
+		}
+
+		if ( this.reduced() ) {
+			return;
+		}
+
 		this.autoMotion = animate( timer, {
-			scaleX: [ 0, 1 ],
+			clipPath: [ 'inset(0% 100% 0% 0%)', 'inset(0% 0% 0% 0%)' ],
 			duration: o.autoTime,
 			ease: 'linear',
 			onComplete: () => {
-				utils.set( timer, { scaleX: 0 } );
+				timer.style.removeProperty( 'clip-path' );
 				this.open( ( this.active + 1 ) % this.count() );
 				this.autoplay();
 			},
@@ -802,11 +858,12 @@ export default class DynamicTabs extends Base {
 			const timer = tab.querySelector( '.rf-dt__timer' );
 
 			if ( timer ) {
-				utils.set( timer, { scaleX: 0 } );
+				timer.style.removeProperty( 'clip-path' );
 			}
 		} );
 
-		if ( ! keepOn ) {
+		// Edit Mode never turns it off: a click on a tab there is not a visitor's choice.
+		if ( ! keepOn && ! this.isEdit ) {
 			this.opts.autoplay = this.opts.autoKeep && this.opts.autoplay;
 		}
 	}
@@ -1030,6 +1087,11 @@ export default class DynamicTabs extends Base {
 
 					const has = ( prefix ) => changed.some( ( key ) => 0 === key.indexOf( prefix ) );
 
+					// The still timer (on or off, a line or a fill).
+					if ( has( 'autoplay' ) ) {
+						this.autoplay();
+					}
+
 					if ( has( 'transition' ) || has( 'smooth_height' ) ) {
 						this.open( this.active < 0 ? 0 : this.active, { replay: true } );
 					} else if ( has( 'indicator' ) && this.tabs.length > 1 ) {
@@ -1040,7 +1102,7 @@ export default class DynamicTabs extends Base {
 						this.active = other;
 						this.placeIndicator( false );
 						this.active = keep;
-						this.placeIndicator( true, other );
+						this.placeIndicator( true );
 					} else if ( has( 'tab_icon_motion' ) ) {
 						this.iconMotion( this.tabs[ this.active ] );
 					} else if ( has( 'intro' ) ) {

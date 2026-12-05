@@ -501,7 +501,7 @@ class Dynamic_Tabs extends Widget_Nested_Base {
 				] ],
 				[ 'label' => esc_html__( 'None', 'refraction' ), 'options' => [ 'none' => esc_html__( 'None (at once)', 'refraction' ) ] ],
 			],
-			'description' => esc_html__( 'Plays here in Edit Mode as soon as you choose it. People who ask their device for less motion get a plain fade.', 'refraction' ),
+			'description' => esc_html__( 'Plays here in Edit Mode as soon as you choose it. The duration and easing below apply to every transition and to the widgets inside. People who ask their device for less motion get a plain fade.', 'refraction' ),
 		] + self::js() );
 
 		$on = [ 'transition!' => 'none' ];
@@ -544,14 +544,15 @@ class Dynamic_Tabs extends Widget_Nested_Base {
 			'label' => esc_html__( 'Height changes smoothly', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
 			'default' => 'yes',
-			'description' => esc_html__( 'Between tabs of different heights, the space grows or shrinks instead of jumping.', 'refraction' ),
+			'description' => esc_html__( 'Between tabs of different heights, the space grows or shrinks instead of jumping. It always glides: a bouncing easing bounces the content, never the page below.', 'refraction' ),
+			'condition' => $on,
 		] + self::js() );
 
 		$this->add_control( 'autoplay', [
 			'label' => esc_html__( 'Change tabs by themselves', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
 			'separator' => 'before',
-			'description' => esc_html__( 'A line fills along the open tab while it waits. It stops when the visitor picks a tab, and pauses while pointing at or touching the tabs. Not in Edit Mode.', 'refraction' ),
+			'description' => esc_html__( 'A timer grows on the open tab while it waits, then the next tab opens. It stops when the visitor picks a tab (unless it keeps going), and waits while pointing at or touching the tabs. In Edit Mode the timer shows still and tabs do not change by themselves.', 'refraction' ),
 		] + self::js() );
 
 		$auto = [ 'autoplay' => 'yes' ];
@@ -567,10 +568,11 @@ class Dynamic_Tabs extends Widget_Nested_Base {
 		] + self::js() );
 
 		$this->add_control( 'autoplay_timer', [
-			'label' => esc_html__( 'Timer line', 'refraction' ),
+			'label' => esc_html__( 'Timer', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
 			'default' => 'bottom',
-			'options' => [ 'bottom' => esc_html__( 'Along the bottom of the open tab', 'refraction' ), 'fill' => esc_html__( 'Filling the open tab', 'refraction' ), 'none' => esc_html__( 'None', 'refraction' ) ],
+			'options' => [ 'bottom' => esc_html__( 'A line along the bottom of the open tab', 'refraction' ), 'fill' => esc_html__( 'A fill across the open tab', 'refraction' ), 'none' => esc_html__( 'None', 'refraction' ) ],
+			'description' => esc_html__( 'Its color, thickness and strength: Style > Indicator > Autoplay timer.', 'refraction' ),
 			'condition' => $auto,
 		] + self::js() );
 
@@ -766,7 +768,7 @@ class Dynamic_Tabs extends Widget_Nested_Base {
 			'type' => Controls_Manager::SELECT,
 			'default' => 'stretch',
 			'options' => [
-				'stretch' => esc_html__( 'Stretches across, then catches up (elastic)', 'refraction' ),
+				'stretch' => esc_html__( 'Stretches across, then catches up', 'refraction' ),
 				'slide' => esc_html__( 'Slides', 'refraction' ),
 				'spring' => esc_html__( 'Springs past and settles', 'refraction' ),
 				'fade' => esc_html__( 'Fades out and in', 'refraction' ),
@@ -819,12 +821,32 @@ class Dynamic_Tabs extends Widget_Nested_Base {
 			'condition' => $has,
 		] );
 		$this->add_group_control( Group_Control_Box_Shadow::get_type(), [ 'name' => 'indicator_shadow', 'selector' => '{{WRAPPER}} .rf-dt__indicator', 'condition' => [ 'indicator' => [ 'pill', 'box' ] ] ] );
+
+		// The autoplay timer's look, together (Content > Changing tabs sets whether it is a line or a fill).
+		$timer = [ 'autoplay' => 'yes', 'autoplay_timer!' => 'none' ];
+		$this->add_control( 'timer_heading', [ 'label' => esc_html__( 'Autoplay timer', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category', 'condition' => $timer ] );
 		$this->add_control( 'timer_color', [
-			'label' => esc_html__( 'Autoplay timer color', 'refraction' ),
+			'label' => esc_html__( 'Color', 'refraction' ),
 			'type' => Controls_Manager::COLOR,
 			'selectors' => [ '{{WRAPPER}} .rf-dt' => '--rf-dt-timer: {{VALUE}};' ],
-			'separator' => 'before',
-			'condition' => [ 'autoplay' => 'yes' ],
+			'description' => esc_html__( 'Empty: the indicator\'s color. Shows still on the open tab in Edit Mode.', 'refraction' ),
+			'condition' => $timer,
+		] );
+		$this->add_responsive_control( 'timer_size', [
+			'label' => esc_html__( 'Line thickness', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 1, 'max' => 10 ] ],
+			'selectors' => [ '{{WRAPPER}} .rf-dt' => '--rf-dt-timer-h: {{SIZE}}{{UNIT}};' ],
+			'condition' => [ 'autoplay' => 'yes', 'autoplay_timer' => 'bottom' ],
+		] );
+		$this->add_control( 'timer_strength', [
+			'label' => esc_html__( 'Fill strength (%)', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 5, 'max' => 100 ] ],
+			'default' => [ 'unit' => 'px', 'size' => 30 ],
+			'selectors' => [ '{{WRAPPER}} .rf-dt' => '--rf-dt-timer-alpha: calc({{SIZE}} / 100);' ],
+			'description' => esc_html__( 'How much of the color shows over the open tab.', 'refraction' ),
+			'condition' => [ 'autoplay' => 'yes', 'autoplay_timer' => 'fill' ],
 		] );
 
 		$this->end_controls_section();

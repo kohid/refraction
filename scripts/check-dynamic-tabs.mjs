@@ -162,6 +162,7 @@ async function main() {
 			box( 'dtbx006', [ tabs( 'dtac001', [ 'Question one', 'Question two', 'Question three' ], { layout: 'accordion', layout_tablet: 'accordion', layout_mobile: 'accordion' } ) ] ),
 			box( 'dtbx007', [ tabs( 'dtdr001', [ 'Choice one', 'Choice two', 'Choice three' ], { layout: 'dropdown', layout_tablet: 'dropdown', layout_mobile: 'dropdown' } ) ] ),
 			box( 'dtbx008', [ tabs( 'dtmy001', [ 'Breakfast menu', 'Lunch specials', 'Dinner courses', 'Desserts and sweets', 'Wine list', 'Kids menu' ] ) ] ),
+			box( 'dtbx009', [ tabs( 'dtin001', [ 'Kitchen', 'Bathroom', 'Bedroom' ], { indicator: 'pill', indicator_radius: { unit: 'px', size: 6 }, autoplay: 'yes', autoplay_time: 3000, autoplay_timer: 'fill', autoplay_keep: 'yes', timer_color: '#3FA34D', transition: 'slide-up', transition_easing: 'bounce', transition_inner: 'yes' } ) ] ),
 		] );
 
 		// ---------------------------------------------------------------- site, desktop
@@ -177,6 +178,23 @@ async function main() {
 		check( 'site', 'the line indicator sits under the open tab', s.ind && Math.abs( s.ind.b - s.tabs[ 0 ].b ) <= 2 && s.ind.l >= s.tabs[ 0 ].l - 1 && s.ind.r <= s.tabs[ 0 ].r + 1 && s.ind.w > 10, JSON.stringify( [ s.ind, s.tabs[ 0 ] ] ) );
 		check( 'site', 'each tab names its panel (aria-controls = panel id)', s.controls.every( ( c, i ) => c === s.ids[ i ] ), JSON.stringify( [ s.controls, s.ids ] ) );
 
+		const indTrack = ( id, pg = p ) => pg.locator( `.refraction-element-${ id } .rf-dt` ).first().evaluate( ( root ) => {
+			window.__ind = [];
+			const ind = [ ...root.querySelectorAll( '.rf-dt__indicator' ) ].find( ( x ) => x.closest( '.rf-dt' ) === root );
+			const box = root.querySelector( '.rf-dt__panels' );
+			const t0 = performance.now();
+			const loop = () => {
+				const r = ind.getBoundingClientRect();
+				window.__ind.push( { t: performance.now() - t0, l: Math.round( r.left ), w: Math.round( r.width ), o: Number( getComputedStyle( ind ).opacity ), h: box.getBoundingClientRect().height } );
+				if ( performance.now() - t0 < 1400 ) {
+					requestAnimationFrame( loop );
+				}
+			};
+			requestAnimationFrame( loop );
+		} );
+		// Frames between the first one and the end where the indicator is neither where it was nor where it goes.
+		const between = ( rows, from, to ) => rows.filter( ( r ) => ( Math.abs( r.l - from.l ) > 3 || Math.abs( r.w - from.w ) > 3 ) && ( Math.abs( r.l - to.l ) > 3 || Math.abs( r.w - to.w ) > 3 ) );
+		await indTrack( 'dtma001' );
 		await p.locator( '.refraction-element-dtma001 .rf-dt__tab' ).nth( 1 ).click();
 		await sleep( 120 );
 		const mid = await st( 'dtma001' );
@@ -184,6 +202,10 @@ async function main() {
 		s = await st( 'dtma001' );
 		check( 'site', 'a click plays the change: both panels show while it moves, each as wide as the content', 2 === mid.shown.length && mid.inline >= 1 && mid.shown.every( ( i ) => Math.abs( mid.panels[ i ].w - mid.box.w ) <= 2 ), JSON.stringify( mid ) );
 		check( 'site', 'after it: the second tab is open, one panel, no motion styles left', 1 === s.active && '1' === s.shown.join() && 0 === s.inline, JSON.stringify( s ) );
+		const moved = await p.evaluate( () => window.__ind );
+		const inBetween = between( moved, { l: moved[ 0 ].l, w: moved[ 0 ].w }, { l: s.ind.l, w: s.ind.w } );
+		const lastBetween = inBetween.length ? inBetween[ inBetween.length - 1 ].t - inBetween[ 0 ].t : 0;
+		check( 'site', 'the indicator plays its whole move (450 ms) while the content\'s height changes, not a snap', lastBetween > 250, `${ inBetween.length } frames over ${ Math.round( lastBetween ) } ms` );
 		check( 'site', 'the indicator moved under the second tab', s.ind && Math.abs( s.ind.l + ( s.ind.w / 2 ) - ( s.tabs[ 1 ].l + ( s.tabs[ 1 ].w / 2 ) ) ) <= 3, JSON.stringify( [ s.ind, s.tabs[ 1 ] ] ) );
 		check( 'site', 'the subtitle and the badge show in their tabs', 1 === ( await p.locator( '.refraction-element-dtma001 .rf-dt__tab' ).nth( 1 ).locator( '.rf-dt__sub' ).count() ) && 'New' === ( await p.locator( '.refraction-element-dtma001 .rf-dt__badge' ).first().innerText() ).trim() );
 
@@ -208,7 +230,10 @@ async function main() {
 		await p.mouse.move( 5, 5 );
 		const t0 = ( await st( 'dtau001' ) ).active;
 		await sleep( 700 );
-		const timer = await p.locator( '.refraction-element-dtau001 .rf-dt__tab.is-active .rf-dt__timer' ).evaluate( ( el ) => new DOMMatrix( getComputedStyle( el ).transform ).a );
+		const timer = await p.locator( '.refraction-element-dtau001 .rf-dt__tab.is-active .rf-dt__timer' ).evaluate( ( el ) => {
+			const m = /inset\(\s*0(?:px|%)?\s+([\d.]+)%/.exec( getComputedStyle( el ).clipPath );
+			return m ? 1 - ( Number( m[ 1 ] ) / 100 ) : -1;
+		} );
 		await sleep( 1600 );
 		const t1 = ( await st( 'dtau001' ) ).active;
 		check( 'site', 'autoplay: the timer line grows on the open tab, then the next tab opens', timer > 0.1 && timer < 1 && t1 === ( t0 + 1 ) % 3, `${ t0 } -> ${ t1 }, timer ${ timer }` );
@@ -244,6 +269,28 @@ async function main() {
 		await sleep( 900 );
 		s = await st( 'dtdr001' );
 		check( 'layout', 'the dropdown shows a select instead of the tabs, and opens the chosen tab', dropShown && ! trackShown && '2' === s.shown.join(), `${ dropShown } ${ trackShown } ${ s.shown }` );
+
+		await p.locator( '.refraction-element-dtin001' ).scrollIntoViewIfNeeded();
+		await p.mouse.move( 5, 5 );
+		await sleep( 1500 );
+		const fill = await p.locator( '.refraction-element-dtin001 .rf-dt' ).evaluate( ( root ) => {
+			const t = root.querySelector( '.rf-dt__tab.is-active .rf-dt__timer' );
+			const ind = root.querySelector( '.rf-dt__indicator' );
+			const cs = getComputedStyle( t );
+			const m = /inset\(\s*0(?:px|%)?\s+([\d.]+)%/.exec( cs.clipPath );
+			return { shown: m ? 100 - Number( m[ 1 ] ) : -1, color: cs.backgroundColor, alpha: Number( cs.opacity ), radius: cs.borderTopRightRadius, indRadius: getComputedStyle( ind ).borderTopRightRadius, h: t.offsetHeight, tabH: t.parentElement.offsetHeight };
+		} );
+		check( 'timer', 'a filling timer grows across the open tab in the timer color, with the pill\'s round corners', fill.shown > 20 && fill.shown < 90 && 'rgb(63, 163, 77)' === fill.color && fill.alpha >= 0.2 && fill.alpha <= 0.5 && fill.radius === fill.indRadius && '6px' === fill.radius && fill.h >= fill.tabH - 1, JSON.stringify( fill ) );
+		await p.locator( '.refraction-element-dtin001' ).screenshot( { path: join( SHOTS, 'desktop-timer-fill.png' ) } );
+		await indTrack( 'dtin001' );
+		await p.locator( '.refraction-element-dtin001 .rf-dt__tab' ).nth( 1 ).click();
+		await sleep( 1500 );
+		const bounce = await p.evaluate( () => window.__ind );
+		const finalH = bounce[ bounce.length - 1 ].h;
+		const dips = bounce.filter( ( r, i ) => i && r.h < bounce[ i - 1 ].h - 1 ).length;
+		const tallest = Math.max( ...bounce.map( ( r ) => r.h ) );
+		check( 'changing tabs', 'with a bouncing easing the content bounces, the height only grows to the taller tab (the page below does not bounce)', 0 === dips && tallest <= finalH + 1 && finalH > bounce[ 0 ].h + 20, `start ${ Math.round( bounce[ 0 ].h ) }, ${ dips } dips, tallest ${ Math.round( tallest ) }, end ${ Math.round( finalH ) }` );
+		await p.mouse.move( 5, 5 );
 
 		const vendors = await p.evaluate( () => [ ...document.querySelectorAll( 'script[src]' ) ].filter( ( x ) => /vendors-anime/.test( x.src ) ).length );
 		check( 'site', 'the tabs run on the one shared animejs file', 1 === vendors, String( vendors ) );
@@ -382,6 +429,49 @@ async function main() {
 		await pv.locator( '.refraction-element-dtma001' ).screenshot( { path: join( SHOTS, 'editor-cube-midway.png' ) } );
 		check( 'edit mode', 'Cube turns the panels in 3D (perspective on the content box)', cube.d3 && 'none' !== cube.persp, JSON.stringify( cube ) );
 		await sleep( 1400 );
+
+		const edTrack = () => pv.locator( '.refraction-element-dtma001 .rf-dt' ).evaluate( ( root ) => {
+			window.__ind = [];
+			const ind = [ ...root.querySelectorAll( '.rf-dt__indicator' ) ].find( ( x ) => x.closest( '.rf-dt' ) === root );
+			const t0 = performance.now();
+			const loop = () => {
+				const r = ind.getBoundingClientRect();
+				window.__ind.push( { t: performance.now() - t0, l: Math.round( r.left ), w: Math.round( r.width ), o: Number( getComputedStyle( ind ).opacity ) } );
+				if ( performance.now() - t0 < 1200 ) {
+					requestAnimationFrame( loop );
+				}
+			};
+			requestAnimationFrame( loop );
+		} );
+		const frame = ed.frames().find( ( f ) => /refraction-preview/.test( f.url() ) );
+		const snaps = [];
+		for ( const [ i, motion ] of [ 'stretch', 'slide', 'spring', 'fade', 'fade' ].entries() ) {
+			await set( 'dtma001', { indicator_motion: motion, transition: 'slide-up', transition_easing: 'bounce' } );
+			await sleep( 1300 );
+			const from = await est( 'dtma001' );
+			await edTrack();
+			await pv.locator( '.refraction-element-dtma001 .rf-dt__tab' ).nth( i % 2 ? 0 : 1 ).click();
+			await sleep( 1300 );
+			const rows = await frame.evaluate( () => window.__ind );
+			const to = await est( 'dtma001' );
+			const last = rows[ rows.length - 1 ];
+			const moving = 'fade' === motion ? rows.filter( ( r ) => r.o < 0.9 ) : between( rows, from.ind, to.ind );
+			const spread = moving.length ? moving[ moving.length - 1 ].t - moving[ 0 ].t : 0;
+			if ( spread < 200 || last.o < 0.99 ) {
+				snaps.push( `${ motion }: ${ moving.length } frames over ${ Math.round( spread ) } ms, ends at opacity ${ last.o }` );
+			}
+		}
+		check( 'edit mode', 'every way the indicator moves plays for its whole duration (with content of different heights) and ends fully shown', 0 === snaps.length, snaps.join( ' | ' ) );
+
+		const edTimer = async () => pv.locator( '.refraction-element-dtau001 .rf-dt__tab.is-active .rf-dt__timer' ).evaluate( ( el ) => {
+			const m = /inset\(\s*0(?:px|%)?\s+([\d.]+)%/.exec( getComputedStyle( el ).clipPath );
+			return { shown: m ? 100 - Number( m[ 1 ] ) : -1, display: getComputedStyle( el ).display, top: el.offsetTop };
+		} );
+		const lineTimer = await edTimer();
+		await set( 'dtau001', { autoplay_timer: 'fill' } );
+		await sleep( 900 );
+		const fillTimer = await edTimer();
+		check( 'edit mode', 'the autoplay timer shows on the open tab in Edit Mode (a line, then a fill as soon as it is chosen)', lineTimer.shown > 20 && lineTimer.shown < 100 && lineTimer.top > 10 && fillTimer.shown > 20 && 0 === fillTimer.top, JSON.stringify( [ lineTimer, fillTimer ] ) );
 
 		await set( 'dtma001', { indicator: 'pill' } );
 		await sleep( 1200 );
