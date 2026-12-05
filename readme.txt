@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.165.0
+Stable tag: 0.166.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,12 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.166.0 =
+* Form Builder, Account: the Sign in tab now has Username / Email Address, Password, the "Forgot your password?" link and a Sign in button (the Button settings: type, size, icon, default an arrow on the right, typography, colors, border, corners, padding). Signing in happens without leaving the form, so nothing filled in on any step is lost; the tabs then say "You are signed in as …".
+* Form Builder, Account: after signing in, or for a visitor who comes signed in, the form's First Name, Last Name (or Name), Email, Phone, Address, City, State and Zip Code fields are filled from their account and locked (settings "Fill in their details" and "Lock the filled details", both on). Fields are found by type, else by key or label, so Text fields named "First Name" and "Last Name" work too. A locked detail is kept as on the account even if the page is edited. What a booking adds (phone, address) is kept on the account for next time.
+* Form Builder: new fields get the keys firstname, lastname, email, phone, address, city, state and zip_code from what they are (an Address keyed "address" gives its boxes city, state and zip_code). Fields keep the keys they were saved with.
+* Form Builder, Account: Style > Sign in: width (440 px, full width on phones), alignment, space between boxes, link position, button width, message color, the button's style and the locked boxes' background.
 
 = 0.165.0 =
 * Form Builder, Address: new City, State and Zip boxes under the address (City, State / Province, Postal / Zip code, Country; choose which). Picking a suggested address fills them and leaves the street in the address box. Real addresses (OpenStreetMap) give every part; in your own list write a line as "Address | City | State | Zip". Each box is its own answer and its own column in the records table, CSV, rules and emails. Each has its own label, placeholder, width per device (side by side on computers, City on its own line on phones), and style: height, font, text and placeholder color, background, border, corners and padding.

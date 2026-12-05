@@ -901,6 +901,29 @@ t( 'account: the answer must be one of its tabs (or signed in)', [] === S::valid
 t( 'account: the records table shows the choice in words', 'New account' === S::display( S::field( $cdef, 'acct' ), 'register' ) && 'Guest' === S::display( S::field( $cdef, 'acct' ), 'guest' ) );
 t( 'account: no password ever reaches the answers', ! array_key_exists( 'pass', S::validate( $cdef, [ 'acct' => 'register', 'pass' => 'secret123' ] )['values'] ) );
 
+// Account details (0.166.0): which fields hold the visitor's details, the keys new fields get, the locked values.
+t( 'account details: by type, by key or by label (a Text field "First Name"), Address boxes by part', 'email' === AC::role_of( [ 'type' => 'email', 'key' => 'x' ] ) && 'firstname' === AC::role_of( [ 'type' => 'text', 'key' => 'f1', 'label' => 'First Name' ] ) && 'lastname' === AC::role_of( [ 'type' => 'text', 'key' => 'surname' ] ) && 'zip_code' === AC::role_of( [ 'type' => 'text', 'key' => 'x', 'label' => 'Zip Code / Postal Code' ] ) && 'zip_code' === AC::role_of( [ 'type' => 'text', 'key' => 'pickup_postcode', 'address_part' => 'postcode' ] ) && 'state' === AC::role_of( [ 'type' => 'text', 'key' => 'x', 'label' => 'State / Province' ] ) );
+t( 'account details: other fields hold none (a Text field "Notes", a Number "Phone")', '' === AC::role_of( [ 'type' => 'text', 'key' => 'notes', 'label' => 'Notes' ] ) && '' === AC::role_of( [ 'type' => 'number', 'key' => 'phone' ] ) && '' === AC::role_of( [ 'type' => 'text', 'key' => 'x', 'address_part' => 'country' ] ) );
+t( 'account details: new fields are keyed firstname, lastname, email, phone, address, city, state, zip_code', 'firstname' === AC::key_hint( [ 'type' => 'text', 'label' => 'First Name' ] ) && 'lastname' === AC::key_hint( [ 'type' => 'text', 'label' => 'Last Name' ] ) && 'email' === AC::key_hint( [ 'type' => 'email', 'label' => 'Your email' ] ) && 'phone' === AC::key_hint( [ 'type' => 'phone', 'label' => 'Mobile' ] ) && 'address' === AC::key_hint( [ 'type' => 'address', 'label' => 'Pick-up' ] ) && 'zip_code' === AC::key_hint( [ 'type' => 'text', 'label' => 'Postal / Zip code' ] ) && '' === AC::key_hint( [ 'type' => 'name', 'label' => 'Name' ] ) && '' === AC::key_hint( [ 'type' => 'text', 'label' => 'Notes' ] ) );
+$ddef = S::definition( [ 'fields' => [
+	[ 'type' => 'step', 'key' => 's1', 'label' => 'One' ],
+	[ 'key' => 'f1', 'label' => 'First Name', 'type' => 'text' ],
+	[ 'key' => 'lastname', 'label' => 'Last', 'type' => 'text' ],
+	[ 'key' => 'mail', 'label' => 'Mail', 'type' => 'email' ],
+	[ 'key' => 'mail2', 'label' => 'Second mail', 'type' => 'email' ],
+	[ 'key' => 'notes', 'label' => 'Notes', 'type' => 'text' ],
+	[ 'key' => 'zip', 'label' => 'Zip', 'type' => 'text' ],
+] ] );
+$found = AC::detail_fields( $ddef['fields'] );
+t( 'account details: the first field of each detail in the form', [ 'firstname', 'lastname', 'email', 'zip_code' ] === array_keys( $found ) && 'mail' === $found['email']['key'] );
+$locked = AC::locked_values( $ddef['fields'], [ 'f1' => 'Typed', 'lastname' => 'Doe', 'mail' => 'evil@x.test', 'mail2' => 'two@x.test', 'notes' => 'Kept', 'zip' => '12345' ], [ 'firstname' => 'Ann', 'lastname' => '', 'email' => 'ann@x.test', 'zip_code' => '' ] );
+t( 'account details: locked fields take the account\'s values; a detail the account lacks and other fields keep what was sent', 'Ann' === $locked['f1'] && 'Doe' === $locked['lastname'] && 'ann@x.test' === $locked['mail'] && 'two@x.test' === $locked['mail2'] && 'Kept' === $locked['notes'] && '12345' === $locked['zip'] );
+$ndef = S::definition( [ 'fields' => [ [ 'key' => 'who', 'label' => 'Name', 'type' => 'name', 'parts' => [ 'first', 'last' ] ] ] ] );
+t( 'account details: a Name field takes first and last name', [ 'first' => 'Ann', 'last' => 'Lee' ] === AC::locked_values( $ndef['fields'], [ 'who' => [ 'first' => 'X', 'last' => 'Y' ] ], [ 'firstname' => 'Ann', 'lastname' => 'Lee' ] )['who'] );
+$acc2 = AC::clean( [ 'fill' => false, 'button' => 'Log <i>in</i>', 'button_icon' => [ 'value' => 'fas fa-arrow-right', 'library' => 'fa-solid' ], 'button_after' => 'left', 'button_class' => ' rfb-type-success"><x' ] );
+t( 'account: fill and lock on unless switched off; the button text, icon, side and classes are cleaned', AC::clean( [] )['fill'] && AC::clean( [] )['lock'] && ! $acc2['fill'] && 'Log in' === $acc2['button'] && 'fa-solid' === $acc2['button_icon']['library'] && ! $acc2['button_after'] && 'rfb-type-successx' === $acc2['button_class'] && 'Sign in' === AC::clean( [] )['button'] && null === AC::clean( [ 'button_icon' => [ 'value' => [ 'url' => 'x' ], 'library' => 'svg' ] ] )['button_icon'] );
+t( 'account: the Username / Email Address label has a default', 'Username / Email Address' === AC::clean( [] )['words']['login'] );
+
 // Form buttons (0.99.0): the Button widget's type, size and ID on the form's buttons.
 foreach ( [ 'esc_html__' => 'return $t;', 'esc_attr' => 'return htmlspecialchars( (string) $t, ENT_QUOTES );', 'sanitize_html_class' => 'return preg_replace( "/[^A-Za-z0-9_-]/", "", (string) $t );' ] as $fn => $body ) {
 	if ( ! function_exists( $fn ) ) {

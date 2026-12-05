@@ -141,7 +141,9 @@ class Field_Address extends Field_Widget {
 			$label = trim( (string) ( $s[ 'address_' . $part . '_label' ] ?? '' ) );
 			$fields[ $part ] = [
 				'type' => 'text',
-				'key' => $address['key'] . '_' . $part,
+				// A key hint, not a key (0.166.0): a part keeps the key it was saved with; a new one is "city", "state",
+				// "zip_code" when the Address is "address" (the keys the Account field fills in), else "pickup_city".
+				'key_hint' => 'address' === $address['key'] ? ( [ 'postcode' => 'zip_code' ][ $part ] ?? $part ) : $address['key'] . '_' . $part,
 				'label' => '' !== $label ? $label : $names[ $part ],
 				'placeholder' => (string) ( $s[ 'address_' . $part . '_placeholder' ] ?? '' ),
 				'required' => $required,

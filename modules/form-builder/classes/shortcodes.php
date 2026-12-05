@@ -23,6 +23,7 @@ class Shortcodes {
 	const ACTION_TOKEN = 'refraction_fb_token';
 	const ACTION_ADDRESS = 'refraction_fb_address';
 	const ACTION_PROMO = 'refraction_fb_promo';
+	const ACTION_SIGNIN = 'refraction_fb_signin';
 
 	/** Promo code tries a connection may make in ten minutes (0.159.0), so codes can not be guessed one by one. */
 	const PROMO_TRIES = 20;
@@ -47,6 +48,8 @@ class Shortcodes {
 		add_action( 'wp_ajax_' . self::ACTION_ADDRESS, [ $this, 'address_search' ] );
 		add_action( 'wp_ajax_nopriv_' . self::ACTION_PROMO, [ $this, 'promo_check' ] );
 		add_action( 'wp_ajax_' . self::ACTION_PROMO, [ $this, 'promo_check' ] );
+		add_action( 'wp_ajax_nopriv_' . self::ACTION_SIGNIN, [ $this, 'signin' ] );
+		add_action( 'wp_ajax_' . self::ACTION_SIGNIN, [ $this, 'signin' ] );
 		add_action( 'wp_ajax_' . self::ACTION_EMAIL_PREVIEW, [ $this, 'email_preview' ] );
 	}
 
@@ -184,6 +187,67 @@ class Shortcodes {
 		}
 
 		wp_send_json_success( [ 'nonce' => wp_create_nonce( self::ACTION_SUBMIT . $slug ), 't' => $this->time_token(), 'issued' => time() ] );
+	}
+
+	/**
+	 * The Account field's Sign in button (0.166.0): signs the visitor in without leaving the form, so nothing they filled
+	 * in is lost, and answers with their details for the form to fill in. Only for a form with an Account field that
+	 * offers Sign in; the form's nonce is checked and wrong tries count against the same limit as on submit.
+	 */
+	public function signin(): void {
+		nocache_headers();
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Checked below against the form's own nonce.
+		$slug = isset( $_POST['collection'] ) ? Schema::slug( wp_unslash( $_POST['collection'] ) ) : ( isset( $_GET['collection'] ) ? Schema::slug( wp_unslash( $_GET['collection'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$definition = '' !== $slug ? $this->collections->get( $slug ) : null;
+		$field = null;
+
+		foreach ( $definition ? Schema::flat( $definition['fields'] ) : [] as $candidate ) {
+			if ( 'account' === $candidate['type'] && in_array( 'signin', $candidate['account']['tabs'], true ) ) {
+				$field = $candidate;
+				break;
+			}
+		}
+
+		if ( ! $definition || ! $definition['public_form'] || ! $field ) {
+			wp_send_json_error( [ 'message' => __( 'This form does not offer signing in.', 'refraction' ) ], 404 );
+		}
+
+		$nonce = isset( $_POST['_rfb_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_rfb_nonce'] ) ) : '';
+
+		if ( ! is_user_logged_in() && ! wp_verify_nonce( $nonce, self::ACTION_SUBMIT . $slug ) ) {
+			wp_send_json_error( [ 'message' => __( 'This page has expired. Please reload it and try again.', 'refraction' ) ], 403 );
+		}
+
+		$user = is_user_logged_in() ? wp_get_current_user() : null;
+
+		if ( ! $user ) {
+			$login = isset( $_POST['login'] ) && is_scalar( $_POST['login'] ) ? trim( substr( (string) wp_unslash( $_POST['login'] ), 0, 200 ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- A username or email, checked by WordPress.
+			$password = isset( $_POST['password'] ) && is_scalar( $_POST['password'] ) ? substr( (string) wp_unslash( $_POST['password'] ), 0, 200 ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- A password is kept as typed.
+			// phpcs:enable
+
+			if ( '' === $login || '' === $password ) {
+				wp_send_json_error( [ 'message' => __( 'Enter your username or email address and your password.', 'refraction' ) ], 400 );
+			}
+
+			if ( Account::too_many() ) {
+				wp_send_json_error( [ 'message' => __( 'Too many tries. Please wait a few minutes.', 'refraction' ) ], 429 );
+			}
+
+			$user = Account::authenticate( $login, $password );
+
+			if ( ! $user ) {
+				wp_send_json_error( [ 'message' => __( 'The username, email or password is not right.', 'refraction' ) ], 401 );
+			}
+
+			Account::sign_in( (int) $user->ID );
+		}
+
+		$set = $field['account'];
+
+		wp_send_json_success( [
+			'name' => $user->display_name,
+			'details' => $set['fill'] ? Account::details( $user ) : [],
+		] );
 	}
 
 	public static function enqueue(): void {
@@ -668,6 +732,9 @@ class Shortcodes {
 			Uploads::prune( $slug, $stored['added'], [] );
 			$fail( [ '_form' => __( 'Your submission could not be saved. Please try again.', 'refraction' ) ], $result['values'] );
 		}
+
+		// What the booking says about a signed-in visitor goes on their account for the next form (0.166.0).
+		Account::after_save( $account['todo'], $definition, $result['values'] );
 
 		self::count_promo_uses( $slug, $definition, $result['values'] );
 		$reference = $this->reference( $id, $settings );

@@ -216,7 +216,7 @@ class Field_Renderer {
 		}
 
 		if ( 'account' === $type ) {
-			self::account( $field, $value, $name, $id, $label_class, $error );
+			self::account( $field, $value, $name, $id, $label_class, $error, $ctx );
 			echo '</div>';
 			return;
 		}
@@ -875,7 +875,7 @@ class Field_Renderer {
 	 * outside the form's values, so they are never saved. Boxes of the tabs not chosen are disabled (not sent, not
 	 * checked). A visitor signed in already sees who they are instead.
 	 */
-	private static function account( array $field, $value, string $name, string $id, string $label_class, string $error ): void {
+	private static function account( array $field, $value, string $name, string $id, string $label_class, string $error, array $ctx = [] ): void {
 		$set = $field['account'];
 		$words = $set['words'];
 		$editing = class_exists( 'Refraction\\Plugin' ) && isset( \Refraction\Plugin::$instance->editor ) && \Refraction\Plugin::$instance->editor->is_edit_mode();
@@ -887,7 +887,22 @@ class Field_Renderer {
 			/* translators: %d: the fewest characters. */
 			'short' => sprintf( __( 'Choose a password of at least %d characters.', 'refraction' ), $set['min'] ),
 			'mismatch' => __( 'The passwords do not match.', 'refraction' ),
+			// Sign in without leaving the form (0.166.0), then fill in and lock the visitor's details.
+			'signin' => '' !== (string) ( $ctx['collection'] ?? '' ) && function_exists( 'admin_url' ) ? add_query_arg( [ 'action' => Shortcodes::ACTION_SIGNIN, 'collection' => $ctx['collection'] ], admin_url( 'admin-ajax.php' ) ) : '',
+			'field' => $field['key'],
+			'fill' => $set['fill'],
+			'lock' => $set['fill'] && $set['lock'],
+			'roles' => Account::ROLES,
+			'member' => $words['member'],
+			'signing' => $words['signing'],
+			'empty' => __( 'Enter your username or email address and your password.', 'refraction' ),
+			'failed' => __( 'Signing in did not work. Please try again.', 'refraction' ),
 		];
+
+		// A visitor who is signed in already gets their details in the form at once (not in the editor's preview).
+		if ( ! $editing && $set['fill'] && function_exists( 'is_user_logged_in' ) && is_user_logged_in() ) {
+			$config['details'] = Account::details( wp_get_current_user() );
+		}
 
 		echo '<span class="' . esc_attr( $label_class ) . '" id="' . esc_attr( $id ) . '-label">' . self::label_text( $field, $id ) . '</span>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped parts.
 		echo '<div class="rfb-account' . ( $member ? ' is-member' : '' ) . '" data-rfb-account="' . esc_attr( (string) wp_json_encode( $config ) ) . '" role="group" aria-labelledby="' . esc_attr( $id ) . '-label">';
@@ -923,9 +938,15 @@ class Field_Renderer {
 				echo '<div class="rfb-account-box"><label class="rfb-label" for="' . esc_attr( $id ) . '-pass2">' . esc_html( $words['pass2'] ) . '</label><input class="rfb-input" type="password" id="' . esc_attr( $id ) . '-pass2" name="' . esc_attr( $secret ) . '[pass2]" autocomplete="new-password" required aria-required="true" data-rfb-pass2' . $off . '></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				echo '</div>';
 			} elseif ( 'signin' === $tab ) {
+				// 0.166.0: Username / Email Address, Password, the link and a Sign in button, in a box of its own.
 				$forgot = function_exists( 'wp_lostpassword_url' ) ? wp_lostpassword_url() : '';
-				echo '<div class="rfb-account-boxes"><div class="rfb-account-box"><label class="rfb-label" for="' . esc_attr( $id ) . '-signin">' . esc_html( $words['signin_pass'] ) . '</label><input class="rfb-input" type="password" id="' . esc_attr( $id ) . '-signin" name="' . esc_attr( $secret ) . '[signin]" autocomplete="current-password" required aria-required="true"' . $off . '></div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo '<div class="rfb-account-signin-box">';
+				echo '<div class="rfb-account-box"><label class="rfb-label" for="' . esc_attr( $id ) . '-login">' . esc_html( $words['login'] ) . '</label><input class="rfb-input" type="text" id="' . esc_attr( $id ) . '-login" name="' . esc_attr( $secret ) . '[login]" autocomplete="username" autocapitalize="none" spellcheck="false" data-rfb-login' . $off . '></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo '<div class="rfb-account-box"><label class="rfb-label" for="' . esc_attr( $id ) . '-signin">' . esc_html( $words['signin_pass'] ) . '</label><input class="rfb-input" type="password" id="' . esc_attr( $id ) . '-signin" name="' . esc_attr( $secret ) . '[signin]" autocomplete="current-password" required aria-required="true" data-rfb-signin-pass' . $off . '></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				echo '' !== $forgot ? '<a class="rfb-account-forgot" href="' . esc_url( $forgot ) . '" target="_blank" rel="noopener">' . esc_html( $words['forgot'] ) . '</a>' : '';
+				echo self::account_button( $set ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside.
+				echo '<p class="rfb-account-status" role="status" aria-live="polite" data-rfb-account-status hidden></p>';
+				echo '</div>';
 			}
 
 			echo $text . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
@@ -933,6 +954,21 @@ class Field_Renderer {
 
 		echo '</div>';
 		echo '' !== $error ? '<p class="rfb-error" role="alert">' . esc_html( $error ) . '</p>' : '';
+	}
+
+	/** The Account field's Sign in button: the Button settings' classes, its text and icon (0.166.0). */
+	private static function account_button( array $set ): string {
+		$icon = '';
+
+		if ( ! empty( $set['button_icon'] ) && class_exists( Icons_Manager::class ) ) {
+			$html = (string) Icons_Manager::try_get_icon_html( $set['button_icon'], [ 'aria-hidden' => 'true' ] );
+			$icon = '' !== $html ? '<span class="rfb-btn-icon" aria-hidden="true">' . $html . '</span>' : '';
+		}
+
+		$text = '<span class="rfb-btn-text">' . esc_html( $set['button'] ) . '</span>';
+		$class = 'rfb-btn rfb-btn-primary rfb-account-signin-btn' . ( '' !== $set['button_class'] ? ' ' . $set['button_class'] : '' ) . ( '' !== $icon ? ' has-icon' : '' );
+
+		return '<button type="button" class="' . esc_attr( $class ) . '" data-rfb-account-signin>' . ( $set['button_after'] ? $text . $icon : $icon . $text ) . '</button>';
 	}
 
 	/** The panel ids and open state helpers shared by Accordion and Tabs. */

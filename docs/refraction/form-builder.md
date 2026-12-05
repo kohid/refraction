@@ -507,3 +507,36 @@ Check: `scripts/check-form-extras.mjs` (panel, Edit Mode, site, a 390 px touch p
   Account boxes: space under the tabs, password boxes side by side or one under another (one under another on phones),
   labels, texts and the link. The password boxes take Style > Input.
 - Check: `scripts/check-form-account-address.mjs`; tests in `scripts/test-form-builder.php`.
+
+## Account: Sign in on the form, the visitor's details, default keys (0.166.0)
+
+- **Sign in tab**: Username / Email Address, Password, the "Forgot your password?" link, a **Sign in** button (Form_Buttons
+  settings, prefix `signin`: type, size, icon (an arrow on the right by default), ID; Style > Sign in: typography,
+  colors, background, border, corners, padding, hover animation) and a status line, in a `.rfb-account-signin-box`
+  (Style > Sign in: width 440 px, full width on phones; alignment, centered by default; spaces; link side; button full
+  width or as its text; message color). The button (or Enter in the boxes) posts to
+  `admin-ajax.php?action=refraction_fb_signin&collection=…` (`Shortcodes::signin()`: the form's own nonce, the same
+  10-tries-in-10-minutes limit as on submit, `wp_authenticate` with a username or an email). The page does not reload,
+  so every step keeps what was filled in. The tabs then give way to "You are signed in as …", the answer becomes
+  `member`, and `refreshToken( form, true )` fetches a nonce for the signed-in visitor (the page's nonce was the signed
+  out one's, and `wp_create_nonce` in the sign-in answer itself would not see the new session cookie yet). Pressing
+  Submit on the Sign in tab without the button still signs in on the server (the Username box, else the form's email).
+- **Details** (`Account::ROLES`, `PART_ROLES`, `role_of()`, `detail_fields()`): firstname, lastname, email, phone,
+  address, city, state, zip_code. A field holds one by type (Email, Phone, Address, a Name field for first + last, the
+  Address's City / State / Zip boxes) or, for a Text field, by its key or label (aliases: first_name, given_name,
+  surname, mobile, town, province, county, postcode, postal_code, "Zip Code / Postal Code"...). The first field of each
+  counts (not inside a Repeater or a choice card). `Account::details()` reads WordPress's names and email, then
+  `rfb_phone`, `rfb_address`, `rfb_city`, `rfb_state`, `rfb_zip_code`, falling back to WooCommerce's `billing_*`.
+- **Fill in their details** and **Lock the filled details** (both on): after signing in, and on page load for a visitor
+  who comes signed in (`details` in the field's `data-rfb-account`; not in the editor), `fillDetails()` in frontend.js
+  puts the account's values in (sending `input`/`change`) and makes those boxes `readonly` (class `is-rfb-locked`; not
+  disabled, so they are sent). A detail the account lacks stays as typed and open. On submit a signed-in visitor's
+  locked fields take the account's values (`Account::locked_values()`), so editing the page changes nothing; after the
+  record is saved `Account::remember()` keeps what the booking said on the account (phone, address, city, state, zip;
+  first and last name only when the account has none).
+- **Default keys**: a new field without its own key gets the detail it holds as its key (`Account::key_hint()` in
+  `Editor_Forms`' key assigner: own key, then the key it was saved with, then the hint, then the label), so "First
+  Name" is `firstname`, Email `email`, "Postal / Zip code" `zip_code`. An Address keyed `address` gives its boxes
+  `city`, `state`, `zip_code`, `country`; other Addresses `pickup_city`... (`key_hint` on the part fields). Fields keep
+  the keys they were saved with.
+- Check: `scripts/check-form-account-signin.mjs`; tests in `scripts/test-form-builder.php`.

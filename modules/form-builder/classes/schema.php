@@ -1065,6 +1065,11 @@ class Schema {
 		return 1 === preg_match( '/^\+?[#()\-. ]{4,30}$/', $pattern ) && substr_count( $pattern, '#' ) >= 4 ? $pattern : self::PHONE_PATTERNS[ $format ];
 	}
 
+	/** An icon from the icon libraries, cleaned (for other classes: the Account field's Sign in button). */
+	public static function clean_icon( $icon ): ?array {
+		return self::option_icon( $icon );
+	}
+
 	/** An icon from the icon libraries ({ value, library }): class names and a library name only, nothing else. */
 	private static function option_icon( $icon ): ?array {
 		// An uploaded SVG's value is an array ({id, url}): not kept, and never cast to a string.

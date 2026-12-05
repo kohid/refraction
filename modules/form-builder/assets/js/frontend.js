@@ -3963,6 +3963,229 @@
 
 		pass?.addEventListener( 'input', match );
 		again?.addEventListener( 'input', match );
+
+		const form = box.closest( 'form' );
+
+		// Signed in already (0.166.0): the visitor's details go into the form at once.
+		if ( form && cfg.details ) {
+			fillDetails( form, cfg, cfg.details );
+		}
+
+		initSignin( box, form, cfg, answer );
+	}
+
+	/**
+	 * The Sign in tab's button (0.166.0): signs in without leaving the form, so every step keeps what was filled in; then
+	 * the tabs give way to the signed-in message, the form gets a nonce for the signed-in visitor and their details.
+	 *
+	 * @param {Element}      box    The Account field's box.
+	 * @param {Element|null} form   Its form.
+	 * @param {Object}       cfg    The field's settings.
+	 * @param {Element|null} answer The hidden answer.
+	 */
+	function initSignin( box, form, cfg, answer ) {
+		const button = box.querySelector( '[data-rfb-account-signin]' );
+		const login = box.querySelector( '[data-rfb-login]' );
+		const password = box.querySelector( '[data-rfb-signin-pass]' );
+
+		if ( ! button || ! login || ! password ) {
+			return;
+		}
+
+		const status = box.querySelector( '[data-rfb-account-status]' );
+
+		const say = ( text, error ) => {
+			if ( status ) {
+				status.textContent = text || '';
+				status.hidden = ! text;
+				status.classList.toggle( 'is-error', !! error );
+			}
+		};
+
+		const send = () => {
+			if ( 'true' === button.getAttribute( 'aria-busy' ) ) {
+				return;
+			}
+
+			if ( ! login.value.trim() || ! password.value ) {
+				say( cfg.empty, true );
+				( login.value.trim() ? password : login ).focus();
+				return;
+			}
+
+			// No form or no address (the editor's preview): nothing to sign in to.
+			if ( ! form || ! cfg.signin || ! window.fetch ) {
+				return;
+			}
+
+			const data = new window.FormData();
+			const nonce = form.querySelector( 'input[name="_rfb_nonce"]' );
+
+			data.append( 'login', login.value.trim() );
+			data.append( 'password', password.value );
+			data.append( '_rfb_nonce', nonce ? nonce.value : '' );
+			button.setAttribute( 'aria-busy', 'true' );
+			button.disabled = true;
+			say( cfg.signing, false );
+
+			window.fetch( cfg.signin, { method: 'POST', body: data, credentials: 'same-origin', cache: 'no-store' } )
+				.then( ( response ) => response.json() )
+				.then( ( body ) => {
+					if ( ! body || ! body.success ) {
+						throw new Error( ( body && body.data && body.data.message ) || cfg.failed );
+					}
+
+					password.value = '';
+					becomeMember( box, answer, cfg, body.data.name || '' );
+					// The nonce on the page was the signed-out visitor's: the signed-in one needs their own to send.
+					refreshToken( form, true );
+
+					if ( cfg.fill ) {
+						fillDetails( form, cfg, body.data.details || {} );
+					}
+				} )
+				.catch( ( error ) => {
+					say( ( error && error.message ) || cfg.failed, true );
+					button.disabled = false;
+					button.removeAttribute( 'aria-busy' );
+				} );
+		};
+
+		button.addEventListener( 'click', send );
+		[ login, password ].forEach( ( input ) => input.addEventListener( 'keydown', ( event ) => {
+			// Enter signs in rather than sending the whole form.
+			if ( 'Enter' === event.key ) {
+				event.preventDefault();
+				send();
+			}
+		} ) );
+	}
+
+	/**
+	 * The tabs give way to "You are signed in as …", and the answer becomes "member".
+	 *
+	 * @param {Element}      box    The Account field's box.
+	 * @param {Element|null} answer The hidden answer.
+	 * @param {Object}       cfg    The field's settings.
+	 * @param {string}       name   The visitor's name.
+	 */
+	function becomeMember( box, answer, cfg, name ) {
+		box.querySelectorAll( '.rfb-account-tabs, [data-rfb-account-panel]' ).forEach( ( el ) => el.remove() );
+
+		const note = document.createElement( 'p' );
+
+		note.className = 'rfb-account-member';
+		note.setAttribute( 'role', 'status' );
+		note.textContent = String( cfg.member || '' ).replace( '{name}', name );
+		box.appendChild( note );
+		box.classList.add( 'is-member' );
+
+		if ( answer ) {
+			answer.value = 'member';
+			answer.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		}
+
+		box.closest( '.rfb-field' )?.querySelector( '.rfb-error' )?.remove();
+	}
+
+	/**
+	 * A key as Schema::key makes it ("First Name *" becomes first_name).
+	 *
+	 * @param {string} text Any words.
+	 * @return {string} The key.
+	 */
+	function toKey( text ) {
+		let key = String( text || '' ).toLowerCase().trim().replace( /[^a-z0-9_]+/g, '_' ).replace( /^_+|_+$/g, '' );
+
+		if ( key && ! /^[a-z]/.test( key ) ) {
+			key = 'f_' + key;
+		}
+
+		return key.slice( 0, 40 );
+	}
+
+	// An Address's boxes as details (mirrors Classes\Account::PART_ROLES).
+	const PART_ROLES = { city: 'city', state: 'state', postcode: 'zip_code' };
+
+	/**
+	 * Which detail a field holds (mirrors Classes\Account::role_of): by type, else a Text field by key or label.
+	 *
+	 * @param {Element} field A field's box.
+	 * @param {Object}  roles Detail => the keys that name it.
+	 * @return {string} The detail, "name" or ''.
+	 */
+	function detailOf( field, roles ) {
+		const part = field.querySelector( '[data-rfb-addr-part]' );
+
+		if ( part ) {
+			return PART_ROLES[ part.dataset.rfbAddrPart ] || '';
+		}
+
+		const type = field.dataset.rfbType;
+
+		if ( [ 'email', 'phone', 'address', 'name' ].includes( type ) ) {
+			return type;
+		}
+
+		if ( 'text' !== type ) {
+			return '';
+		}
+
+		const named = ( text ) => Object.keys( roles ).find( ( role ) => roles[ role ].includes( toKey( text ) ) ) || '';
+		const label = field.querySelector( '.rfb-label' );
+
+		return named( field.dataset.rfbKey ) || ( label ? named( label.textContent.replace( /\*/g, '' ) ) : '' );
+	}
+
+	/**
+	 * Puts the visitor's details in the form's detail fields (the first of each, not those in a Repeater or a choice card)
+	 * and, with Lock on, makes those boxes read only. A detail the account does not have leaves the box as it is.
+	 *
+	 * @param {Element} form    The form.
+	 * @param {Object}  cfg     The Account field's settings (roles, lock).
+	 * @param {Object}  details Detail => value.
+	 */
+	function fillDetails( form, cfg, details ) {
+		const done = {};
+		const put = ( input, value ) => {
+			if ( ! input || ! value ) {
+				return;
+			}
+
+			if ( input.value !== value ) {
+				input.value = value;
+				input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+				input.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+			}
+
+			if ( cfg.lock ) {
+				input.readOnly = true;
+				input.classList.add( 'is-rfb-locked' );
+				input.setAttribute( 'aria-readonly', 'true' );
+			}
+		};
+
+		form.querySelectorAll( '.rfb-field[data-rfb-type]' ).forEach( ( field ) => {
+			if ( field.parentElement?.closest( '[data-rfb-type="repeater"], [data-rfb-type="card"]' ) ) {
+				return;
+			}
+
+			const role = detailOf( field, cfg.roles || {} );
+
+			if ( ! role || done[ role ] ) {
+				return;
+			}
+
+			done[ role ] = true;
+
+			if ( 'name' === role ) {
+				put( field.querySelector( 'input[name$="[first]"]' ), details.firstname );
+				put( field.querySelector( 'input[name$="[last]"]' ), details.lastname );
+				return;
+			}
+
+			put( field.querySelector( 'input[type="tel"], input[type="email"], input.rfb-input:not([type="hidden"]), textarea' ), details[ role ] );
+		} );
 	}
 
 	// ---------------------------------------------------------------- address (0.123.0)
@@ -4282,12 +4505,13 @@
 	 * page is older than a few minutes, swap in a fresh token before the visitor sends it. The submit waits for it.
 	 *
 	 * @param {Element} form
+	 * @param {boolean} force Also when the page is new (0.166.0: after signing in, the nonce must be the signed-in visitor's).
 	 */
-	function refreshToken( form ) {
+	function refreshToken( form, force ) {
 		const url = form.dataset.rfbTokenUrl;
 		const issued = Number( form.dataset.rfbIssued ) || 0;
 
-		if ( ! url || ! window.fetch || Math.abs( ( Date.now() / 1000 ) - issued ) < 300 ) {
+		if ( ! url || ! window.fetch || ( ! force && Math.abs( ( Date.now() / 1000 ) - issued ) < 300 ) ) {
 			return;
 		}
 

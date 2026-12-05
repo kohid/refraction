@@ -5,6 +5,7 @@ use Refraction\Controls_Manager;
 use Refraction\Group_Control_Typography;
 use Refraction\Modules\FormBuilder\Base\Field_Widget;
 use Refraction\Modules\FormBuilder\Classes\Account;
+use Refraction\Modules\FormBuilder\Classes\Form_Buttons;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -17,6 +18,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * See Classes\Account; the passwords are never saved with the answers.
  */
 class Field_Account extends Field_Widget {
+
+	/** The Sign in button (0.166.0), its class doubled so the Style tab wins over the form's own button styles. */
+	const SIGNIN = '{{WRAPPER}} .rfb-account-signin-btn.rfb-account-signin-btn';
 
 	protected function field_type(): string {
 		return 'account';
@@ -52,7 +56,7 @@ class Field_Account extends Field_Widget {
 			'label_block' => true,
 			'default' => Account::TABS,
 			'options' => self::tab_names(),
-			'description' => esc_html__( 'Create an account makes a WordPress user (the site\'s role for new users, never one that can edit) with the form\'s email, name and the password chosen; Sign in signs in the account with the form\'s email. The record keeps only which one was chosen, never a password.', 'refraction' ),
+			'description' => esc_html__( 'Create an account makes a WordPress user (the site\'s role for new users, never one that can edit) with the form\'s email, name and the password chosen; Sign in takes a username or email address and password and signs in without leaving the form. The record keeps only which one was chosen, never a password.', 'refraction' ),
 		] );
 		$this->add_control( 'account_first', [ 'label' => esc_html__( 'Open first', 'refraction' ), 'type' => Controls_Manager::SELECT, 'default' => 'guest', 'options' => self::tab_names() ] );
 		$this->add_control( 'account_preview', [
@@ -70,6 +74,31 @@ class Field_Account extends Field_Widget {
 		] );
 		$this->add_control( 'account_min', [ 'label' => esc_html__( 'Shortest password', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 6, 'max' => 64, 'default' => 8 ] );
 
+		// 0.166.0: the visitor's details from their account.
+		$this->add_control( 'account_fill_heading', [ 'label' => esc_html__( 'Signed-in visitors', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
+		$this->add_control( 'account_fill', [
+			'label' => esc_html__( 'Fill in their details', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'description' => esc_html__( 'After signing in here, or when they come signed in, the form\'s First Name, Last Name (or Name), Email, Phone, Address, City, State and Zip Code fields take what is on their account. Fields are found by type, else by key or label (firstname, lastname, email, phone, address, city, state, zip_code). Nothing else they filled in is lost.', 'refraction' ),
+		] );
+		$this->add_control( 'account_lock', [
+			'label' => esc_html__( 'Lock the filled details', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'condition' => [ 'account_fill' => 'yes' ],
+			'description' => esc_html__( 'The filled fields can not be changed (the booking keeps what is on the account). A detail the account does not have yet stays open, and is kept on the account after booking.', 'refraction' ),
+		] );
+
+		$this->add_control( 'account_signin_text', [
+			'label' => esc_html__( 'Sign in button text', 'refraction' ),
+			'type' => Controls_Manager::TEXT,
+			'default' => esc_html__( 'Sign in', 'refraction' ),
+			'separator' => 'before',
+		] );
+		Form_Buttons::controls( $this, 'signin', self::SIGNIN, [ 'heading' => esc_html__( 'Sign in button', 'refraction' ), 'position' => 'right' ] );
+		$this->update_control( 'signin_icon', [ 'default' => [ 'value' => 'fas fa-arrow-right', 'library' => 'fa-solid' ] ] );
+
 		$this->add_control( 'account_words_heading', [ 'label' => esc_html__( 'Texts', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
 		$words = [
 			'guest' => esc_html__( 'Guest tab', 'refraction' ),
@@ -77,7 +106,9 @@ class Field_Account extends Field_Widget {
 			'signin' => esc_html__( 'Sign in tab', 'refraction' ),
 			'pass' => esc_html__( 'Password label', 'refraction' ),
 			'pass2' => esc_html__( 'Confirm password label', 'refraction' ),
+			'login' => esc_html__( 'Username / email label', 'refraction' ),
 			'signin_pass' => esc_html__( 'Sign in password label', 'refraction' ),
+			'signing' => esc_html__( 'While signing in', 'refraction' ),
 			'forgot' => esc_html__( 'Forgotten password link', 'refraction' ),
 			'member' => esc_html__( 'Signed in already', 'refraction' ),
 		];
@@ -164,6 +195,61 @@ class Field_Account extends Field_Widget {
 			'content_classes' => 'elementor-descriptor',
 		] );
 		$this->end_controls_section();
+
+		// 0.166.0: the Sign in tab's boxes, link and button.
+		$box = '{{WRAPPER}} .rfb-account-signin-box';
+		$this->start_controls_section( 'section_style_account_signin', [ 'label' => esc_html__( 'Sign in', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
+		$this->add_responsive_control( 'account_signin_width', [
+			'label' => esc_html__( 'Width', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', '%' ],
+			'range' => [ 'px' => [ 'min' => 200, 'max' => 900 ], '%' => [ 'min' => 20, 'max' => 100 ] ],
+			'default' => [ 'size' => 440, 'unit' => 'px' ],
+			'mobile_default' => [ 'size' => 100, 'unit' => '%' ],
+			'selectors' => [ $box => 'max-width: {{SIZE}}{{UNIT}};' ],
+		] );
+		$this->add_responsive_control( 'account_signin_align', [
+			'label' => esc_html__( 'Alignment', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'default' => 'center',
+			'toggle' => false,
+			'options' => [
+				'left' => [ 'title' => esc_html__( 'Left', 'refraction' ), 'icon' => 'rficon-h-align-left' ],
+				'center' => [ 'title' => esc_html__( 'Center', 'refraction' ), 'icon' => 'rficon-h-align-center' ],
+				'right' => [ 'title' => esc_html__( 'Right', 'refraction' ), 'icon' => 'rficon-h-align-right' ],
+			],
+			'selectors_dictionary' => [ 'left' => '0 auto 0 0', 'center' => '0 auto', 'right' => '0 0 0 auto' ],
+			'selectors' => [ $box => 'margin: {{VALUE}};' ],
+		] );
+		$this->add_responsive_control( 'account_signin_gap', [ 'label' => esc_html__( 'Space between boxes', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 0, 'max' => 48 ] ], 'selectors' => [ $box => 'gap: {{SIZE}}px;' ] ] );
+		$this->add_responsive_control( 'account_signin_link_align', [
+			'label' => esc_html__( 'Forgotten password link', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'options' => [
+				'flex-start' => [ 'title' => esc_html__( 'Left', 'refraction' ), 'icon' => 'rficon-h-align-left' ],
+				'center' => [ 'title' => esc_html__( 'Center', 'refraction' ), 'icon' => 'rficon-h-align-center' ],
+				'flex-end' => [ 'title' => esc_html__( 'Right', 'refraction' ), 'icon' => 'rficon-h-align-right' ],
+			],
+			'selectors' => [ $box . ' .rfb-account-forgot' => 'align-self: {{VALUE}};' ],
+		] );
+		$this->add_responsive_control( 'account_signin_button_width', [
+			'label' => esc_html__( 'Button width', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'full',
+			'options' => [ 'full' => esc_html__( 'Full width', 'refraction' ), 'auto' => esc_html__( 'As its text', 'refraction' ) ],
+			'selectors_dictionary' => [ 'full' => 'stretch', 'auto' => 'center' ],
+			'selectors' => [ $box . ' .rfb-account-signin-btn' => 'align-self: {{VALUE}};' ],
+		] );
+		$this->add_control( 'account_status_color', [ 'label' => esc_html__( 'Message color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $box . ' .rfb-account-status' => 'color: {{VALUE}};' ] ] );
+		Form_Buttons::style_controls( $this, 'signin', self::SIGNIN, [ 'heading' => esc_html__( 'Sign in button', 'refraction' ) ] );
+		$this->add_control( 'account_locked_heading', [ 'label' => esc_html__( 'Locked details', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
+		$this->add_control( 'account_locked_bg', [
+			'label' => esc_html__( 'Locked box background', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'description' => esc_html__( 'The form\'s detail boxes filled from the visitor\'s account.', 'refraction' ),
+			'selectors' => [ '.rfb-front .rfb-input.is-rfb-locked' => 'background-color: {{VALUE}};' ],
+		] );
+		$this->end_controls_section();
 	}
 
 	public function raw_field(): array {
@@ -188,6 +274,12 @@ class Field_Account extends Field_Widget {
 				'words' => $words,
 				'texts' => $texts,
 				'preview' => (string) ( $s['account_preview'] ?? '' ),
+				'fill' => 'yes' === ( $s['account_fill'] ?? 'yes' ),
+				'lock' => 'yes' === ( $s['account_lock'] ?? 'yes' ),
+				'button' => (string) ( $s['account_signin_text'] ?? '' ),
+				'button_icon' => $s['signin_icon'] ?? null,
+				'button_after' => (string) ( $s['signin_icon_position'] ?? 'right' ),
+				'button_class' => Form_Buttons::classes( $s, 'signin' ),
 			],
 		] + parent::raw_field();
 	}

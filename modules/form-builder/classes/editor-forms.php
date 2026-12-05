@@ -292,7 +292,11 @@ class Editor_Forms {
 		$new_keys = [];
 		$assign = static function ( string $element_id, array $raw ) use ( $keys, &$used, &$new_keys ): string {
 			$label = (string) ( $raw['label'] ?? '' );
-			$base = Schema::key( '' !== (string) ( $raw['key'] ?? '' ) ? $raw['key'] : ( $keys[ $element_id ] ?? ( '' !== $label ? $label : $raw['type'] ) ) );
+			// A new field without its own key is named for what it holds (0.166.0): First Name "firstname", Email
+			// "email", Zip Code "zip_code", so the Account field fills it in; a field keeps the key it was saved with.
+			$hint = (string) ( $raw['key_hint'] ?? '' );
+			$hint = '' !== $hint ? $hint : Account::key_hint( $raw );
+			$base = Schema::key( '' !== (string) ( $raw['key'] ?? '' ) ? $raw['key'] : ( $keys[ $element_id ] ?? ( '' !== $hint ? $hint : ( '' !== $label ? $label : $raw['type'] ) ) ) );
 			$base = '' === $base ? 'field' : $base;
 			$key = $base;
 
