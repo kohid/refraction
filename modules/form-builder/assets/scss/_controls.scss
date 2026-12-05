@@ -4303,3 +4303,8 @@ $rfb-widths: (
 		}
 	}
 }
+
+// The Steps widget's own Back, Next or Submit while an Animated Button acts as it (0.163.0, syncStepRoles()).
+.rfb-step-replaced.rfb-step-replaced {
+	display: none !important;
+}

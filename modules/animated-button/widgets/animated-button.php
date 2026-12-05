@@ -88,6 +88,284 @@ class Animated_Button extends Widget_Base {
 		return array_keys( array_filter( self::DESIGNS, static fn( $d ) => $d[1] ) );
 	}
 
+	/** Designs whose edge is drawn by the design itself (a gradient, a glow or a face): the Border settings leave them. */
+	const EDGE_DESIGNS = [ 'nebula', 'gradient-border', 'rainbow', 'gradient-glow', 'plane', 'gradient-ring', 'space', 'outline-wipe', 'underline-wipe' ];
+
+	/** What the Steps widget's Back, Next and Submit are, when an Animated Button acts as one (0.163.0). */
+	const STEP_ROLES = [ 'back', 'next', 'submit' ];
+
+	/**
+	 * The CSS selectors of the hover look, for a control that sets a color or a shadow on hover: on a screen with a
+	 * mouse, a tap on a touch screen (.is-on), keyboard focus and "Show the hover look in Edit Mode".
+	 *
+	 * @param string $part What inside the button, or '' for the button.
+	 */
+	private static function hover( string $part = '' ): string {
+		$btn = '{{WRAPPER}} .rf-ab .rf-ab__btn';
+		$states = [ $btn . ':hover', $btn . '.is-on', $btn . ':focus-visible', '.refraction-editor-active {{WRAPPER}}.rf-ab-preview-hover-yes .rf-ab .rf-ab__btn' ];
+		$parts = '' === $part ? [ '' ] : array_map( 'trim', explode( ',', $part ) );
+		$out = [];
+
+		foreach ( $states as $state ) {
+			foreach ( $parts as $p ) {
+				$out[] = trim( $state . ' ' . $p );
+			}
+		}
+
+		return implode( ', ', $out );
+	}
+
+	/** The icon's parts (a chosen one, the design's own, the Icon cycle's set), never one inside another. */
+	const ICON_PARTS = '.rf-ab__icon:not(.rf-ab__icons *), .rf-ab__icon--own:not(.rf-ab__icons *), .rf-ab__icons';
+
+	/**
+	 * Each design's own settings, from its reference: [ id, label, kind, CSS variable, extra ].
+	 * Kinds: color, size (em/px slider), time (seconds), angle (degrees), select (extra: options => CSS).
+	 * They write CSS variables on .rf-ab; empty, the design keeps its own value (in the description).
+	 */
+	private static function design_params(): array {
+		$colors3 = static fn( string $what ) => [
+			/* translators: %s: what the colors are of ("Glow"). */
+			[ 'c1', sprintf( esc_html__( '%s color 1', 'refraction' ), $what ), 'color', '--ab-c1' ],
+			/* translators: %s: what the colors are of ("Glow"). */
+			[ 'c2', sprintf( esc_html__( '%s color 2', 'refraction' ), $what ), 'color', '--ab-c2' ],
+			/* translators: %s: what the colors are of ("Glow"). */
+			[ 'c3', sprintf( esc_html__( '%s color 3', 'refraction' ), $what ), 'color', '--ab-c3' ],
+		];
+		$edge = static fn( string $own ) => [ 'edge', esc_html__( 'Edge thickness', 'refraction' ), 'size', '--ab-edge', [ 'own' => $own, 'max' => 12 ] ];
+		$show = static fn( string $var ) => [
+			'' => [ esc_html__( 'Shown', 'refraction' ), '' ],
+			'hide' => [ esc_html__( 'Hidden', 'refraction' ), $var . ': 0;' ],
+		];
+
+		return [
+			'soft-fill' => [
+				[ 'c1', esc_html__( 'Fill color, start', 'refraction' ), 'color', '--ab-c1' ],
+				[ 'c2', esc_html__( 'Fill color, end', 'refraction' ), 'color', '--ab-c2' ],
+				[ 'from', esc_html__( 'The fill comes from', 'refraction' ), 'select', '', [
+					'' => [ esc_html__( 'The left', 'refraction' ), '' ],
+					'right' => [ esc_html__( 'The right', 'refraction' ), '--ab-fill-clip: inset(0 0 0 100%); --ab-fill-to: to left;' ],
+					'bottom' => [ esc_html__( 'The bottom', 'refraction' ), '--ab-fill-clip: inset(100% 0 0 0); --ab-fill-to: to top;' ],
+					'top' => [ esc_html__( 'The top', 'refraction' ), '--ab-fill-clip: inset(0 0 100% 0); --ab-fill-to: to bottom;' ],
+				] ],
+				[ 'raised', esc_html__( 'Look', 'refraction' ), 'select', '', [
+					'' => [ esc_html__( 'Raised (soft shadows)', 'refraction' ), '' ],
+					'flat' => [ esc_html__( 'Flat', 'refraction' ), '--ab-soft-shadow: none;' ],
+				] ],
+			],
+			'angled' => [
+				[ 'c1', esc_html__( 'Slanted color', 'refraction' ), 'color', '--ab-c1' ],
+				[ 'c2', esc_html__( 'Outer frame color', 'refraction' ), 'color', '--ab-c2' ],
+				[ 'mark', esc_html__( 'Corner marks on hover', 'refraction' ), 'color', '--ab-mark-h' ],
+				[ 'gap', esc_html__( 'Outer frame gap', 'refraction' ), 'size', '--ab-frame-gap', [ 'own' => '0.3em', 'max' => 2 ] ],
+				[ 'from', esc_html__( 'The color slides in from', 'refraction' ), 'select', '', [
+					'' => [ esc_html__( 'The right', 'refraction' ), '' ],
+					'left' => [ esc_html__( 'The left', 'refraction' ), '--ab-slant-from: -100%;' ],
+				] ],
+			],
+			'icon-cycle' => [
+				[ 'check', esc_html__( 'Check color (after a click)', 'refraction' ), 'color', '--ab-check' ],
+				[ 'cycle', esc_html__( 'Time for the icons to go round', 'refraction' ), 'time', '--ab-cycle', [ 'own' => '2' ] ],
+				[ 'lift', esc_html__( 'Rise on hover', 'refraction' ), 'size', '--ab-lift', [ 'own' => '2px', 'max' => 1 ] ],
+			],
+			'bloom' => array_merge( $colors3( esc_html__( 'Circle', 'refraction' ) ), [
+				[ 'gap', esc_html__( 'Time between the circles', 'refraction' ), 'time', '--ab-bloom-gap', [ 'own' => '0.1' ] ],
+				[ 'roll', esc_html__( 'The text', 'refraction' ), 'select', '', [
+					'' => [ esc_html__( 'Rolls up', 'refraction' ), '' ],
+					'still' => [ esc_html__( 'Stays', 'refraction' ), '--ab-roll: 0;' ],
+				] ],
+			] ),
+			'invert-sweep' => [
+				[ 'c1', esc_html__( 'Sweep color', 'refraction' ), 'color', '--ab-c1' ],
+				[ 'blend', esc_html__( 'The sweep', 'refraction' ), 'select', '', [
+					'' => [ esc_html__( 'Turns the colors round', 'refraction' ), '' ],
+					'cover' => [ esc_html__( 'Covers with its color', 'refraction' ), '--ab-blend: normal;' ],
+					'soft' => [ esc_html__( 'Softly turns the colors', 'refraction' ), '--ab-blend: exclusion;' ],
+				] ],
+				[ 'from', esc_html__( 'The sweep comes from', 'refraction' ), 'select', '', [
+					'' => [ esc_html__( 'The left', 'refraction' ), '' ],
+					'right' => [ esc_html__( 'The right', 'refraction' ), '--ab-sweep-start: 100%; --ab-sweep-move: -100%;' ],
+				] ],
+			],
+			'nebula' => array_merge( $colors3( esc_html__( 'Glow', 'refraction' ) ), [
+				$edge( '2px' ),
+				[ 'turn', esc_html__( 'Glow turns in', 'refraction' ), 'time', '--ab-turn', [ 'own' => '4' ] ],
+				[ 'turn_h', esc_html__( 'Glow turns on hover in', 'refraction' ), 'time', '--ab-turn-h', [ 'own' => '2' ] ],
+				[ 'stars', esc_html__( 'Stars', 'refraction' ), 'select', '', $show( '--ab-stars' ) ],
+			] ),
+			'arrow-reveal' => [
+				[ 'mark', esc_html__( 'Mark', 'refraction' ), 'select', '', [
+					'' => [ '»', '' ],
+					'arrow' => [ '→', '--ab-mark: "\2192";' ],
+					'chevron' => [ '›', '--ab-mark: "\203A";' ],
+					'heavy' => [ '➜', '--ab-mark: "\279C";' ],
+					'plus' => [ '+', '--ab-mark: "+";' ],
+					'check' => [ '✓', '--ab-mark: "\2713";' ],
+				] ],
+				[ 'mark_color', esc_html__( 'Mark color', 'refraction' ), 'color', '--ab-mark-c' ],
+				[ 'gap', esc_html__( 'Room for the mark', 'refraction' ), 'size', '--ab-mark-gap', [ 'own' => '0.9em', 'max' => 3 ] ],
+			],
+			'slide-fill' => [
+				[ 'c1', esc_html__( 'Fill color', 'refraction' ), 'color', '--ab-c1' ],
+				[ 'squeeze', esc_html__( 'The text', 'refraction' ), 'select', '', [
+					'' => [ esc_html__( 'Squeezes a little', 'refraction' ), '' ],
+					'still' => [ esc_html__( 'Stays', 'refraction' ), '--ab-squeeze: none;' ],
+				] ],
+			],
+			'pill-grow' => [
+				[ 'c1', esc_html__( 'Pill color', 'refraction' ), 'color', '--ab-c1' ],
+				[ 'size', esc_html__( 'Pill size before hover', 'refraction' ), 'size', '--ab-pill', [ 'own' => '2.8em', 'max' => 10 ] ],
+			],
+			'glow-orb' => array_merge( $colors3( esc_html__( 'Orb', 'refraction' ) ), [
+				[ 'size', esc_html__( 'Orb size', 'refraction' ), 'size', '--ab-orb', [ 'own' => '10em', 'max' => 20 ] ],
+				[ 'size_h', esc_html__( 'Orb size on hover', 'refraction' ), 'size', '--ab-orb-h', [ 'own' => '8em', 'max' => 20 ] ],
+				[ 'blur', esc_html__( 'Orb blur', 'refraction' ), 'size', '--ab-orb-blur', [ 'own' => '1.25em', 'max' => 5 ] ],
+				[ 'turn', esc_html__( 'Orb turns in', 'refraction' ), 'time', '--ab-turn', [ 'own' => '3' ] ],
+			] ),
+			'gradient-border' => array_merge( $colors3( esc_html__( 'Band', 'refraction' ) ), [
+				[ 'c4', esc_html__( 'Band color 4', 'refraction' ), 'color', '--ab-c4' ],
+				$edge( '0.19em' ),
+				[ 'run', esc_html__( 'Band runs round in', 'refraction' ), 'time', '--ab-run', [ 'own' => '0.75' ] ],
+				[ 'always', esc_html__( 'The band runs', 'refraction' ), 'select', '', [
+					'' => [ esc_html__( 'On hover', 'refraction' ), '' ],
+					'always' => [ esc_html__( 'All the time', 'refraction' ), '--ab-run-state: running;' ],
+				] ],
+			] ),
+			'rainbow' => array_merge( $colors3( esc_html__( 'Rainbow', 'refraction' ) ), [
+				$edge( '3px' ),
+				[ 'blur', esc_html__( 'Edge blur', 'refraction' ), 'size', '--ab-rb-blur', [ 'own' => '10px', 'max' => 2 ] ],
+				[ 'text', esc_html__( 'Text', 'refraction' ), 'select', '', [
+					'' => [ esc_html__( 'Rainbow', 'refraction' ), '' ],
+					'plain' => [ esc_html__( 'The text color', 'refraction' ), '--ab-gtext-bg: none; --ab-gtext-c: currentColor;' ],
+				] ],
+			] ),
+			'gradient-glow' => array_merge( $colors3( esc_html__( 'Gradient', 'refraction' ) ), [
+				[ 'angle', esc_html__( 'Gradient angle', 'refraction' ), 'angle', '--ab-angle', [ 'own' => '45deg' ] ],
+				$edge( '1px' ),
+				[ 'glow', esc_html__( 'Glow size', 'refraction' ), 'size', '--ab-glow', [ 'own' => '20px', 'max' => 4 ] ],
+			] ),
+			'plane' => [
+				[ 'c1', esc_html__( 'Letter wave color', 'refraction' ), 'color', '--ab-c1' ],
+				[ 'c2', esc_html__( 'Face color, bottom', 'refraction' ), 'color', '--ab-c2' ],
+				[ 'ring', esc_html__( 'Running light on hover', 'refraction' ), 'color', '--ab-ring' ],
+			],
+			'shine' => [
+				[ 'c1', esc_html__( 'Shine color', 'refraction' ), 'color', '--ab-c1' ],
+				[ 'width', esc_html__( 'Shine width', 'refraction' ), 'size', '--ab-shine-w', [ 'own' => '6.25em', 'max' => 15 ] ],
+				[ 'time', esc_html__( 'Shine crosses in', 'refraction' ), 'time', '--ab-shine-t', [ 'own' => '1.5' ] ],
+				[ 'always', esc_html__( 'The shine runs', 'refraction' ), 'select', '', [
+					'' => [ esc_html__( 'On hover', 'refraction' ), '' ],
+					'always' => [ esc_html__( 'All the time', 'refraction' ), '--ab-shine-anim: rf-ab-shine;' ],
+				] ],
+			],
+			'gradient-ring' => array_merge( $colors3( esc_html__( 'Ring', 'refraction' ) ), [
+				[ 'angle', esc_html__( 'Gradient angle', 'refraction' ), 'angle', '--ab-angle', [ 'own' => '90deg' ] ],
+				$edge( '2px' ),
+			] ),
+			'stack-shadow' => [
+				[ 'c1', esc_html__( 'Layer 1 color', 'refraction' ), 'color', '--ab-c1' ],
+				[ 'c2', esc_html__( 'Layer 2 color', 'refraction' ), 'color', '--ab-c2' ],
+				[ 'lift', esc_html__( 'Lift on hover', 'refraction' ), 'size', '--ab-lift', [ 'own' => '0.6em', 'max' => 2 ] ],
+			],
+			'space' => array_merge( $colors3( esc_html__( 'Edge', 'refraction' ) ), [
+				[ 'c4', esc_html__( 'Edge color 4', 'refraction' ), 'color', '--ab-c4' ],
+				$edge( '4px' ),
+				[ 'stars', esc_html__( 'Stars', 'refraction' ), 'select', '', $show( '--ab-stars' ) ],
+				[ 'glow', esc_html__( 'Glow behind the text', 'refraction' ), 'select', '', $show( '--ab-glow-show' ) ],
+			] ),
+			'gold' => [
+				[ 'c1', esc_html__( 'Dark gold', 'refraction' ), 'color', '--ab-c1' ],
+				[ 'c2', esc_html__( 'Light gold', 'refraction' ), 'color', '--ab-c2' ],
+				$edge( '5% (top and bottom), 1.5% (sides)' ),
+				[ 'time', esc_html__( 'Shimmer crosses in', 'refraction' ), 'time', '--ab-shimmer', [ 'own' => '1' ] ],
+			],
+			'outline-wipe' => [
+				[ 'c1', esc_html__( 'Fill color', 'refraction' ), 'color', '--ab-c1' ],
+				[ 'stroke', esc_html__( 'Outline thickness', 'refraction' ), 'size', '--ab-stroke', [ 'own' => '1px', 'max' => 0.3 ] ],
+				[ 'bar', esc_html__( 'Bar thickness', 'refraction' ), 'size', '--ab-bar', [ 'own' => '0.19em', 'max' => 1 ] ],
+				[ 'glow', esc_html__( 'Glow size', 'refraction' ), 'size', '--ab-glow', [ 'own' => '23px', 'max' => 4 ] ],
+			],
+			'underline-wipe' => [
+				[ 'c1', esc_html__( 'Fill color', 'refraction' ), 'color', '--ab-c1' ],
+				[ 'line', esc_html__( 'Line color', 'refraction' ), 'color', '--ab-line-c' ],
+				[ 'thick', esc_html__( 'Line thickness', 'refraction' ), 'size', '--ab-line', [ 'own' => '2px', 'max' => 0.5 ] ],
+				[ 'gap', esc_html__( 'Line gap', 'refraction' ), 'size', '--ab-line-gap', [ 'own' => '0.15em', 'max' => 1 ] ],
+			],
+		];
+	}
+
+	/** One of a design's own settings (design_params()). */
+	private function add_design_param( string $design, array $param ): void {
+		[ $id, $label, $kind, $var ] = $param;
+		$extra = $param[4] ?? [];
+		$box = '{{WRAPPER}} .rf-ab';
+		/* translators: %s: The design's own value. */
+		$own = isset( $extra['own'] ) ? sprintf( esc_html__( 'Empty: %s, the design\'s own.', 'refraction' ), $extra['own'] ) : '';
+		$args = [
+			'label' => $label,
+			'condition' => [ 'design' => $design ],
+		];
+
+		switch ( $kind ) {
+			case 'color':
+				$args += [ 'type' => Controls_Manager::COLOR, 'selectors' => [ $box => $var . ': {{VALUE}};' ] ];
+				break;
+			case 'size':
+				$max = (float) ( $extra['max'] ?? 4 );
+				$args += [
+					'type' => Controls_Manager::SLIDER,
+					'size_units' => [ 'em', 'px' ],
+					'range' => [ 'em' => [ 'min' => 0, 'max' => $max, 'step' => 0.01 ], 'px' => [ 'min' => 0, 'max' => (int) ceil( $max * 16 ) ] ],
+					'description' => $own,
+					'selectors' => [ $box => $var . ': {{SIZE}}{{UNIT}};' ],
+				];
+				break;
+			case 'time':
+				$args += [
+					'type' => Controls_Manager::NUMBER,
+					'min' => 0,
+					'max' => 120,
+					'step' => 0.05,
+					'placeholder' => $extra['own'] ?? '',
+					/* translators: %s: The design's own time in seconds. */
+					'description' => sprintf( esc_html__( 'In seconds. Empty: %s, the design\'s own; Effect speed (Effect and motion) times it too.', 'refraction' ), $extra['own'] ?? '' ),
+					'selectors' => [ $box => $var . ': {{VALUE}}s;' ],
+				];
+				break;
+			case 'angle':
+				$args += [
+					'type' => Controls_Manager::SLIDER,
+					'size_units' => [ 'deg' ],
+					'range' => [ 'deg' => [ 'min' => 0, 'max' => 360 ] ],
+					'description' => $own,
+					'selectors' => [ $box => $var . ': {{SIZE}}deg;' ],
+				];
+				break;
+			case 'select':
+				$options = [];
+				$dictionary = [];
+
+				foreach ( $extra as $key => [ $text, $css ] ) {
+					$options[ $key ] = $text;
+
+					if ( '' !== $key ) {
+						$dictionary[ $key ] = $css;
+					}
+				}
+
+				$args += [
+					'type' => Controls_Manager::SELECT,
+					'default' => '',
+					'options' => $options,
+					'selectors_dictionary' => $dictionary,
+					'selectors' => [ $box => '{{VALUE}}' ],
+				];
+				break;
+		}
+
+		$this->add_control( str_replace( '-', '_', $design ) . '_' . $id, $args );
+	}
+
 	protected function register_controls() {
 		$designs = [];
 
@@ -127,12 +405,26 @@ class Animated_Button extends Widget_Base {
 			'condition' => [ 'design' => 'plane' ],
 			'frontend_available' => true,
 		] );
+		$this->add_control( 'step_role', [
+			'label' => esc_html__( 'Acts as', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'A link or a button', 'refraction' ),
+				'back' => esc_html__( 'Steps: Back', 'refraction' ),
+				'next' => esc_html__( 'Steps: Next', 'refraction' ),
+				'submit' => esc_html__( 'Form: Submit', 'refraction' ),
+			],
+			'description' => esc_html__( 'In a form with a Steps widget, this button takes the place of the Steps widget\'s own Back, Next or Submit: it shows on the same steps and does the same. Submit sends the form (any form).', 'refraction' ),
+			'separator' => 'before',
+		] );
 		$this->add_control( 'link', [
 			'label' => esc_html__( 'Link', 'refraction' ),
 			'type' => Controls_Manager::URL,
 			'dynamic' => [ 'active' => true ],
 			'placeholder' => esc_html__( 'https://your-link.com', 'refraction' ),
 			'description' => esc_html__( 'Empty: a button that plays its click (Paper plane, Icon cycle) and does nothing else.', 'refraction' ),
+			'condition' => [ 'step_role' => '' ],
 		] );
 		$this->add_control( 'icon_mode', [
 			'label' => esc_html__( 'Icon', 'refraction' ),
@@ -144,6 +436,7 @@ class Animated_Button extends Widget_Base {
 				'none' => esc_html__( 'None', 'refraction' ),
 			],
 			'condition' => [ 'design' => self::icon_designs() ],
+			'separator' => 'before',
 		] );
 		$this->add_control( 'icon', [
 			'label' => esc_html__( 'Choose an icon', 'refraction' ),
@@ -169,6 +462,7 @@ class Animated_Button extends Widget_Base {
 				'stretch' => '--ab-align: stretch; --ab-width: 100%;',
 			],
 			'selectors' => [ '{{WRAPPER}} .rf-ab' => '{{VALUE}}' ],
+			'separator' => 'before',
 		] );
 		$this->add_control( 'button_id', [
 			'label' => esc_html__( 'Button ID', 'refraction' ),
@@ -184,33 +478,128 @@ class Animated_Button extends Widget_Base {
 		] );
 		$this->end_controls_section();
 
-		$this->start_controls_section( 'section_style', [ 'label' => esc_html__( 'Button', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
+		$this->register_style_controls();
+	}
+
+	/** Style tab: the button, its border, its icon, its animation, and the chosen design's own settings. */
+	private function register_style_controls(): void {
 		$box = '{{WRAPPER}} .rf-ab';
+		$btn = '{{WRAPPER}} .rf-ab .rf-ab__btn';
+
+		// ---------------------------------------------------------------- Button: text, colors, size, shadow.
+		$this->start_controls_section( 'section_style', [ 'label' => esc_html__( 'Button', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
 		$this->add_group_control( Group_Control_Typography::get_type(), [
 			'name' => 'typography',
 			'selector' => '{{WRAPPER}} .rf-ab__btn',
 			'description' => esc_html__( 'The size scales the whole button.', 'refraction' ),
 		] );
-		$colors = [
-			'bg' => [ esc_html__( 'Button color', 'refraction' ), '' ],
-			'text_color' => [ esc_html__( 'Text color', 'refraction' ), '' ],
-			'hover_text' => [ esc_html__( 'Text color on hover', 'refraction' ), '' ],
-			'c1' => [ esc_html__( 'Effect color 1', 'refraction' ), esc_html__( 'The fill, glow, gradient or line the design draws. Empty: the design\'s own colors.', 'refraction' ) ],
-			'c2' => [ esc_html__( 'Effect color 2', 'refraction' ), '' ],
-			'c3' => [ esc_html__( 'Effect color 3', 'refraction' ), '' ],
-		];
-		$vars = [ 'bg' => '--ab-bg', 'text_color' => '--ab-text', 'hover_text' => '--ab-text-h', 'c1' => '--ab-c1', 'c2' => '--ab-c2', 'c3' => '--ab-c3' ];
 
-		foreach ( $colors as $id => [ $label, $description ] ) {
-			$this->add_control( $id, [
-				'label' => $label,
-				'type' => Controls_Manager::COLOR,
-				'description' => $description,
-				'selectors' => [ $box => $vars[ $id ] . ': {{VALUE}};' ],
-				'separator' => 'c1' === $id ? 'before' : '',
-			] );
+		// 0.162.0's "Effect colors 1-3", kept so pages saved with them look the same; each design names its own now.
+		foreach ( [ 'c1', 'c2', 'c3' ] as $old ) {
+			$this->add_control( $old, [ 'type' => Controls_Manager::HIDDEN, 'selectors' => [ $box => '--ab-' . $old . ': {{VALUE}};' ] ] );
 		}
 
+		$this->start_controls_tabs( 'tabs_colors' );
+		$this->start_controls_tab( 'tab_colors_normal', [ 'label' => esc_html__( 'Normal', 'refraction' ) ] );
+		$this->add_control( 'bg', [
+			'label' => esc_html__( 'Button color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'description' => esc_html__( 'Empty: the design\'s own.', 'refraction' ),
+			'selectors' => [ $box => '--ab-bg: {{VALUE}}; --ab-bg-n: {{VALUE}};' ],
+		] );
+		$this->add_control( 'text_color', [
+			'label' => esc_html__( 'Text color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ $box => '--ab-text: {{VALUE}}; --ab-text-n: {{VALUE}};' ],
+		] );
+		$this->end_controls_tab();
+		$this->start_controls_tab( 'tab_colors_hover', [ 'label' => esc_html__( 'Hover', 'refraction' ) ] );
+		$this->add_control( 'bg_hover', [
+			'label' => esc_html__( 'Button color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'description' => esc_html__( 'Also on a tap on a phone and with the keyboard.', 'refraction' ),
+			'selectors' => [ $box => '--ab-bg-h: {{VALUE}};' ],
+		] );
+		$this->add_control( 'hover_text', [
+			'label' => esc_html__( 'Text color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ $box => '--ab-text-h: {{VALUE}};' ],
+		] );
+		$this->add_group_control( Group_Control_Box_Shadow::get_type(), [
+			'name' => 'shadow_hover',
+			'selector' => self::hover(),
+		] );
+		$this->end_controls_tab();
+		$this->end_controls_tabs();
+
+		$this->add_responsive_control( 'padding', [
+			'label' => esc_html__( 'Padding', 'refraction' ),
+			'type' => Controls_Manager::DIMENSIONS,
+			'size_units' => [ 'px', 'em' ],
+			'selectors' => [ $box => '--ab-pad: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
+			'separator' => 'before',
+		] );
+		$this->add_responsive_control( 'min_width', [
+			'label' => esc_html__( 'Smallest width', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', 'em' ],
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 500 ], 'em' => [ 'min' => 0, 'max' => 30 ] ],
+			'selectors' => [ $box => '--ab-min-w: {{SIZE}}{{UNIT}};' ],
+		] );
+		$this->add_group_control( Group_Control_Box_Shadow::get_type(), [
+			'name' => 'shadow',
+			'selector' => '{{WRAPPER}} .rf-ab__btn',
+		] );
+		$this->end_controls_section();
+
+		// ---------------------------------------------------------------- Border and corners.
+		$this->start_controls_section( 'section_style_border', [ 'label' => esc_html__( 'Border and corners', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
+		$plain = [ 'design!' => self::EDGE_DESIGNS ];
+		$this->add_control( 'edge_note', [
+			'type' => Controls_Manager::RAW_HTML,
+			'raw' => esc_html__( 'This design draws its edge itself: its thickness and colors are in its own settings, below.', 'refraction' ),
+			'content_classes' => 'refraction-descriptor',
+			'condition' => [ 'design' => self::EDGE_DESIGNS ],
+		] );
+		$this->add_control( 'border_type', [
+			'label' => esc_html__( 'Border', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'The design\'s own', 'refraction' ),
+				'none' => esc_html__( 'None', 'refraction' ),
+				'solid' => esc_html__( 'Solid', 'refraction' ),
+				'double' => esc_html__( 'Double', 'refraction' ),
+				'dotted' => esc_html__( 'Dotted', 'refraction' ),
+				'dashed' => esc_html__( 'Dashed', 'refraction' ),
+				'groove' => esc_html__( 'Groove', 'refraction' ),
+			],
+			'selectors' => [ $btn => 'border-style: {{VALUE}};' ],
+			'condition' => $plain,
+		] );
+		$this->add_responsive_control( 'border_width', [
+			'label' => esc_html__( 'Border width', 'refraction' ),
+			'type' => Controls_Manager::DIMENSIONS,
+			'size_units' => [ 'px', 'em' ],
+			'selectors' => [ $btn => 'border-width: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
+			'condition' => $plain + [ 'border_type!' => [ '', 'none' ] ],
+		] );
+		$this->start_controls_tabs( 'tabs_border', [ 'condition' => $plain + [ 'border_type!' => 'none' ] ] );
+		$this->start_controls_tab( 'tab_border_normal', [ 'label' => esc_html__( 'Normal', 'refraction' ) ] );
+		$this->add_control( 'border_color', [
+			'label' => esc_html__( 'Border color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ $btn => 'border-color: {{VALUE}};' ],
+		] );
+		$this->end_controls_tab();
+		$this->start_controls_tab( 'tab_border_hover', [ 'label' => esc_html__( 'Hover', 'refraction' ) ] );
+		$this->add_control( 'border_color_hover', [
+			'label' => esc_html__( 'Border color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ self::hover() => 'border-color: {{VALUE}};' ],
+		] );
+		$this->end_controls_tab();
+		$this->end_controls_tabs();
 		$this->add_responsive_control( 'radius', [
 			'label' => esc_html__( 'Rounded corners', 'refraction' ),
 			'type' => Controls_Manager::SLIDER,
@@ -220,19 +609,89 @@ class Animated_Button extends Widget_Base {
 			'selectors' => [ $box => '--ab-radius: {{SIZE}}{{UNIT}};' ],
 			'separator' => 'before',
 		] );
-		$this->add_responsive_control( 'padding', [
-			'label' => esc_html__( 'Padding', 'refraction' ),
-			'type' => Controls_Manager::DIMENSIONS,
-			'size_units' => [ 'px', 'em' ],
-			'selectors' => [ $box => '--ab-pad: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
+		$this->end_controls_section();
+
+		// ---------------------------------------------------------------- Icon.
+		$icons = '{{WRAPPER}} .rf-ab .rf-ab__btn :is(' . self::ICON_PARTS . ')';
+		$this->start_controls_section( 'section_style_icon', [
+			'label' => esc_html__( 'Icon', 'refraction' ),
+			'tab' => Controls_Manager::TAB_STYLE,
+			'condition' => [ 'design' => self::icon_designs(), 'icon_mode!' => 'none' ],
 		] );
-		$this->add_responsive_control( 'min_width', [
-			'label' => esc_html__( 'Smallest width', 'refraction' ),
+		$this->add_responsive_control( 'icon_size', [
+			'label' => esc_html__( 'Size', 'refraction' ),
 			'type' => Controls_Manager::SLIDER,
-			'size_units' => [ 'px', 'em' ],
-			'range' => [ 'px' => [ 'min' => 0, 'max' => 500 ], 'em' => [ 'min' => 0, 'max' => 30 ] ],
-			'selectors' => [ $box => '--ab-min-w: {{SIZE}}{{UNIT}};' ],
+			'size_units' => [ 'em', 'px' ],
+			'range' => [ 'em' => [ 'min' => 0.3, 'max' => 4, 'step' => 0.05 ], 'px' => [ 'min' => 6, 'max' => 80 ] ],
+			// The size is the icon's font size and its box 1em: an em size is of the text's size, once.
+			'description' => esc_html__( 'Empty: the design\'s own.', 'refraction' ),
+			'selectors' => [ $icons . ', {{WRAPPER}} .rf-ab .rf-ab__btn :is(.rf-ab__rest, .rf-ab__cycle) :is(.rf-ab__icon, .rf-ab__icon--own), {{WRAPPER}} .rf-ab .rf-ab__btn :is(.rf-ab__rest, .rf-ab__cycle)' => 'font-size: {{SIZE}}{{UNIT}}; width: 1em; height: 1em;' ],
 		] );
+		$this->add_responsive_control( 'icon_gap', [
+			'label' => esc_html__( 'Space to the text', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'em', 'px' ],
+			'range' => [ 'em' => [ 'min' => 0, 'max' => 3, 'step' => 0.05 ], 'px' => [ 'min' => 0, 'max' => 48 ] ],
+			'selectors' => [ $btn . ', ' . $btn . ' .rf-ab__content' => 'gap: {{SIZE}}{{UNIT}};' ],
+			'condition' => [ 'design!' => [ 'plane', 'pill-grow' ] ],
+		] );
+		$this->add_control( 'icon_position', [
+			'label' => esc_html__( 'Position', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'options' => [
+				'before' => [ 'title' => esc_html__( 'Before the text', 'refraction' ), 'icon' => 'rficon-h-align-left' ],
+				'after' => [ 'title' => esc_html__( 'After the text', 'refraction' ), 'icon' => 'rficon-h-align-right' ],
+			],
+			'selectors_dictionary' => [ 'before' => 'order: -1;', 'after' => 'order: 1;' ],
+			'selectors' => [ $icons => '{{VALUE}}' ],
+			'condition' => [ 'design!' => [ 'plane', 'pill-grow' ] ],
+		] );
+		$this->start_controls_tabs( 'tabs_icon' );
+		$this->start_controls_tab( 'tab_icon_normal', [ 'label' => esc_html__( 'Normal', 'refraction' ) ] );
+		$this->add_control( 'icon_color', [
+			'label' => esc_html__( 'Color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ $icons => 'color: {{VALUE}}; fill: {{VALUE}};' ],
+		] );
+		$this->end_controls_tab();
+		$this->start_controls_tab( 'tab_icon_hover', [ 'label' => esc_html__( 'Hover', 'refraction' ) ] );
+		$this->add_control( 'icon_color_hover', [
+			'label' => esc_html__( 'Color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ self::hover( self::ICON_PARTS ) => 'color: {{VALUE}}; fill: {{VALUE}};' ],
+		] );
+		$this->add_control( 'icon_motion', [
+			'label' => esc_html__( 'Motion on hover', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'The design\'s own', 'refraction' ),
+				'none' => esc_html__( 'None', 'refraction' ),
+				'forward' => esc_html__( 'Moves forward', 'refraction' ),
+				'back' => esc_html__( 'Moves back', 'refraction' ),
+				'up' => esc_html__( 'Moves up', 'refraction' ),
+				'down' => esc_html__( 'Moves down', 'refraction' ),
+				'grow' => esc_html__( 'Grows', 'refraction' ),
+				'spin' => esc_html__( 'Spins round', 'refraction' ),
+				'nudge' => esc_html__( 'Nudges forward again and again', 'refraction' ),
+			],
+			'prefix_class' => 'rf-ab-icon-',
+			'condition' => [ 'design!' => 'plane' ],
+		] );
+		$this->add_control( 'icon_distance', [
+			'label' => esc_html__( 'How far it moves', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'em', 'px' ],
+			'range' => [ 'em' => [ 'min' => 0, 'max' => 2, 'step' => 0.05 ], 'px' => [ 'min' => 0, 'max' => 32 ] ],
+			'selectors' => [ $box => '--ab-icon-move: {{SIZE}}{{UNIT}};' ],
+			'condition' => [ 'design!' => 'plane', 'icon_motion' => [ 'forward', 'back', 'up', 'down', 'nudge' ] ],
+		] );
+		$this->end_controls_tab();
+		$this->end_controls_tabs();
+		$this->end_controls_section();
+
+		// ---------------------------------------------------------------- Animation.
+		$this->start_controls_section( 'section_style_motion', [ 'label' => esc_html__( 'Effect and motion', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
 		$this->add_control( 'speed', [
 			'label' => esc_html__( 'Effect speed', 'refraction' ),
 			'type' => Controls_Manager::SLIDER,
@@ -240,12 +699,92 @@ class Animated_Button extends Widget_Base {
 			'description' => esc_html__( 'Times the design\'s own time: 2 is twice as slow, 0.5 twice as fast.', 'refraction' ),
 			'selectors' => [ $box => '--ab-speed: {{SIZE}};' ],
 		] );
-		$this->add_group_control( Group_Control_Box_Shadow::get_type(), [
-			'name' => 'shadow',
-			'selector' => '{{WRAPPER}} .rf-ab__btn',
+		$this->add_control( 'easing', [
+			'label' => esc_html__( 'Easing', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'The design\'s own', 'refraction' ),
+				'smooth' => esc_html__( 'Smooth', 'refraction' ),
+				'ease' => esc_html__( 'Ease', 'refraction' ),
+				'in' => esc_html__( 'Starts slow', 'refraction' ),
+				'out' => esc_html__( 'Ends slow', 'refraction' ),
+				'in-out' => esc_html__( 'Slow at both ends', 'refraction' ),
+				'linear' => esc_html__( 'Even', 'refraction' ),
+				'back' => esc_html__( 'Overshoots and settles', 'refraction' ),
+				'snappy' => esc_html__( 'Snappy', 'refraction' ),
+			],
+			'description' => esc_html__( 'How the hover look comes in and goes.', 'refraction' ),
+			'prefix_class' => 'rf-ab-ease-',
+		] );
+		$this->add_control( 'hover_move', [
+			'label' => esc_html__( 'Button on hover', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'The design\'s own', 'refraction' ),
+				'lift' => esc_html__( 'Lifts', 'refraction' ),
+				'grow' => esc_html__( 'Grows', 'refraction' ),
+				'lift-grow' => esc_html__( 'Lifts and grows', 'refraction' ),
+				'shrink' => esc_html__( 'Shrinks', 'refraction' ),
+				'tilt' => esc_html__( 'Tilts', 'refraction' ),
+			],
+			'prefix_class' => 'rf-ab-move-',
 			'separator' => 'before',
 		] );
+		$this->add_control( 'press', [
+			'label' => esc_html__( 'Button when pressed', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'The design\'s own', 'refraction' ),
+				'shrink' => esc_html__( 'Shrinks', 'refraction' ),
+				'push' => esc_html__( 'Pushes down', 'refraction' ),
+			],
+			'prefix_class' => 'rf-ab-press-',
+		] );
+		$this->add_control( 'attention', [
+			'label' => esc_html__( 'Asks for attention', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'No', 'refraction' ),
+				'pulse' => esc_html__( 'Pulses', 'refraction' ),
+				'wobble' => esc_html__( 'Wobbles', 'refraction' ),
+				'bounce' => esc_html__( 'Bounces', 'refraction' ),
+				'shake' => esc_html__( 'Shakes', 'refraction' ),
+			],
+			'description' => esc_html__( 'Again and again until the pointer is on it. Not for visitors who ask for less motion.', 'refraction' ),
+			'prefix_class' => 'rf-ab-attn-',
+			'separator' => 'before',
+		] );
+		$this->add_control( 'attention_every', [
+			'label' => esc_html__( 'Every (seconds)', 'refraction' ),
+			'type' => Controls_Manager::NUMBER,
+			'min' => 0.5,
+			'max' => 30,
+			'step' => 0.5,
+			'placeholder' => '3',
+			'selectors' => [ $box => '--ab-attn: {{VALUE}}s;' ],
+			'condition' => [ 'attention!' => '' ],
+		] );
 		$this->end_controls_section();
+
+		// ---------------------------------------------------------------- Each design's own settings.
+		foreach ( self::design_params() as $design => $params ) {
+			$this->start_controls_section( 'section_design_' . str_replace( '-', '_', $design ), [
+				/* translators: %s: The design's name ("Soft fill"). */
+				'label' => sprintf( esc_html__( 'Design: %s', 'refraction' ), self::DESIGNS[ $design ][0] ),
+				'tab' => Controls_Manager::TAB_STYLE,
+				'condition' => [ 'design' => $design ],
+			] );
+
+			foreach ( $params as $param ) {
+				$this->add_design_param( $design, $param );
+			}
+
+			$this->end_controls_section();
+		}
 	}
 
 	/** An icon from the panel, or the design's own (an inline SVG), or none. */
@@ -369,7 +908,8 @@ class Animated_Button extends Widget_Base {
 	protected function render() {
 		$s = $this->get_settings_for_display();
 		$design = isset( self::DESIGNS[ $s['design'] ?? '' ] ) ? $s['design'] : 'soft-fill';
-		$url = (string) ( $s['link']['url'] ?? '' );
+		$role = in_array( $s['step_role'] ?? '', self::STEP_ROLES, true ) ? $s['step_role'] : '';
+		$url = '' === $role ? (string) ( $s['link']['url'] ?? '' ) : '';
 		$tag = '' !== $url ? 'a' : 'button';
 
 		$this->add_render_attribute( 'button', 'class', [ 'rf-ab__btn', 'rf-ab--' . $design ] );
@@ -377,7 +917,13 @@ class Animated_Button extends Widget_Base {
 		if ( 'a' === $tag ) {
 			$this->add_link_attributes( 'button', $s['link'] );
 		} else {
-			$this->add_render_attribute( 'button', 'type', 'button' );
+			$this->add_render_attribute( 'button', 'type', 'submit' === $role ? 'submit' : 'button' );
+		}
+
+		// Back, Next or Submit of a form's Steps widget (0.163.0): the form's script shows it on the steps where the
+		// Steps widget's own would show, and a click does what that one does.
+		if ( '' !== $role ) {
+			$this->add_render_attribute( 'button', 'data-rf-step-role', $role );
 		}
 
 		$id = sanitize_html_class( (string) ( $s['button_id'] ?? '' ) );

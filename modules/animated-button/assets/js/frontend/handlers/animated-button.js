@@ -32,6 +32,14 @@ export default class AnimatedButton extends Base {
 		return !! ( window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches );
 	}
 
+	onInit( ...args ) {
+		super.onInit( ...args );
+
+		// Acting as a Steps widget's Back, Next or Submit (0.163.0), the form's script shows it on its steps. Drawn
+		// again in the editor (a role chosen or taken away), it says so, so the Steps widget hides or shows it at once.
+		document.dispatchEvent( new CustomEvent( 'refraction:step-role' ) );
+	}
+
 	bindEvents() {
 		const button = this.elements.button;
 

@@ -347,7 +347,9 @@ class Editor_Forms {
 		foreach ( $elements as $element ) {
 			// The Submit button widget, or a button widget set to submit (the event form's Event button), or a Steps
 			// widget with its own Submit button (0.105.0, on unless switched off; $count_steps false leaves it out).
+			// An Animated Button acting as Submit (0.163.0) too.
 			$is_submit = 'rfb-submit' === ( $element['widgetType'] ?? '' ) || 'submit' === ( $element['settings']['button_kind'] ?? '' )
+				|| ( 'refraction-animated-button' === ( $element['widgetType'] ?? '' ) && 'submit' === ( $element['settings']['step_role'] ?? '' ) )
 				|| ( $count_steps && self::STEPS === ( $element['widgetType'] ?? '' ) && 'yes' === ( $element['settings']['submit_show'] ?? 'yes' ) );
 
 			if ( $is_submit || ( ! empty( $element['elements'] ) && self::has_submit( (array) $element['elements'], $count_steps ) ) ) {

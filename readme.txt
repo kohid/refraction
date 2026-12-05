@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.162.0
+Stable tag: 0.163.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,11 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.163.0 =
+* Animated Button: every design has its own settings now, taken from its reference, in its own "Design" section on the Style tab: its fill, slant, circle, glow, orb, band, rainbow, ring, layer, edge or gold colors; the side a fill or sweep comes from; edge thickness; glow and blur sizes; how long its glow turns or its shine crosses, and whether it runs all the time; stars on or off; the Arrow reveal's mark; the underline's color, thickness and gap; and more. These replace the three "effect colors", and pages that used them keep their colors.
+* Animated Button: new settings for every design. Button and text colors for Normal and Hover, and a hover shadow. Border and corners: border type, width, and color for Normal and Hover. Icon: size, space, position before or after the text, color for Normal and Hover, and its motion on hover (forward, back, up, down, grow, spin, nudge) and how far it moves. Effect and motion: easing, the button lifting, growing or tilting on hover, shrinking or pushing down when pressed, and a pulse, wobble, bounce or shake that asks for attention. Every setting shows in Edit Mode as soon as it is chosen, and works with a tap on phones.
+* Animated Button can act as a form's Back, Next or Submit: set "Acts as" to Steps: Back, Steps: Next or Form: Submit. In a form with a Steps widget it takes the place of the Steps widget's own button, shows on the same steps, and keeps each step's checks. Submit sends the form. This works in Edit Mode too.
 
 = 0.162.0 =
 * New widget: Animated Button. One button, 22 designs: Soft fill, Angled frame, Icon cycle, Color bloom, Invert sweep, Nebula glow, Arrow reveal, Slide fill, Growing pill, Glow orb, Running border, Circle arrow, Rainbow text, Gradient glow, Paper plane, Shine, Gradient ring, Stacked shadow, Space, Gold shimmer, Outline wipe and Underline wipe. Each has its own hover effect; Paper plane sends the plane off on a click and shows "Sent", Icon cycle shows a check. Any text, link and icon; the button color, text colors, three effect colors, corners, padding, smallest width and effect speed can be set, and the font size scales the whole button. On phones a tap plays the hover look, and every design fits the screen. Choose "Show the hover look in Edit Mode" to see and color the hover look while you edit. Reduced motion is respected.

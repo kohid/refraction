@@ -83,6 +83,11 @@ Things that went wrong once and how to get them right the first time. Read this 
 - Highlight Words adds itself to every widget with a text control: a widget that splits or repeats its text (letters in spans, a copy laid over the text for a wipe) must be in its `EXCLUDE`, or the highlight spans break the look.
 - animejs v4 `utils.set( el, { opacity: '' } )` does not take the inline style off: remove the properties (`el.style.removeProperty`) to give the look back to the CSS.
 - A hover look that must also work on phones: write it once in a mixin for `:hover` inside `@media (hover: hover)`, a class the script sets on a tap (`.is-on`), and `:focus-visible`; plain `:hover` sticks after a tap on touch screens.
+- A hover color for many designs with different parts: do not write a hover rule per part. Write the normal color as two variables (`--ab-bg` and `--ab-bg-n`) and on hover set `--ab-bg: var(--ab-bg-h, var(--ab-bg-n))`: with neither set the variable is invalid and every `var(--ab-bg, own)` falls back to the design's own, so nothing changes until a color is chosen (Animated Button 0.163.0).
+- An icon size in `em` set as `width`, `height` and `font-size` together counts twice: the width's em is of the font-size just set (2em became 4× the text). Set the size as `font-size` and the box as `1em`.
+- `transition-timing-function` alone (a wrapper class, specificity doubled with a repeated class) changes the easing of every transition under it without rewriting each design's `transition` shorthand. To move a whole button on hover without fighting its own `transform`, use the separate `translate` / `scale` / `rotate` properties on a wrapper.
+- A Playwright click in the editor's preview that "does nothing" may have landed on the floating panel (it covers the preview's left edge): first log the clicks in the preview (a capturing `document` listener) before changing code; click with `dispatchEvent( 'click' )` there.
+- A widget drawn again in the editor loses classes another widget's script put on it: let it announce itself (a `document` event from its handler's `onInit`) so that script sorts it again.
 - `.rfb-look-*` sits on the field wrapper (`.rfb-field`), not on the `fieldset.rfb-choice`: a list is `.rfb-field:not([class*="rfb-look-"])`.
 
 ## Scripts and animation

@@ -274,6 +274,11 @@ class Steps extends Widget_Nested_Base {
 		// Back and Next: icons and hover animations (0.97.0), then the rest of the Button widget's settings (0.99.0). The
 		// script builds them, wherever the form puts them: the Style tab reaches them by a class naming this widget.
 		$this->start_controls_section( 'section_step_buttons', [ 'label' => esc_html__( 'Back, Next and Submit buttons', 'refraction' ) ] );
+		$this->add_control( 'animated_buttons_note', [
+			'type' => Controls_Manager::RAW_HTML,
+			'raw' => esc_html__( 'For an animated look, put an Animated Button in the form and set its "Acts as" to Steps: Back, Steps: Next or Form: Submit: it takes the place of the button here, on the same steps.', 'refraction' ),
+			'content_classes' => 'refraction-descriptor',
+		] );
 		$this->add_responsive_control( 'nav_align', [
 			'label' => esc_html__( 'Position', 'refraction' ),
 			'type' => Controls_Manager::CHOOSE,

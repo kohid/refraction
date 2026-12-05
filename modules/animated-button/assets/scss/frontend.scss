@@ -136,16 +136,17 @@
 	isolation: isolate;
 	background: var(--ab-bg, #e8e8ea);
 	color: var(--ab-text, #1d2a1f);
-	box-shadow: 0.4em 0.4em 0.8em rgba(0, 0, 0, 0.16), -0.4em -0.4em 0.8em rgba(255, 255, 255, 0.9);
+	box-shadow: var(--ab-soft-shadow, 0.4em 0.4em 0.8em rgba(0, 0, 0, 0.16), -0.4em -0.4em 0.8em rgba(255, 255, 255, 0.9));
 	transition: color t(0.5s) ease;
 
+	// The fill comes in from a side (clip-path), the gradient running the same way.
 	.rf-ab__fill {
 		display: block;
-		inset: 0 auto 0 0;
-		width: 0;
+		inset: 0;
 		border-radius: inherit;
-		background-image: linear-gradient(to right, var(--ab-c1, #0fd850), var(--ab-c2, #f9f047));
-		transition: width t(0.5s) ease;
+		background-image: linear-gradient(var(--ab-fill-to, to right), var(--ab-c1, #0fd850), var(--ab-c2, #f9f047));
+		clip-path: var(--ab-fill-clip, inset(0 100% 0 0));
+		transition: clip-path t(0.5s) ease;
 	}
 }
 
@@ -153,32 +154,32 @@
 	color: var(--ab-text-h, var(--ab-text, #1d2a1f));
 
 	.rf-ab__fill {
-		width: 100%;
+		clip-path: inset(0);
 	}
 }
 
 // ------------------------------------------------------------------ 2 Angled frame: a slanted color slides in.
 .rf-ab-design-angled .rf-ab__wrap {
-	margin: 0.35em;
+	margin: calc(var(--ab-frame-gap, 0.3em) + 0.05em);
 
 	&::before,
 	&::after {
 		content: "";
 		position: absolute;
-		left: -0.3em;
-		width: calc(100% + 0.6em);
+		left: calc(-1 * var(--ab-frame-gap, 0.3em));
+		width: calc(100% + 2 * var(--ab-frame-gap, 0.3em));
 		height: 50%;
 		border: 1px solid var(--ab-c2, var(--ab-bg, #0e1822));
 		pointer-events: none;
 	}
 
 	&::before {
-		top: -0.3em;
+		top: calc(-1 * var(--ab-frame-gap, 0.3em));
 		border-bottom: 0;
 	}
 
 	&::after {
-		bottom: -0.3em;
+		bottom: calc(-1 * var(--ab-frame-gap, 0.3em));
 		border-top: 0;
 	}
 }
@@ -212,7 +213,7 @@
 			width: 160%;
 			background: var(--ab-c1, #ff4655);
 			clip-path: polygon(21.7% 0, 100% 0, 78.3% 100%, 0 100%);
-			transform: translateX(100%);
+			transform: translateX(var(--ab-slant-from, 100%));
 			transition: transform t(0.3s) ease-in-out;
 		}
 	}
@@ -251,7 +252,7 @@
 
 	&::before,
 	&::after {
-		background: #fff;
+		background: var(--ab-mark-h, #fff);
 	}
 }
 
@@ -300,6 +301,10 @@
 		visibility: hidden;
 	}
 
+	.rf-ab__check {
+		color: var(--ab-check, inherit);
+	}
+
 	&.is-done {
 		.rf-ab__rest,
 		.rf-ab__cycle {
@@ -316,7 +321,7 @@
 }
 
 @include on(icon-cycle) {
-	transform: translateY(-2px);
+	transform: translateY(calc(-1 * var(--ab-lift, 2px)));
 	box-shadow: 0 0.3em 0.95em rgba(0, 0, 0, 0.4);
 
 	.rf-ab__rest {
@@ -325,19 +330,19 @@
 	}
 
 	.rf-ab__cycle {
-		animation: rf-ab-cycle t(2s) infinite;
+		animation: rf-ab-cycle t(var(--ab-cycle, 2s)) infinite;
 	}
 
 	.rf-ab__cycle.is-2 {
-		animation-delay: t(0.5s);
+		animation-delay: calc(var(--ab-cycle, 2s) * 0.25 * var(--ab-speed, 1));
 	}
 
 	.rf-ab__cycle.is-3 {
-		animation-delay: t(1s);
+		animation-delay: calc(var(--ab-cycle, 2s) * 0.5 * var(--ab-speed, 1));
 	}
 
 	.rf-ab__cycle.is-4 {
-		animation-delay: t(1.5s);
+		animation-delay: calc(var(--ab-cycle, 2s) * 0.75 * var(--ab-speed, 1));
 	}
 }
 
@@ -430,14 +435,15 @@
 @include on(bloom) {
 	$ease: cubic-bezier(0.19, 1, 0.22, 1);
 
+	// --ab-roll 0 (the text stays): the text stays put and its copy does not come in.
 	.rf-ab__text {
-		opacity: 0;
-		transform: translateY(-70%);
+		opacity: calc(1 - var(--ab-roll, 1));
+		transform: translateY(calc(-70% * var(--ab-roll, 1)));
 		transition: transform t(1.4s) $ease, opacity t(0.3s) linear;
 	}
 
 	.rf-ab__copy {
-		opacity: 1;
+		opacity: var(--ab-roll, 1);
 		transform: none;
 		transition: transform t(1.4s) $ease, opacity t(1.4s) $ease;
 	}
@@ -448,11 +454,11 @@
 	}
 
 	.rf-ab__layer.is-2 {
-		transition-delay: t(0.1s);
+		transition-delay: t(var(--ab-bloom-gap, 0.1s));
 	}
 
 	.rf-ab__layer.is-3 {
-		transition-delay: t(0.2s);
+		transition-delay: calc(2 * var(--ab-bloom-gap, 0.1s) * var(--ab-speed, 1));
 	}
 }
 
@@ -472,12 +478,12 @@
 		content: "";
 		position: absolute;
 		top: 0;
-		left: -100%;
+		left: var(--ab-sweep-start, -100%);
 		width: 100%;
 		aspect-ratio: 1;
 		border-radius: 50%;
 		background: var(--ab-c1, #fff);
-		mix-blend-mode: difference;
+		mix-blend-mode: var(--ab-blend, difference);
 		pointer-events: none;
 		transition: transform t(0.3s), border-radius t(0.3s);
 	}
@@ -494,7 +500,7 @@
 @include on(invert-sweep) {
 	&::before {
 		border-radius: 0;
-		transform: translate(100%, -50%);
+		transform: translate(var(--ab-sweep-move, 100%), -50%);
 	}
 }
 
@@ -521,16 +527,16 @@
 		opacity: 0.7;
 		filter: blur(0.5em);
 		translate: -50% -50%;
-		animation: rf-ab-turn t(4s) linear infinite;
+		animation: rf-ab-turn t(var(--ab-turn, 4s)) linear infinite;
 		transition: opacity t(0.3s) ease;
 	}
 
 	&::after {
 		content: "";
 		position: absolute;
-		inset: 2px;
+		inset: var(--ab-edge, 2px);
 		z-index: 1;
-		border-radius: calc(var(--ab-radius, 0.75em) - 2px);
+		border-radius: calc(var(--ab-radius, 0.75em) - var(--ab-edge, 2px));
 		background: var(--ab-bg, #0c0c14);
 	}
 
@@ -556,7 +562,7 @@
 		pointer-events: none;
 		background-image: radial-gradient(circle at 20% 30%, #fff 1px, transparent 1.5px), radial-gradient(circle at 80% 70%, #fff 1px, transparent 1.5px), radial-gradient(circle at 40% 80%, #fff 0.5px, transparent 1px);
 		background-size: 120% 120%;
-		opacity: 0.3;
+		opacity: calc(0.3 * var(--ab-stars, 1));
 		transition: opacity t(0.3s) ease;
 	}
 
@@ -568,7 +574,7 @@
 @include on(nebula) {
 	&::before {
 		opacity: 1;
-		animation-duration: t(2s);
+		animation-duration: t(var(--ab-turn-h, 2s));
 	}
 
 	.rf-ab__icon,
@@ -577,7 +583,7 @@
 	}
 
 	.rf-ab__stars {
-		opacity: 0.8;
+		opacity: calc(0.8 * var(--ab-stars, 1));
 		animation: rf-ab-drift t(5s) linear infinite alternate;
 	}
 }
@@ -609,10 +615,11 @@
 		transition: padding t(0.5s);
 
 		&::after {
-			content: "\00bb";
+			content: var(--ab-mark, "\00bb");
 			position: absolute;
 			top: 0;
-			right: -0.9em;
+			right: calc(-1 * var(--ab-mark-gap, 0.9em));
+			color: var(--ab-mark-c, currentColor);
 			opacity: 0;
 			transition: opacity t(0.5s), right t(0.5s);
 		}
@@ -623,7 +630,7 @@
 	color: var(--ab-text-h, var(--ab-text, #fff));
 
 	.rf-ab__text {
-		padding-right: 0.9em;
+		padding-right: var(--ab-mark-gap, 0.9em);
 
 		&::after {
 			right: 0;
@@ -664,7 +671,7 @@
 
 	.rf-ab__text {
 		color: var(--ab-text-h, var(--ab-bg, #183153));
-		animation: rf-ab-squeeze t(0.3s) ease-in-out;
+		animation: var(--ab-squeeze, rf-ab-squeeze) t(0.3s) ease-in-out;
 	}
 }
 
@@ -676,7 +683,7 @@
 
 // ------------------------------------------------------------------ 9 Growing pill: the round mark grows under the text.
 .rf-ab .rf-ab--pill-grow {
-	min-height: 2.8em;
+	min-height: var(--ab-pill, 2.8em);
 	padding: var(--ab-pad, 0.6em 1.1em);
 	color: var(--ab-text, #234567);
 	font-weight: 700;
@@ -687,7 +694,7 @@
 		content: "";
 		position: absolute;
 		inset: 0 auto 0 0;
-		width: 2.8em;
+		width: var(--ab-pill, 2.8em);
 		border-radius: var(--ab-radius, 3em);
 		background: var(--ab-c1, #b1dae7);
 		transition: width t(0.3s) ease;
@@ -744,13 +751,13 @@
 
 		span {
 			flex: none;
-			width: 10em;
-			height: 10em;
+			width: var(--ab-orb, 10em);
+			height: var(--ab-orb, 10em);
 			border-radius: 50%;
 			background: linear-gradient(90deg, var(--ab-c1, #de004b), var(--ab-c2, #bf46ff) 49%, var(--ab-c3, #00d4ff));
 			opacity: 0.5;
-			filter: blur(1.25em);
-			animation: rf-ab-turn t(3s) linear infinite;
+			filter: blur(var(--ab-orb-blur, 1.25em));
+			animation: rf-ab-turn t(var(--ab-turn, 3s)) linear infinite;
 			transition: width t(0.4s), height t(0.4s);
 		}
 	}
@@ -761,18 +768,18 @@
 }
 
 @include on(glow-orb) {
-	background: color-mix(in srgb, var(--ab-c3, #00d4ff) 24%, #fff);
+	background: var(--ab-bg-h, color-mix(in srgb, var(--ab-c3, #00d4ff) 24%, #fff));
 	color: var(--ab-text-h, #210055);
 
 	.rf-ab__orb span {
-		width: 8em;
-		height: 8em;
+		width: var(--ab-orb-h, 8em);
+		height: var(--ab-orb-h, 8em);
 	}
 }
 
 // ------------------------------------------------------------------ 11 Running border: a color band runs round the edge.
 .rf-ab .rf-ab--gradient-border {
-	padding: 0.19em;
+	padding: var(--ab-edge, 0.19em);
 	overflow: hidden;
 	isolation: isolate;
 	border-radius: var(--ab-radius, 6px);
@@ -786,10 +793,11 @@
 		left: 0;
 		width: 400%;
 		height: 100%;
-		background: linear-gradient(115deg, var(--ab-c1, #4fcf70), var(--ab-c2, #fad648), var(--ab-c3, #a767e5), #12bcfe, var(--ab-c1, #4fcf70));
+		background: linear-gradient(115deg, var(--ab-c1, #4fcf70), var(--ab-c2, #fad648), var(--ab-c3, #a767e5), var(--ab-c4, #12bcfe), var(--ab-c1, #4fcf70));
 		background-size: 25% 100%;
 		translate: -5% 0;
-		animation: rf-ab-run t(0.75s) linear infinite paused;
+		animation: rf-ab-run t(var(--ab-run, 0.75s)) linear infinite;
+		animation-play-state: var(--ab-run-state, paused);
 		transition: translate t(0.25s) ease-out;
 	}
 
@@ -808,7 +816,7 @@
 	&::before {
 		translate: 0 0;
 		animation-play-state: running;
-		transition-duration: t(0.75s);
+		transition-duration: t(var(--ab-run, 0.75s));
 	}
 }
 
@@ -843,7 +851,7 @@
 }
 
 @include on(circle-arrow) {
-	background: color-mix(in srgb, var(--ab-bg, #cfef00) 92%, #000);
+	background: var(--ab-bg-h, color-mix(in srgb, var(--ab-bg, #cfef00) 92%, #000));
 	color: var(--ab-text-h, var(--ab-text, #111));
 
 	.rf-ab__icon,
@@ -874,25 +882,25 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 		width: 200%;
 		height: 200%;
 		background: conic-gradient(from 0deg, $rainbow);
-		filter: blur(10px);
+		filter: blur(var(--ab-rb-blur, 10px));
 		transition: transform t(1.5s) ease-in-out;
 	}
 
 	&::after {
 		content: "";
 		position: absolute;
-		inset: 3px;
+		inset: var(--ab-edge, 3px);
 		z-index: -1;
-		border-radius: calc(var(--ab-radius, 50px) - 3px);
+		border-radius: calc(var(--ab-radius, 50px) - var(--ab-edge, 3px));
 		background: var(--ab-bg, #000);
 		filter: blur(5px);
 	}
 
 	.rf-ab__gtext {
-		background: conic-gradient(from 0deg, $rainbow);
+		background: var(--ab-gtext-bg, conic-gradient(from 0deg, $rainbow));
 		-webkit-background-clip: text;
 		background-clip: text;
-		color: transparent;
+		color: var(--ab-gtext-c, transparent);
 	}
 
 	&:active {
@@ -923,7 +931,7 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 	padding: var(--ab-pad, 0.9em 1.6em);
 	isolation: isolate;
 	border-radius: var(--ab-radius, 10px);
-	background: linear-gradient(45deg, var(--ab-c1, #0ce39a), var(--ab-c2, #69007f), var(--ab-c3, #fc0987));
+	background: linear-gradient(var(--ab-angle, 45deg), var(--ab-c1, #0ce39a), var(--ab-c2, #69007f), var(--ab-c3, #fc0987));
 	color: var(--ab-text, #fff);
 	font-size: 18px;
 
@@ -931,12 +939,12 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 	&::after {
 		content: "";
 		position: absolute;
-		border-radius: calc(var(--ab-radius, 10px) - 1px);
+		border-radius: calc(var(--ab-radius, 10px) - var(--ab-edge, 1px));
 		transition: opacity t(0.5s);
 	}
 
 	&::before {
-		inset: 1px;
+		inset: var(--ab-edge, 1px);
 		z-index: 0;
 		background: var(--ab-bg, #272727);
 	}
@@ -944,9 +952,9 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 	&::after {
 		inset: 0;
 		z-index: 1;
-		background: linear-gradient(45deg, var(--ab-c1, #0ce39a), var(--ab-c2, #69007f), var(--ab-c3, #fc0987));
+		background: linear-gradient(var(--ab-angle, 45deg), var(--ab-c1, #0ce39a), var(--ab-c2, #69007f), var(--ab-c3, #fc0987));
 		opacity: 0;
-		filter: blur(20px);
+		filter: blur(var(--ab-glow, 20px));
 	}
 }
 
@@ -1008,7 +1016,7 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 			content: "";
 			position: absolute;
 			inset: -100%;
-			background: conic-gradient(from 180deg, transparent 60%, #fff 80%, transparent 100%);
+			background: conic-gradient(from 180deg, transparent 60%, var(--ab-ring, #fff) 80%, transparent 100%);
 			animation: rf-ab-turn t(2s) linear infinite paused;
 		}
 	}
@@ -1132,11 +1140,13 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 		content: "";
 		position: absolute;
 		top: 0;
-		left: -6.25em;
-		width: 6.25em;
+		left: calc(-1 * var(--ab-shine-w, 6.25em));
+		width: var(--ab-shine-w, 6.25em);
 		height: 100%;
 		background-image: linear-gradient(120deg, transparent 30%, color-mix(in srgb, var(--ab-c1, #fff) 80%, transparent), transparent 70%);
 		opacity: 0.6;
+		// "All the time" names the animation here; on hover it always runs.
+		animation: var(--ab-shine-anim, none) t(var(--ab-shine-t, 1.5s)) ease-out infinite;
 	}
 
 	.rf-ab__icon,
@@ -1164,7 +1174,7 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 	}
 
 	&::before {
-		animation: rf-ab-shine t(1.5s) ease-out infinite;
+		animation-name: rf-ab-shine;
 	}
 }
 
@@ -1177,7 +1187,7 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 
 // ------------------------------------------------------------------ 17 Gradient ring: a gradient edge lights up, the text steps forward.
 .rf-ab .rf-ab--gradient-ring {
-	padding: 2px;
+	padding: var(--ab-edge, 2px);
 	border-radius: var(--ab-radius, 0.75em);
 	background: color-mix(in srgb, var(--ab-bg, #030712) 75%, #fff 12%);
 	color: var(--ab-text, #fff);
@@ -1189,7 +1199,7 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 		position: absolute;
 		inset: 0;
 		border-radius: inherit;
-		background: linear-gradient(to right, var(--ab-c1, #2dd4bf), var(--ab-c2, #3b82f6), var(--ab-c3, #a855f7));
+		background: linear-gradient(var(--ab-angle, 90deg), var(--ab-c1, #2dd4bf), var(--ab-c2, #3b82f6), var(--ab-c3, #a855f7));
 		opacity: 0;
 		transition: opacity t(0.5s);
 	}
@@ -1201,7 +1211,7 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 		justify-content: center;
 		gap: 0.5em;
 		padding: var(--ab-pad, 0.75em 1.5em);
-		border-radius: calc(var(--ab-radius, 0.75em) - 2px);
+		border-radius: calc(var(--ab-radius, 0.75em) - var(--ab-edge, 2px));
 		background: var(--ab-bg, #030712);
 	}
 
@@ -1256,7 +1266,7 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 
 @include on(stack-shadow) {
 	color: var(--ab-text-h, var(--ab-text, #fff));
-	transform: translateY(-0.6em);
+	transform: translateY(calc(-1 * var(--ab-lift, 0.6em)));
 	box-shadow: 0 0.44em 0 -0.12em var(--ab-c1, #f85959), 0 0.94em 0 -0.25em var(--ab-c2, #39a2db), 0 1em 0.6em -0.2em var(--ab-c2, #39a2db);
 }
 
@@ -1267,9 +1277,9 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 	padding: var(--ab-pad, 0.6em 1.6em);
 	overflow: hidden;
 	isolation: isolate;
-	border: double 4px transparent;
+	border: double var(--ab-edge, 4px) transparent;
 	border-radius: var(--ab-radius, 5em);
-	background-image: linear-gradient(var(--ab-bg, #212121), var(--ab-bg, #212121)), linear-gradient(137.48deg, var(--ab-c1, #ffdb3b) 10%, var(--ab-c2, #fe53bb) 45%, var(--ab-c3, #8f51ea) 67%, #0044ff 87%);
+	background-image: linear-gradient(var(--ab-bg, #212121), var(--ab-bg, #212121)), linear-gradient(137.48deg, var(--ab-c1, #ffdb3b) 10%, var(--ab-c2, #fe53bb) 45%, var(--ab-c3, #8f51ea) 67%, var(--ab-c4, #0044ff) 87%);
 	background-size: 300% 300%;
 	background-origin: border-box;
 	background-clip: padding-box, border-box;
@@ -1290,6 +1300,7 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 		z-index: -1;
 		overflow: hidden;
 		border-radius: inherit;
+		opacity: var(--ab-stars, 1);
 		transition: background-color t(0.5s);
 
 		span {
@@ -1330,6 +1341,7 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 		z-index: -1;
 		display: flex;
 		width: 12em;
+		opacity: var(--ab-glow-show, 1);
 		pointer-events: none;
 
 		span {
@@ -1349,7 +1361,7 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 	}
 
 	&:active {
-		border: double 4px var(--ab-c2, #fe53bb);
+		border: double var(--ab-edge, 4px) var(--ab-c2, #fe53bb);
 		animation: none;
 	}
 }
@@ -1399,11 +1411,11 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 	color: var(--ab-text, var(--ab-c2, #ffd277));
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
-	transition: background-position t(1s), transform t(0.2s);
+	transition: background-position t(var(--ab-shimmer, 1s)), transform t(0.2s);
 
 	.rf-ab__fill {
 		display: block;
-		inset: 5% 1.5%;
+		inset: var(--ab-edge, 5% 1.5%);
 		border-radius: calc(var(--ab-radius, 10px) - 2px);
 		background: var(--ab-bg, rgba(0, 0, 0, 0.84));
 	}
@@ -1413,7 +1425,7 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 	}
 }
 
-@include on(gold) {
+@include on("gold") {
 	background-position: right;
 	color: var(--ab-text-h, var(--ab-text, var(--ab-c2, #ffd277)));
 }
@@ -1428,7 +1440,7 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 	letter-spacing: 0.1em;
 	text-transform: uppercase;
 	white-space: nowrap;
-	-webkit-text-stroke: 1px var(--ab-text, rgba(29, 29, 31, 0.6));
+	-webkit-text-stroke: var(--ab-stroke, 1px) var(--ab-text, rgba(29, 29, 31, 0.6));
 
 	.rf-ab__wipe {
 		position: absolute;
@@ -1437,9 +1449,9 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 		box-sizing: border-box;
 		width: 0;
 		overflow: hidden;
-		border-right: 0.19em solid var(--ab-c1, #37ff8b);
+		border-right: var(--ab-bar, 0.19em) solid var(--ab-c1, #37ff8b);
 		color: var(--ab-c1, #37ff8b);
-		-webkit-text-stroke: 1px var(--ab-c1, #37ff8b);
+		-webkit-text-stroke: var(--ab-stroke, 1px) var(--ab-c1, #37ff8b);
 		transition: width t(0.5s), filter t(0.5s);
 	}
 }
@@ -1447,7 +1459,7 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 @include on(outline-wipe) {
 	.rf-ab__wipe {
 		width: 100%;
-		filter: drop-shadow(0 0 23px var(--ab-c1, #37ff8b));
+		filter: drop-shadow(0 0 var(--ab-glow, 23px) var(--ab-c1, #37ff8b));
 	}
 }
 
@@ -1462,11 +1474,11 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 	&::after {
 		content: "";
 		position: absolute;
-		bottom: -0.15em;
+		bottom: calc(-1 * var(--ab-line-gap, 0.15em));
 		left: 0;
 		width: 0;
-		height: 2px;
-		background: var(--ab-c1, #c84747);
+		height: var(--ab-line, 2px);
+		background: var(--ab-line-c, var(--ab-c1, #c84747));
 		transition: width t(0.3s) ease-out;
 	}
 
@@ -1501,6 +1513,233 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 	}
 }
 
+// ------------------------------------------------------------------ settings for every design (0.163.0)
+
+// The hover look of every design inside a wrapper with a setting's class ($scope: .rf-ab-icon-up), or of all ('').
+@mixin hovered($scope: "") {
+	@media (hover: hover) {
+		#{$scope} .rf-ab .rf-ab__btn:hover {
+			@content;
+		}
+	}
+
+	#{$scope} .rf-ab .rf-ab__btn.is-on,
+	#{$scope} .rf-ab .rf-ab__btn:focus-visible,
+	.refraction-editor-active #{$scope}.rf-ab-preview-hover-yes .rf-ab .rf-ab__btn {
+		@content;
+	}
+}
+
+// Button and text colors on hover (Style > Button > Hover). The panel writes the normal colors twice (--ab-bg and
+// --ab-bg-n): on hover --ab-bg becomes the hover color, else the normal one, else nothing, so each design's own.
+@include hovered {
+	--ab-bg: var(--ab-bg-h, var(--ab-bg-n));
+	--ab-text: var(--ab-text-h, var(--ab-text-n));
+}
+
+// Icon motion on hover (Style > Icon). The icon's parts, never one inside another (the Icon cycle's set moves whole).
+$ab-icon: ".rf-ab__icon:not(.rf-ab__icons *), .rf-ab__icon--own:not(.rf-ab__icons *), .rf-ab__icons";
+$ab-motions: (
+	none: none,
+	forward: translateX(var(--ab-icon-move, 0.3em)),
+	back: translateX(calc(-1 * var(--ab-icon-move, 0.3em))),
+	up: translateY(calc(-1 * var(--ab-icon-move, 0.3em))),
+	down: translateY(var(--ab-icon-move, 0.3em)),
+	grow: scale(1.25),
+	spin: rotate(360deg),
+);
+
+@each $name, $move in $ab-motions {
+	.rf-ab-icon-#{$name} .rf-ab .rf-ab__btn :is(#{$ab-icon}) {
+		transform: none;
+		transition: transform t(0.4s) ease, color t(0.3s) ease;
+	}
+
+	@include hovered(".rf-ab-icon-#{$name}") {
+		:is(#{$ab-icon}) {
+			transform: $move;
+		}
+	}
+}
+
+@include hovered(".rf-ab-icon-nudge") {
+	:is(#{$ab-icon}) {
+		animation: rf-ab-nudge t(0.9s) ease-in-out infinite;
+	}
+}
+
+@keyframes rf-ab-nudge {
+	50% {
+		transform: translateX(var(--ab-icon-move, 0.3em));
+	}
+}
+
+// Easing (Style > Animation): every transition of the button, its parts and their ::before / ::after.
+$ab-eases: (
+	smooth: cubic-bezier(0.22, 0.8, 0.3, 1),
+	ease: ease,
+	in: ease-in,
+	out: ease-out,
+	in-out: ease-in-out,
+	linear: linear,
+	back: cubic-bezier(0.34, 1.56, 0.64, 1),
+	snappy: cubic-bezier(0.7, 0, 0.2, 1),
+);
+
+@each $name, $ease in $ab-eases {
+	.rf-ab-ease-#{$name}.rf-ab-ease-#{$name} .rf-ab {
+		.rf-ab__btn,
+		.rf-ab__btn::before,
+		.rf-ab__btn::after,
+		.rf-ab__btn *,
+		.rf-ab__btn *::before,
+		.rf-ab__btn *::after {
+			transition-timing-function: $ease;
+		}
+	}
+}
+
+// The whole button on hover and when pressed (Style > Animation). It moves the box round the button (.rf-ab__wrap),
+// with translate / scale / rotate, so the design's own transform on the button stays as it is.
+.rf-ab__wrap {
+	transition: translate t(0.3s) ease, scale t(0.3s) ease, rotate t(0.3s) ease;
+}
+
+$ab-moves: (
+	lift: (translate: 0 -0.25em),
+	grow: (scale: 1.06),
+	lift-grow: (translate: 0 -0.2em, scale: 1.04),
+	shrink: (scale: 0.95),
+	tilt: (rotate: -2deg),
+);
+
+@each $name, $props in $ab-moves {
+	@media (hover: hover) {
+		.rf-ab-move-#{$name} .rf-ab__wrap:hover {
+			@each $prop, $value in $props {
+				#{$prop}: $value;
+			}
+		}
+	}
+
+	.rf-ab-move-#{$name} .rf-ab__wrap:has(.is-on, :focus-visible),
+	.refraction-editor-active .rf-ab-move-#{$name}.rf-ab-preview-hover-yes .rf-ab__wrap {
+		@each $prop, $value in $props {
+			#{$prop}: $value;
+		}
+	}
+}
+
+.rf-ab-press-shrink .rf-ab .rf-ab__wrap:active {
+	scale: 0.94;
+	transition-duration: t(0.1s);
+}
+
+.rf-ab-press-push .rf-ab .rf-ab__wrap:active {
+	translate: 0 0.15em;
+	transition-duration: t(0.1s);
+}
+
+// Asks for attention: the box round the button moves now and then (transform, apart from the hover move above), and
+// stops while the pointer is on it.
+$ab-attention: pulse, wobble, bounce, shake;
+
+@each $name in $ab-attention {
+	.rf-ab-attn-#{$name} .rf-ab__wrap {
+		animation: rf-ab-attn-#{$name} var(--ab-attn, 3s) ease-in-out infinite;
+	}
+}
+
+@media (hover: hover) {
+	[class*="rf-ab-attn-"] .rf-ab__wrap:hover {
+		animation-play-state: paused;
+	}
+}
+
+@keyframes rf-ab-attn-pulse {
+	0%,
+	24%,
+	100% {
+		transform: none;
+	}
+
+	12% {
+		transform: scale(1.07);
+	}
+}
+
+@keyframes rf-ab-attn-wobble {
+	0%,
+	30%,
+	100% {
+		transform: none;
+	}
+
+	6% {
+		transform: rotate(-4deg);
+	}
+
+	12% {
+		transform: rotate(3deg);
+	}
+
+	18% {
+		transform: rotate(-2deg);
+	}
+
+	24% {
+		transform: rotate(1deg);
+	}
+}
+
+@keyframes rf-ab-attn-bounce {
+	0%,
+	24%,
+	100% {
+		transform: none;
+	}
+
+	8% {
+		transform: translateY(-0.45em);
+	}
+
+	16% {
+		transform: translateY(-0.15em);
+	}
+}
+
+@keyframes rf-ab-attn-shake {
+	0%,
+	24%,
+	100% {
+		transform: none;
+	}
+
+	4%,
+	12%,
+	20% {
+		transform: translateX(-0.2em);
+	}
+
+	8%,
+	16% {
+		transform: translateX(0.2em);
+	}
+}
+
+// Acting as a Steps widget's Back, Next or Submit (0.163.0): the form's script puts .rf-ab-step-off on the widget on
+// the steps where it does not show. In Edit Mode it stays there, faded, so it can still be clicked and edited.
+.rf-ab-step-off {
+	display: none !important;
+}
+
+.refraction-editor-active .rf-ab-step-off {
+	display: block !important;
+	opacity: 0.35;
+	outline: 1px dashed currentColor;
+	outline-offset: 2px;
+}
+
 // ------------------------------------------------------------------ phones: nothing wider than the screen.
 // The wipes cover the text letter for letter, so their text stays on one line: on a phone it is smaller instead.
 @media (max-width: 767px) {
@@ -1520,7 +1759,8 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 	.rf-ab .rf-ab__btn::before,
 	.rf-ab .rf-ab__btn::after,
 	.rf-ab .rf-ab__btn *::before,
-	.rf-ab .rf-ab__btn *::after {
+	.rf-ab .rf-ab__btn *::after,
+	.rf-ab .rf-ab__wrap {
 		animation: none !important;
 		transition-duration: 0.01ms !important;
 		transition-delay: 0s !important;

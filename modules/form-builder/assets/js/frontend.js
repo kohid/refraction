@@ -1290,6 +1290,59 @@
 	}
 
 	/**
+	 * Animated Buttons acting as the Steps widget's Back, Next or Submit (0.163.0, "Acts as" in the Animated Button).
+	 * Each shows where the Steps widget's own would show (.rf-ab-step-off on its widget hides it elsewhere), the own
+	 * one it stands for is hidden (.rfb-step-replaced), and a click on Back or Next clicks the own one, so the checks
+	 * and the step change stay the Steps widget's. Submit is a real submit button.
+	 *
+	 * @param {Element}                                              scope The form, or in the editor the document.
+	 * @param {{back: boolean, next: boolean, submit: boolean}}      shown Which show on the current step.
+	 * @param {{back: Element, next: Element, submit: Element|null}} own   The Steps widget's own buttons.
+	 */
+	function syncStepRoles( scope, shown, own ) {
+		const found = { back: false, next: false, submit: false };
+
+		scope.querySelectorAll( '[data-rf-step-role]' ).forEach( ( el ) => {
+			const role = el.dataset.rfStepRole;
+
+			if ( role in found ) {
+				found[ role ] = true;
+				( el.closest( '.refraction-element' ) || el ).classList.toggle( 'rf-ab-step-off', ! shown[ role ] );
+			}
+		} );
+
+		// A button no longer acting as one (its setting changed in the editor) shows again.
+		scope.querySelectorAll( '.rf-ab-step-off' ).forEach( ( widget ) => {
+			if ( ! widget.querySelector( '[data-rf-step-role]' ) ) {
+				widget.classList.remove( 'rf-ab-step-off' );
+			}
+		} );
+
+		Object.keys( found ).forEach( ( role ) => {
+			if ( own[ role ] ) {
+				own[ role ].classList.toggle( 'rfb-step-replaced', found[ role ] );
+			}
+		} );
+	}
+
+	/**
+	 * A click on an Animated Button acting as Back or Next clicks the Steps widget's own (syncStepRoles()).
+	 *
+	 * @param {Element}                        scope Where the buttons are.
+	 * @param {{back: Element, next: Element}} own   The Steps widget's own buttons.
+	 */
+	function bindStepRoles( scope, own ) {
+		scope.addEventListener( 'click', ( event ) => {
+			const el = event.target.closest && event.target.closest( '[data-rf-step-role="back"], [data-rf-step-role="next"]' );
+
+			if ( el && scope.contains( el ) && own[ el.dataset.rfStepRole ] ) {
+				event.preventDefault();
+				own[ el.dataset.rfStepRole ].click();
+			}
+		} );
+	}
+
+	/**
 	 * The step coming in (0.100.0; more kinds and settings 0.101.0), from the Steps widget's data: data-rfb-anim (the
 	 * kind), -ms (duration), -delay, -ease, -distance (how far slides travel) and -stagger (ms between the step's
 	 * fields: each field comes in after the one before it). Nothing for visitors who ask for less motion.
@@ -1443,6 +1496,12 @@
 		dressStepButton( next, look ? look.dataset : {}, 'rfbNext', nextText );
 		submit.prepend( next );
 		submit.prepend( back );
+		bindStepRoles( form, { back, next } );
+
+		// An Animated Button drawn again (the editor) or added later takes its place at once.
+		const roles = () => syncStepRoles( form, { back: current > 0, next: current < steps.length - 1, submit: current === steps.length - 1 }, { back, next, submit: submitButton } );
+
+		document.addEventListener( 'refraction:step-role', roles );
 
 		const show = ( index, focus ) => {
 			const previous = current;
@@ -1461,6 +1520,8 @@
 			if ( submitButton ) {
 				submitButton.hidden = current !== steps.length - 1;
 			}
+
+			roles();
 
 			reached = Math.max( reached, current );
 
@@ -1569,7 +1630,9 @@
 				const type = child.model && child.model.get( 'widgetType' );
 				const kind = child.settings && child.settings.get ? child.settings.get( 'button_kind' ) : '';
 
-				return 'rfb-submit' === type || 'submit' === kind || walk( child );
+				const role = child.settings && child.settings.get ? child.settings.get( 'step_role' ) : '';
+
+				return 'rfb-submit' === type || 'submit' === kind || ( 'refraction-animated-button' === type && 'submit' === role ) || walk( child );
 			} );
 
 			return !! ( editor && editor.getPreviewContainer && walk( editor.getPreviewContainer() ) );
@@ -1642,6 +1705,9 @@
 				if ( submit ) {
 					submit.hidden = current !== slots.length - 1 || formHasSubmit();
 				}
+
+				box.rfbRoles = () => syncStepRoles( box.ownerDocument, { back: current > 0, next: current < slots.length - 1, submit: current === slots.length - 1 }, { back, next, submit } );
+				box.rfbRoles();
 
 				if ( progress ) {
 					progress.update( current );
@@ -1723,6 +1789,7 @@
 			}
 
 			show( current, false );
+			box.rfbStep = ( by ) => show( current + by );
 			box.classList.add( 'rfb-ed-ready' );
 			observe();
 		};
@@ -1748,6 +1815,20 @@
 		};
 
 		box.rfbPreview = build;
+
+		// Animated Buttons acting as Back / Next / Submit: shown on their steps, and Back / Next move the preview.
+		if ( ! box.rfbRoleEvents ) {
+			box.rfbRoleEvents = true;
+			box.ownerDocument.addEventListener( 'refraction:step-role', () => box.rfbRoles && box.rfbRoles() );
+			box.ownerDocument.addEventListener( 'click', ( event ) => {
+				const el = event.target.closest && event.target.closest( '[data-rf-step-role="back"], [data-rf-step-role="next"]' );
+
+				if ( el && box.isConnected && box.rfbStep ) {
+					box.rfbStep( 'next' === el.dataset.rfStepRole ? 1 : -1 );
+				}
+			}, true ); // Captured, so nothing inside the widget can keep it from the preview.
+		}
+
 		build();
 	}
 

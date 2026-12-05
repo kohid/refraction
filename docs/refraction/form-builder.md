@@ -108,6 +108,14 @@ built once in `classes/form-buttons.php`:
   built by the script, wherever the form places them: they carry `rfb-from-<Steps widget id>`, and the selectors use
   `{{ID}}`.
 
+## Animated Buttons as Back, Next and Submit (0.163.0)
+
+An Animated Button in a form with "Acts as" Steps: Back / Steps: Next / Form: Submit takes the place of the Steps
+widget's own button, on the site and in Edit Mode: `syncStepRoles()` / `bindStepRoles()` in `frontend.js`, the own
+button hidden with `.rfb-step-replaced`, the animated one hidden off its steps with `.rf-ab-step-off` (faded in Edit
+Mode). `Editor_Forms::has_submit()` and `formHasSubmit()` count an animated Submit. Details:
+`docs/refraction/animated-button.md`; check: `scripts/check-animated-button-steps.mjs`.
+
 ## Steps layouts in Edit Mode (0.100.0)
 
 Whatever the Steps widget is set to shows in the page builder's preview as on the site. The widget's

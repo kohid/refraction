@@ -31,9 +31,54 @@ Module `modules/animated-button` (0.162.0), widget `refraction-animated-button`.
 
 ## Settings
 
-Content > Button: Design, Text (dynamic tags), Text after a click and Back after (Paper plane), Link (empty: a `button type=button` that plays its click), Icon (the design's own, one you choose, or none; only the designs with an icon), Alignment (per device: left, center, right, full width), Button ID, **Show the hover look in Edit Mode** (to see and color the hover look while editing; visitors never see it unless they point or tap).
+Content > Button: Design, Text (dynamic tags), Text after a click and Back after (Paper plane), **Acts as** (0.163.0: a link or a button; Steps: Back; Steps: Next; Form: Submit, see below), Link (empty: a `button type=button` that plays its click; not offered while it acts as a form button), Icon (the design's own, one you choose, or none; only the designs with an icon), Alignment (per device: left, center, right, full width), Button ID, **Show the hover look in Edit Mode** (to see and set the hover look while editing; visitors never see it unless they point or tap).
 
-Style > Button: font (its size scales the whole button), Button color, Text color, Text color on hover, Effect colors 1-3 (the fill, glow, gradient or line the design draws), Rounded corners, Padding, Smallest width (per device), Effect speed (times the design's own time), Box shadow (replaces the design's own shadow, its hover shadow too). Every color and size left empty keeps the design's own.
+Style (0.163.0; every color and size left empty keeps the design's own):
+
+- **Button**: font (its size scales the whole button); Normal / Hover tabs: Button color, Text color, and on Hover a Box shadow; Padding, Smallest width (per device), Box shadow (replaces the design's own shadow).
+- **Border and corners**: Border (the design's own, none, solid, double, dotted, dashed, groove), width (per device), color Normal / Hover; Rounded corners. The designs that draw their edge themselves (Nebula, Running border, Rainbow, Gradient glow, Paper plane, Gradient ring, Space and the two text wipes) leave the border out and say where their edge is set: in their own section.
+- **Icon** (designs with an icon): Size (per device), Space to the text, Position (before or after the text), Color Normal / Hover, Motion on hover (the design's own, none, forward, back, up, down, grows, spins round, nudges again and again) and how far it moves.
+- **Effect and motion**: Effect speed (times the design's own time), Easing (the design's own, smooth, ease, starts slow, ends slow, slow at both ends, even, overshoots and settles, snappy), Button on hover (lifts, grows, lifts and grows, shrinks, tilts), Button when pressed (shrinks, pushes down), Asks for attention (pulses, wobbles, bounces, shakes) and every how many seconds.
+- **Design: <name>**, only for the chosen design, its own settings from its reference:
+
+| Design | Its own settings |
+| --- | --- |
+| Soft fill | Fill colors start and end, the side the fill comes from (left, right, bottom, top), raised or flat |
+| Angled frame | Slanted color, outer frame color, corner marks on hover, outer frame gap, the side the color slides in from |
+| Icon cycle | Check color, time for the icons to go round, rise on hover |
+| Color bloom | Circle colors 1-3, time between the circles, the text rolls up or stays |
+| Invert sweep | Sweep color, the sweep turns the colors round / covers / softly turns them, the side it comes from |
+| Nebula glow | Glow colors 1-3, edge thickness, glow turn time (and on hover), stars shown or hidden |
+| Arrow reveal | Mark (», →, ›, ➜, +, ✓), its color, the room it takes |
+| Slide fill | Fill color, the text squeezes or stays |
+| Growing pill | Pill color, pill size before hover |
+| Glow orb | Orb colors 1-3, orb size (and on hover), blur, turn time |
+| Running border | Band colors 1-4, edge thickness, run time, runs on hover or all the time |
+| Rainbow text | Rainbow colors 1-3, edge thickness, edge blur, rainbow or plain text |
+| Gradient glow | Gradient colors 1-3, angle, edge thickness, glow size |
+| Paper plane | Letter wave color, face color at the bottom, running light on hover |
+| Shine | Shine color, width, crossing time, on hover or all the time |
+| Gradient ring | Ring colors 1-3, angle, edge thickness |
+| Stacked shadow | Layer 1 and 2 colors, lift on hover |
+| Space | Edge colors 1-4, edge thickness, stars, glow behind the text |
+| Gold shimmer | Dark and light gold, edge thickness, shimmer time |
+| Outline wipe | Fill color, outline thickness, bar thickness, glow size |
+| Underline wipe | Fill color, line color, thickness and gap |
+
+Circle arrow has no section of its own: its look is the button color (Normal / Hover), the icon and the border.
+
+0.162.0's "Effect colors 1-3" (`c1`-`c3`) became each design's named colors (`<design>_c1`...), which write the same `--ab-c1`...; the old settings are kept as hidden controls so pages saved with them keep their colors.
+
+## Acting as a Steps widget's Back, Next or Submit (0.163.0)
+
+Put Animated Buttons in a form (anywhere in it, for example in a row after the Steps widget) and set **Acts as** to Steps: Back, Steps: Next or Form: Submit. With all their own settings, they take the place of the Steps widget's own buttons:
+
+- Server: Back and Next are `button type=button`, Submit `button type=submit`, each with `data-rf-step-role`. `Editor_Forms::has_submit()` counts an Animated Button acting as Submit, so the Steps widget prints no Submit of its own and the form has one.
+- Site (`form-builder` frontend.js, `syncStepRoles()` / `bindStepRoles()`): on each step change the Steps widget's own Back, Next (and Submit) that have an animated stand-in get `.rfb-step-replaced` (hidden), and each animated button's widget gets `.rf-ab-step-off` where its own would be hidden (Back on the first step, Next on the last, Submit before the last). A click on the animated Back or Next clicks the own one, so the step's checks and the step change stay the Steps widget's; Submit sends the form natively (the form checks every step first).
+- Edit Mode (`previewSteps()`): the same, and the animated buttons that do not show on the step stay in place faded (opacity .35, dashed outline) so they can still be clicked and edited; a click on the animated Back or Next moves the preview (and selects that button, as any click in Edit Mode does). An Animated Button drawn again (a setting changed) sends `refraction:step-role` so the Steps widget sorts them at once.
+- Without a Steps widget, Submit still submits its form; Back and Next do nothing.
+
+Check: `scripts/check-animated-button-steps.mjs` (Edit Mode, the panel note, and on desktop and phone: which buttons show on each step, the required field stopping Next, Back, Submit sending the form).
 
 ## How it works
 
@@ -43,4 +88,6 @@ Hover looks are CSS (`assets/scss/frontend.scss`), written once per design with 
 
 The script (`assets/js/frontend/handlers/animated-button.js`) adds `.is-on` on touch and plays the clicks with animejs: Paper plane (letters fall away, plane flies, trail, "Sent" letters and check come in, read out in a live region; then back, the plane landing) and Icon cycle (the check pops). Edit Mode draws the widget on the server (no `content_template`), so a design chosen in the panel shows at once; colors and sizes are CSS variables and change without a redraw.
 
-Check: `scripts/check-animated-button.mjs` (all 22 draw and change on hover, the clicks, a link, colors, reduced motion, phone with a tap, the panel and Edit Mode).
+The settings for all designs (0.163.0): hover colors swap variables on hover (`--ab-bg: var(--ab-bg-h, var(--ab-bg-n))`, the panel writing the normal color as `--ab-bg` and `--ab-bg-n`), so every design's parts take the hover color with no rule per design; the border, icon color and hover shadow are selectors on the button and its hover states (`hover()` in the widget, the same states as `on()`); easing, icon motion, hover move, press and attention are wrapper classes (`prefix_class`: `rf-ab-ease-*`, `rf-ab-icon-*`, `rf-ab-move-*`, `rf-ab-press-*`, `rf-ab-attn-*`). The hover move and press use `translate` / `scale` / `rotate` on `.rf-ab__wrap`, and attention a `transform` animation on it, so none of them fights the design's own `transform` on the button.
+
+Check: `scripts/check-animated-button.mjs` (all 22 draw and change on hover, the clicks, a link, colors, reduced motion, phone with a tap, the panel and Edit Mode; 0.163.0: each design's own settings and the settings for all, on the site, in the panel and in Edit Mode).

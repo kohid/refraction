@@ -8,6 +8,11 @@
  * - phone (390, touch): nothing wider than the screen, every button inside it, a tap plays the hover look;
  * - Edit Mode: the panel (22 designs, the icon and "text after a click" only where they apply), a design chosen in
  *   the panel shows at once, a color shows at once, "Show the hover look" shows it.
+ * - 0.163.0, each design's own settings and the settings for all: on the site, the fill's colors and side, the
+ *   border (normal and hover), the button color on hover, the icon (size, color, position, motion), the easing, the
+ *   button's hover move and attention, and a setting of each kind from the designs' own (marks, stars, a band that
+ *   runs all the time, an edge); in the panel, the chosen design's own section only, the border left out where the
+ *   design draws its edge; in Edit Mode a design's setting and the hover border show at once.
  *
  * Usage: node scripts/check-animated-button.mjs [--site /tmp/dt-site] [--port 8791] [--shots /tmp/animated-button-shots]
  */
@@ -82,7 +87,7 @@ const lookOf = ( el ) => {
 	for ( const part of [ el, ...el.querySelectorAll( '*' ) ] ) {
 		for ( const pseudo of [ null, '::before', '::after' ] ) {
 			const cs = getComputedStyle( part, pseudo );
-			out.push( [ cs.transform, cs.translate, cs.width, cs.opacity, cs.backgroundImage, cs.backgroundColor, cs.backgroundPosition, cs.color, cs.boxShadow, cs.animationName, cs.animationPlayState, cs.borderTopColor, cs.paddingRight, cs.right, cs.left, cs.filter, cs.visibility, cs.inset ].join( '|' ) );
+			out.push( [ cs.clipPath, cs.transform, cs.translate, cs.width, cs.opacity, cs.backgroundImage, cs.backgroundColor, cs.backgroundPosition, cs.color, cs.boxShadow, cs.animationName, cs.animationPlayState, cs.borderTopColor, cs.paddingRight, cs.right, cs.left, cs.filter, cs.visibility, cs.inset ].join( '|' ) );
 		}
 	}
 	return out;
@@ -104,6 +109,14 @@ async function main() {
 	const buttons = DESIGNS.map( ( design, i ) => widget( `ab${ String( i + 1 ).padStart( 5, '0' ) }`, Object.assign( { design, text: 'Get started' }, 'plane' === design ? { text: 'Send message', text_done: 'Sent', back_after: 2 } : {} ) ) );
 	buttons.push( widget( 'abl0001', { design: 'shine', text: 'Read the guide', link: { url: '#guide' } } ) );
 	buttons.push( widget( 'abc0001', { design: 'soft-fill', text: 'Red fill', c1: '#ff0000', c2: '#ff0000' } ) );
+	// 0.163.0: each design's own settings, and the settings for all designs.
+	buttons.push( widget( 'abs0001', { design: 'soft-fill', text: 'From the bottom', soft_fill_c1: '#0000ff', soft_fill_c2: '#0000ff', soft_fill_from: 'bottom', soft_fill_raised: 'flat', easing: 'back', hover_move: 'lift' } ) );
+	buttons.push( widget( 'abs0002', { design: 'angled', text: 'Dashed', border_type: 'dashed', border_width: { unit: 'px', top: '3', right: '3', bottom: '3', left: '3', isLinked: true }, border_color: '#0000ff', border_color_hover: '#00ff00', bg_hover: '#123456' } ) );
+	buttons.push( widget( 'abs0003', { design: 'shine', text: 'Icon first', icon_size: { unit: 'em', size: 2 }, icon_color: '#ff0000', icon_position: 'before', icon_motion: 'up', icon_distance: { unit: 'em', size: 0.5 }, attention: 'pulse', attention_every: 2, shine_always: 'always' } ) );
+	buttons.push( widget( 'abs0004', { design: 'nebula', text: 'No stars', nebula_stars: 'hide', nebula_edge: { unit: 'px', size: 5 } } ) );
+	buttons.push( widget( 'abs0005', { design: 'arrow-reveal', text: 'Arrow', arrow_reveal_mark: 'arrow', arrow_reveal_mark_color: '#ff0000' } ) );
+	buttons.push( widget( 'abs0006', { design: 'gradient-border', text: 'Always', gradient_border_always: 'always' } ) );
+	buttons.push( widget( 'abs0007', { design: 'space', text: 'Thin', space_edge: { unit: 'px', size: 2 } } ) );
 	const demo = page( 'Animated buttons', [ { id: 'abbox01', elType: 'container', settings: { flex_direction: 'column', flex_gap: { unit: 'px', size: 28, column: '28', row: '28' }, padding: { unit: 'px', top: '30', right: '20', bottom: '30', left: '20', isLinked: false } }, elements: buttons } ] );
 
 	const browser = await chromium.launch( { executablePath: findChromium(), args: [ '--no-sandbox' ] } );
@@ -150,6 +163,51 @@ async function main() {
 
 		const fill = await p.locator( '.refraction-element-abc0001 .rf-ab__fill' ).evaluate( ( f ) => getComputedStyle( f ).backgroundImage );
 		check( 'site', 'Effect colors from the Style tab reach the design (a red fill)', fill.includes( 'rgb(255, 0, 0)' ), fill );
+
+		// ---------------------------------------------------------------- 0.163.0 settings, on the site
+		const css = ( id, part, fn ) => p.locator( `.refraction-element-${ id } ${ part }` ).first().evaluate( fn );
+		await p.mouse.move( 2, 2 );
+		await sleep( 400 );
+		const fillOwn = await css( 'abs0001', '.rf-ab__fill', ( f ) => ( { clip: getComputedStyle( f ).clipPath, bg: getComputedStyle( f ).backgroundImage, ease: getComputedStyle( f ).transitionTimingFunction, shadow: getComputedStyle( f.parentElement ).boxShadow } ) );
+		check( 'site', 'Soft fill\'s own: blue, from the bottom (gradient to the top), flat', fillOwn.clip.startsWith( 'inset(100%' ) && fillOwn.bg.includes( 'rgb(0, 0, 255)' ) && 'none' === fillOwn.shadow, JSON.stringify( fillOwn ) );
+		check( 'site', 'Easing: Overshoots and settles reaches the design\'s transitions', fillOwn.ease.includes( 'cubic-bezier(0.34, 1.56, 0.64, 1)' ), fillOwn.ease );
+		await btn( 'abs0001' ).hover();
+		await sleep( 900 );
+		const lifted = await css( 'abs0001', '.rf-ab__wrap', ( w ) => getComputedStyle( w ).translate );
+		check( 'site', 'Button on hover: Lifts (the box round the button moves up)', /-\d/.test( lifted ), lifted );
+		await p.mouse.move( 2, 2 );
+		await sleep( 400 );
+		const border = await css( 'abs0002', '.rf-ab__btn', ( b ) => ( { style: getComputedStyle( b ).borderTopStyle, width: getComputedStyle( b ).borderTopWidth, color: getComputedStyle( b ).borderTopColor } ) );
+		check( 'site', 'Border: dashed, 3px, blue', 'dashed' === border.style && '3px' === border.width && 'rgb(0, 0, 255)' === border.color, JSON.stringify( border ) );
+		await btn( 'abs0002' ).hover();
+		await sleep( 700 );
+		const borderH = await css( 'abs0002', '.rf-ab__btn', ( b ) => ( { color: getComputedStyle( b ).borderTopColor, bg: getComputedStyle( b ).backgroundColor } ) );
+		check( 'site', 'on hover: the hover border color and the hover button color', 'rgb(0, 255, 0)' === borderH.color && 'rgb(18, 52, 86)' === borderH.bg, JSON.stringify( borderH ) );
+		await p.mouse.move( 2, 2 );
+		await sleep( 400 );
+		const icon = await css( 'abs0003', '.rf-ab__btn', ( b ) => {
+			const i = b.querySelector( '.rf-ab__icon' );
+			return { w: parseFloat( getComputedStyle( i ).width ), size: parseFloat( getComputedStyle( b ).fontSize ), color: getComputedStyle( i ).color, before: i.getBoundingClientRect().left < b.querySelector( '.rf-ab__text' ).getBoundingClientRect().left, attn: getComputedStyle( b.parentElement ).animationName, shine: getComputedStyle( b, '::before' ).animationName };
+		} );
+		check( 'site', 'Icon: twice the text size, red, before the text', Math.abs( icon.w - ( 2 * icon.size ) ) < 2 && 'rgb(255, 0, 0)' === icon.color && icon.before, JSON.stringify( icon ) );
+		check( 'site', 'Asks for attention: pulses; Shine "all the time" runs without hover', 'rf-ab-attn-pulse' === icon.attn && 'rf-ab-shine' === icon.shine, JSON.stringify( icon ) );
+		await btn( 'abs0003' ).hover();
+		await sleep( 900 );
+		const rise = await css( 'abs0003', '.rf-ab__icon', ( i ) => new DOMMatrix( getComputedStyle( i ).transform ).m42 );
+		check( 'site', 'Icon motion: moves up on hover (by the distance set)', rise < -5, String( rise ) );
+		await p.mouse.move( 2, 2 );
+		const own2 = await p.evaluate( () => {
+			const q = ( id, sel ) => document.querySelector( `.refraction-element-${ id } ${ sel }` );
+			return {
+				stars: getComputedStyle( q( 'abs0004', '.rf-ab__stars' ) ).opacity,
+				edge: getComputedStyle( q( 'abs0004', '.rf-ab__btn' ), '::after' ).top,
+				mark: getComputedStyle( q( 'abs0005', '.rf-ab__text' ), '::after' ).content,
+				markColor: getComputedStyle( q( 'abs0005', '.rf-ab__text' ), '::after' ).color,
+				band: getComputedStyle( q( 'abs0006', '.rf-ab__btn' ), '::before' ).animationPlayState,
+				space: getComputedStyle( q( 'abs0007', '.rf-ab__btn' ) ).borderTopWidth,
+			};
+		} );
+		check( 'site', 'designs\' own: Nebula without stars and a 5px edge; Arrow reveal\'s red →; a band that runs all the time; Space\'s 2px edge', '0' === own2.stars && '5px' === own2.edge && '"→"' === own2.mark && 'rgb(255, 0, 0)' === own2.markColor && 'running' === own2.band && '2px' === own2.space, JSON.stringify( own2 ) );
 
 		// Paper plane: a click sends it.
 		const plane = btn( 'ab00015' );
@@ -200,8 +258,8 @@ async function main() {
 		const tap = ph.locator( '.refraction-element-ab00001 .rf-ab__btn' );
 		await tap.tap();
 		await sleep( 400 );
-		const tapped = await tap.evaluate( ( b ) => ( { on: b.classList.contains( 'is-on' ), fill: b.querySelector( '.rf-ab__fill' ).getBoundingClientRect().width / b.getBoundingClientRect().width } ) );
-		check( 'phone', 'a tap plays the hover look (the fill grows)', tapped.on && tapped.fill > 0.3, JSON.stringify( tapped ) );
+		const tapped = await tap.evaluate( ( b ) => ( { on: b.classList.contains( 'is-on' ), fill: getComputedStyle( b.querySelector( '.rf-ab__fill' ) ).clipPath } ) );
+		check( 'phone', 'a tap plays the hover look (the fill comes in)', tapped.on && ! tapped.fill.includes( '100%' ), JSON.stringify( tapped ) );
 		await sleep( 1500 );
 		check( 'phone', 'and it goes back after the tap', ! await tap.evaluate( ( b ) => b.classList.contains( 'is-on' ) ) );
 		await ph.screenshot( { path: join( SHOTS, 'phone.png' ), fullPage: true } );
@@ -217,7 +275,7 @@ async function main() {
 		await ed.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '#refraction-panel' ), null, { timeout: 120000 } );
 		await sleep( 3500 );
 		const pv = ed.frameLocator( '#refraction-preview-iframe' );
-		check( 'edit mode', 'the preview draws all the buttons', 24 === await pv.locator( '.rf-ab__btn' ).count() );
+		check( 'edit mode', 'the preview draws all the buttons', 31 === await pv.locator( '.rf-ab__btn' ).count() );
 		const set = ( id, settings ) => ed.evaluate( ( [ i, v ] ) => {
 			$e.run( 'document/elements/settings', { container: refraction.getContainer( i ), settings: v } );
 		}, [ id, settings ] );
@@ -240,11 +298,47 @@ async function main() {
 		check( 'edit mode', 'an effect color shows at once', 'rgb(0, 170, 0)' === green, green );
 		await set( 'abc0001', { preview_hover: 'yes' } );
 		await sleep( 1800 );
-		const pf = await pv.locator( '.refraction-element-abc0001 .rf-ab__btn' ).evaluate( ( b ) => b.querySelector( '.rf-ab__fill' ).getBoundingClientRect().width / b.getBoundingClientRect().width );
-		check( 'edit mode', '"Show the hover look" shows it in Edit Mode', pf > 0.95, String( pf ) );
+		await sleep( 800 );
+		const pf = await pv.locator( '.refraction-element-abc0001 .rf-ab__fill' ).evaluate( ( f ) => getComputedStyle( f ).clipPath );
+		check( 'edit mode', '"Show the hover look" shows it in Edit Mode', 'inset(0px)' === pf, pf );
 		await pv.locator( '.refraction-element-abc0001' ).screenshot( { path: join( SHOTS, 'editor-hover.png' ) } );
-		const onSite = await p.locator( '.refraction-element-abc0001 .rf-ab__fill' ).evaluate( ( f ) => f.getBoundingClientRect().width );
-		check( 'site', 'without pointing, the site shows the resting look', onSite < 2, String( onSite ) );
+		const onSite = await p.locator( '.refraction-element-abc0001 .rf-ab__fill' ).evaluate( ( f ) => getComputedStyle( f ).clipPath );
+		check( 'site', 'without pointing, the site shows the resting look', onSite.includes( '100%' ), onSite );
+
+		// 0.163.0: the panel shows the chosen design's own settings, and leaves the border out where the design draws its edge.
+		await ed.evaluate( () => $e.run( 'document/elements/select', { container: refraction.getContainer( 'abs0001' ) } ) );
+		await sleep( 1000 );
+		await ed.locator( '.refraction-tab-control-style a, .refraction-tab-control-style' ).first().click();
+		await sleep( 800 );
+		const sections = await ed.evaluate( () => Array.from( document.querySelectorAll( '.refraction-control-type-section' ) ).filter( ( s ) => s.offsetParent ).map( ( s ) => s.textContent.trim() ) );
+		check( 'panel', 'Style: Button, Border and corners, Effect and motion and "Design: Soft fill" only (no Icon for a design without one)', sections.includes( 'Design: Soft fill' ) && sections.includes( 'Border and corners' ) && sections.includes( 'Effect and motion' ) && ! sections.some( ( t ) => /^Design: (?!Soft fill)/.test( t ) ) && ! sections.includes( 'Icon' ), sections.join( ' | ' ) );
+		await ed.locator( '.refraction-control-section_design_soft_fill' ).click();
+		await sleep( 600 );
+		check( 'panel', 'Design: Soft fill: its fill colors, the side it comes from and its look', await vis( 'soft_fill_c1' ) && await vis( 'soft_fill_c2' ) && await vis( 'soft_fill_from' ) && await vis( 'soft_fill_raised' ) );
+		await ed.screenshot( { path: join( SHOTS, 'editor-design-section.png' ), clip: { x: 0, y: 0, width: 420, height: 1000 } } );
+		await set( 'abs0001', { soft_fill_c1: '#00aa00', soft_fill_c2: '#00aa00' } );
+		await sleep( 1200 );
+		const own = await pv.locator( '.refraction-element-abs0001 .rf-ab__fill' ).evaluate( ( f ) => getComputedStyle( f ).backgroundImage );
+		check( 'edit mode', 'a design\'s own setting shows at once', own.includes( 'rgb(0, 170, 0)' ), own );
+		await set( 'abs0002', { preview_hover: 'yes' } );
+		await sleep( 1500 );
+		const hb = await pv.locator( '.refraction-element-abs0002 .rf-ab__btn' ).evaluate( ( b ) => getComputedStyle( b ).borderTopColor );
+		check( 'edit mode', 'the hover border color shows with "Show the hover look"', 'rgb(0, 255, 0)' === hb, hb );
+		await ed.evaluate( () => $e.run( 'document/elements/select', { container: refraction.getContainer( 'ab00011' ) } ) );
+		await sleep( 1000 );
+		await ed.locator( '.refraction-tab-control-style a, .refraction-tab-control-style' ).first().click();
+		await sleep( 600 );
+		await ed.locator( '.refraction-control-section_style_border' ).click();
+		await sleep( 500 );
+		check( 'panel', 'Running border: no Border settings, a note sends to the design\'s own edge', ! await vis( 'border_type' ) && await vis( 'edge_note' ) );
+		await ed.evaluate( () => $e.run( 'document/elements/select', { container: refraction.getContainer( 'ab00016' ) } ) );
+		await sleep( 1000 );
+		await ed.locator( '.refraction-tab-control-content a, .refraction-tab-control-content' ).first().click();
+		await sleep( 500 );
+		await set( 'ab00016', { step_role: 'next' } );
+		await sleep( 1200 );
+		check( 'panel', 'Acts as Steps: Next: the link is not offered', ! await vis( 'link' ) && await vis( 'step_role' ) );
+		check( 'edit mode', 'acting as Next, it is a button with its role', 'next' === await pv.locator( '.refraction-element-ab00016 .rf-ab__btn' ).getAttribute( 'data-rf-step-role' ) );
 
 		check( 'errors', 'no script errors on the site or in the editor', 0 === errors.length, errors.join( ' || ' ) );
 	} finally {
