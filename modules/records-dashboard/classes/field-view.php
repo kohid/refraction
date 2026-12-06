@@ -74,7 +74,7 @@ class Field_View {
 	/** The label and the value of the config's field in a record. */
 	public static function html( array $definition, array $config, array $record ): string {
 		// The widgets about the whole record (0.171.0): its reference, its total, its itemization.
-		if ( in_array( $config['k'] ?? '', [ 'reference', 'sum', 'items' ], true ) ) {
+		if ( in_array( $config['k'] ?? '', [ 'reference', 'sum', 'items', 'status', 'actions' ], true ) ) {
 			$label = 'custom' === ( $config['lm'] ?? '' ) ? (string) ( $config['lt'] ?? '' ) : ( 'none' === ( $config['lm'] ?? '' ) ? '' : (string) ( $config['dl'] ?? '' ) );
 			$method = 'record_' . $config['k'];
 			$value = self::$method( $definition, $config, $record );
@@ -96,6 +96,13 @@ class Field_View {
 		}
 
 		return ( '' !== $label ? '<div class="rf-rf-label">' . esc_html( $label ) . '</div>' : '' ) . $value;
+	}
+
+	/** The widget's label alone (while its field is an input, 0.171.0). */
+	public static function label_html( array $definition, array $config ): string {
+		$label = self::label( $config, Records_View::field( $definition, (string) ( $config['f'] ?? '' ) ) );
+
+		return '' !== $label ? '<div class="rf-rf-label">' . esc_html( $label ) . '</div>' : '';
 	}
 
 	private static function label( array $config, ?array $field ): string {
@@ -417,6 +424,101 @@ class Field_View {
 		$field = 'field' === $src ? Records_View::field( $definition, (string) ( $config['f'] ?? '' ) ) : null;
 
 		return '<span class="rf-rf-amount">' . self::affixed( Records_View::money( $definition, $field, (string) $amount ), $config ) . '</span>';
+	}
+
+	/**
+	 * The record's status (0.171.0, Record Status): a button per status, a dropdown or one "Mark as …" button for those
+	 * who may change it (the script sends the change), else a badge. Config: look, to (Mark as), nt (its words).
+	 */
+	private static function record_status( array $definition, array $config, array $record ): string {
+		$current = (string) ( $record['status'] ?? '' );
+		$look = (string) ( $config['look'] ?? 'buttons' );
+		$color = static function ( array $status ): string {
+			return Records_View::COLORS[ $status['color'] ] ?? Records_View::COLORS['secondary'];
+		};
+		$now = null;
+
+		foreach ( $definition['statuses'] as $status ) {
+			if ( $status['key'] === $current ) {
+				$now = $status;
+			}
+		}
+
+		$badge = $now ? '<span class="rf-rs__badge" style="--rf-rec-badge:' . esc_attr( $color( $now ) ) . '">' . esc_html( $now['label'] ) . '</span>' : '';
+
+		if ( 'badge' === $look || ! Records_View::can_change( (string) ( $config['a'] ?? 'admins' ) ) ) {
+			return $badge;
+		}
+
+		if ( 'select' === $look ) {
+			$html = '<select class="rf-rs__select" aria-label="' . esc_attr__( 'Status', 'refraction' ) . '">';
+
+			foreach ( $definition['statuses'] as $status ) {
+				$html .= '<option value="' . esc_attr( $status['key'] ) . '"' . selected( $current, $status['key'], false ) . '>' . esc_html( $status['label'] ) . '</option>';
+			}
+
+			return '<div class="rf-rs is-select">' . $html . '</select></div>';
+		}
+
+		if ( 'next' === $look ) {
+			$to = null;
+
+			foreach ( $definition['statuses'] as $status ) {
+				if ( $status['key'] === ( $config['to'] ?? '' ) ) {
+					$to = $status;
+				}
+			}
+
+			if ( ! $to || $to['key'] === $current ) {
+				return $badge;
+			}
+
+			/* translators: %s: A status, such as Confirmed. */
+			$words = '' !== (string) ( $config['nt'] ?? '' ) ? (string) $config['nt'] : sprintf( __( 'Mark as %s', 'refraction' ), $to['label'] );
+
+			return '<div class="rf-rs is-next">' . $badge . Records_View::part_button( 'sbtn', 'rf-rs__next', $words, '', [ 'data-status' => $to['key'] ] ) . '</div>';
+		}
+
+		$html = '';
+
+		foreach ( $definition['statuses'] as $status ) {
+			$on = $status['key'] === $current;
+			$html .= '<button type="button" class="rf-rs__btn' . ( $on ? ' is-current' : '' ) . '" style="--rf-rec-badge:' . esc_attr( $color( $status ) ) . '" data-status="' . esc_attr( $status['key'] ) . '" aria-pressed="' . ( $on ? 'true' : 'false' ) . '">' . esc_html( $status['label'] ) . '</button>';
+		}
+
+		return '<div class="rf-rs is-buttons" role="group" aria-label="' . esc_attr__( 'Status', 'refraction' ) . '">' . $html . '</div>';
+	}
+
+	/**
+	 * Confirm Booking and Edit (0.171.0): Confirm sets the chosen status (ct; hidden once the record has it, with the
+	 * words cd instead), Edit turns the page's Record field widgets into inputs, Save and Cancel finish. Config: ct, cw
+	 * (Confirm words), cd (confirmed words), ed (Edit on), ew, sw, xw (Edit, Save, Cancel words).
+	 */
+	private static function record_actions( array $definition, array $config, array $record ): string {
+		if ( ! Records_View::can_change( (string) ( $config['a'] ?? 'admins' ) ) ) {
+			return '';
+		}
+
+		$target = (string) ( $config['ct'] ?? '' );
+		$known = in_array( $target, array_column( $definition['statuses'], 'key' ), true );
+		$words = static function ( string $key, string $fallback ) use ( $config ): string {
+			return '' !== (string) ( $config[ $key ] ?? '' ) ? (string) $config[ $key ] : $fallback;
+		};
+		$html = '';
+
+		if ( $known && $target !== (string) $record['status'] ) {
+			$html .= Records_View::part_button( 'cbtn', 'rf-ra__confirm', $words( 'cw', __( 'Confirm booking', 'refraction' ) ), '', [ 'data-status' => $target ] );
+		} elseif ( $known && '' !== (string) ( $config['cd'] ?? '' ) ) {
+			$html .= '<span class="rf-ra__done">' . esc_html( (string) $config['cd'] ) . '</span>';
+		}
+
+		if ( ! array_key_exists( 'ed', $config ) || $config['ed'] ) {
+			$html .= Records_View::part_button( 'ebtn', 'rf-ra__edit', $words( 'ew', __( 'Edit', 'refraction' ) ) );
+			$html .= Records_View::part_button( 'vbtn', 'rf-ra__save', $words( 'sw', __( 'Save changes', 'refraction' ) ), '', [ 'hidden' => true ] );
+			$html .= Records_View::part_button( 'xbtn', 'rf-ra__cancel', $words( 'xw', __( 'Cancel', 'refraction' ) ), '', [ 'hidden' => true ] );
+		}
+
+		return '<div class="rf-ra">' . $html . '<div class="rf-ra__msg" role="status" aria-live="polite"></div></div>';
 	}
 
 	/**

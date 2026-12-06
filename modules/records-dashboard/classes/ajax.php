@@ -12,7 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * nonce, the widget's own signed settings and the access it was given checked again on every call.
  *
  * Operations: rows (a page of the table), csv (every matching record), record (one record's details), status (change
- * a record's status, editors only), field (one field of a record, for the Record field widgets, 0.168.0).
+ * a record's status, editors only), field (one field of a record, for the Record field widgets, 0.168.0), input (that
+ * field as an input) and save (the changed fields, editors only; both 0.171.0, Confirm Booking and Edit).
  */
 class Ajax {
 
@@ -82,6 +83,16 @@ class Ajax {
 				wp_send_json_success( [ 'html' => Field_View::html( $definition, $config, $record ), 'id' => $id ] );
 				break;
 
+			case 'input':
+				$this->input( $definition, $config, $id );
+				break;
+
+			case 'save':
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- checked above; Record_Editor checks every value with the form's rules.
+				$changes = json_decode( wp_unslash( (string) ( $_POST['values'] ?? '' ) ), true );
+				$this->save( $definition, $config, $id, is_array( $changes ) ? $changes : [] );
+				break;
+
 			case 'status':
 				$this->status( $definition, $config, $id, sanitize_key( (string) ( $_POST['to'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 				break;
@@ -111,7 +122,67 @@ class Ajax {
 		 */
 		do_action( 'refraction/records_dashboard/status_changed', $id, $to, $definition );
 
-		wp_send_json_success( [ 'html' => Records_View::details( $definition, $config, $record ), 'id' => $id, 'status' => $to ] );
+		// The Record Status and Confirm Booking and Edit widgets (0.171.0) are drawn by Field_View.
+		$html = isset( $config['k'] ) ? Field_View::html( $definition, $config, $record ) : Records_View::details( $definition, $config, $record );
+
+		wp_send_json_success( [ 'html' => $html, 'id' => $id, 'status' => $to ] );
+	}
+
+	/** A Record field widget's field as an input, to edit it (0.171.0). */
+	private function input( array $definition, array $config, int $id ): void {
+		if ( ! Records_View::can_change( (string) ( $config['a'] ?? 'admins' ) ) ) {
+			wp_send_json_error( [ 'message' => __( 'You do not have permission to change this record.', 'refraction' ) ], 403 );
+		}
+
+		$record = Records_View::records()->get( $id, $definition['slug'] );
+		$field = Records_View::field( $definition, (string) ( $config['f'] ?? '' ) );
+
+		if ( ! $record ) {
+			wp_send_json_error( [ 'message' => __( 'This record no longer exists.', 'refraction' ) ], 404 );
+		}
+
+		$input = $field ? Field_Input::html( $field, $record ) : '';
+
+		// The label stays; the value becomes the input. A field that can not be edited here keeps its value.
+		wp_send_json_success( [
+			'html' => '' !== $input ? Field_View::label_html( $definition, $config ) . $input : '',
+			'id' => $id,
+			'editable' => '' !== $input,
+		] );
+	}
+
+	/** Saves the fields changed with Confirm Booking and Edit (0.171.0); errors by field key when they break a rule. */
+	private function save( array $definition, array $config, int $id, array $changes ): void {
+		if ( ! Records_View::can_change( (string) ( $config['a'] ?? 'admins' ) ) ) {
+			wp_send_json_error( [ 'message' => __( 'You do not have permission to change this record.', 'refraction' ) ], 403 );
+		}
+
+		$record = Records_View::records()->get( $id, $definition['slug'] );
+
+		if ( ! $record ) {
+			wp_send_json_error( [ 'message' => __( 'This record no longer exists.', 'refraction' ) ], 404 );
+		}
+
+		$result = Record_Editor::apply( $definition, $record, $changes );
+
+		if ( $result['errors'] ) {
+			wp_send_json_error( [ 'message' => __( 'Some answers need a look.', 'refraction' ), 'errors' => $result['errors'] ], 422 );
+		}
+
+		if ( $result['changed'] && ! Records_View::records()->update( $id, $definition, $result['values'], (string) $record['status'] ) ) {
+			wp_send_json_error( [ 'message' => __( 'The changes could not be saved.', 'refraction' ) ], 400 );
+		}
+
+		/**
+		 * A record was changed from a Dashboard (Confirm Booking and Edit, 0.171.0).
+		 *
+		 * @param int      $id
+		 * @param string[] $changed    The keys of the changed fields.
+		 * @param array    $definition The collection.
+		 */
+		do_action( 'refraction/records_dashboard/record_saved', $id, $result['changed'], $definition );
+
+		wp_send_json_success( [ 'id' => $id, 'changed' => $result['changed'] ] );
 	}
 
 	/** The table's columns as plain text, for every record matching its filters (up to 5000). */

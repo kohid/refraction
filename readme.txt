@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.170.0
+Stable tag: 0.171.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,15 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.171.0 =
+* New widget, Confirm Booking and Edit (Dashboard builder): Confirm booking sets the status you choose (and says "Booking confirmed" once it has it). Edit turns the page's Record field widgets into inputs, including choices with a "how many" box. Save checks the changes with the form's own rules, works the Total out again and saves; an answer that breaks a rule is shown under its field. Cancel puts the answers back. All four buttons have the Button widget's style settings and wrap on a phone.
+* New widget, Record Status: change a booking's status with colored buttons, a dropdown or one "Mark as ..." button, with an optional "are you sure" question. People who may not change records see a badge.
+* New widgets: Reference Number (text, badge or code, with a Copy button), Total Amount, and Itemization (a line per priced answer, then subtotal, promo discount and total).
+* Record fields show prices: the price of a choice, "$24.00 x 3" for a choice picked several times, the choice's description and badge, and a new Lines look for Choices (many), with an optional sum. Style > Choices styles them.
+* Form Builder: Reference number format. Keep the date style, or use a prefix with random digits ("LC-482913"), letters and digits, or the record number, 4 to 12 characters long.
+* Sidebar Panel: the popup's Behavior settings (close button, Escape, overlay click, close after) now work in Edit Mode, with a "Show again" button at the bottom of the preview.
+* Fix: Record Details showed nothing in Edit Mode on a saved page.
 
 = 0.170.0 =
 * Records Table: a new column type, "Choices (badges, a list or text)", for Choices (many) and other choice fields. It shows the first few picks (you choose how many) and a "+N more" button that opens the rest with a tap or click, without choosing the row.

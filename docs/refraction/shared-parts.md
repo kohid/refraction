@@ -37,3 +37,10 @@ Descriptions and texts (Text Editor widget): the "Description" / "Text" style se
 Containers (Container element): widgets whose boxes have their own background, border, radius, padding and shadow (`box_style()`, `Box_Style`): give them the Container's Style settings as a part (the Container is an element, not a widget: Part_Controls reads its stack the same way).
 
 Each phase: convert, migrate the old settings (`settings_renames()`), check the panel, Edit Mode and the site at desktop and phone width (`scripts/check-button-parts.mjs`), regenerate `widget-settings-map.md`.
+
+## Not parts (on purpose)
+
+- **Record Status status buttons** (`.rf-rs__btn`, 0.171.0): one pill per status, each in its status's own color
+  (`--rf-rec-badge`), with the current one filled. They are a status control like the Records Table's status
+  badges, not a call to action, so they have their own Style section (Status buttons and dropdown). The widget's
+  single-action look, "Mark as …", is the Button widget's part (`sbtn`).

@@ -31,7 +31,11 @@ export const ask = async ( root, op, data = {} ) => {
 	}
 
 	if ( ! json || ! json.success ) {
-		throw new Error( json?.data?.message || 'The records could not be loaded.' );
+		const error = new Error( json?.data?.message || 'The records could not be loaded.' );
+
+		// The answers that broke a rule, by field key (the save op, 0.171.0).
+		error.errors = json?.data?.errors || null;
+		throw error;
 	}
 
 	return json.data;

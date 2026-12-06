@@ -619,17 +619,7 @@ class Records_Table extends Widget_Base {
 
 	/** A toolbar or pager button: the Button widget's markup inside its part, so the part's style settings reach it. */
 	private static function button( string $part, string $class, string $text, string $icon = '', array $attrs = [] ): string {
-		$html = '<button type="button" class="refraction-button refraction-size-sm rf-rt__btn ' . esc_attr( $class ) . '"';
-
-		foreach ( $attrs as $name => $value ) {
-			$html .= true === $value ? ' ' . esc_attr( $name ) : ' ' . esc_attr( $name ) . '="' . esc_attr( $value ) . '"';
-		}
-
-		$html .= '><span class="refraction-button-content-wrapper">';
-		$html .= '' !== $icon ? '<span class="refraction-button-icon">' . Records_View::icon( $icon ) . '</span>' : '';
-		$html .= '' !== $text ? '<span class="refraction-button-text">' . esc_html( $text ) . '</span>' : '';
-
-		return '<div class="rf-part rf-part--button ' . esc_attr( Part_Controls::scope( $part ) ) . '">' . $html . '</span></button></div>';
+		return Records_View::part_button( $part, 'rf-rt__btn ' . $class, $text, $icon, $attrs );
 	}
 
 	/** The settings the script sends back with every request, signed so they cannot be changed in the browser. */

@@ -2,6 +2,7 @@
 namespace Refraction\Modules\RecordsDashboard\Classes;
 
 use Refraction\Core\Utils\Icons;
+use Refraction\Includes\Widgets\Parts\Part_Controls;
 use Refraction\Modules\FormBuilder\Classes\Collections;
 use Refraction\Modules\FormBuilder\Classes\Money;
 use Refraction\Modules\FormBuilder\Classes\Records;
@@ -125,6 +126,24 @@ class Records_View {
 	/** Changing a status also needs an editor's rights, whatever the widget lets people see. */
 	public static function can_change( string $access ): bool {
 		return self::can_view( $access ) && current_user_can( 'edit_others_posts' );
+	}
+
+	/**
+	 * A button the widget's script drives, drawn as the core Button widget (the shared parts rule): its classes and
+	 * inner spans, inside the part's wrapper so the widget's Button part settings style it (0.170.0, shared 0.171.0).
+	 */
+	public static function part_button( string $part, string $class, string $text, string $icon = '', array $attrs = [] ): string {
+		$html = '<button type="button" class="refraction-button refraction-size-sm ' . esc_attr( $class ) . '"';
+
+		foreach ( $attrs as $name => $value ) {
+			$html .= true === $value ? ' ' . esc_attr( $name ) : ' ' . esc_attr( $name ) . '="' . esc_attr( $value ) . '"';
+		}
+
+		$html .= '><span class="refraction-button-content-wrapper">';
+		$html .= '' !== $icon ? '<span class="refraction-button-icon">' . self::icon( $icon ) . '</span>' : '';
+		$html .= '' !== $text ? '<span class="refraction-button-text">' . esc_html( $text ) . '</span>' : '';
+
+		return '<div class="rf-part rf-part--button ' . esc_attr( Part_Controls::scope( $part ) ) . '">' . $html . '</span></button></div>';
 	}
 
 	public static function sign( array $config ): array {

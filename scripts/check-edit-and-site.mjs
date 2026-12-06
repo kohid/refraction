@@ -105,6 +105,157 @@ const PRESETS = {
 			widget( 'refraction-ring-diagram', {}, '' ),
 		],
 	},
+	// 0.171.0: Confirm Booking and Edit, and Record Status, on a saved page: the record's fields become inputs, are
+	// saved (and checked with the form's rules), the booking is confirmed and its status changed.
+	'record-edit': {
+		type: 'dashboard',
+		seed() {
+			php( `
+				$c = new Refraction\\Modules\\FormBuilder\\Classes\\Collections();
+				// Saved every run, so a change to this definition always reaches the test site.
+				{
+					$c->save( [
+						'label' => 'Edit jobs', 'slug' => 'esedit',
+						'statuses' => [ [ 'key' => 'pending', 'label' => 'Pending', 'color' => 'warning' ], [ 'key' => 'confirmed', 'label' => 'Confirmed', 'color' => 'success' ], [ 'key' => 'cancelled', 'label' => 'Cancelled', 'color' => 'danger' ] ],
+						'default_status' => 'pending',
+						'settings' => [ 'currency_symbol' => '$' ],
+						'fields' => [
+							[ 'type' => 'text', 'label' => 'Customer', 'key' => 'customer', 'required' => true ],
+							[ 'type' => 'select', 'label' => 'Size', 'key' => 'size', 'options' => [ [ 'label' => 'Small flat', 'value' => 'small', 'number' => 40 ], [ 'label' => 'Large house', 'value' => 'large', 'number' => 90 ] ] ],
+							[ 'type' => 'checkbox', 'label' => 'Extras', 'key' => 'extras', 'options' => [ [ 'label' => 'Laundry (per load)', 'value' => 'laundry', 'number' => 24 ], [ 'label' => 'Oven', 'value' => 'oven', 'number' => 30 ] ],
+								'option_extras' => [ [ 'choice' => 'laundry', 'qty' => 5 ] ] ],
+							[ 'type' => 'total', 'label' => 'Total', 'key' => 'total', 'sum_keys' => 'size, extras' ],
+						],
+					], $c->get( 'esedit' ) ? 'esedit' : '' );
+				}
+				$d = $c->get( 'esedit' );
+				$r = new Refraction\\Modules\\FormBuilder\\Classes\\Records();
+				$r->delete_all( 'esedit' );
+				$v = Refraction\\Modules\\FormBuilder\\Classes\\Schema::validate( $d, [ 'customer' => 'Isla', 'size' => 'large', 'extras' => [ 'laundry', 'oven' ], 'extras__qty' => [ 'laundry' => 3 ] ] )['values'];
+				echo $r->insert( $d, $v, 'pending' );
+			` );
+		},
+		async siteReady( page ) {
+			await page.click( '.rf-rt tbody tr.rf-rec-row >> nth=0' );
+			await page.waitForTimeout( 1500 );
+		},
+		elements: () => [
+			widget( 'refraction-records-table', { collection: 'esedit', columns: [ { _id: 'c1', col_label: 'Customer', col_type: 'text', col_field: 'customer' } ] }, '.rf-rt tbody tr.rf-rec-row' ),
+			widget( 'refraction-record-actions', { collection: 'esedit', confirm_status: 'confirmed' }, '.rf-ra__edit' ),
+			widget( 'refraction-record-status', { collection: 'esedit' }, '.rf-rs__btn.is-current', [], [ 'Pending' ] ),
+			widget( 'refraction-record-field-text', { collection: 'esedit', field: 'customer' }, '.rf-rf__inner', [], [ 'Isla' ] ),
+			widget( 'refraction-record-field-select', { collection: 'esedit', field: 'size' }, '.rf-rf__inner' ),
+			widget( 'refraction-record-field-checkbox', { collection: 'esedit', field: 'extras' }, '.rf-rf__inner' ),
+			widget( 'refraction-record-itemization', { collection: 'esedit' }, '.rf-ri', [], [ '$192.00' ] ),
+			widget( 'refraction-record-status', { collection: 'esedit', look: 'select', ask_first: 'yes' }, '.rf-rs__select' ),
+		],
+		/** What a manager does: edit, save, cancel, a required field left empty, confirm, change the status. */
+		async flow( page, label = 'flow' ) {
+			if ( 'flow phone' === label ) {
+				// On a phone: Edit by tap, the inputs fit the screen and are big enough to touch.
+				await page.locator( '.rf-ra__edit' ).tap();
+				await page.waitForSelector( '.rf-rfi' );
+				const sizes = await page.evaluate( () => ( {
+					overflow: document.documentElement.scrollWidth - window.innerWidth,
+					boxes: [ ...document.querySelectorAll( '.rf-rfi__box, .rf-rfi__qty, .rf-ra .refraction-button, .rf-rs__btn' ) ].filter( ( el ) => el.offsetParent ).map( ( el ) => Math.round( el.getBoundingClientRect().height ) ),
+					widest: Math.max( ...[ ...document.querySelectorAll( '.rf-rfi' ) ].map( ( el ) => el.getBoundingClientRect().right ) ),
+				} ) );
+				check( label, 'editing on a phone: nothing wider than the screen', sizes.overflow <= 0 && sizes.widest <= 390, JSON.stringify( sizes ) );
+				check( label, 'inputs and buttons are at least 36 px high for touch', sizes.boxes.length > 0 && Math.min( ...sizes.boxes ) >= 36, JSON.stringify( sizes.boxes ) );
+				await page.screenshot( { path: join( SHOTS, 'flow-phone-editing.png' ), fullPage: true } );
+				await page.locator( '.rf-ra__cancel' ).tap();
+				await page.waitForTimeout( 800 );
+				check( label, 'Cancel by tap puts the answers back', 0 === await page.locator( '.rf-rfi' ).count() );
+				return;
+			}
+
+			const text = ( sel ) => page.locator( sel ).first().innerText();
+			const record = () => JSON.parse( php( `$d = ( new Refraction\\Modules\\FormBuilder\\Classes\\Collections() )->get( 'esedit' ); $q = ( new Refraction\\Modules\\FormBuilder\\Classes\\Records() )->query( $d, [] ); echo wp_json_encode( $q['items'][0] ?? $q[0] ?? null );` ) );
+			const settle = () => page.waitForTimeout( 1500 );
+
+			check( 'flow', 'Confirm and Edit buttons show for the chosen booking', await page.locator( '.rf-ra__confirm' ).isVisible() && await page.locator( '.rf-ra__edit' ).isVisible() );
+			check( 'flow', 'Save and Cancel wait until Edit is pressed', ! await page.locator( '.rf-ra__save' ).isVisible() );
+
+			await page.click( '.rf-ra__edit' );
+			await settle();
+			const inputs = await page.locator( '.rf-rfi' ).count();
+			check( 'flow', 'Edit turns the Record fields into inputs (customer, size, extras)', 3 === inputs, `${ inputs } inputs` );
+			check( 'flow', 'while editing: Save and Cancel show, Edit and Confirm hide', await page.locator( '.rf-ra__save' ).isVisible() && await page.locator( '.rf-ra__cancel' ).isVisible() && ! await page.locator( '.rf-ra__edit' ).isVisible() );
+			const qtyBox = await page.locator( '.rf-rfi__qty' ).first().boundingBox();
+			check( 'flow', 'a choice with a number field gets a "how many" box (at least 36 px high for touch)', !! qtyBox && qtyBox.height >= 36, JSON.stringify( qtyBox ) );
+
+			await page.fill( '.rf-rfi[data-key="customer"] input', 'Isla Ross' );
+			await page.selectOption( '.rf-rfi[data-key="size"] select', 'small' );
+			await page.fill( '.rf-rfi[data-key="extras"] .rf-rfi__qty', '2' );
+			await page.click( '.rf-ra__save' );
+			await settle();
+			const saved = record();
+			check( 'flow', 'Save stores the changes', 'Isla Ross' === saved?.values?.customer && 'small' === saved?.values?.size && 3 === ( saved?.values?.extras || [] ).length, JSON.stringify( saved?.values ) );
+			check( 'flow', 'the form\'s Total is worked out again (40 + 48 + 30)', '118.00' === String( saved?.values?.total ), JSON.stringify( saved?.values?.total ) );
+			check( 'flow', 'after saving the fields show the new answers', 0 === await page.locator( '.rf-rfi' ).count() && ( await page.locator( '.rf-rf--text' ).first().innerText() ).includes( 'Isla Ross' ) );
+			check( 'flow', 'the Itemization follows the change', ( await text( '.rf-ri' ) ).includes( '$48.00' ) && ( await text( '.rf-ri' ) ).includes( '$118.00' ), await text( '.rf-ri' ) );
+
+			await page.click( '.rf-ra__edit' );
+			await settle();
+			await page.fill( '.rf-rfi[data-key="customer"] input', 'Someone else' );
+			await page.click( '.rf-ra__cancel' );
+			await settle();
+			check( 'flow', 'Cancel leaves the record as it was', 'Isla Ross' === record()?.values?.customer && ( await page.locator( '.rf-rf--text' ).first().innerText() ).includes( 'Isla Ross' ) );
+
+			await page.click( '.rf-ra__edit' );
+			await settle();
+			await page.fill( '.rf-rfi[data-key="customer"] input', '' );
+			await page.click( '.rf-ra__save' );
+			await settle();
+			check( 'flow', 'a required field left empty is refused, with the reason under it', await page.locator( '.rf-rfi[data-key="customer"] .rf-rfi__error' ).isVisible() && 'Isla Ross' === record()?.values?.customer );
+			await page.click( '.rf-ra__cancel' );
+			await settle();
+
+			await page.click( '.rf-ra__confirm' );
+			await settle();
+			check( 'flow', 'Confirm booking sets the chosen status', 'confirmed' === record()?.status, record()?.status );
+			check( 'flow', 'the Record Status widget shows it at once', ( await text( '.rf-rs__btn.is-current' ) ).includes( 'Confirmed' ) );
+			check( 'flow', 'a confirmed booking shows no Confirm button', ! await page.locator( '.rf-ra__confirm' ).isVisible() );
+
+			await page.click( '.rf-rs__btn[data-status="cancelled"]' );
+			await settle();
+			check( 'flow', 'the Record Status widget changes the status', 'cancelled' === record()?.status, record()?.status );
+			check( 'flow', 'and the Confirm button is back', await page.locator( '.rf-ra__confirm' ).isVisible() );
+
+			// The dropdown look asks about the status picked, and shows the status again when the answer is no.
+			const select = page.locator( '.rf-rs__select' );
+			const before = await select.inputValue();
+			let asked = '';
+			page.once( 'dialog', ( dialog ) => {
+				asked = dialog.message();
+				dialog.dismiss();
+			} );
+			await select.selectOption( 'pending' === before ? 'confirmed' : 'pending' );
+			await page.waitForTimeout( 500 );
+			check( 'flow', 'the dropdown asks about the status picked', /^(Confirmed|Pending)\?$/.test( asked ), asked );
+			check( 'flow', 'saying no puts the dropdown back', before === await select.inputValue(), await select.inputValue() );
+
+			// A refused change says why.
+			await page.route( /admin-ajax\.php/, ( route ) => ( /name="op"\r\n\r\nstatus/.test( route.request().postData() || '' ) ? route.fulfill( { status: 403, contentType: 'application/json', body: JSON.stringify( { success: false, data: { message: 'Not allowed here.' } } ) } ) : route.continue() ) );
+			await page.locator( '.rf-rs__btn:not(.is-current)' ).first().click();
+			await page.waitForTimeout( 800 );
+			check( 'flow', 'a refused status change shows the reason', 'Not allowed here.' === ( await page.locator( '.rf-rs.is-buttons ~ .rf-rs__msg, .rf-rf:has(.rf-rs__btn) .rf-rs__msg' ).first().textContent().catch( () => '' ) ), '' );
+			await page.unrouteAll();
+
+			// Edit then Cancel before the inputs arrive: the fields stay as they were.
+			await page.route( /admin-ajax\.php/, async ( route ) => {
+				if ( /name="op"\r\n\r\ninput/.test( route.request().postData() || '' ) ) {
+					await new Promise( ( done ) => setTimeout( done, 1200 ) );
+				}
+				await route.continue();
+			} );
+			await page.click( '.rf-ra__edit' );
+			await page.click( '.rf-ra__cancel' );
+			await page.waitForTimeout( 2000 );
+			check( 'flow', 'Cancel before the inputs arrive leaves the fields as they were', 0 === await page.locator( '.rf-rfi' ).count() && await page.locator( '.rf-ra__edit' ).isVisible(), String( await page.locator( '.rf-rfi' ).count() ) );
+			await page.unrouteAll();
+		},
+	},
 };
 
 /* ------------------------------------------------------------------ run */
@@ -202,9 +353,26 @@ async function main() {
 			await p.waitForTimeout( 800 );
 			await preset.siteReady?.( p );
 			report( label, await states( p, list ) );
+
 			const overflow = await p.evaluate( () => document.documentElement.scrollWidth - window.innerWidth );
 			check( label, 'nothing wider than the screen', overflow <= 0, `${ overflow }px` );
 			await p.screenshot( { path: join( SHOTS, `${ label.replace( ' ', '-' ) }.png` ), fullPage: true } );
+		}
+
+		// What a manager does (it changes the record, so it runs once the views above were checked).
+		if ( preset.flow ) {
+			const phone = await browser.newContext( { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, storageState: await ctx.storageState() } );
+
+			for ( const [ label, page ] of [ [ 'flow', p ], [ 'flow phone', await phone.newPage() ] ] ) {
+				page.on( 'pageerror', ( e ) => errors.push( e.message ) );
+				await page.goto( `${ BASE }/?page_id=${ pageId }` );
+				await page.waitForLoadState( 'networkidle' );
+				await preset.siteReady?.( page );
+				await preset.flow( page, label );
+				await page.screenshot( { path: join( SHOTS, `${ label.replace( ' ', '-' ) }.png` ), fullPage: true } );
+			}
+
+			await phone.close();
 		}
 
 		check( 'errors', 'no script errors on the site', 0 === errors.length, errors.slice( 0, 3 ).join( ' | ' ) );

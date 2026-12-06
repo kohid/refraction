@@ -123,17 +123,61 @@ is drawn once with placeholders (`Field_View::BUTTON_HREF` / `BUTTON_TEXT`) into
 `.rf-rf-btn-slot` is filled from it (`Field_View::fill_buttons()` on the page, `fillButtons()` in
 `assets/js/frontend/handlers/record-field.js`).
 
+### Prices, quantities and details (0.171.0)
+
+Choice, Dropdown, Choices (many) and Choice cards widgets read prices from the form (`Classes\Record_Prices`, the
+option `number` and Choice details): Show the price, Show "price × how many" ("$24.00 × 3"), Show the choice's
+description and badge, and for Choices (many) a **Lines** look (one line per choice: "Laundry (per load) × 3 ......
+$72.00" with "$24.00 × 3" under it) and an optional sum. Style > Choices styles the lines, prices, details and badges.
+
+### Reference Number, Total Amount, Itemization (0.171.0)
+
+- **Reference Number** (`refraction-record-reference`): the record's reference (`_rfb_reference`) as text, a badge or
+  code, with a Copy button. A record with no reference: give it one now (the form's format), show its number, or
+  nothing. The format is the form's (Form Builder > Settings > Reference number): a prefix ("LC-") and Date
+  (`IT-YYMMDD-NNNN`, as before), Digits (random digits), Letters and digits (no I, O, 0, 1) or the record number,
+  4 to 12 characters long (`Settings::reference()`).
+- **Total Amount** (`refraction-record-total-amount`): the form's Total field, or the priced lines added up less the
+  promo code's discount (`Record_Prices::total()`).
+- **Itemization** (`refraction-record-itemization`): every priced answer as a line (the fields can be chosen), then
+  Subtotal, Discount (the code used) and Total, each optional with its own words.
+
+### Record Status and Confirm Booking and Edit (0.171.0)
+
+- **Record Status** (`refraction-record-status`): the chosen record's status as buttons (the current one filled in its
+  color), a dropdown, one "Mark as …" button (the Button widget's settings, prefix `sbtn`) or a badge. People who may
+  not change records see the badge. Ask before changing it, words after a change.
+- **Confirm Booking and Edit** (`refraction-record-actions`): Confirm booking (sets the chosen status; once a record has
+  it, "Booking confirmed" shows instead), Edit, Save and Cancel, each the Button widget's (prefixes `cbtn`, `ebtn`,
+  `vbtn`, `xbtn`), side by side and wrapping on a phone (Style > Buttons layout: alignment, stretch, gap, messages).
+  Edit turns this collection's Record field widgets on the page into inputs (`Classes\Field_Input`: boxes, dropdowns,
+  choices with a "how many" box for choices with a number field; files, signatures, choice cards and Totals stay as
+  they are). Save sends every input; the server keeps the record's other answers, checks the changed ones with the
+  form's own rules (`Classes\Record_Editor` → `Schema::validate()`), works the form's Totals out again and saves.
+  An answer that breaks a rule comes back under its field. Cancel puts the answers back. Action
+  `refraction/records_dashboard/record_saved` (`$id, $changed_keys, $definition`).
+
+Both need permission to change records (Who can see it is checked again on every request). Events between the
+widgets: `refraction:record-edit`, `refraction:record-collect`, `refraction:record-errors`,
+`refraction:record-changed` (see `lessons.md`).
+
 ## How the scripts ask for records
 
 One admin-ajax action, `refraction_records`, registered for signed-in people only (no `nopriv`). Each request carries
 a nonce and the widget's settings as they were drawn, signed with an HMAC of the site's salt
 (`Records_View::sign/verify`), so they cannot be changed in the browser; the access level in them is checked again on
-every request. Operations: `rows`, `csv`, `record`, `status`. Rows and details come back as HTML written by
+every request. Operations: `rows`, `csv`, `record`, `status`, `field` (a Record field widget), `input` and `save` (Confirm Booking and
+Edit, 0.171.0). Rows and details come back as HTML written by
 `classes/records-view.php`, the same code that draws the first page and the editor preview.
 
 `Records::query()` (Form Builder) takes `from` / `to` (`Y-m-d`) for the day a record was made.
 
 ## Check
+
+`node scripts/check-edit-and-site.mjs --site DIR --port N --preset records` and `--preset record-edit` (saved pages
+in Edit Mode and on the site at 1280 / 390 px; record-edit also edits, saves, cancels, confirms and changes the
+status, and edits on a touch phone). `php scripts/test-record-prices.php`, `php scripts/test-record-editor.php`.
+
 
 `node scripts/check-records-dashboard.mjs --site DIR --port N`: the docked, floating, right and in-page panels and the
 phone drawer; the table's rows, cells, pages, search, status and date filters, sorting, Export CSV, dragging and

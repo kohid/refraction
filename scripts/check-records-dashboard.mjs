@@ -98,6 +98,8 @@ function seed() {
 		$r = new Refraction\\Modules\\FormBuilder\\Classes\\Records();
 		$people = json_decode( '${ people }', true );
 		$statuses = [ 'pending', 'confirmed', 'completed', 'cancelled' ];
+		// The same 14 bookings every run (a second run on one site must not add 14 more).
+		$r->delete_all( 'bookings' );
 		for ( $i = 1; $i <= 14; $i++ ) {
 			$name = $people[ $i % count( $people ) ];
 			$id = $r->insert( $d, [

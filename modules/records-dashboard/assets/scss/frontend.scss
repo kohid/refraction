@@ -1633,3 +1633,209 @@ html.rf-sbp-lock body {
 	display: inline-block;
 	max-width: 100%;
 }
+
+// Confirm Booking and Edit (0.171.0): a Record field while its record is edited.
+.rf-rf.is-editing .rf-rf__inner {
+	align-items: stretch;
+}
+
+.rf-rfi {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	width: 100%;
+	min-width: 0;
+}
+
+.rf-rfi__box,
+.rf-rfi__qty {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 40px;
+	padding: 8px 10px;
+	border: 1px solid #c9d0dc;
+	border-radius: 8px;
+	background: #fff;
+	color: inherit;
+	font: inherit;
+
+	&:focus-visible {
+		outline: 2px solid #3654d1;
+		outline-offset: 1px;
+	}
+}
+
+.rf-rfi.has-error .rf-rfi__box {
+	border-color: #c8323a;
+}
+
+.rf-rfi__parts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+	gap: 8px;
+}
+
+.rf-rfi__choices {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.rf-rfi__choice {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+
+.rf-rfi__check {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 40px;
+	cursor: pointer;
+
+	input {
+		width: 18px;
+		height: 18px;
+		margin: 0;
+	}
+}
+
+.rf-rfi__qty {
+	flex: 0 0 76px;
+	width: 76px;
+	text-align: center;
+
+	&:disabled {
+		opacity: .45;
+	}
+}
+
+.rf-rfi__error {
+	color: #c8323a;
+	font-size: 0.86em;
+
+	&[hidden] {
+		display: none;
+	}
+}
+
+// Record Status (0.171.0).
+.rf-rs {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	justify-content: var(--rf-rf-align);
+}
+
+.rf-rs__btn,
+.rf-rs__badge {
+	display: inline-flex;
+	align-items: center;
+	min-height: 36px;
+	padding: 6px 14px;
+	border: 1px solid color-mix(in srgb, var(--rf-rec-badge) 30%, #e7eaf0);
+	border-radius: 999px;
+	background: #fff;
+	color: var(--rf-rec-badge);
+	font: inherit;
+	font-weight: 600;
+	line-height: 1.2;
+}
+
+.rf-rs__btn {
+	cursor: pointer;
+
+	&:hover,
+	&:focus-visible {
+		background: color-mix(in srgb, var(--rf-rec-badge) 9%, #fff);
+	}
+
+	&.is-current {
+		border-color: var(--rf-rec-badge);
+		background: var(--rf-rec-badge);
+		color: #fff;
+		cursor: default;
+	}
+
+	&:disabled {
+		opacity: .6;
+	}
+}
+
+.rf-rs__badge {
+	border-color: var(--rf-rec-badge);
+	background: color-mix(in srgb, var(--rf-rec-badge) 13%, transparent);
+}
+
+.rf-rs__select {
+	min-height: 40px;
+	padding: 6px 10px;
+	border: 1px solid #c9d0dc;
+	border-radius: 8px;
+	background: #fff;
+	font: inherit;
+}
+
+.rf-rs__msg {
+	flex-basis: 100%;
+	margin-top: 6px;
+	color: #1f8a4c;
+	font-size: 0.86em;
+
+	&.is-error {
+		color: #c8323a;
+	}
+}
+
+// Confirm Booking and Edit buttons (0.171.0): the Button widget's, side by side, wrapping on a phone.
+.rf-ra {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+
+	.rf-part--button {
+		display: contents;
+	}
+
+	.refraction-button {
+		flex-grow: var(--rf-ra-grow, 0);
+		min-height: 40px;
+		justify-content: center;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+}
+
+.rf-ra__done {
+	display: inline-flex;
+	align-items: center;
+	min-height: 40px;
+	color: #1f8a4c;
+	font-weight: 600;
+}
+
+.rf-ra__msg {
+	flex-basis: 100%;
+	color: #1f8a4c;
+	font-size: 0.9em;
+
+	&:empty {
+		display: none;
+	}
+
+	&.is-error {
+		color: #c8323a;
+	}
+}
+
+.rf-rf.is-loading .rf-ra,
+.rf-rf.is-loading .rf-rs {
+	opacity: .6;
+	pointer-events: none;
+}
