@@ -62,7 +62,7 @@ class Icons {
 		}
 
 		$size = max( 8, min( 256, (int) ( $args['size'] ?? 24 ) ) );
-		$class = trim( 'refraction-icon ' . ( $args['class'] ?? '' ) );
+		$class = trim( 'rf-svg-icon ' . ( $args['class'] ?? '' ) );
 		$label = isset( $args['label'] ) ? (string) $args['label'] : '';
 		$attributes = sprintf( ' class="%s" width="%d" height="%d"', esc_attr( $class ), $size, $size );
 		$attributes .= '' === $label ? ' aria-hidden="true"' : sprintf( ' role="img" aria-label="%s"', esc_attr( $label ) );

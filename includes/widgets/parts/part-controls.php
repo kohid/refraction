@@ -124,14 +124,18 @@ class Part_Controls {
 			$condition = [];
 
 			foreach ( (array) $control['condition'] as $key => $value ) {
-				$condition[ self::name( $prefix, $key ) ] = $value;
+				// A setting left out of the part (its words, when the widget has its own) is not asked about (0.172.0):
+				// the Button's Icon Position waits for `text!` => '' and would never apply.
+				if ( ! in_array( self::condition_base( (string) $key ), $args['exclude'], true ) ) {
+					$condition[ self::name( $prefix, $key ) ] = $value;
+				}
 			}
 
 			$control['condition'] = $condition;
 		}
 
 		if ( ! empty( $control['conditions'] ) ) {
-			$control['conditions'] = self::prefix_conditions( (array) $control['conditions'], $prefix );
+			$control['conditions'] = self::prefix_conditions( (array) $control['conditions'], $prefix, $args['exclude'] );
 		}
 
 		// The class goes on the part's wrapper (Part_Render), not on the widget's.
@@ -154,6 +158,12 @@ class Part_Controls {
 		// fonts: a global value wins over the part's own settings until it is cleared.
 		if ( ! $args['global_defaults'] && isset( $control['global']['default'] ) ) {
 			unset( $control['global']['default'] );
+
+			// Nothing left: no "global" at all, so the control type's own (active: the globe) applies. An empty array
+			// reaches the editor as [] and replaces it, and the color had no globe (0.172.0).
+			if ( ! $control['global'] ) {
+				unset( $control['global'] );
+			}
 		}
 
 		// Every control of the stack already has its "responsive" key (and its device copies are added one by one):
@@ -168,16 +178,27 @@ class Part_Controls {
 		return str_replace( '{{WRAPPER}}', '{{WRAPPER}} .' . self::scope( $prefix ), $selector );
 	}
 
-	private static function prefix_conditions( array $conditions, string $prefix ): array {
+	private static function prefix_conditions( array $conditions, string $prefix, array $exclude = [] ): array {
 		foreach ( (array) ( $conditions['terms'] ?? [] ) as $i => $term ) {
 			if ( isset( $term['terms'] ) ) {
-				$conditions['terms'][ $i ] = self::prefix_conditions( $term, $prefix );
+				$conditions['terms'][ $i ] = self::prefix_conditions( $term, $prefix, $exclude );
+			} elseif ( isset( $term['name'] ) && in_array( self::condition_base( (string) $term['name'] ), $exclude, true ) && 'or' !== ( $conditions['relation'] ?? 'and' ) ) {
+				unset( $conditions['terms'][ $i ] );
 			} elseif ( isset( $term['name'] ) ) {
 				$conditions['terms'][ $i ]['name'] = self::name( $prefix, $term['name'] );
 			}
 		}
 
+		if ( isset( $conditions['terms'] ) ) {
+			$conditions['terms'] = array_values( $conditions['terms'] );
+		}
+
 		return $conditions;
+	}
+
+	/** The setting a condition key asks about: `text!` and `selected_icon[value]!` -> `text`, `selected_icon`. */
+	private static function condition_base( string $key ): string {
+		return (string) preg_replace( '/(\[.*)?!?$/', '', $key );
 	}
 
 	/**

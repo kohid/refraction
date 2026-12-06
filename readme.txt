@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.171.0
+Stable tag: 0.172.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,16 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.172.0 =
+* Every button in the Records widgets is now the Button widget itself, with all its settings: Confirm Booking and Edit, Record Status, Mark as, and the Records Table buttons get an icon, icon position, size, type and a working Hover Animation, and every color has the global colors button.
+* Record Status: list your own statuses (Confirmed, In progress, Completed, Cancelled...) with a ready badge color (blue, green, red, orange, light blue, dark, grey) or a color of your own, and an icon. A new status is added to the form's collection when you save the page. The status buttons have every Button setting; the dropdown look has its own Style > Dropdown settings; the badge has Style > Badge.
+* New widget, Current Booking Status: where the booking stands, as a tracker of its statuses (the ones passed ticked, the current one highlighted), across on desktop and down on a phone, or as a badge. "Statuses that end it" (like Cancelled) show only when the booking has one.
+* New widget, Sub Total: the priced answers added up before the promo discount.
+* Promo Code record field: show what the code takes off, as a percent ("10% off"), an amount or both, each with its own style.
+* Record fields: Dropdown and Choice show their Choice details price even when the form hides its prices; Number shows its price per one ("$10.00 x 2"); a choice picked several times shows "x 3" once, not twice.
+* Global colors: a color picked from the global colors now works everywhere. Settings that write more than the color (a border's width and style, an opacity) no longer lose them, and colors that widgets read themselves (Timed Slides, Pin Board, Ring Diagram, Image Stack, Chart, Build Scene, Page Loader, cursor, form emails) follow the global color.
+* Sidebar Panel and Popup: the Close button's color works again (Refraction's icons no longer pick up the Icon widget's grey).
 
 = 0.171.0 =
 * New widget, Confirm Booking and Edit (Dashboard builder): Confirm booking sets the status you choose (and says "Booking confirmed" once it has it). Edit turns the page's Record field widgets into inputs, including choices with a "how many" box. Save checks the changes with the form's own rules, works the Total out again and saves; an answer that breaks a rule is shown under its field. Cancel puts the answers back. All four buttons have the Button widget's style settings and wrap on a phone.

@@ -411,15 +411,19 @@ class Records_Table extends Widget_Base {
 		$this->register_field_style();
 
 		// The toolbar and pager buttons are the Button widget's (shared parts rule): its style settings, scoped.
+		// Content > the buttons too (0.172.0): type, size, icon position and spacing; the Export button also its icon
+		// (the toolbar and page buttons keep their own: refresh, arrows).
 		Part_Controls::add( $this, 'button', 'tbtn', [
+			'section_button' => [ 'label' => esc_html__( 'Buttons (toolbar and pages)', 'refraction' ) ],
 			'section_style' => [ 'label' => esc_html__( 'Buttons (toolbar and pages)', 'refraction' ) ],
 			'section_style_icon' => [ 'label' => esc_html__( 'Buttons icon', 'refraction' ) ],
-		], [ 'global_defaults' => false ] );
+		], [ 'global_defaults' => false, 'exclude' => [ 'text', 'link', 'button_css_id', 'selected_icon' ] ] );
 
 		Part_Controls::add( $this, 'button', 'xbtn', [
+			'section_button' => [ 'label' => esc_html__( 'Export CSV button', 'refraction' ) ],
 			'section_style' => [ 'label' => esc_html__( 'Export CSV button', 'refraction' ) ],
 			'section_style_icon' => [ 'label' => esc_html__( 'Export CSV button icon', 'refraction' ) ],
-		], [ 'condition' => [ 'tool_export' => 'yes' ], 'global_defaults' => false ] );
+		], [ 'condition' => [ 'tool_export' => 'yes' ], 'global_defaults' => false, 'exclude' => [ 'text', 'link', 'button_css_id' ] ] );
 
 		$this->register_foot_style();
 	}
@@ -618,8 +622,10 @@ class Records_Table extends Widget_Base {
 	}
 
 	/** A toolbar or pager button: the Button widget's markup inside its part, so the part's style settings reach it. */
-	private static function button( string $part, string $class, string $text, string $icon = '', array $attrs = [] ): string {
-		return Records_View::part_button( $part, 'rf-rt__btn ' . $class, $text, $icon, $attrs );
+	private function button( string $part, string $class, string $text, string $icon = '', array $attrs = [] ): string {
+		$looks = Records_View::part_looks( $this->get_settings_for_display(), [ $part ] );
+
+		return Records_View::part_button( $part, 'rf-rt__btn ' . $class, $text, $icon, $attrs, $looks[ $part ] ?? [] );
 	}
 
 	/** The settings the script sends back with every request, signed so they cannot be changed in the browser. */
@@ -724,13 +730,13 @@ class Records_Table extends Widget_Base {
 				<?php endif; ?>
 				<div class="rf-rt__actions">
 					<?php if ( 'yes' === ( $s['reorder'] ?? '' ) ) : ?>
-						<?php echo self::button( 'tbtn', 'rf-rt__reset', __( 'Reset columns', 'refraction' ), '', [ 'hidden' => true ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						<?php echo $this->button( 'tbtn', 'rf-rt__reset', __( 'Reset columns', 'refraction' ), '', [ 'hidden' => true ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<?php endif; ?>
 					<?php if ( 'yes' === ( $s['tool_refresh'] ?? '' ) ) : ?>
-						<?php echo self::button( 'tbtn', 'rf-rt__refresh', __( 'Refresh', 'refraction' ), 'refresh' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						<?php echo $this->button( 'tbtn', 'rf-rt__refresh', __( 'Refresh', 'refraction' ), 'refresh' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<?php endif; ?>
 					<?php if ( 'yes' === ( $s['tool_export'] ?? '' ) ) : ?>
-						<?php echo self::button( 'xbtn', 'rf-rt__export is-primary', __( 'Export CSV', 'refraction' ), 'download' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						<?php echo $this->button( 'xbtn', 'rf-rt__export is-primary', __( 'Export CSV', 'refraction' ), 'download' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<?php endif; ?>
 				</div>
 			</div>
@@ -751,7 +757,7 @@ class Records_Table extends Widget_Base {
 						<label class="rf-rt__date"><span><?php echo esc_html__( 'From', 'refraction' ); ?></span><input type="date" name="from"></label>
 						<label class="rf-rt__date"><span><?php echo esc_html__( 'To', 'refraction' ); ?></span><input type="date" name="to"></label>
 					<?php endif; ?>
-					<?php echo self::button( 'tbtn', 'rf-rt__clear', __( 'Clear', 'refraction' ), '', [ 'hidden' => true ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					<?php echo $this->button( 'tbtn', 'rf-rt__clear', __( 'Clear', 'refraction' ), '', [ 'hidden' => true ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 				</div>
 			<?php endif; ?>
 			<div class="rf-rt__scroll">
@@ -786,14 +792,14 @@ class Records_Table extends Widget_Base {
 			<div class="rf-rt__foot">
 				<span class="rf-rt__summary"><?php echo esc_html( $rows['summary'] ); ?></span>
 				<div class="rf-rt__pager">
-					<?php echo self::button( 'tbtn', 'rf-rt__prev', '', 'chevron-left', [ 'aria-label' => __( 'Previous page', 'refraction' ), 'disabled' => true ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					<?php echo $this->button( 'tbtn', 'rf-rt__prev', '', 'chevron-left', [ 'aria-label' => __( 'Previous page', 'refraction' ), 'disabled' => true ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<span class="rf-rt__page">
 						<?php
 						/* translators: 1: page, 2: number of pages. */
 						echo esc_html( sprintf( __( 'Page %1$d of %2$d', 'refraction' ), 1, $rows['pages'] ) );
 						?>
 					</span>
-					<?php echo self::button( 'tbtn', 'rf-rt__next', '', 'chevron-right', array_filter( [ 'aria-label' => __( 'Next page', 'refraction' ), 'disabled' => $rows['pages'] <= 1 ] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					<?php echo $this->button( 'tbtn', 'rf-rt__next', '', 'chevron-right', array_filter( [ 'aria-label' => __( 'Next page', 'refraction' ), 'disabled' => $rows['pages'] <= 1 ] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 				</div>
 			</div>
 		</div>

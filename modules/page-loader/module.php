@@ -1,6 +1,7 @@
 <?php
 namespace Refraction\Modules\PageLoader;
 
+use Refraction\Core\Utils\Color_Value;
 use Refraction\Controls_Manager;
 use Refraction\Core\Base\Module as BaseModule;
 use Refraction\Modules\PageLoader\Classes\Pure_Loader_Settings;
@@ -175,7 +176,14 @@ class Module extends BaseModule {
 			return $this->config;
 		}
 
-		$config = Pure_Loader_Settings::normalize( (array) $document->get_settings() );
+		$settings = (array) $document->get_settings();
+
+		// A global color is saved as a link with no value: the loader gets the kit's color (0.172.0).
+		foreach ( [ 'rf_loader_bg', 'rf_loader_color', 'rf_loader_accent', 'rf_loader_accent_2' ] as $key ) {
+			$settings[ $key ] = Color_Value::of( $settings, $key, true );
+		}
+
+		$config = Pure_Loader_Settings::normalize( $settings );
 
 		if ( $config ) {
 			$config['id'] = (int) $document->get_main_id();

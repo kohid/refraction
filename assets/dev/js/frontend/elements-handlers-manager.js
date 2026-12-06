@@ -62,8 +62,9 @@ module.exports = function( $ ) {
 	[ 'actions', 'status' ].forEach( ( type ) => {
 		this.elementsHandlers[ `refraction-record-${ type }.default` ] = () => import( /* webpackChunkName: 'record-actions' */ 'refraction/modules/records-dashboard/assets/js/frontend/handlers/record-actions' );
 	} );
-	// Reference Number, Total Amount and Itemization (0.171.0) are about the whole record, with the same handler.
-	[ 'reference', 'total-amount', 'itemization' ].forEach( ( type ) => {
+	// Reference Number, Total Amount and Itemization (0.171.0), Sub Total and Current Booking Status (0.172.0) are about
+	// the whole record, with the same handler.
+	[ 'reference', 'sub-total', 'total-amount', 'itemization', 'booking-status' ].forEach( ( type ) => {
 		this.elementsHandlers[ `refraction-record-${ type }.default` ] = () => import( /* webpackChunkName: 'record-field' */ 'refraction/modules/records-dashboard/assets/js/frontend/handlers/record-field' );
 	} );
 	this.elementsHandlers[ 'refraction-event-calendar.default' ] = () => import( /* webpackChunkName: 'event-calendar' */ 'refraction/modules/events/assets/js/frontend/handlers/event-calendar' );

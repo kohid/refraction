@@ -130,6 +130,11 @@ option `number` and Choice details): Show the price, Show "price × how many" ("
 description and badge, and for Choices (many) a **Lines** look (one line per choice: "Laundry (per load) × 3 ......
 $72.00" with "$24.00 × 3" under it) and an optional sum. Style > Choices styles the lines, prices, details and badges.
 
+0.172.0: a Choice details price shows even when the form hides its prices ("Show the prices" is the form's look); the
+count shows once ("$24.00 × 3", not again after the name). Number fields with a price per one show it too ("2
+($20.00, $10.00 × 2)", or the Line look). Promo Code can show what the code takes off: the percent ("10% off", its
+words can be changed), the amount ("−$21.20") or both, each with its own style.
+
 ### Reference Number, Total Amount, Itemization (0.171.0)
 
 - **Reference Number** (`refraction-record-reference`): the record's reference (`_rfb_reference`) as text, a badge or
@@ -139,6 +144,12 @@ $72.00" with "$24.00 × 3" under it) and an optional sum. Style > Choices styles
   4 to 12 characters long (`Settings::reference()`).
 - **Total Amount** (`refraction-record-total-amount`): the form's Total field, or the priced lines added up less the
   promo code's discount (`Record_Prices::total()`).
+- **Sub Total** (`refraction-record-sub-total`, 0.172.0): the priced lines added up, before the discount.
+- **Current Booking Status** (`refraction-record-booking-status`, 0.172.0): where the booking stands, for anyone who
+  may see it: a tracker of the statuses (the passed ones ticked, the current one in its color, `aria-current="step"`),
+  across on desktop and down on a phone (Content > Direction, per device), or a badge. Its statuses are its own list
+  (as Record Status) or the collection's; "Statuses that end it" (Cancelled) show on the track only when the booking has
+  one. Style > Tracker: dot size, line, icon size, words, and Done / Current / Still to come colors.
 - **Itemization** (`refraction-record-itemization`): every priced answer as a line (the fields can be chosen), then
   Subtotal, Discount (the code used) and Total, each optional with its own words.
 
@@ -147,9 +158,17 @@ $72.00" with "$24.00 × 3" under it) and an optional sum. Style > Choices styles
 - **Record Status** (`refraction-record-status`): the chosen record's status as buttons (the current one filled in its
   color), a dropdown, one "Mark as …" button (the Button widget's settings, prefix `sbtn`) or a badge. People who may
   not change records see the badge. Ask before changing it, words after a change.
+  0.172.0: Content > **Statuses** lists the statuses it offers (empty: the collection's): a name (a status of the
+  collection, in any case, or a new one), a badge color (Blue, Green, Red, Orange, Light blue, Dark, Grey or a color of
+  its own, with the kit's globals) and an icon (`Classes\Status_List`). Saving the page adds the new names to the
+  collection (`Module::add_new_statuses()`, only for those who may change collections). The status buttons are one
+  Button part (`stbtn`: every Button setting, the status's color as the starting look, its icon); Style > Status
+  buttons: layout and the current one; Style > Dropdown (typography, width, height, padding, colors, border, focus,
+  radius, shadow); Style > Badge.
 - **Confirm Booking and Edit** (`refraction-record-actions`): Confirm booking (sets the chosen status; once a record has
-  it, "Booking confirmed" shows instead), Edit, Save and Cancel, each the Button widget's (prefixes `cbtn`, `ebtn`,
-  `vbtn`, `xbtn`), side by side and wrapping on a phone (Style > Buttons layout: alignment, stretch, gap, messages).
+  it, "Booking confirmed" shows instead), Edit, Save and Cancel, each the Button widget's with all its settings (prefixes
+  `cbtn`, `ebtn`, `vbtn`, `xbtn`; 0.172.0: Content > each button's type, size and icon, Style > its icon, the hover
+  animation, and every color with the globe), side by side and wrapping on a phone (Style > Buttons layout: alignment, stretch, gap, messages).
   Edit turns this collection's Record field widgets on the page into inputs (`Classes\Field_Input`: boxes, dropdowns,
   choices with a "how many" box for choices with a number field; files, signatures, choice cards and Totals stay as
   they are). Save sends every input; the server keeps the record's other answers, checks the changed ones with the

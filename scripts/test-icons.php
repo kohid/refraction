@@ -27,7 +27,10 @@ t( 'svg paints with currentColor', false !== strpos( $svg, 'fill="currentColor"'
 $labelled = Icons::svg( 'settings', [ 'label' => 'Open "settings"', 'size' => 20, 'class' => 'a b' ] );
 t( 'a label makes the icon an image with an accessible name', false !== strpos( $labelled, 'role="img"' ) && false !== strpos( $labelled, 'aria-label="Open &quot;settings&quot;"' ) && false === strpos( $labelled, 'aria-hidden' ) );
 t( 'label is escaped', false === strpos( $labelled, 'aria-label="Open "settings""' ) );
-t( 'class and size apply', false !== strpos( $labelled, 'class="refraction-icon a b"' ) && false !== strpos( $labelled, 'width="20"' ) );
+t( 'class and size apply', false !== strpos( $labelled, 'class="rf-svg-icon a b"' ) && false !== strpos( $labelled, 'width="20"' ) );
+// Not the Icon widget's class (0.172.0): its stylesheet paints .refraction-icon grey at 50px, so a close or status icon
+// drawn with it ignored its button's color wherever that stylesheet loads (always in the editor).
+t( 'not the Icon widget\'s class', false === strpos( $labelled, 'refraction-icon' ) );
 t( 'size is clamped', false !== strpos( Icons::svg( 'settings', [ 'size' => 5000 ] ), 'width="256"' ) && false !== strpos( Icons::svg( 'settings', [ 'size' => 1 ] ), 'width="8"' ) );
 t( 'an unknown icon prints nothing', '' === Icons::svg( 'no-such-icon' ) );
 t( 'a hostile name prints nothing', '' === Icons::svg( '../../index.json' ) );

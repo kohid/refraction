@@ -1,6 +1,7 @@
 <?php
 namespace Refraction\Modules\RingDiagram\Widgets;
 
+use Refraction\Core\Utils\Color_Value;
 use Refraction\Controls_Manager;
 use Refraction\Group_Control_Background;
 use Refraction\Group_Control_Border;
@@ -1044,17 +1045,10 @@ class Ring_Diagram extends Widget_Nested_Base {
 
 	/** A point's color: its own, or the palette in turn. */
 	private static function color( array $item, int $n ): string {
-		$own = sanitize_hex_color( (string) ( $item['color'] ?? '' ) );
+		// Its own color, or a global one (0.172.0: saved as a link with no value).
+		$own = Color_Value::of( $item, 'color' );
 
-		if ( $own ) {
-			return $own;
-		}
-
-		if ( preg_match( '/^(rgba?|hsla?)\([\d\s.,%]+\)$/', (string) ( $item['color'] ?? '' ) ) ) {
-			return (string) $item['color'];
-		}
-
-		return self::PALETTE[ $n % count( self::PALETTE ) ];
+		return Color_Value::is_color( $own ) ? $own : self::PALETTE[ $n % count( self::PALETTE ) ];
 	}
 
 

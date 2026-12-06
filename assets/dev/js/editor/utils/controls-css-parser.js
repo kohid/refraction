@@ -113,10 +113,16 @@ ControlsCSSParser = refractionModules.ViewModule.extend( {
 						} );
 					}
 
-					// This regex handles a case where a control's selector property value includes more than one CSS selector.
-					// Example: 'selector' => 'background: {{VALUE}}; background-color: {{VALUE}};'.
-					// Each declaration keeps its !important (a global would otherwise lose to what it had to beat).
-					outputCssProperty = cssProperty.replace( /(:)[^;]+(;?)/g, ( match, colon, end ) => colon + selectorGlobalValue + ( /!\s*important/i.test( match ) ? ' !important' : '' ) + end );
+					// A color goes where {{VALUE}} is (0.172.0, as core/files/css/base.php): "border-top: 1px solid {{VALUE}}"
+					// keeps its width and style, and the string's other declarations stay as written.
+					if ( 'color' === control.type && cssProperty.includes( '{{VALUE}}' ) ) {
+						outputCssProperty = cssProperty.replace( /\{\{VALUE\}\}/g, selectorGlobalValue );
+					} else {
+						// This regex handles a case where a control's selector property value includes more than one CSS selector.
+						// Example: 'selector' => 'background: {{VALUE}}; background-color: {{VALUE}};'.
+						// Each declaration keeps its !important (a global would otherwise lose to what it had to beat).
+						outputCssProperty = cssProperty.replace( /(:)[^;]+(;?)/g, ( match, colon, end ) => colon + selectorGlobalValue + ( /!\s*important/i.test( match ) ? ' !important' : '' ) + end );
+					}
 				}
 			} else {
 				try {

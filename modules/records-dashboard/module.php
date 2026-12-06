@@ -28,7 +28,7 @@ class Module extends BaseModule {
 	const CATEGORY = 'refraction-records';
 
 	/** One Record field widget for each Form Builder field type (0.168.0), in the Record Fields category. */
-	const FIELD_WIDGETS = [ 'Record_Actions', 'Record_Status', 'Record_Reference', 'Record_Total_Amount', 'Record_Itemization', 'Record_Field_Text', 'Record_Field_Address', 'Record_Field_Textarea', 'Record_Field_Name', 'Record_Field_Number', 'Record_Field_Currency', 'Record_Field_Email', 'Record_Field_Phone', 'Record_Field_Url', 'Record_Field_Country', 'Record_Field_Date', 'Record_Field_Time', 'Record_Field_Datetime', 'Record_Field_Select', 'Record_Field_Radio', 'Record_Field_Checkbox', 'Record_Field_Choice_Set', 'Record_Field_Toggle', 'Record_Field_Rating', 'Record_Field_File', 'Record_Field_Signature', 'Record_Field_Hidden', 'Record_Field_Total', 'Record_Field_Promo', 'Record_Field_Account' ];
+	const FIELD_WIDGETS = [ 'Record_Actions', 'Record_Status', 'Record_Booking_Status', 'Record_Reference', 'Record_Sub_Total', 'Record_Total_Amount', 'Record_Itemization', 'Record_Field_Text', 'Record_Field_Address', 'Record_Field_Textarea', 'Record_Field_Name', 'Record_Field_Number', 'Record_Field_Currency', 'Record_Field_Email', 'Record_Field_Phone', 'Record_Field_Url', 'Record_Field_Country', 'Record_Field_Date', 'Record_Field_Time', 'Record_Field_Datetime', 'Record_Field_Select', 'Record_Field_Radio', 'Record_Field_Checkbox', 'Record_Field_Choice_Set', 'Record_Field_Toggle', 'Record_Field_Rating', 'Record_Field_File', 'Record_Field_Signature', 'Record_Field_Hidden', 'Record_Field_Total', 'Record_Field_Promo', 'Record_Field_Account' ];
 
 	public function get_name() {
 		return 'records-dashboard';
@@ -64,6 +64,56 @@ class Module extends BaseModule {
 			], REFRACTION_VERSION, true );
 			wp_add_inline_script( $this->get_name(), 'window.refractionRecordsFields = ' . wp_json_encode( Classes\Records_View::fields_by_collection() ) . ';', 'before' );
 		} );
+
+		add_action( 'refraction/document/after_save', [ $this, 'add_new_statuses' ], 10, 2 );
+	}
+
+	/** Widgets that list statuses of their own (Widgets\Record_Status::status_rows()). */
+	const STATUS_WIDGETS = [ 'refraction-record-status', 'refraction-record-booking-status' ];
+
+	/**
+	 * A status named in a Record Status or Booking Status widget that its collection does not have yet is added to the
+	 * collection when the page is saved (0.172.0), so it can be set; only by those who may change collections.
+	 *
+	 * The elements come from the save itself: `$document->get_elements_data()` would turn a page with no builder data into
+	 * builder data, which saves the document again and runs this again, without end (an empty page never opened).
+	 *
+	 * @param \Refraction\Core\Base\Document $document
+	 * @param array                          $data     What was saved (`elements` when the layout was).
+	 */
+	public function add_new_statuses( $document, $data = [] ): void {
+		if ( empty( $data['elements'] ) || ! is_array( $data['elements'] ) || ! \Refraction\Modules\FormBuilder\Module::can_manage() ) {
+			return;
+		}
+
+		$rows = [];
+
+		\Refraction\Plugin::$instance->db->iterate_data( $data['elements'], static function ( $element ) use ( &$rows ) {
+			$slug = (string) ( $element['settings']['collection'] ?? '' );
+
+			if ( in_array( $element['widgetType'] ?? '', self::STATUS_WIDGETS, true ) && '' !== $slug && ! empty( $element['settings']['statuses'] ) ) {
+				$rows[ $slug ] = array_merge( $rows[ $slug ] ?? [], (array) $element['settings']['statuses'] );
+			}
+
+			return $element;
+		} );
+
+		$collections = Classes\Records_View::collections();
+
+		foreach ( $rows as $slug => $list ) {
+			$definition = $collections->all()[ $slug ] ?? null;
+
+			if ( ! $definition ) {
+				continue;
+			}
+
+			$merged = Classes\Status_List::merged( $definition['statuses'], $list );
+
+			if ( $merged !== $definition['statuses'] ) {
+				$definition['statuses'] = $merged;
+				$collections->save( $definition, $slug );
+			}
+		}
 	}
 
 	/**

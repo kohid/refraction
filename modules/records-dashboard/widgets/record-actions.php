@@ -5,6 +5,7 @@ use Refraction\Controls_Manager;
 use Refraction\Group_Control_Typography;
 use Refraction\Includes\Widgets\Parts\Part_Controls;
 use Refraction\Modules\RecordsDashboard\Base\Record_Field;
+use Refraction\Modules\RecordsDashboard\Classes\Records_View;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -158,10 +159,25 @@ class Record_Actions extends Record_Field {
 			'vbtn' => [ esc_html__( 'Save button', 'refraction' ), [ 'edit_on' => 'yes' ] ],
 			'xbtn' => [ esc_html__( 'Cancel button', 'refraction' ), [ 'edit_on' => 'yes' ] ],
 		] as $prefix => $part ) {
-			Part_Controls::add( $this, 'button', $prefix, [
-				'section_style' => [ 'label' => $part[0] ],
-			], [ 'condition' => $part[1], 'global_defaults' => false ] );
+			self::button_parts( $this, $prefix, $part[0], $part[1] );
 		}
+	}
+
+	/** The parts' prefixes. */
+	const PARTS = [ 'cbtn', 'ebtn', 'vbtn', 'xbtn' ];
+
+	/**
+	 * A button part with the Button widget's settings (0.172.0: its icon, size and type too): Content > the button
+	 * (its words are the widget's own setting), Style > the button and its icon. `$exclude`: more Button settings the
+	 * widget gives each button itself (a status's icon).
+	 */
+	public static function button_parts( $widget, string $prefix, string $label, array $condition, array $exclude = [] ): void {
+		Part_Controls::add( $widget, 'button', $prefix, [
+			'section_button' => [ 'label' => $label ],
+			'section_style' => [ 'label' => $label ],
+			/* translators: %s: A button's name, such as Confirm button. */
+			'section_style_icon' => [ 'label' => sprintf( esc_html__( '%s icon', 'refraction' ), $label ) ],
+		], [ 'condition' => $condition, 'global_defaults' => false, 'exclude' => array_merge( [ 'text', 'link', 'button_css_id' ], $exclude ) ] );
 	}
 
 	protected function config( array $s ): array {
@@ -175,6 +191,7 @@ class Record_Actions extends Record_Field {
 			'sw' => (string) ( $s['save_text'] ?? '' ),
 			'xw' => (string) ( $s['cancel_text'] ?? '' ),
 			'done' => (string) ( $s['saved_text'] ?? '' ),
+			'bp' => Records_View::part_looks( $s, self::PARTS ),
 		] + parent::config( $s );
 	}
 }

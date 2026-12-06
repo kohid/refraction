@@ -1393,7 +1393,8 @@ html.rf-sbp-lock body {
 
 // Picked choices with their prices (0.171.0): a list, or lines like a receipt (name and price, then "$24 × 3" and the
 // choice's description under the name).
-.rf-rf-value:has(> .rf-rf-items.is-lines) {
+.rf-rf-value:has(> .rf-rf-items.is-lines),
+.rf-rf-value:has(> .rf-bs) {
 	align-self: stretch;
 	width: 100%;
 }
@@ -1721,41 +1722,50 @@ html.rf-sbp-lock body {
 	}
 }
 
-// Record Status (0.171.0).
+// Record Status (0.171.0). Its status buttons are Button parts (0.172.0): the status's color is their starting look
+// (stronger than the Button's own grey, weaker than the part's settings: `{{WRAPPER}} .rf-part-stbtn .refraction-button`).
 .rf-rs {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px;
 	justify-content: var(--rf-rf-align);
+
+	.rf-part--button,
+	.refraction-button-wrapper {
+		display: contents;
+	}
 }
 
-.rf-rs__btn,
+.rf-rs .refraction-button.rf-rs__btn,
 .rf-rs__badge {
 	display: inline-flex;
 	align-items: center;
+	gap: 6px;
 	min-height: 36px;
 	padding: 6px 14px;
-	border: 1px solid color-mix(in srgb, var(--rf-rec-badge) 30%, #e7eaf0);
+	border: 1px solid color-mix(in srgb, var(--rf-rec-badge, #6b7280) 30%, #e7eaf0);
 	border-radius: 999px;
 	background: #fff;
-	color: var(--rf-rec-badge);
+	color: var(--rf-rec-badge, #6b7280);
+	fill: currentColor;
 	font: inherit;
 	font-weight: 600;
 	line-height: 1.2;
 }
 
-.rf-rs__btn {
+.rf-rs .refraction-button.rf-rs__btn {
 	cursor: pointer;
 
 	&:hover,
 	&:focus-visible {
-		background: color-mix(in srgb, var(--rf-rec-badge) 9%, #fff);
+		background: color-mix(in srgb, var(--rf-rec-badge, #6b7280) 9%, #fff);
+		color: var(--rf-rec-badge, #6b7280);
 	}
 
 	&.is-current {
-		border-color: var(--rf-rec-badge);
-		background: var(--rf-rec-badge);
+		border-color: var(--rf-rec-badge, #6b7280);
+		background: var(--rf-rec-badge, #6b7280);
 		color: #fff;
 		cursor: default;
 	}
@@ -1766,8 +1776,18 @@ html.rf-sbp-lock body {
 }
 
 .rf-rs__badge {
-	border-color: var(--rf-rec-badge);
-	background: color-mix(in srgb, var(--rf-rec-badge) 13%, transparent);
+	border-color: var(--rf-rec-badge, #6b7280);
+	background: color-mix(in srgb, var(--rf-rec-badge, #6b7280) 13%, transparent);
+}
+
+.rf-rs__icon {
+	display: inline-flex;
+	font-size: 1em;
+
+	svg {
+		width: 1em;
+		height: 1em;
+	}
 }
 
 .rf-rs__select {
@@ -1797,7 +1817,8 @@ html.rf-sbp-lock body {
 	align-items: center;
 	gap: 10px;
 
-	.rf-part--button {
+	.rf-part--button,
+	.refraction-button-wrapper {
 		display: contents;
 	}
 
@@ -1838,4 +1859,139 @@ html.rf-sbp-lock body {
 .rf-rf.is-loading .rf-rs {
 	opacity: .6;
 	pointer-events: none;
+}
+
+// Promo code with what it took off (0.172.0).
+.rf-rf-promo {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4em;
+}
+
+.rf-rf-promo__percent {
+	padding: 0.15em 0.55em;
+	border-radius: 999px;
+	background: color-mix(in srgb, #1f8a4c 12%, transparent);
+	color: #1f8a4c;
+	font-size: 0.86em;
+	font-weight: 600;
+}
+
+.rf-rf-promo__amount {
+	color: #1f8a4c;
+	font-weight: 600;
+}
+
+// Current Booking Status (0.172.0): a tracker of the statuses; done ones ticked, the current one in its color. Across by
+// default and down on a phone (Content > Direction writes the --rf-bs-* values below for each device).
+.rf-bs {
+	--rf-bs-dot: 32px;
+	width: 100%;
+	--rf-bs-t: 2px;
+	--rf-bs-line: #e1e5ec;
+	display: flex;
+	flex-direction: var(--rf-bs-dir, row);
+	gap: 0;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.rf-bs__step {
+	--rf-bs-fill: var(--rf-rec-badge, #3654d1);
+	position: relative;
+	display: flex;
+	flex: 1 1 0;
+	flex-direction: var(--rf-bs-step, column);
+	align-items: var(--rf-bs-items, center);
+	gap: 8px;
+	min-width: 0;
+	padding-bottom: var(--rf-bs-pad, 0px);
+	color: #6b7280;
+	text-align: var(--rf-bs-text, center);
+
+	// The line to the next status.
+	&:not(:last-child)::after {
+		content: "";
+		position: absolute;
+		top: var(--rf-bs-lt, calc(var(--rf-bs-dot) / 2 - var(--rf-bs-t) / 2));
+		bottom: var(--rf-bs-lb, auto);
+		left: var(--rf-bs-ll, calc(50% + var(--rf-bs-dot) / 2 + 6px));
+		width: var(--rf-bs-lw, calc(100% - var(--rf-bs-dot) - 12px));
+		height: var(--rf-bs-lh, var(--rf-bs-t));
+		border-radius: var(--rf-bs-t);
+		background-color: var(--rf-bs-line);
+	}
+
+	&.is-done::after {
+		background-color: var(--rf-bs-fill);
+	}
+}
+
+.rf-bs__dot {
+	position: relative;
+	z-index: 1;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: var(--rf-bs-dot);
+	height: var(--rf-bs-dot);
+	border: var(--rf-bs-t) solid var(--rf-bs-line);
+	border-radius: 50%;
+	background: #fff;
+	color: #6b7280;
+	fill: currentColor;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1;
+
+	svg {
+		width: 1em;
+		height: 1em;
+	}
+}
+
+.rf-bs__label {
+	// Down (--rf-bs-down: 1): level with the middle of the dot beside it.
+	padding-top: calc((var(--rf-bs-dot) - 1.3em) / 2 * var(--rf-bs-down, 0));
+	overflow-wrap: break-word;
+	word-break: normal;
+	line-height: 1.3;
+}
+
+.rf-bs__step.is-done .rf-bs__dot {
+	border-color: var(--rf-bs-fill);
+	background: var(--rf-bs-fill);
+	color: #fff;
+}
+
+.rf-bs__step.is-done .rf-bs__label {
+	color: #2b2f36;
+}
+
+.rf-bs__step.is-current {
+	.rf-bs__dot {
+		border-color: var(--rf-bs-fill);
+		background: var(--rf-bs-fill);
+		box-shadow: 0 0 0 4px color-mix(in srgb, var(--rf-bs-fill) 22%, transparent);
+		color: #fff;
+	}
+
+	.rf-bs__label {
+		color: var(--rf-bs-fill);
+		font-weight: 600;
+	}
+}
+
+.rf-bs__step.is-off {
+	opacity: .55;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.rf-bs__dot,
+	.rf-bs__step::after {
+		transition: background-color .3s, border-color .3s, box-shadow .3s;
+	}
 }

@@ -1,6 +1,7 @@
 <?php
 namespace Refraction\Modules\ImageStack\Widgets;
 
+use Refraction\Core\Utils\Color_Value;
 use Refraction\Controls_Manager;
 use Refraction\Group_Control_Image_Size;
 use Refraction\Modules\NestedElements\Base\Widget_Nested_Base;
@@ -610,7 +611,8 @@ class Image_Stack extends Widget_Nested_Base {
 					<?php foreach ( $items as $index => $item ) :
 						$picture = self::picture( $settings, $item );
 						$name = wp_strip_all_tags( (string) ( $item['item_title'] ?? '' ) );
-						$color = sanitize_hex_color( (string) ( $item['color'] ?? '' ) ) ?: '';
+						$color = Color_Value::of( $item, 'color' );
+						$color = Color_Value::is_color( $color ) ? $color : '';
 						?>
 						<button type="button" class="rf-is__card refraction-repeater-item-<?php echo esc_attr( $item['_id'] ?? $index ); ?><?php echo 0 === $index ? ' is-front' : ''; ?>" data-index="<?php echo (int) $index; ?>" aria-label="<?php echo esc_attr( sprintf( '%d / %d%s', $index + 1, $total, '' !== $name ? ' - ' . $name : '' ) ); ?>"<?php echo $color ? ' style="--rf-is-card-color:' . esc_attr( $color ) . '"' : ''; ?>>
 							<?php if ( '' !== $picture['url'] ) : ?>

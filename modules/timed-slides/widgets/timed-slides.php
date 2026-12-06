@@ -1,6 +1,7 @@
 <?php
 namespace Refraction\Modules\TimedSlides\Widgets;
 
+use Refraction\Core\Utils\Color_Value;
 use Refraction\Controls_Manager;
 use Refraction\Group_Control_Border;
 use Refraction\Group_Control_Box_Shadow;
@@ -855,7 +856,10 @@ class Timed_Slides extends Widget_Nested_Base {
 
 	/** Inline style of a slide's background and card: its picture (or video thumbnail) and color. */
 	private static function picture_css( array $slide ): string {
-		return Slides::background_css( $slide ) . ( ! empty( $slide['background_color'] ) ? 'background-color:' . esc_attr( $slide['background_color'] ) . ';' : '' );
+		// A global color is saved as a link with no value (0.172.0): Color_Value follows it.
+		$color = Color_Value::of( $slide, 'background_color' );
+
+		return Slides::background_css( $slide ) . ( Color_Value::is_color( $color ) ? 'background-color:' . esc_attr( $color ) . ';' : '' );
 	}
 
 	private static function sound_button( array $slide, int $index ): string {

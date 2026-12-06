@@ -1,6 +1,7 @@
 <?php
 namespace Refraction\Modules\BuildScene\Widgets;
 
+use Refraction\Core\Utils\Color_Value;
 use Refraction\Controls_Manager;
 use Refraction\Group_Control_Typography;
 use Refraction\Modules\BuildScene\Classes\Glb_File;
@@ -546,8 +547,9 @@ class Build_Scene extends Widget_Base {
 				'label' => mb_substr( sanitize_text_field( (string) ( $row['part_label'] ?? '' ) ), 0, 80 ),
 				'link' => esc_url_raw( (string) ( $row['part_link']['url'] ?? '' ) ),
 				'newTab' => 'on' === ( $row['part_link']['is_external'] ?? '' ),
-				'color' => $color( $row['part_color'] ?? '' ),
-				'glow' => $color( $row['part_glow'] ?? '' ),
+				// The scene needs the color itself: a global color is followed to the kit's value (0.172.0).
+				'color' => $color( Color_Value::of( $row, 'part_color', true ) ),
+				'glow' => $color( Color_Value::of( $row, 'part_glow', true ) ),
 				'opacity' => $num( $row['part_opacity'] ?? null, 0, 100 ),
 				'metal' => $num( $row['part_metal'] ?? null, 0, 100 ),
 				'rough' => $num( $row['part_rough'] ?? null, 0, 100 ),

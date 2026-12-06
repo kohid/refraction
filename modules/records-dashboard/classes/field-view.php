@@ -2,6 +2,7 @@
 namespace Refraction\Modules\RecordsDashboard\Classes;
 
 use Refraction\Modules\FormBuilder\Classes\Schema;
+use Refraction\Icons_Manager;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -74,7 +75,7 @@ class Field_View {
 	/** The label and the value of the config's field in a record. */
 	public static function html( array $definition, array $config, array $record ): string {
 		// The widgets about the whole record (0.171.0): its reference, its total, its itemization.
-		if ( in_array( $config['k'] ?? '', [ 'reference', 'sum', 'items', 'status', 'actions' ], true ) ) {
+		if ( in_array( $config['k'] ?? '', [ 'reference', 'sum', 'items', 'status', 'actions', 'tracker' ], true ) ) {
 			$label = 'custom' === ( $config['lm'] ?? '' ) ? (string) ( $config['lt'] ?? '' ) : ( 'none' === ( $config['lm'] ?? '' ) ? '' : (string) ( $config['dl'] ?? '' ) );
 			$method = 'record_' . $config['k'];
 			$value = self::$method( $definition, $config, $record );
@@ -125,6 +126,10 @@ class Field_View {
 			return '';
 		}
 
+		if ( 'promo' === $field['type'] && '' !== (string) ( $config['off'] ?? '' ) ) {
+			return self::promo( $definition, $field, $record, $config );
+		}
+
 		switch ( self::KINDS[ $field['type'] ] ?? 'text' ) {
 			case 'textarea':
 				$text = Records_View::text( $definition, $record, $field['key'] );
@@ -147,14 +152,22 @@ class Field_View {
 				return self::link( $look, $text, preg_replace( '#^https?://(www\.)?#i', '', rtrim( $text, '/' ) ), $config, true );
 
 			case 'number':
+				// A number with a price for each (0.172.0): its line, or the price beside the number.
+				$priced = ! empty( $field['unit_prices'] ) || null !== ( $field['unit_price'] ?? null );
+
+				if ( $priced && 'lines' === $look ) {
+					return self::items( $definition, $field, Record_Prices::lines( $definition, $record, [ $field['key'] ] ), 'lines', $config );
+				}
+
 				if ( 'plain' === $look && is_numeric( $raw ) ) {
 					$decimals = (string) ( $config['dec'] ?? '' );
 					$text = '' === $decimals ? number_format_i18n( (float) $raw, self::decimals_of( (string) $raw ) ) : number_format_i18n( (float) $raw, (int) $decimals );
-
-					return self::affixed( $text, $config );
+					$html = self::affixed( $text, $config );
+				} else {
+					$html = self::affixed( Records_View::text( $definition, $record, $field['key'] ), $config );
 				}
 
-				return self::affixed( Records_View::text( $definition, $record, $field['key'] ), $config );
+				return $priced ? $html . self::number_price( $definition, $field, $record, $config ) : $html;
 
 			case 'money':
 				return self::affixed( Records_View::text( $definition, $record, $field['key'] ), $config );
@@ -304,6 +317,51 @@ class Field_View {
 	}
 
 	/**
+	 * A promo code with what it took off (0.172.0): config off percent / amount / both, ot the percent words ("%s% off").
+	 * A code worth a fixed amount shows the amount.
+	 */
+	private static function promo( array $definition, array $field, array $record, array $config ): string {
+		$html = self::affixed( Records_View::text( $definition, $record, $field['key'] ), $config );
+		$subtotal = Record_Prices::subtotal( Record_Prices::lines( $definition, $record ) );
+		$discount = Record_Prices::discount( $definition, $record, $subtotal );
+
+		if ( ! $discount || $discount['code'] !== Schema::promo_code( $record['values'][ $field['key'] ] ?? '' ) ) {
+			return $html;
+		}
+
+		$off = (string) $config['off'];
+		$parts = [];
+
+		if ( 'amount' !== $off && 'percent' === $discount['kind'] ) {
+			/* translators: %s: A percent, such as 10. */
+			$words = '' !== (string) ( $config['ot'] ?? '' ) ? (string) $config['ot'] : __( '%s% off', 'refraction' );
+			$parts[] = '<span class="rf-rf-promo__percent">' . esc_html( str_replace( '%s', rtrim( rtrim( number_format_i18n( $discount['value'], 2 ), '0' ), '.,' ), $words ) ) . '</span>';
+		}
+
+		if ( 'percent' !== $off || 'percent' !== $discount['kind'] ) {
+			$parts[] = '<span class="rf-rf-promo__amount">−' . esc_html( Records_View::money( $definition, null, (string) $discount['amount'] ) ) . '</span>';
+		}
+
+		return '<span class="rf-rf-promo">' . $html . ' ' . implode( ' ', $parts ) . '</span>';
+	}
+
+	/** " ($20.00, $10.00 × 2)" after a Number with a price for each, as the widget's Price settings ask (0.172.0). */
+	private static function number_price( array $definition, array $field, array $record, array $config ): string {
+		$line = Record_Prices::lines( $definition, $record, [ $field['key'] ] )[0] ?? null;
+
+		if ( ! $line || null === $line['amount'] || ( array_key_exists( 'pr', $config ) && ! $config['pr'] ) ) {
+			return '';
+		}
+
+		$money = static function ( $n ) use ( $definition, $field ): string {
+			return Records_View::money( $definition, $field, (string) $n );
+		};
+		$each = ( ! array_key_exists( 'ea', $config ) || $config['ea'] ) && $line['count'] > 1 && null !== $line['unit'] ? ', ' . $money( $line['unit'] ) . ' × ' . $line['count'] : '';
+
+		return ' <span class="rf-rf-item__price">(' . esc_html( $money( $line['amount'] ) . $each ) . ')</span>';
+	}
+
+	/**
 	 * Picked choices in the widget's look, each with what is switched on: its price, the price of one and how many
 	 * ("$24 × 3"), its description and its badge from the form. Config: pr price, ea price of one, dt description,
 	 * bd badge, sum a line with their total (Lines look).
@@ -324,9 +382,10 @@ class Field_View {
 			$money = static function ( $n ) use ( $definition, $field, $own ): string {
 				return Records_View::money( $definition, $own ? $own : ( '' !== $field['key'] ? $field : null ), (string) $n );
 			};
-			$name = $item['label'] . ( $item['count'] > 1 ? ' × ' . $item['count'] : '' );
 			$price = $on( 'pr', true ) && null !== $item['amount'] ? $money( $item['amount'] ) : '';
 			$each = '' !== $price && $on( 'ea', true ) && $item['count'] > 1 ? ( null !== $item['unit'] ? $money( $item['unit'] ) . ' × ' . $item['count'] : '× ' . $item['count'] ) : '';
+			// How many shows once: in "$24.00 × 3" when that shows, else after the name (0.172.0).
+			$name = $item['label'] . ( $item['count'] > 1 && '' === $each ? ' × ' . $item['count'] : '' );
 			$text = $on( 'dt', false ) ? $item['text'] : '';
 			$badge = $on( 'bd', false ) ? $item['badge'] : '';
 			$parts[] = compact( 'name', 'price', 'each', 'text', 'badge' ) + [ 'amount' => $item['amount'] ];
@@ -405,9 +464,17 @@ class Field_View {
 		return $html;
 	}
 
-	/** The record's total (0.171.0): src auto (its Total field, else the prices added up), field (f) or lines. */
+	/** The record's total (0.171.0): src auto (its Total field, else the prices added up), field (f), lines or sub. */
 	private static function record_sum( array $definition, array $config, array $record ): string {
 		$src = (string) ( $config['src'] ?? 'auto' );
+
+		// Sub Total (0.172.0): the priced answers before the discount.
+		if ( 'sub' === $src ) {
+			$lines = Record_Prices::lines( $definition, $record );
+
+			return $lines ? '<span class="rf-rf-amount">' . self::affixed( Records_View::money( $definition, null, (string) Record_Prices::subtotal( $lines ) ), $config ) . '</span>' : '';
+		}
+
 		$amount = 'lines' === $src ? null : Record_Prices::stored_total( $definition, $record, 'field' === $src ? (string) ( $config['f'] ?? '' ) : '' );
 
 		if ( null === $amount && 'field' !== $src ) {
@@ -428,23 +495,24 @@ class Field_View {
 
 	/**
 	 * The record's status (0.171.0, Record Status): a button per status, a dropdown or one "Mark as …" button for those
-	 * who may change it (the script sends the change), else a badge. Config: look, to (Mark as), nt (its words).
+	 * who may change it (the script sends the change), else a badge. Config: look, to (Mark as), nt (its words), st (the
+	 * widget's own statuses, Status_List), bp (its Button parts' looks).
 	 */
 	private static function record_status( array $definition, array $config, array $record ): string {
 		$current = (string) ( $record['status'] ?? '' );
 		$look = (string) ( $config['look'] ?? 'buttons' );
-		$color = static function ( array $status ): string {
-			return Records_View::COLORS[ $status['color'] ] ?? Records_View::COLORS['secondary'];
-		};
+		$shown = Status_List::shown( $definition['statuses'], (array) ( $config['st'] ?? [] ) );
+		$looks = (array) ( $config['bp'] ?? [] );
 		$now = null;
 
-		foreach ( $definition['statuses'] as $status ) {
-			if ( $status['key'] === $current ) {
+		// The record's status, as the widget shows it, else as the collection has it.
+		foreach ( array_merge( $shown, Status_List::shown( $definition['statuses'], [] ) ) as $status ) {
+			if ( ! $now && $status['key'] === $current ) {
 				$now = $status;
 			}
 		}
 
-		$badge = $now ? '<span class="rf-rs__badge" style="--rf-rec-badge:' . esc_attr( $color( $now ) ) . '">' . esc_html( $now['label'] ) . '</span>' : '';
+		$badge = $now ? self::status_badge( $now ) : '';
 
 		if ( 'badge' === $look || ! Records_View::can_change( (string) ( $config['a'] ?? 'admins' ) ) ) {
 			return $badge;
@@ -453,7 +521,11 @@ class Field_View {
 		if ( 'select' === $look ) {
 			$html = '<select class="rf-rs__select" aria-label="' . esc_attr__( 'Status', 'refraction' ) . '">';
 
-			foreach ( $definition['statuses'] as $status ) {
+			if ( $now && ! in_array( $current, array_column( $shown, 'key' ), true ) ) {
+				$shown = array_merge( [ $now ], $shown );
+			}
+
+			foreach ( $shown as $status ) {
 				$html .= '<option value="' . esc_attr( $status['key'] ) . '"' . selected( $current, $status['key'], false ) . '>' . esc_html( $status['label'] ) . '</option>';
 			}
 
@@ -463,8 +535,8 @@ class Field_View {
 		if ( 'next' === $look ) {
 			$to = null;
 
-			foreach ( $definition['statuses'] as $status ) {
-				if ( $status['key'] === ( $config['to'] ?? '' ) ) {
+			foreach ( array_merge( $shown, Status_List::shown( $definition['statuses'], [] ) ) as $status ) {
+				if ( ! $to && $status['key'] === ( $config['to'] ?? '' ) ) {
 					$to = $status;
 				}
 			}
@@ -476,17 +548,122 @@ class Field_View {
 			/* translators: %s: A status, such as Confirmed. */
 			$words = '' !== (string) ( $config['nt'] ?? '' ) ? (string) $config['nt'] : sprintf( __( 'Mark as %s', 'refraction' ), $to['label'] );
 
-			return '<div class="rf-rs is-next">' . $badge . Records_View::part_button( 'sbtn', 'rf-rs__next', $words, '', [ 'data-status' => $to['key'] ] ) . '</div>';
+			return '<div class="rf-rs is-next">' . $badge . Records_View::part_button( 'sbtn', 'rf-rs__next', $words, '', [ 'data-status' => $to['key'] ], $looks['sbtn'] ?? [] ) . '</div>';
 		}
 
 		$html = '';
 
-		foreach ( $definition['statuses'] as $status ) {
+		foreach ( $shown as $status ) {
 			$on = $status['key'] === $current;
-			$html .= '<button type="button" class="rf-rs__btn' . ( $on ? ' is-current' : '' ) . '" style="--rf-rec-badge:' . esc_attr( $color( $status ) ) . '" data-status="' . esc_attr( $status['key'] ) . '" aria-pressed="' . ( $on ? 'true' : 'false' ) . '">' . esc_html( $status['label'] ) . '</button>';
+			$own = (array) ( $looks['stbtn'] ?? [] );
+
+			if ( $status['icon'] ) {
+				$own['selected_icon'] = $status['icon'];
+			}
+
+			$html .= Records_View::part_button( 'stbtn', trim( 'rf-rs__btn ' . ( $on ? 'is-current ' : '' ) . $status['class'] ), $status['label'], '', array_filter( [
+				'style' => '' !== $status['hex'] ? '--rf-rec-badge:' . $status['hex'] : '',
+				'data-status' => $status['key'],
+				'aria-pressed' => $on ? 'true' : 'false',
+			] ), $own );
 		}
 
 		return '<div class="rf-rs is-buttons" role="group" aria-label="' . esc_attr__( 'Status', 'refraction' ) . '">' . $html . '</div>';
+	}
+
+	/**
+	 * Where the booking stands (0.172.0, Current Booking Status): a tracker of the statuses (look tracker) with those
+	 * before the current one done, or the current status as a badge. Config: st (the widget's statuses), in (what the
+	 * dots hold: icon, number, none), end (statuses that end it: on the track only when the booking has one).
+	 */
+	private static function record_tracker( array $definition, array $config, array $record ): string {
+		$current = (string) ( $record['status'] ?? '' );
+		$shown = Status_List::shown( $definition['statuses'], (array) ( $config['st'] ?? [] ) );
+		$ends = array_map( 'strtolower', (array) ( $config['end'] ?? [] ) );
+		$now = null;
+
+		foreach ( array_merge( $shown, Status_List::shown( $definition['statuses'], [] ) ) as $status ) {
+			if ( ! $now && $status['key'] === $current ) {
+				$now = $status;
+			}
+		}
+
+		if ( 'badge' === ( $config['look'] ?? '' ) ) {
+			return $now ? self::status_badge( $now ) : '';
+		}
+
+		$ending = $now && in_array( strtolower( $now['label'] ), $ends, true );
+		$steps = [];
+
+		foreach ( $shown as $status ) {
+			$is_end = in_array( strtolower( $status['label'] ), $ends, true );
+
+			// An ending status shows only when the booking has it, in place of those after it.
+			if ( $is_end && $status['key'] !== $current ) {
+				continue;
+			}
+
+			$steps[] = $status;
+
+			if ( $ending && $status['key'] === $current ) {
+				break;
+			}
+		}
+
+		if ( $ending && ! in_array( $current, array_column( $steps, 'key' ), true ) ) {
+			$steps[] = $now;
+		}
+
+		$at = array_search( $current, array_column( $steps, 'key' ), true );
+
+		if ( false === $at ) {
+			return $now ? self::status_badge( $now ) : '';
+		}
+
+		$inside = (string) ( $config['in'] ?? 'icon' );
+		$html = '';
+
+		foreach ( $steps as $i => $status ) {
+			$state = $i < $at ? 'done' : ( $i === $at ? 'current' : 'next' );
+
+			// A booking that ended (Cancelled) did not pass the steps before it: they are shown as not reached.
+			if ( $ending && $i < $at ) {
+				$state = 'off';
+			}
+
+			$mark = '';
+
+			if ( 'none' !== $inside ) {
+				if ( 'done' === $state ) {
+					$mark = Records_View::icon( 'check', 18 );
+				} elseif ( 'icon' === $inside && $status['icon'] ) {
+					$mark = Icons_Manager::try_get_icon_html( $status['icon'], [ 'aria-hidden' => 'true' ] );
+				} else {
+					$mark = '<span>' . (int) ( $i + 1 ) . '</span>';
+				}
+			}
+
+			$html .= '<li class="' . esc_attr( trim( 'rf-bs__step is-' . $state . ( $ending && $i === $at ? ' is-end' : '' ) . ' ' . $status['class'] ) ) . '"'
+				. ( '' !== $status['hex'] ? ' style="--rf-rec-badge:' . esc_attr( $status['hex'] ) . '"' : '' )
+				. ( 'current' === $state ? ' aria-current="step"' : '' ) . '>'
+				. '<span class="rf-bs__dot">' . $mark . '</span>'
+				. '<span class="rf-bs__label">' . esc_html( $status['label'] ) . '</span></li>';
+		}
+
+		/* translators: 1: The current status, such as Confirmed. 2: Its place, 3: how many statuses there are. */
+		$said = sprintf( __( 'Status: %1$s (%2$d of %3$d)', 'refraction' ), $now['label'] ?? '', $at + 1, count( $steps ) );
+
+		return '<ol class="rf-bs" aria-label="' . esc_attr( $said ) . '">' . $html . '</ol>';
+	}
+
+	/** A status as a badge: its icon, its words, in its color (a preset's, or the row's own from its CSS). */
+	public static function status_badge( array $status, string $class = '' ): string {
+		$icon = $status['icon'] ? Icons_Manager::try_get_icon_html( $status['icon'], [ 'aria-hidden' => 'true' ] ) : '';
+		$style = '' !== $status['hex'] ? ' style="--rf-rec-badge:' . esc_attr( $status['hex'] ) . '"' : '';
+
+		return '<span class="' . esc_attr( trim( 'rf-rs__badge ' . $class . ' ' . $status['class'] ) ) . '"' . $style . '>'
+			. ( '' !== $icon ? '<span class="rf-rs__icon">' . $icon . '</span>' : '' )
+			. '<span class="rf-rs__words">' . esc_html( $status['label'] ) . '</span></span>';
 	}
 
 	/**
@@ -505,17 +682,18 @@ class Field_View {
 			return '' !== (string) ( $config[ $key ] ?? '' ) ? (string) $config[ $key ] : $fallback;
 		};
 		$html = '';
+		$looks = (array) ( $config['bp'] ?? [] );
 
 		if ( $known && $target !== (string) $record['status'] ) {
-			$html .= Records_View::part_button( 'cbtn', 'rf-ra__confirm', $words( 'cw', __( 'Confirm booking', 'refraction' ) ), '', [ 'data-status' => $target ] );
+			$html .= Records_View::part_button( 'cbtn', 'rf-ra__confirm', $words( 'cw', __( 'Confirm booking', 'refraction' ) ), '', [ 'data-status' => $target ], $looks['cbtn'] ?? [] );
 		} elseif ( $known && '' !== (string) ( $config['cd'] ?? '' ) ) {
 			$html .= '<span class="rf-ra__done">' . esc_html( (string) $config['cd'] ) . '</span>';
 		}
 
 		if ( ! array_key_exists( 'ed', $config ) || $config['ed'] ) {
-			$html .= Records_View::part_button( 'ebtn', 'rf-ra__edit', $words( 'ew', __( 'Edit', 'refraction' ) ) );
-			$html .= Records_View::part_button( 'vbtn', 'rf-ra__save', $words( 'sw', __( 'Save changes', 'refraction' ) ), '', [ 'hidden' => true ] );
-			$html .= Records_View::part_button( 'xbtn', 'rf-ra__cancel', $words( 'xw', __( 'Cancel', 'refraction' ) ), '', [ 'hidden' => true ] );
+			$html .= Records_View::part_button( 'ebtn', 'rf-ra__edit', $words( 'ew', __( 'Edit', 'refraction' ) ), '', [], $looks['ebtn'] ?? [] );
+			$html .= Records_View::part_button( 'vbtn', 'rf-ra__save', $words( 'sw', __( 'Save changes', 'refraction' ) ), '', [ 'hidden' => true ], $looks['vbtn'] ?? [] );
+			$html .= Records_View::part_button( 'xbtn', 'rf-ra__cancel', $words( 'xw', __( 'Cancel', 'refraction' ) ), '', [ 'hidden' => true ], $looks['xbtn'] ?? [] );
 		}
 
 		return '<div class="rf-ra">' . $html . '<div class="rf-ra__msg" role="status" aria-live="polite"></div></div>';

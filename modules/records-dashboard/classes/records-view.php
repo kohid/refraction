@@ -3,6 +3,7 @@ namespace Refraction\Modules\RecordsDashboard\Classes;
 
 use Refraction\Core\Utils\Icons;
 use Refraction\Includes\Widgets\Parts\Part_Controls;
+use Refraction\Includes\Widgets\Parts\Part_Render;
 use Refraction\Modules\FormBuilder\Classes\Collections;
 use Refraction\Modules\FormBuilder\Classes\Money;
 use Refraction\Modules\FormBuilder\Classes\Records;
@@ -128,22 +129,82 @@ class Records_View {
 		return self::can_view( $access ) && current_user_can( 'edit_others_posts' );
 	}
 
-	/**
-	 * A button the widget's script drives, drawn as the core Button widget (the shared parts rule): its classes and
-	 * inner spans, inside the part's wrapper so the widget's Button part settings style it (0.170.0, shared 0.171.0).
-	 */
-	public static function part_button( string $part, string $class, string $text, string $icon = '', array $attrs = [] ): string {
-		$html = '<button type="button" class="refraction-button refraction-size-sm ' . esc_attr( $class ) . '"';
+	/** The Button settings that change a part button's markup (the rest are CSS the part's selectors write). */
+	const PART_MARKUP = [ 'button_type', 'size', 'selected_icon', 'hover_animation' ];
 
-		foreach ( $attrs as $name => $value ) {
-			$html .= true === $value ? ' ' . esc_attr( $name ) : ' ' . esc_attr( $name ) . '="' . esc_attr( $value ) . '"';
+	/**
+	 * A button the widget's script drives, drawn by the core Button widget itself (the shared parts rule): its markup,
+	 * icon, size and hover animation, inside the part's wrapper so the widget's Button part settings style it, as a
+	 * real <button> (0.170.0, shared 0.171.0, the Button's own render 0.172.0).
+	 *
+	 * @param string $part  The part's prefix.
+	 * @param string $class Classes for the button.
+	 * @param string $text  Its words.
+	 * @param string $icon  An icon of Icons (by name) when the part has none of its own (a pager's arrows).
+	 * @param array  $attrs More attributes (true: an attribute with no value).
+	 * @param array  $own   The part's markup settings (part_looks()), without the prefix.
+	 */
+	public static function part_button( string $part, string $class, string $text, string $icon = '', array $attrs = [], array $own = [] ): string {
+		$own = array_intersect_key( $own, array_flip( self::PART_MARKUP ) );
+		$has_icon = ! empty( $own['selected_icon']['value'] );
+		$blank = '__RF_PART_NO_TEXT__';
+		$html = Part_Render::markup( 'button', $part, [
+			'text' => '' !== $text ? esc_html( $text ) : $blank,
+			'link' => [ 'url' => '' ],
+		] + $own );
+
+		if ( '' === $html ) {
+			return '';
 		}
 
-		$html .= '><span class="refraction-button-content-wrapper">';
-		$html .= '' !== $icon ? '<span class="refraction-button-icon">' . self::icon( $icon ) . '</span>' : '';
-		$html .= '' !== $text ? '<span class="refraction-button-text">' . esc_html( $text ) . '</span>' : '';
+		$html = str_replace( '<span class="refraction-button-text">' . $blank . '</span>', '', $html );
 
-		return '<div class="rf-part rf-part--button ' . esc_attr( Part_Controls::scope( $part ) ) . '">' . $html . '</span></button></div>';
+		if ( ! $has_icon && '' !== $icon ) {
+			$html = (string) preg_replace( '/(<span class="refraction-button-content-wrapper">)/', '$1<span class="refraction-button-icon">' . str_replace( '$', '\\$', self::icon( $icon ) ) . '</span>', $html, 1 );
+		}
+
+		$extra = '';
+
+		foreach ( $attrs as $name => $value ) {
+			$extra .= true === $value ? ' ' . esc_attr( $name ) : ' ' . esc_attr( $name ) . '="' . esc_attr( $value ) . '"';
+		}
+
+		// The Button draws a link with role="button" when it has no link: a script's button is a <button>.
+		$html = (string) preg_replace_callback( '/<a\s([^>]*)>/', static function ( $m ) use ( $class, $extra ) {
+			$tag = str_replace( ' role="button"', '', ' ' . $m[1] );
+			$tag = (string) preg_replace( '/ class="/', ' class="' . esc_attr( $class ) . ' ', $tag, 1 );
+
+			return '<button type="button"' . rtrim( $tag ) . $extra . '>';
+		}, $html, 1 );
+
+		return (string) preg_replace( '/<\/a>(?!.*<\/a>)/s', '</button>', $html, 1 );
+	}
+
+	/**
+	 * Each button part's markup settings (PART_MARKUP), without the prefix, for a widget's signed config: the page and
+	 * the script's later requests draw the same buttons.
+	 *
+	 * @param array    $settings The widget's settings.
+	 * @param string[] $parts    The parts' prefixes.
+	 */
+	public static function part_looks( array $settings, array $parts ): array {
+		$looks = [];
+
+		foreach ( $parts as $part ) {
+			foreach ( self::PART_MARKUP as $key ) {
+				$value = $settings[ Part_Controls::name( $part, $key ) ] ?? '';
+
+				if ( 'selected_icon' === $key ) {
+					$value = is_array( $value ) && ! empty( $value['value'] ) ? [ 'value' => $value['value'], 'library' => (string) ( $value['library'] ?? '' ) ] : '';
+				}
+
+				if ( '' !== $value && null !== $value ) {
+					$looks[ $part ][ $key ] = is_array( $value ) ? $value : sanitize_text_field( (string) $value );
+				}
+			}
+		}
+
+		return $looks;
 	}
 
 	public static function sign( array $config ): array {

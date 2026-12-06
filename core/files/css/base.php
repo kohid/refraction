@@ -364,7 +364,11 @@ abstract class Base extends Base_File {
 			if ( $global_key ) {
 				$selector_global_value = $this->get_selector_global_value( $control, $global_key );
 
-				if ( $selector_global_value ) {
+				if ( $selector_global_value && Controls_Manager::COLOR === ( $control['type'] ?? '' ) && false !== strpos( $css_property, '{{VALUE}}' ) ) {
+					// A color goes where {{VALUE}} is (0.172.0): "border-top: 1px solid {{VALUE}}" keeps its width and
+					// style, and the other declarations of the string stay as written.
+					$output_css_property = str_replace( '{{VALUE}}', $selector_global_value, $css_property );
+				} elseif ( $selector_global_value ) {
 					$output_css_property = preg_replace( '/(:)[^;]+(;?)/', '$1' . $selector_global_value . '$2', $css_property );
 				}
 			} else {

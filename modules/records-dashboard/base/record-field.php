@@ -94,7 +94,7 @@ abstract class Record_Field extends Widget_Base {
 			case 'url':
 				return [ 'link' => esc_html__( 'Link', 'refraction' ), 'button' => esc_html__( 'Button', 'refraction' ), 'text' => esc_html__( 'Text', 'refraction' ) ];
 			case 'number':
-				return [ 'form' => esc_html__( 'As the form writes it', 'refraction' ), 'plain' => esc_html__( 'Number only', 'refraction' ) ];
+				return [ 'form' => esc_html__( 'As the form writes it', 'refraction' ), 'plain' => esc_html__( 'Number only', 'refraction' ), 'lines' => esc_html__( 'Line with its price', 'refraction' ) ];
 			case 'rating':
 				return [ 'stars' => esc_html__( 'Stars', 'refraction' ), 'text' => esc_html__( 'Text (4 / 5)', 'refraction' ) ];
 			case 'date':
@@ -252,15 +252,17 @@ abstract class Record_Field extends Widget_Base {
 			] );
 		}
 
-		if ( in_array( $kind, [ 'choice', 'choices' ], true ) ) {
-			// What each picked choice shows besides its name (0.171.0).
+		if ( in_array( $kind, [ 'choice', 'choices', 'number' ], true ) ) {
+			// What each picked choice (or a Number with a price, 0.172.0) shows besides its name (0.171.0).
 			$this->add_control( 'show_price', [
 				'label' => esc_html__( 'Price', 'refraction' ),
 				'type' => Controls_Manager::SWITCHER,
 				'default' => 'yes',
 				'label_on' => esc_html__( 'Show', 'refraction' ),
 				'label_off' => esc_html__( 'Hide', 'refraction' ),
-				'description' => esc_html__( 'The choice\'s price from the form; a choice picked several times shows the price for all of them.', 'refraction' ),
+				'description' => 'number' === $kind
+					? esc_html__( 'When the form gives the number a price for each: the price for all of them.', 'refraction' )
+					: esc_html__( 'The choice\'s price from the form; a choice picked several times shows the price for all of them.', 'refraction' ),
 			] );
 			$this->add_control( 'show_each', [
 				'label' => esc_html__( 'Price of one and how many ($24 × 3)', 'refraction' ),
@@ -270,6 +272,9 @@ abstract class Record_Field extends Widget_Base {
 				'label_off' => esc_html__( 'Hide', 'refraction' ),
 				'condition' => [ 'show_price' => 'yes' ],
 			] );
+		}
+
+		if ( in_array( $kind, [ 'choice', 'choices' ], true ) ) {
 			$this->add_control( 'show_details', [
 				'label' => esc_html__( 'Choice description', 'refraction' ),
 				'type' => Controls_Manager::SWITCHER,

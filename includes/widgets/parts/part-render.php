@@ -27,7 +27,21 @@ class Part_Render {
 	 */
 	public static function html( Widget_Base $host, string $source, string $prefix, array $settings = [], array $override = [], array $classes = [] ): string {
 		$settings = $settings ? $settings : $host->get_settings_for_display();
-		$own = array_merge( Part_Controls::unprefixed( $settings, $source, $prefix ), $override );
+
+		return self::markup( $source, $prefix, array_merge( Part_Controls::unprefixed( $settings, $source, $prefix ), $override ), $host->get_id() . '-' . $prefix, $classes );
+	}
+
+	/**
+	 * The part's markup from its settings alone (0.172.0), for markup drawn again where no widget is at hand (a script
+	 * asking for a record again): the settings are those of the core widget, without the prefix.
+	 *
+	 * @param string $source  The core widget (`button`...).
+	 * @param string $prefix  The part's prefix.
+	 * @param array  $own     The part's settings, without the prefix.
+	 * @param string $id      An id for the hidden core widget.
+	 * @param array  $classes More classes for the part's wrapper.
+	 */
+	public static function markup( string $source, string $prefix, array $own, string $id = '', array $classes = [] ): string {
 		$type = Plugin::$instance->widgets_manager->get_widget_types( $source );
 
 		if ( ! $type ) {
@@ -36,7 +50,7 @@ class Part_Render {
 
 		$class = get_class( $type );
 		$instance = new $class( [
-			'id' => $host->get_id() . '-' . $prefix,
+			'id' => '' !== $id ? $id : 'part-' . $prefix,
 			'elType' => 'widget',
 			'widgetType' => $source,
 			'settings' => $own,

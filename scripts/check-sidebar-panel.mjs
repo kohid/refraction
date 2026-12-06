@@ -148,8 +148,9 @@ async function main() {
 	mkdirSync( SHOTS, { recursive: true } );
 	seed();
 
-	const modal = page( 'Sidebar popup', wrap( panel( { look: 'modal', width: { unit: 'px', size: 420 }, rp_height_mode: 'custom', rp_height: { unit: 'vh', size: 60 }, rp_trigger_click: 'yes', rp_click_selector: '.open-it', rp_anim_in: 'zoom', rp_anim_out: 'fade' } ) ) );
-	const onLoad = page( 'Sidebar popup on load', wrap( panel( { look: 'modal', rp_trigger_load: 'yes', rp_load_delay: 0 }, false ) ) );
+	const modal = page( 'Sidebar popup', wrap( panel( { look: 'modal', width: { unit: 'px', size: 420 }, rp_height_mode: 'custom', rp_height: { unit: 'vh', size: 60 }, rp_trigger_click: 'yes', rp_click_selector: '.open-it', rp_anim_in: 'zoom', rp_anim_out: 'fade', rp_close_color: '#e01e5a', rp_close_bg: '#ffe600' } ) ) );
+	// A global color for the close icon (0.172.0).
+	const onLoad = page( 'Sidebar popup on load', wrap( panel( { look: 'modal', rp_trigger_load: 'yes', rp_load_delay: 0, __globals__: { rp_close_color: 'globals/colors?id=primary' } }, false ) ) );
 	const onRecord = page( 'Sidebar popup on record', wrap( table(), panel( { look: 'modal', open_on_record: 'yes' }, false ) ) );
 	const docked = page( 'Sidebar docked hideable', wrap( table(), panel( { look: 'docked', push: 'yes', hideable: 'yes', start_hidden: 'yes', open_on_record: 'yes', show_toggle: 'yes' } ) ) );
 
@@ -174,6 +175,13 @@ async function main() {
 		check( 'popup', 'header above the body, footer below', s.head && s.foot && s.head.bottom <= s.body.top + 1 && s.foot.top >= s.body.bottom - 1, JSON.stringify( s ) );
 		check( 'popup', 'only the body scrolls', s.bodyScrolls && s.panelScroll <= 1, JSON.stringify( s ) );
 		await p.screenshot( { path: join( SHOTS, 'popup.png' ) } );
+		const closeLook = () => p.evaluate( () => {
+			const x = document.querySelector( '.rf-sbp__close' );
+			const svg = x.querySelector( 'svg' );
+			return { color: getComputedStyle( x ).color, bg: getComputedStyle( x ).backgroundColor, fill: getComputedStyle( svg ).fill, path: svg.querySelector( 'path' ) ? getComputedStyle( svg.querySelector( 'path' ) ).fill : '', primary: getComputedStyle( document.documentElement ).getPropertyValue( '--e-global-color-primary' ).trim() };
+		} );
+		const look1 = await closeLook();
+		check( 'popup', 'Close button: its icon color and background are the ones set', 'rgb(224, 30, 90)' === look1.color && 'rgb(224, 30, 90)' === ( look1.path || look1.fill ) && 'rgb(255, 230, 0)' === look1.bg, JSON.stringify( look1 ) );
 		await p.click( '.rf-sbp__close' );
 		await sleep( 900 );
 		s = await state( p );
@@ -197,6 +205,17 @@ async function main() {
 		await sleep( 1200 );
 		s = await state( p );
 		check( 'popup', 'On page load opens it by itself', s.shown && s.overlay, JSON.stringify( s ) );
+		const look2 = await p.evaluate( () => {
+			const x = document.querySelector( '.rf-sbp__close' );
+			const hex = getComputedStyle( x ).getPropertyValue( '--e-global-color-primary' ).trim();
+			const probe = document.createElement( 'i' );
+			probe.style.color = hex;
+			document.body.append( probe );
+			const want = getComputedStyle( probe ).color;
+			probe.remove();
+			return { color: getComputedStyle( x ).color, want, hex };
+		} );
+		check( 'popup', 'Close button: a global color works too', '' !== look2.hex && look2.color === look2.want, JSON.stringify( look2 ) );
 		check( 'popup', 'with the switches off, no header or footer', ! s.head && ! s.foot, JSON.stringify( s ) );
 
 		await p.goto( onRecord.url );

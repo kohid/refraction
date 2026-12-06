@@ -1,6 +1,7 @@
 <?php
 namespace Refraction\Modules\FormBuilder\Documents;
 
+use Refraction\Core\Utils\Color_Value;
 use Refraction\Controls_Manager;
 use Refraction\Modules\FormBuilder\Classes\Editor_Forms;
 use Refraction\Modules\FormBuilder\Classes\Money;
@@ -409,7 +410,8 @@ class Form_Document extends Library_Document {
 				'done_copy' => $yes( $s['rfb_done_copy'] ?? 'yes' ),
 				'done_again' => $s['rfb_done_again'] ?? '',
 				'email_style' => $s['rfb_email_style'] ?? 'html',
-				'email_accent' => '' !== (string) ( $s['rfb_email_accent'] ?? '' ) ? $s['rfb_email_accent'] : ( $s['rfb_c_primary'] ?? '' ),
+				// An email needs the color itself: a global color is followed to the kit's value (0.172.0).
+				'email_accent' => '' !== Color_Value::of( $s, 'rfb_email_accent', true ) ? Color_Value::of( $s, 'rfb_email_accent', true ) : Color_Value::of( $s, 'rfb_c_primary', true ),
 				'email_logo' => $url( $s['rfb_email_logo'] ?? '' ),
 				'email_footer' => $s['rfb_email_footer'] ?? '',
 				'require_login' => $yes( $s['rfb_require_login'] ?? '' ),

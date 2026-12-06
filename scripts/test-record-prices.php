@@ -50,12 +50,20 @@ check( 'lines: priced answers only (no text, promo or total)', array_column( $li
 check( 'lines: a number with a price is that many times it', [ $lines[3]['count'], $lines[3]['unit'], $lines[3]['amount'] ], [ 2, 10.0, 20.0 ] );
 check( 'lines: only the fields asked for', array_column( P::lines( $def, $rec, [ 'extras' ] ), 'value' ), [ 'laundry', 'oven' ] );
 check( 'subtotal adds the lines', P::subtotal( $lines ), 272.0 );
-check( 'discount: the code used, even after it expired', P::discount( $def, $rec, 272.0 ), [ 'code' => 'SAVE10', 'amount' => 27.2 ] );
+check( 'discount: the code used, even after it expired, with its kind (0.172.0)', P::discount( $def, $rec, 272.0 ), [ 'code' => 'SAVE10', 'amount' => 27.2, 'kind' => 'percent', 'value' => 10.0 ] );
 check( 'total: subtotal less the discount when no Total was stored', P::total( $def, $rec ), 244.8 );
 $rec2 = $rec; $rec2['values']['total'] = '250.00';
 check( 'total: the stored Total wins', P::total( $def, $rec2 ), 250.0 );
 $rec3 = $rec; $rec3['values']['promo'] = 'NOPE';
 check( 'discount: an unknown code takes nothing off', P::discount( $def, $rec3, 100.0 ), null );
+
+// "Show the prices" off in the form (0.172.0): a Choice details price still shows, a bare option number does not.
+$hidden = S::definition( [ 'label' => 'H', 'fields' => [
+	[ 'key' => 'size', 'label' => 'Size', 'type' => 'select', 'choice_prices' => '', 'options' => "small|Small\nlarge|Large", 'option_extras' => [ [ 'choice' => 'large', 'price' => 90 ] ] ],
+	[ 'key' => 'beds', 'label' => 'Beds', 'type' => 'select', 'choice_prices' => '', 'options' => "one|One|1\nthree|Three|3" ],
+] ] );
+check( 'hidden prices: a Choice details price still shows', P::choices( $hidden['fields'][0], 'large' )[0]['amount'], 90.0 );
+check( 'hidden prices: a bare option number is not a price', P::choices( $hidden['fields'][1], 'three' )[0]['amount'], null );
 
 echo "record-prices: $pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

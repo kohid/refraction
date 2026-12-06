@@ -1,6 +1,7 @@
 <?php
 namespace Refraction\Modules\Interactions;
 
+use Refraction\Core\Utils\Color_Value;
 use Refraction\Controls_Manager;
 use Refraction\Core\Base\Module as BaseModule;
 use Refraction\Modules\Interactions\Classes\Kit_Tab;
@@ -90,7 +91,10 @@ class Module extends BaseModule {
 			return;
 		}
 
-		$cursor = Pure_Interaction_Settings::cursor( self::kit_settings() );
+		$kit = self::kit_settings();
+		// A global color is saved as a link with no value: the cursor gets the kit's color (0.172.0).
+		$kit['rf_cursor_color'] = Color_Value::of( $kit, 'rf_cursor_color', true );
+		$cursor = Pure_Interaction_Settings::cursor( $kit );
 
 		if ( ! $cursor ) {
 			return;

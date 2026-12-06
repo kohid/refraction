@@ -1,6 +1,7 @@
 <?php
 namespace Refraction\Modules\PinBoard\Widgets;
 
+use Refraction\Core\Utils\Color_Value;
 use Refraction\Controls_Manager;
 use Refraction\Group_Control_Background;
 use Refraction\Group_Control_Border;
@@ -784,7 +785,8 @@ class Pin_Board extends Widget_Nested_Base {
 	 */
 	public static function note_style( array $item, int $n ): string {
 		$tilt = isset( $item['tilt']['size'] ) && '' !== $item['tilt']['size'] ? (float) $item['tilt']['size'] : self::TILTS[ $n % count( self::TILTS ) ];
-		$color = preg_match( '/^(#[0-9a-fA-F]{3,8}|rgba?\([0-9., ]+\))$/', (string) ( $item['pin_color'] ?? '' ) ) ? $item['pin_color'] : self::PINS[ $n % 3 ];
+		$color = Color_Value::of( $item, 'pin_color' );
+		$color = Color_Value::is_color( $color ) ? $color : self::PINS[ $n % 3 ];
 
 		return '--rf-pb-r: ' . $tilt . 'deg; --rf-pb-pin-color: ' . $color . '; --rf-pb-i: ' . $n . '; --rf-pb-alt: ' . ( $n % 2 ) . ';';
 	}

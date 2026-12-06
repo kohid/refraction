@@ -1,6 +1,7 @@
 <?php
 namespace Refraction\Modules\DashboardWidgets\Widgets;
 
+use Refraction\Core\Utils\Color_Value;
 use Refraction\Controls_Manager;
 use Refraction\Group_Control_Typography;
 use Refraction\Modules\DashboardWidgets\Classes\Card_Controls;
@@ -291,7 +292,7 @@ class Chart extends Widget_Base {
 		} else {
 			$data = [
 				'labels' => D::items( (string) ( $s['labels'] ?? '' ) ),
-				'series' => array_map( static fn( $row ) => [ 'name' => (string) ( $row['name'] ?? '' ), 'color' => (string) ( $row['color'] ?? '' ), 'values' => D::numbers( (string) ( $row['values'] ?? '' ) ) ], (array) ( $s['series'] ?? [] ) ),
+				'series' => array_map( static fn( $row ) => [ 'name' => (string) ( $row['name'] ?? '' ), 'color' => Color_Value::of( (array) $row, 'color' ), 'values' => D::numbers( (string) ( $row['values'] ?? '' ) ) ], (array) ( $s['series'] ?? [] ) ),
 			];
 		}
 

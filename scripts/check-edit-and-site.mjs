@@ -49,7 +49,7 @@ const php = ( code ) => wp( [ 'eval', code ] ).trim();
 
 let uid = 0;
 const id = () => 'es' + ( ++uid ).toString( 16 ).padStart( 5, '0' );
-// `says`: words the widget must show (prices, totals), in Edit Mode and on the site.
+// `says`: words the widget must show (prices, totals), in Edit Mode and on the site; '!words' must not show.
 const widget = ( widgetType, settings, expect, elements = [], says = [] ) => ( { id: id(), elType: 'widget', widgetType, settings, elements, expect, says } );
 
 /* --------------------------------------------------------------- presets */
@@ -60,7 +60,8 @@ const PRESETS = {
 		seed() {
 			php( `
 				$c = new Refraction\\Modules\\FormBuilder\\Classes\\Collections();
-				if ( ! $c->get( 'esjobs2' ) ) {
+				// Saved every run, so a change to this definition reaches a site made by an earlier run.
+				{
 					$c->save( [
 						'label' => 'Edit and site jobs', 'slug' => 'esjobs2',
 						'statuses' => [ [ 'key' => 'pending', 'label' => 'Pending', 'color' => 'warning' ], [ 'key' => 'done', 'label' => 'Done', 'color' => 'success' ] ],
@@ -68,15 +69,20 @@ const PRESETS = {
 						'settings' => [ 'currency_symbol' => '$', 'reference_prefix' => 'LC', 'reference_format' => 'digits', 'reference_length' => 6 ],
 						'fields' => [
 							[ 'type' => 'text', 'label' => 'Customer', 'key' => 'customer' ],
-							[ 'type' => 'select', 'label' => 'Size', 'key' => 'size', 'options' => [ [ 'label' => 'Small flat', 'value' => 'small', 'number' => 40 ], [ 'label' => 'Large house', 'value' => 'large', 'number' => 90 ] ] ],
+							// The form hides the dropdown's prices; the record widgets still show them (0.172.0).
+							[ 'type' => 'select', 'label' => 'Size', 'key' => 'size', 'choice_prices' => '', 'options' => [ [ 'label' => 'Small flat', 'value' => 'small' ], [ 'label' => 'Large house', 'value' => 'large' ] ],
+								'option_extras' => [ [ 'choice' => 'small', 'price' => 40 ], [ 'choice' => 'large', 'price' => 90, 'text' => 'Up to 4 bedrooms' ] ] ],
+							[ 'type' => 'number', 'label' => 'Rooms', 'key' => 'rooms', 'unit_price' => 10 ],
 							[ 'type' => 'radio', 'label' => 'Visit', 'key' => 'visit', 'options' => [ [ 'label' => 'Morning', 'value' => 'am' ], [ 'label' => 'Afternoon', 'value' => 'pm' ] ] ],
 							[ 'type' => 'checkbox', 'label' => 'Extras', 'key' => 'extras', 'options' => [ [ 'label' => 'Laundry (per load)', 'value' => 'laundry', 'number' => 24 ], [ 'label' => 'Oven', 'value' => 'oven', 'number' => 30 ] ],
 								'option_extras' => [ [ 'choice' => 'laundry', 'qty' => 5, 'text' => 'Washed and folded' ] ] ],
 							[ 'type' => 'promo', 'label' => 'Promo', 'key' => 'promo', 'promo_codes' => [ [ 'code' => 'SAVE10', 'promo_kind' => 'percent', 'promo_value' => 10 ] ] ],
 						],
-					] );
+					], $c->get( 'esjobs2' ) ? 'esjobs2' : '' );
 					$d = $c->get( 'esjobs2' );
-					( new Refraction\\Modules\\FormBuilder\\Classes\\Records() )->insert( $d, [ 'customer' => 'Isla', 'size' => 'large', 'visit' => 'am', 'extras' => [ 'laundry', 'laundry', 'laundry', 'oven' ], 'promo' => 'SAVE10' ], 'pending' );
+					$r = new Refraction\\Modules\\FormBuilder\\Classes\\Records();
+					$r->delete_all( 'esjobs2' );
+					$r->insert( $d, [ 'customer' => 'Isla', 'size' => 'large', 'rooms' => '2', 'visit' => 'am', 'extras' => [ 'laundry', 'laundry', 'laundry', 'oven' ], 'promo' => 'SAVE10' ], 'pending' );
 				}
 			` );
 		},
@@ -88,14 +94,21 @@ const PRESETS = {
 		elements: () => [
 			widget( 'refraction-records-table', { collection: 'esjobs2', columns: [ { _id: 'c1', col_label: 'Customer', col_type: 'text', col_field: 'customer' }, { _id: 'c2', col_label: 'Extras', col_type: 'choices', col_field: 'extras' } ] }, '.rf-rt tbody tr.rf-rec-row' ),
 			widget( 'refraction-record-details', { collection: 'esjobs2' }, '.rf-rdt-item.is-field' ),
-			widget( 'refraction-record-field-select', { collection: 'esjobs2', field: 'size' }, '.rf-rf__inner' ),
+			widget( 'refraction-record-field-select', { collection: 'esjobs2', field: 'size' }, '.rf-rf__inner', [], [ 'Large house', '$90.00' ] ),
+			widget( 'refraction-record-field-select', { collection: 'esjobs2', field: 'size', look: 'lines', show_details: 'yes' }, '.rf-rf-items.is-lines', [], [ 'Large house', '$90.00', 'Up to 4 bedrooms' ] ),
+			// A Number with a price per one (0.172.0).
+			widget( 'refraction-record-field-number', { collection: 'esjobs2', field: 'rooms' }, '.rf-rf__inner', [], [ '2', '$20.00', '$10.00 × 2' ] ),
+			// A promo code with what it takes off (0.172.0).
+			widget( 'refraction-record-field-promo', { collection: 'esjobs2', field: 'promo', show_off: 'both' }, '.rf-rf__inner', [], [ 'SAVE10', '10% off', '$21.20' ] ),
+			widget( 'refraction-record-sub-total', { collection: 'esjobs2' }, '.rf-rf-amount', [], [ '$212.00' ] ),
 			widget( 'refraction-record-field-radio', { collection: 'esjobs2', field: 'visit' }, '.rf-rf__inner' ),
-			widget( 'refraction-record-field-checkbox', { collection: 'esjobs2', field: 'extras' }, '.rf-rf__inner', [], [ 'Laundry (per load) × 3', '$72.00', '$24.00 × 3' ] ),
+			// "× 3" once: in "$24.00 × 3" when the price of one shows, not again after the name (0.172.0).
+			widget( 'refraction-record-field-checkbox', { collection: 'esjobs2', field: 'extras' }, '.rf-rf__inner', [], [ 'Laundry (per load)', '$72.00', '$24.00 × 3', '!Laundry (per load) × 3' ] ),
 			// 0.171.0: choices as receipt lines with their description; the record's reference, total and itemization.
-			widget( 'refraction-record-field-checkbox', { collection: 'esjobs2', field: 'extras', look: 'lines', show_details: 'yes', show_sum: 'yes' }, '.rf-rf-items.is-lines .rf-rf-item__price', [], [ 'Washed and folded', '$102.00' ] ),
+			widget( 'refraction-record-field-checkbox', { collection: 'esjobs2', field: 'extras', look: 'lines', show_details: 'yes', show_sum: 'yes' }, '.rf-rf-items.is-lines .rf-rf-item__price', [], [ 'Washed and folded', '$102.00', '!Laundry (per load) × 3' ] ),
 			widget( 'refraction-record-reference', { collection: 'esjobs2', look: 'code', copy: 'yes' }, '.rf-rf-ref.is-code', [], [ 'LC-' ] ),
-			widget( 'refraction-record-total-amount', { collection: 'esjobs2' }, '.rf-rf-amount', [], [ '$172.80' ] ),
-			widget( 'refraction-record-itemization', { collection: 'esjobs2' }, '.rf-ri .rf-rf-item', [], [ 'Large house', '$90.00', '$24.00 × 3', 'Subtotal', '$192.00', 'Discount (SAVE10)', '$19.20', '$172.80' ] ),
+			widget( 'refraction-record-total-amount', { collection: 'esjobs2' }, '.rf-rf-amount', [], [ '$190.80' ] ),
+			widget( 'refraction-record-itemization', { collection: 'esjobs2' }, '.rf-ri .rf-rf-item', [], [ 'Large house', '$90.00', 'Rooms', '$20.00', '$24.00 × 3', 'Subtotal', '$212.00', 'Discount (SAVE10)', '$21.20', '$190.80' ] ),
 			widget( 'refraction-sidebar-panel', { look: 'inline', panel_label: 'Panel', collapse: 'none' }, '.rf-sbp__panel', [
 				{ id: id(), elType: 'container', isInner: true, settings: { _title: 'Sidebar content', content_width: 'full' }, elements: [
 					{ id: id(), elType: 'widget', widgetType: 'heading', settings: { title: 'Inside the panel' }, elements: [] },
@@ -121,7 +134,10 @@ const PRESETS = {
 						'settings' => [ 'currency_symbol' => '$' ],
 						'fields' => [
 							[ 'type' => 'text', 'label' => 'Customer', 'key' => 'customer', 'required' => true ],
-							[ 'type' => 'select', 'label' => 'Size', 'key' => 'size', 'options' => [ [ 'label' => 'Small flat', 'value' => 'small', 'number' => 40 ], [ 'label' => 'Large house', 'value' => 'large', 'number' => 90 ] ] ],
+							// The form hides the dropdown's prices; the record widgets still show them (0.172.0).
+							[ 'type' => 'select', 'label' => 'Size', 'key' => 'size', 'choice_prices' => '', 'options' => [ [ 'label' => 'Small flat', 'value' => 'small' ], [ 'label' => 'Large house', 'value' => 'large' ] ],
+								'option_extras' => [ [ 'choice' => 'small', 'price' => 40 ], [ 'choice' => 'large', 'price' => 90, 'text' => 'Up to 4 bedrooms' ] ] ],
+							[ 'type' => 'number', 'label' => 'Rooms', 'key' => 'rooms', 'unit_price' => 10 ],
 							[ 'type' => 'checkbox', 'label' => 'Extras', 'key' => 'extras', 'options' => [ [ 'label' => 'Laundry (per load)', 'value' => 'laundry', 'number' => 24 ], [ 'label' => 'Oven', 'value' => 'oven', 'number' => 30 ] ],
 								'option_extras' => [ [ 'choice' => 'laundry', 'qty' => 5 ] ] ],
 							[ 'type' => 'total', 'label' => 'Total', 'key' => 'total', 'sum_keys' => 'size, extras' ],
@@ -139,15 +155,45 @@ const PRESETS = {
 			await page.click( '.rf-rt tbody tr.rf-rec-row >> nth=0' );
 			await page.waitForTimeout( 1500 );
 		},
+		globes: [
+			{ widget: 'refraction-record-actions', sections: [ 'section_style_actions', 'cbtn_section_style', 'ebtn_section_style' ] },
+			{ widget: 'refraction-records-table', sections: [ 'tbtn_section_style', 'xbtn_section_style' ] },
+			{ widget: 'refraction-record-status', sections: [ 'stbtn_section_style', 'section_style_statuses', 'section_style_badge' ] },
+		],
+		/** Saved in the editor: the new status named in Record Status is added to the collection. */
+		async editor( p ) {
+			await p.evaluate( () => $e.run( 'document/save/update', { force: true } ) );
+			await p.waitForTimeout( 4000 );
+			const keys = php( `echo implode( ',', array_column( ( new Refraction\\Modules\\FormBuilder\\Classes\\Collections() )->get( 'esedit' )['statuses'], 'key' ) );` );
+			check( 'edit mode', 'saving adds the statuses named in Record Status and Booking Status to the collection', 'pending,confirmed,cancelled,in_progress,completed' === keys, keys );
+		},
 		elements: () => [
-			widget( 'refraction-records-table', { collection: 'esedit', columns: [ { _id: 'c1', col_label: 'Customer', col_type: 'text', col_field: 'customer' } ] }, '.rf-rt tbody tr.rf-rec-row' ),
-			widget( 'refraction-record-actions', { collection: 'esedit', confirm_status: 'confirmed' }, '.rf-ra__edit' ),
-			widget( 'refraction-record-status', { collection: 'esedit' }, '.rf-rs__btn.is-current', [], [ 'Pending' ] ),
+			// Its buttons too (0.172.0): the toolbar buttons' hover animation and the Export button's own icon.
+			widget( 'refraction-records-table', { collection: 'esedit', columns: [ { _id: 'c1', col_label: 'Customer', col_type: 'text', col_field: 'customer' } ], tool_export: 'yes', tbtn_hover_animation: 'grow', xbtn_selected_icon: { value: 'fas fa-file-csv', library: 'fa-solid' } }, '.rf-rt tbody tr.rf-rec-row' ),
+			// Its buttons are the Button widget's: an icon and a hover animation set here show (0.172.0).
+			widget( 'refraction-record-actions', { collection: 'esedit', confirm_status: 'confirmed',
+				cbtn_selected_icon: { value: 'fas fa-check', library: 'fa-solid' }, cbtn_hover_animation: 'grow', ebtn_selected_icon: { value: 'fas fa-pen', library: 'fa-solid' }, ebtn_icon_align: 'row-reverse',
+			}, 'button.rf-ra__confirm.refraction-animation-grow .refraction-button-icon > *' ),
+			// Its own statuses (0.172.0): a new one with a preset color and an icon (added to the collection on save), one
+			// in a color of its own taken from the kit's globals; its buttons are Button parts (hover animation).
+			widget( 'refraction-record-status', { collection: 'esedit', stbtn_hover_animation: 'grow', statuses: [
+				{ _id: 'st1', status_label: 'Pending', status_color: 'warning' },
+				{ _id: 'st2', status_label: 'confirmed', status_color: 'success' },
+				{ _id: 'st3', status_label: 'In progress', status_color: 'info', status_icon: { value: 'fas fa-spinner', library: 'fa-solid' } },
+				{ _id: 'st4', status_label: 'Cancelled', status_color: 'custom', status_custom: '', __globals__: { status_custom: 'globals/colors?id=primary' } },
+			] }, 'button.rf-rs__btn.refraction-animation-grow[data-status="in_progress"] .refraction-button-icon > *', [], [ 'Pending', 'In progress', 'Confirmed' ] ),
+			// Where the booking stands (0.172.0): a tracker, Cancelled only when the booking is cancelled.
+			widget( 'refraction-record-booking-status', { collection: 'esedit', bs_after: 'Cancelled', statuses: [
+				{ _id: 'bs1', status_label: 'Pending', status_color: 'warning' },
+				{ _id: 'bs2', status_label: 'Confirmed', status_color: 'success', status_icon: { value: 'fas fa-check-double', library: 'fa-solid' } },
+				{ _id: 'bs3', status_label: 'Completed', status_color: 'primary' },
+				{ _id: 'bs4', status_label: 'Cancelled', status_color: 'danger' },
+			] }, '.rf-bs__step.is-current[aria-current="step"]', [], [ 'Pending', 'Confirmed', 'Completed', '!Cancelled' ] ),
 			widget( 'refraction-record-field-text', { collection: 'esedit', field: 'customer' }, '.rf-rf__inner', [], [ 'Isla' ] ),
 			widget( 'refraction-record-field-select', { collection: 'esedit', field: 'size' }, '.rf-rf__inner' ),
 			widget( 'refraction-record-field-checkbox', { collection: 'esedit', field: 'extras' }, '.rf-rf__inner' ),
 			widget( 'refraction-record-itemization', { collection: 'esedit' }, '.rf-ri', [], [ '$192.00' ] ),
-			widget( 'refraction-record-status', { collection: 'esedit', look: 'select', ask_first: 'yes' }, '.rf-rs__select' ),
+			widget( 'refraction-record-status', { collection: 'esedit', look: 'select', ask_first: 'yes', rs_sel_bg: '#fff7d6', rs_sel_radius: { unit: 'px', size: 14 } }, '.rf-rs__select' ),
 		],
 		/** What a manager does: edit, save, cancel, a required field left empty, confirm, change the status. */
 		async flow( page, label = 'flow' ) {
@@ -160,6 +206,11 @@ const PRESETS = {
 					boxes: [ ...document.querySelectorAll( '.rf-rfi__box, .rf-rfi__qty, .rf-ra .refraction-button, .rf-rs__btn' ) ].filter( ( el ) => el.offsetParent ).map( ( el ) => Math.round( el.getBoundingClientRect().height ) ),
 					widest: Math.max( ...[ ...document.querySelectorAll( '.rf-rfi' ) ].map( ( el ) => el.getBoundingClientRect().right ) ),
 				} ) );
+				const down = await page.evaluate( () => {
+					const steps = [ ...document.querySelectorAll( '.rf-bs__step' ) ].map( ( li ) => li.getBoundingClientRect() );
+					return { dir: getComputedStyle( document.querySelector( '.rf-bs' ) ).flexDirection, stacked: steps.every( ( r, i ) => ! i || r.top >= steps[ i - 1 ].bottom - 1 ) };
+				} );
+				check( label, 'Current Booking Status runs down on a phone', 'column' === down.dir && down.stacked, JSON.stringify( down ) );
 				check( label, 'editing on a phone: nothing wider than the screen', sizes.overflow <= 0 && sizes.widest <= 390, JSON.stringify( sizes ) );
 				check( label, 'inputs and buttons are at least 36 px high for touch', sizes.boxes.length > 0 && Math.min( ...sizes.boxes ) >= 36, JSON.stringify( sizes.boxes ) );
 				await page.screenshot( { path: join( SHOTS, 'flow-phone-editing.png' ), fullPage: true } );
@@ -173,6 +224,28 @@ const PRESETS = {
 			const record = () => JSON.parse( php( `$d = ( new Refraction\\Modules\\FormBuilder\\Classes\\Collections() )->get( 'esedit' ); $q = ( new Refraction\\Modules\\FormBuilder\\Classes\\Records() )->query( $d, [] ); echo wp_json_encode( $q['items'][0] ?? $q[0] ?? null );` ) );
 			const settle = () => page.waitForTimeout( 1500 );
 
+			const iconAt = await page.evaluate( () => getComputedStyle( document.querySelector( '.rf-ra__edit .refraction-button-content-wrapper' ) ).flexDirection );
+			check( 'flow', 'the Edit button\'s Icon Position (End) applies, though the part has no Text setting of its own', 'row-reverse' === iconAt, iconAt );
+			const table = await page.evaluate( () => ( {
+				grow: !! document.querySelector( 'button.rf-rt__refresh.refraction-animation-grow' ),
+				csv: document.querySelector( '.rf-rt__export .refraction-button-icon' )?.innerHTML || '',
+			} ) );
+			const looks = await page.evaluate( () => {
+				const cancel = document.querySelector( '.rf-rs__btn[data-status="cancelled"]' );
+				const select = document.querySelector( '.rf-rs__select' );
+				return {
+					own: getComputedStyle( cancel ).getPropertyValue( '--rf-rec-badge' ).trim(),
+					primary: getComputedStyle( cancel ).getPropertyValue( '--e-global-color-primary' ).trim(),
+					border: getComputedStyle( cancel ).borderTopColor,
+					info: getComputedStyle( document.querySelector( '.rf-rs__btn[data-status="in_progress"]' ) ).color,
+					selBg: getComputedStyle( select ).backgroundColor,
+					selRadius: getComputedStyle( select ).borderTopLeftRadius,
+				};
+			} );
+			check( 'flow', 'Record Status: a status in its own color from the kit\'s globals takes it', !! looks.own && looks.own === looks.primary, JSON.stringify( looks ) );
+			check( 'flow', 'Record Status: a preset color shows (In progress: light blue)', 'rgb(22, 121, 184)' === looks.info, JSON.stringify( looks ) );
+			check( 'flow', 'Record Status dropdown: its Style > Dropdown settings apply', 'rgb(255, 247, 214)' === looks.selBg && '14px' === looks.selRadius, JSON.stringify( looks ) );
+			check( 'flow', 'Records Table: toolbar buttons take the hover animation; Export CSV takes the icon chosen', table.grow && /file-csv/.test( table.csv ), JSON.stringify( table ) );
 			check( 'flow', 'Confirm and Edit buttons show for the chosen booking', await page.locator( '.rf-ra__confirm' ).isVisible() && await page.locator( '.rf-ra__edit' ).isVisible() );
 			check( 'flow', 'Save and Cancel wait until Edit is pressed', ! await page.locator( '.rf-ra__save' ).isVisible() );
 
@@ -216,10 +289,14 @@ const PRESETS = {
 			check( 'flow', 'Confirm booking sets the chosen status', 'confirmed' === record()?.status, record()?.status );
 			check( 'flow', 'the Record Status widget shows it at once', ( await text( '.rf-rs__btn.is-current' ) ).includes( 'Confirmed' ) );
 			check( 'flow', 'a confirmed booking shows no Confirm button', ! await page.locator( '.rf-ra__confirm' ).isVisible() );
+			const track = await page.evaluate( () => [ ...document.querySelectorAll( '.rf-bs__step' ) ].map( ( li ) => `${ li.querySelector( '.rf-bs__label' ).textContent.trim() }:${ li.className.match( /is-(done|current|next|off)/ )[ 1 ] }` ).join( ' ' ) );
+			check( 'flow', 'Current Booking Status follows: Pending done, Confirmed current', 'Pending:done Confirmed:current Completed:next' === track, track );
 
 			await page.click( '.rf-rs__btn[data-status="cancelled"]' );
 			await settle();
 			check( 'flow', 'the Record Status widget changes the status', 'cancelled' === record()?.status, record()?.status );
+			const ended = await page.evaluate( () => [ ...document.querySelectorAll( '.rf-bs__step' ) ].map( ( li ) => `${ li.querySelector( '.rf-bs__label' ).textContent.trim() }:${ li.className.match( /is-(done|current|next|off)/ )[ 1 ] }` ).join( ' ' ) );
+			check( 'flow', 'Current Booking Status: a cancelled booking shows Cancelled, the others not reached (not ticked)', 'Pending:off Confirmed:off Completed:off Cancelled:current' === ended, ended );
 			check( 'flow', 'and the Confirm button is back', await page.locator( '.rf-ra__confirm' ).isVisible() );
 
 			// The dropdown look asks about the status picked, and shows the status again when the answer is no.
@@ -296,7 +373,7 @@ const states = ( target, list ) => target.evaluate( ( items ) => items.map( ( it
 		height: box( el.querySelector( ':scope > .refraction-widget-container' ) || el ),
 		ownHeight: item.expect ? box( own ) : null,
 		ownVisible: item.expect ? !! own && seen( own ) : true,
-		missing: ( item.says || [] ).filter( ( words ) => ! el.innerText.includes( words ) ),
+		missing: ( item.says || [] ).filter( ( words ) => ( words.startsWith( '!' ) ? el.innerText.includes( words.slice( 1 ) ) : ! el.innerText.includes( words ) ) ),
 		matches: all.length,
 	};
 } ), list );
@@ -344,6 +421,29 @@ async function main() {
 		await p.waitForTimeout( 3500 );
 		report( 'edit mode', await states( frame, list ) );
 		await p.screenshot( { path: join( SHOTS, 'edit-mode.png' ), fullPage: false } );
+
+		// Panel sections that must offer the kit's global colors: every color control in them has its globe.
+		await preset.editor?.( p );
+		for ( const { widget: type, sections } of preset.globes || [] ) {
+			const el = list.find( ( item ) => item.type === type );
+			await p.evaluate( ( elId ) => {
+				const c = refraction.getContainer( elId );
+				$e.run( 'panel/editor/open', { model: c.model, view: c.view } );
+			}, el.id );
+			await p.waitForTimeout( 600 );
+
+			for ( const section of sections ) {
+				await p.click( '.refraction-panel-navigation-tab.refraction-tab-control-style' ).catch( () => {} );
+				await p.locator( `.refraction-control-${ section }` ).first().click();
+				await p.waitForTimeout( 500 );
+				const colors = await p.evaluate( () => [ ...document.querySelectorAll( '#refraction-panel .refraction-control-type-color' ) ].map( ( c ) => ( {
+					name: [ ...c.classList ].find( ( k ) => k.startsWith( 'refraction-control-' ) && ! k.startsWith( 'refraction-control-type' ) && ! /separator|responsive|hidden/.test( k ) ),
+					globe: !! c.querySelector( '.e-global__popover-toggle' ),
+				} ) ) );
+				const missing = colors.filter( ( c ) => ! c.globe ).map( ( c ) => c.name );
+				check( 'edit mode', `${ type } > ${ section }: every color has the global colors globe`, colors.length > 0 && 0 === missing.length, `${ colors.length } colors; no globe: ${ missing.join( ', ' ) }` );
+			}
+		}
 
 		// ------------------------------------------------------- site
 		for ( const [ label, viewport ] of [ [ 'site desktop', { width: 1280, height: 900 } ], [ 'site phone', { width: 390, height: 844 } ] ] ) {

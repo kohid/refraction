@@ -25,7 +25,10 @@ class Record_Prices {
 	 */
 	public static function choices( array $field, $raw ): array {
 		$times = array_count_values( array_map( 'strval', array_filter( is_array( $raw ) ? $raw : [ $raw ], 'is_scalar' ) ) );
-		$priced = ! array_key_exists( 'choice_prices', $field ) || ! empty( $field['choice_prices'] );
+		// A price set in Choice details is a price even when the form hides it ("Show the prices" off): its Total still
+		// adds it up, so the record shows it when the widget asks (0.172.0). Bare option numbers can be other numbers
+		// (a formula's), so for those the form's switch decides.
+		$priced = ! empty( $field['priced'] ) || ! array_key_exists( 'choice_prices', $field ) || ! empty( $field['choice_prices'] );
 		$items = [];
 
 		foreach ( (array) ( $field['options'] ?? [] ) as $option ) {
@@ -114,7 +117,7 @@ class Record_Prices {
 			return true;
 		}
 
-		return in_array( $field['type'], [ 'select', 'radio', 'checkbox' ], true ) && ! empty( $field['choice_prices'] ) && (bool) array_filter( (array) $field['options'], static function ( $option ) {
+		return in_array( $field['type'], [ 'select', 'radio', 'checkbox' ], true ) && ( ! empty( $field['priced'] ) || ! empty( $field['choice_prices'] ) ) && (bool) array_filter( (array) $field['options'], static function ( $option ) {
 			return null !== ( $option['number'] ?? null );
 		} );
 	}
@@ -129,7 +132,7 @@ class Record_Prices {
 	 * The promo code the record used and what it takes off $base. The code is honoured as it was booked: a code that
 	 * has since expired or been used up still counts. Null when no known code was used.
 	 *
-	 * @return array{code:string,amount:float}|null
+	 * @return array{code:string,amount:float,kind:string,value:float}|null
 	 */
 	public static function discount( array $definition, array $record, float $base ): ?array {
 		foreach ( Schema::value_fields( $definition ) as $field ) {
@@ -141,7 +144,7 @@ class Record_Prices {
 
 			foreach ( (array) ( $field['promo_codes'] ?? [] ) as $row ) {
 				if ( '' !== $code && $code === $row['code'] ) {
-					return [ 'code' => $code, 'amount' => Schema::promo_discount( [ 'ok' => true, 'kind' => $row['kind'], 'value' => $row['value'] ], $base ) ];
+					return [ 'code' => $code, 'amount' => Schema::promo_discount( [ 'ok' => true, 'kind' => $row['kind'], 'value' => $row['value'] ], $base ), 'kind' => $row['kind'], 'value' => (float) $row['value'] ];
 				}
 			}
 		}

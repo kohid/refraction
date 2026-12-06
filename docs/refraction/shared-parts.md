@@ -38,9 +38,17 @@ Containers (Container element): widgets whose boxes have their own background, b
 
 Each phase: convert, migrate the old settings (`settings_renames()`), check the panel, Edit Mode and the site at desktop and phone width (`scripts/check-button-parts.mjs`), regenerate `widget-settings-map.md`.
 
-## Not parts (on purpose)
+## Parts drawn by a script's markup (0.172.0)
 
-- **Record Status status buttons** (`.rf-rs__btn`, 0.171.0): one pill per status, each in its status's own color
-  (`--rf-rec-badge`), with the current one filled. They are a status control like the Records Table's status
-  badges, not a call to action, so they have their own Style section (Status buttons and dropdown). The widget's
-  single-action look, "Mark as …", is the Button widget's part (`sbtn`).
+Records widgets draw their buttons on the server again when a script asks for a record (no widget at hand):
+`Records_View::part_button()` renders the real Button through `Part_Render::markup()` (the part's settings without the
+prefix; the markup-changing ones, `Records_View::PART_MARKUP`, travel in the widget's signed config via `part_looks()`)
+and turns the Button's `<a role="button">` into a `<button>`. So every part keeps the Button's icon, size, type and
+hover animation. Record Status's status buttons are one part (`stbtn`), each status's color its starting look and the
+status's own icon its icon; Confirm Booking and Edit (`cbtn`, `ebtn`, `vbtn`, `xbtn`), Mark as (`sbtn`) and the
+Records Table (`tbtn`, `xbtn`) the same.
+
+- A part that leaves a Button setting out (`exclude`, e.g. `text`) also drops the conditions that ask about it, or a
+  setting such as Icon Position (condition `text!` => '') would never apply.
+- `global_defaults` false removes only the kit default: an empty `global` array would reach the editor as `[]` and
+  replace the color control's own `{ active: true }`, taking the globe away.
