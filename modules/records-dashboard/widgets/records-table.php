@@ -5,6 +5,7 @@ use Refraction\Controls_Manager;
 use Refraction\Group_Control_Border;
 use Refraction\Group_Control_Box_Shadow;
 use Refraction\Group_Control_Typography;
+use Refraction\Includes\Widgets\Parts\Part_Controls;
 use Refraction\Repeater;
 use Refraction\Widget_Base;
 use Refraction\Modules\RecordsDashboard\Classes\Records_View;
@@ -51,7 +52,7 @@ class Records_Table extends Widget_Base {
 	}
 
 	public function get_style_depends(): array {
-		return [ 'widget-records-dashboard' ];
+		return array_merge( [ 'widget-records-dashboard' ], Part_Controls::style_depends( 'button' ) );
 	}
 
 	protected function is_dynamic_content(): bool {
@@ -163,6 +164,7 @@ class Records_Table extends Widget_Base {
 				'badge' => esc_html__( 'Badge (status)', 'refraction' ),
 				'money' => esc_html__( 'Amount', 'refraction' ),
 				'created' => esc_html__( 'Date booked', 'refraction' ),
+				'choices' => esc_html__( 'Choices (badges, a list or text)', 'refraction' ),
 			],
 		] );
 
@@ -192,6 +194,28 @@ class Records_Table extends Widget_Base {
 			'condition' => [ 'col_type!' => [ 'journey', 'badge' ] ],
 		] );
 
+		$repeater->add_control( 'col_look', [
+			'label' => esc_html__( 'Choices look', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'badges',
+			'options' => [
+				'badges' => esc_html__( 'Badges', 'refraction' ),
+				'list' => esc_html__( 'A list, one per line', 'refraction' ),
+				'text' => esc_html__( 'Text with commas', 'refraction' ),
+			],
+			'condition' => [ 'col_type' => 'choices' ],
+		] );
+
+		$repeater->add_control( 'col_max', [
+			'label' => esc_html__( 'Show at most (0 = all)', 'refraction' ),
+			'type' => Controls_Manager::NUMBER,
+			'min' => 0,
+			'max' => 50,
+			'default' => 3,
+			'description' => esc_html__( 'The rest show as "+4 more"; hover or tap it to read them all.', 'refraction' ),
+			'condition' => [ 'col_type' => 'choices' ],
+		] );
+
 		$repeater->add_control( 'col_width', [
 			'label' => esc_html__( 'Width (px, empty = automatic)', 'refraction' ),
 			'type' => Controls_Manager::NUMBER,
@@ -215,7 +239,7 @@ class Records_Table extends Widget_Base {
 			'label' => esc_html__( 'Sort by clicking the heading', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
 			'default' => 'yes',
-			'condition' => [ 'col_type!' => 'journey' ],
+			'condition' => [ 'col_type!' => [ 'journey', 'choices' ] ],
 		] );
 
 		$this->add_control( 'columns', [
@@ -336,7 +360,7 @@ class Records_Table extends Widget_Base {
 		$this->add_control( 'head_bg', [
 			'label' => esc_html__( 'Headings background', 'refraction' ),
 			'type' => Controls_Manager::COLOR,
-			'selectors' => [ '{{WRAPPER}} .rf-rt__table thead' => 'background-color: {{VALUE}};' ],
+			'selectors' => [ '{{WRAPPER}} .rf-rt__table thead' => 'background-color: {{VALUE}};', '{{WRAPPER}}' => '--rf-rt-head-bg: {{VALUE}};' ],
 		] );
 
 		$this->add_group_control( Group_Control_Typography::get_type(), [
@@ -379,6 +403,233 @@ class Records_Table extends Widget_Base {
 		] );
 
 		$this->end_controls_section();
+
+		$this->register_layout_style();
+		$this->register_header_style();
+		$this->register_cell_style();
+		$this->register_choice_style();
+		$this->register_field_style();
+
+		// The toolbar and pager buttons are the Button widget's (shared parts rule): its style settings, scoped.
+		Part_Controls::add( $this, 'button', 'tbtn', [
+			'section_style' => [ 'label' => esc_html__( 'Buttons (toolbar and pages)', 'refraction' ) ],
+			'section_style_icon' => [ 'label' => esc_html__( 'Buttons icon', 'refraction' ) ],
+		], [ 'global_defaults' => false ] );
+
+		Part_Controls::add( $this, 'button', 'xbtn', [
+			'section_style' => [ 'label' => esc_html__( 'Export CSV button', 'refraction' ) ],
+			'section_style_icon' => [ 'label' => esc_html__( 'Export CSV button icon', 'refraction' ) ],
+		], [ 'condition' => [ 'tool_export' => 'yes' ], 'global_defaults' => false ] );
+
+		$this->register_foot_style();
+	}
+
+	private function color( string $id, string $label, array $selectors, array $args = [] ): void {
+		$this->add_control( $id, array_merge( [ 'label' => $label, 'type' => Controls_Manager::COLOR, 'selectors' => $selectors ], $args ) );
+	}
+
+	private function typo( string $name, string $label, string $selector ): void {
+		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => $name, 'label' => $label, 'selector' => $selector ] );
+	}
+
+	private function px( string $id, string $label, int $max, array $selectors, array $args = [] ): void {
+		$this->add_responsive_control( $id, array_merge( [
+			'label' => $label,
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px' ],
+			'range' => [ 'px' => [ 'min' => 0, 'max' => $max ] ],
+			'selectors' => $selectors,
+		], $args ) );
+	}
+
+	private function register_layout_style(): void {
+		$this->start_controls_section( 'section_style_layout', [ 'label' => esc_html__( 'Table layout', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
+
+		$this->add_control( 'table_layout', [
+			'label' => esc_html__( 'Column widths', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'auto',
+			'options' => [
+				'auto' => esc_html__( 'Fit the content', 'refraction' ),
+				'fixed' => esc_html__( 'As set on each column (equal when empty)', 'refraction' ),
+			],
+			'selectors' => [ '{{WRAPPER}} .rf-rt__table' => 'table-layout: {{VALUE}};' ],
+		] );
+
+		$this->px( 'table_min_width', esc_html__( 'Narrowest table (scrolls sideways below it)', 'refraction' ), 2000, [ '{{WRAPPER}} .rf-rt__table' => 'min-width: {{SIZE}}{{UNIT}};' ], [ 'mobile_default' => [ 'size' => 0, 'unit' => 'px' ] ] );
+
+		$this->add_control( 'cell_wrap', [
+			'label' => esc_html__( 'Long texts in cells', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'normal',
+			'options' => [
+				'normal' => esc_html__( 'Wrap onto more lines', 'refraction' ),
+				'nowrap' => esc_html__( 'Keep on one line', 'refraction' ),
+			],
+			'selectors' => [ '{{WRAPPER}} .rf-rt__table td' => 'white-space: {{VALUE}};' ],
+		] );
+
+		$this->add_control( 'cell_valign', [
+			'label' => esc_html__( 'Vertical alignment in cells', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'options' => [
+				'top' => [ 'title' => esc_html__( 'Top', 'refraction' ), 'icon' => 'rficon-v-align-top' ],
+				'middle' => [ 'title' => esc_html__( 'Middle', 'refraction' ), 'icon' => 'rficon-v-align-middle' ],
+				'bottom' => [ 'title' => esc_html__( 'Bottom', 'refraction' ), 'icon' => 'rficon-v-align-bottom' ],
+			],
+			'selectors' => [ '{{WRAPPER}} .rf-rt__table td' => 'vertical-align: {{VALUE}};' ],
+		] );
+
+		$this->color( 'row_stripe', esc_html__( 'Every other row', 'refraction' ), [ '{{WRAPPER}} .rf-rt__table tbody tr.rf-rec-row:nth-child(even) td' => 'background-color: {{VALUE}};' ] );
+		$this->color( 'col_lines', esc_html__( 'Lines between columns', 'refraction' ), [ '{{WRAPPER}} .rf-rt__table td:not(:last-child), {{WRAPPER}} .rf-rt__table th:not(:last-child)' => 'border-inline-end: 1px solid {{VALUE}};' ] );
+		$this->px( 'row_line_width', esc_html__( 'Lines between rows (width)', 'refraction' ), 6, [ '{{WRAPPER}} .rf-rt__table td, {{WRAPPER}} .rf-rt__table th' => 'border-bottom-width: {{SIZE}}{{UNIT}};' ] );
+
+		$this->add_responsive_control( 'parts_padding', [
+			'label' => esc_html__( 'Space around the title, filters and page bar', 'refraction' ),
+			'type' => Controls_Manager::DIMENSIONS,
+			'size_units' => [ 'px', 'em' ],
+			'separator' => 'before',
+			'selectors' => [ '{{WRAPPER}} .rf-rt__top, {{WRAPPER}} .rf-rt__filters, {{WRAPPER}} .rf-rt__foot' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
+		] );
+
+		$this->px( 'tools_gap', esc_html__( 'Space between buttons and filters', 'refraction' ), 40, [ '{{WRAPPER}} .rf-rt__actions, {{WRAPPER}} .rf-rt__filters, {{WRAPPER}} .rf-rt__pager' => 'gap: {{SIZE}}{{UNIT}};' ] );
+		$this->color( 'title_color', esc_html__( 'Title color', 'refraction' ), [ '{{WRAPPER}} .rf-rt__title' => 'color: {{VALUE}};' ] );
+		$this->color( 'count_color', esc_html__( 'Count color', 'refraction' ), [ '{{WRAPPER}} .rf-rt__count' => 'color: {{VALUE}};' ] );
+		$this->color( 'count_bg', esc_html__( 'Count background', 'refraction' ), [ '{{WRAPPER}} .rf-rt__count' => 'background-color: {{VALUE}};' ] );
+
+		$this->end_controls_section();
+	}
+
+	private function register_header_style(): void {
+		$this->start_controls_section( 'section_style_head', [ 'label' => esc_html__( 'Table header', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
+
+		$this->color( 'head_line', esc_html__( 'Line under the header', 'refraction' ), [ '{{WRAPPER}} .rf-rt__table th' => 'border-bottom-color: {{VALUE}};' ] );
+		$this->px( 'head_line_width', esc_html__( 'Line under the header (width)', 'refraction' ), 6, [ '{{WRAPPER}} .rf-rt__table th' => 'border-bottom-width: {{SIZE}}{{UNIT}}; border-bottom-style: solid;' ] );
+		$this->color( 'head_hover', esc_html__( 'Sortable heading under the pointer', 'refraction' ), [ '{{WRAPPER}} .rf-rt__sort:hover, {{WRAPPER}} .rf-rt__sort:focus-visible' => 'color: {{VALUE}};' ] );
+		$this->color( 'head_arrow', esc_html__( 'Sort arrow', 'refraction' ), [ '{{WRAPPER}} .rf-rt__table' => '--rf-rt-arrow: {{VALUE}};' ] );
+
+		$this->add_responsive_control( 'head_padding', [
+			'label' => esc_html__( 'Header cell padding', 'refraction' ),
+			'type' => Controls_Manager::DIMENSIONS,
+			'size_units' => [ 'px', 'em' ],
+			'selectors' => [ '{{WRAPPER}} .rf-rt__table th' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
+		] );
+
+		$this->add_control( 'head_sticky', [
+			'label' => esc_html__( 'Header stays in view while the rows scroll', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'prefix_class' => 'rf-rt-sticky-',
+			'description' => esc_html__( 'Set a Table height below: the rows then scroll inside the table under the header.', 'refraction' ),
+		] );
+
+		$this->px( 'table_height', esc_html__( 'Table height (rows scroll inside)', 'refraction' ), 1600, [ '{{WRAPPER}} .rf-rt__scroll' => 'max-height: {{SIZE}}{{UNIT}}; overflow-y: auto;' ], [ 'size_units' => [ 'px', 'vh' ], 'range' => [ 'px' => [ 'min' => 0, 'max' => 1600 ], 'vh' => [ 'min' => 0, 'max' => 100 ] ] ] );
+
+		$this->end_controls_section();
+	}
+
+	private function register_cell_style(): void {
+		$this->start_controls_section( 'section_style_cells', [ 'label' => esc_html__( 'Cell texts', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
+
+		$this->typo( 'main_type', esc_html__( 'Main line', 'refraction' ), '{{WRAPPER}} .rf-rt__table .rf-rec-main' );
+		$this->color( 'main_color', esc_html__( 'Main line color', 'refraction' ), [ '{{WRAPPER}} .rf-rt__table .rf-rec-main' => 'color: {{VALUE}};' ] );
+		$this->typo( 'sub_type', esc_html__( 'Second line', 'refraction' ), '{{WRAPPER}} .rf-rt__table .rf-rec-sub' );
+		$this->color( 'sub_color', esc_html__( 'Second line color', 'refraction' ), [ '{{WRAPPER}} .rf-rt__table .rf-rec-sub' => 'color: {{VALUE}};' ] );
+		$this->color( 'ref_color', esc_html__( 'Reference color', 'refraction' ), [ '{{WRAPPER}} .rf-rt__table .rf-rec-ref .rf-rec-main' => 'color: {{VALUE}};' ], [ 'separator' => 'before' ] );
+		$this->color( 'money_color', esc_html__( 'Amount color', 'refraction' ), [ '{{WRAPPER}} .rf-rt__table .rf-rec-money .rf-rec-main' => 'color: {{VALUE}};' ] );
+		$this->color( 'empty_color', esc_html__( 'Empty cell dash', 'refraction' ), [ '{{WRAPPER}} .rf-rt__table td > .rf-rec-muted' => 'color: {{VALUE}};' ] );
+		$this->color( 'avatar_color', esc_html__( 'Initials color', 'refraction' ), [ '{{WRAPPER}} .rf-rt__table .rf-rec-avatar' => 'color: {{VALUE}};' ], [ 'separator' => 'before' ] );
+		$this->color( 'avatar_bg', esc_html__( 'Initials background', 'refraction' ), [ '{{WRAPPER}} .rf-rt__table .rf-rec-avatar' => 'background-color: {{VALUE}};' ] );
+		$this->px( 'avatar_size', esc_html__( 'Initials size', 'refraction' ), 80, [ '{{WRAPPER}} .rf-rt__table .rf-rec-avatar' => 'width: {{SIZE}}{{UNIT}}; height: {{SIZE}}{{UNIT}};' ] );
+		$this->color( 'journey_color', esc_html__( 'Journey markers and line', 'refraction' ), [ '{{WRAPPER}} .rf-rt__table .rf-rec-journey' => '--rf-rec-accent: {{VALUE}};' ], [ 'separator' => 'before' ] );
+		$this->typo( 'badge_type', esc_html__( 'Status badge', 'refraction' ), '{{WRAPPER}} .rf-rt__table .rf-rec-badge' );
+		$this->add_responsive_control( 'badge_padding', [
+			'label' => esc_html__( 'Status badge padding', 'refraction' ),
+			'type' => Controls_Manager::DIMENSIONS,
+			'size_units' => [ 'px', 'em' ],
+			'selectors' => [ '{{WRAPPER}} .rf-rt__table .rf-rec-badge' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
+		] );
+
+		$this->end_controls_section();
+	}
+
+	private function register_choice_style(): void {
+		$this->start_controls_section( 'section_style_choices', [
+			'label' => esc_html__( 'Choices in cells', 'refraction' ),
+			'tab' => Controls_Manager::TAB_STYLE,
+		] );
+
+		$this->add_control( 'choices_note', [
+			'type' => Controls_Manager::RAW_HTML,
+			'raw' => esc_html__( 'For columns showing "Choices (badges, a list or text)", such as a Choices (many) field.', 'refraction' ),
+			'content_classes' => 'refraction-descriptor',
+		] );
+
+		$this->typo( 'chip_type', esc_html__( 'Choices', 'refraction' ), '{{WRAPPER}} .rf-rec-choice' );
+		$this->color( 'chip_color', esc_html__( 'Text color', 'refraction' ), [ '{{WRAPPER}} .rf-rec-choice' => 'color: {{VALUE}};' ] );
+		$this->color( 'chip_bg', esc_html__( 'Badge background', 'refraction' ), [ '{{WRAPPER}} .rf-rec-choices.is-badges .rf-rec-choice' => 'background-color: {{VALUE}};' ] );
+		$this->add_group_control( Group_Control_Border::get_type(), [ 'name' => 'chip_border', 'label' => esc_html__( 'Badge border', 'refraction' ), 'selector' => '{{WRAPPER}} .rf-rec-choices.is-badges .rf-rec-choice' ] );
+		$this->px( 'chip_radius', esc_html__( 'Badge radius', 'refraction' ), 40, [ '{{WRAPPER}} .rf-rec-choices.is-badges .rf-rec-choice' => 'border-radius: {{SIZE}}{{UNIT}};' ] );
+		$this->add_responsive_control( 'chip_padding', [
+			'label' => esc_html__( 'Badge padding', 'refraction' ),
+			'type' => Controls_Manager::DIMENSIONS,
+			'size_units' => [ 'px', 'em' ],
+			'selectors' => [ '{{WRAPPER}} .rf-rec-choices.is-badges .rf-rec-choice' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
+		] );
+		$this->px( 'chip_gap', esc_html__( 'Space between them', 'refraction' ), 30, [ '{{WRAPPER}} .rf-rec-choices' => 'gap: {{SIZE}}{{UNIT}};' ] );
+		$this->color( 'list_marker', esc_html__( 'List marker', 'refraction' ), [ '{{WRAPPER}} .rf-rec-choices.is-list .rf-rec-choice::before' => 'background-color: {{VALUE}};' ] );
+		$this->color( 'more_color', esc_html__( '"+N more" text', 'refraction' ), [ '{{WRAPPER}} .rf-rec-choice.is-more' => 'color: {{VALUE}};' ], [ 'separator' => 'before' ] );
+		$this->color( 'more_bg', esc_html__( '"+N more" background', 'refraction' ), [ '{{WRAPPER}} .rf-rec-choice.is-more' => 'background-color: {{VALUE}};' ] );
+
+		$this->end_controls_section();
+	}
+
+	private function register_field_style(): void {
+		$this->start_controls_section( 'section_style_fields', [
+			'label' => esc_html__( 'Search, dropdown and dates', 'refraction' ),
+			'tab' => Controls_Manager::TAB_STYLE,
+		] );
+
+		$fields = '{{WRAPPER}} .rf-rt__filters select, {{WRAPPER}} .rf-rt__filters input';
+
+		$this->typo( 'input_type', esc_html__( 'Text', 'refraction' ), $fields );
+		$this->color( 'input_color', esc_html__( 'Text color', 'refraction' ), [ $fields => 'color: {{VALUE}};' ] );
+		$this->color( 'input_placeholder', esc_html__( 'Placeholder color', 'refraction' ), [ '{{WRAPPER}} .rf-rt__filters input::placeholder' => 'color: {{VALUE}};' ] );
+		$this->color( 'input_bg', esc_html__( 'Background', 'refraction' ), [ $fields => 'background-color: {{VALUE}};' ] );
+		$this->color( 'input_border', esc_html__( 'Border color', 'refraction' ), [ $fields => 'border-color: {{VALUE}};' ] );
+		$this->color( 'input_focus', esc_html__( 'Border color when typing', 'refraction' ), [ '{{WRAPPER}} .rf-rt__filters select:focus-visible, {{WRAPPER}} .rf-rt__filters input:focus-visible' => 'border-color: {{VALUE}}; outline-color: {{VALUE}};' ] );
+		$this->px( 'input_radius', esc_html__( 'Corner radius', 'refraction' ), 40, [ $fields => 'border-radius: {{SIZE}}{{UNIT}};' ] );
+		$this->px( 'input_height', esc_html__( 'Height', 'refraction' ), 80, [ $fields => 'min-height: {{SIZE}}{{UNIT}};' ] );
+		$this->px( 'search_width', esc_html__( 'Search width', 'refraction' ), 800, [ '{{WRAPPER}} .rf-rt__search' => 'max-width: {{SIZE}}{{UNIT}}; flex-basis: {{SIZE}}{{UNIT}};' ], [ 'condition' => [ 'tool_search' => 'yes' ] ] );
+		$this->color( 'search_icon', esc_html__( 'Search icon', 'refraction' ), [ '{{WRAPPER}} .rf-rt__search svg' => 'fill: {{VALUE}};' ], [ 'condition' => [ 'tool_search' => 'yes' ] ] );
+		$this->color( 'date_label', esc_html__( '"From" and "To" words', 'refraction' ), [ '{{WRAPPER}} .rf-rt__date > span' => 'color: {{VALUE}};' ], [ 'condition' => [ 'tool_dates' => 'yes' ] ] );
+
+		$this->end_controls_section();
+	}
+
+	private function register_foot_style(): void {
+		$this->start_controls_section( 'section_style_foot', [ 'label' => esc_html__( 'Page bar', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
+
+		$this->typo( 'foot_type', esc_html__( 'Text', 'refraction' ), '{{WRAPPER}} .rf-rt__foot' );
+		$this->color( 'foot_color', esc_html__( 'Text color', 'refraction' ), [ '{{WRAPPER}} .rf-rt__foot' => 'color: {{VALUE}};' ] );
+		$this->color( 'foot_bg', esc_html__( 'Background', 'refraction' ), [ '{{WRAPPER}} .rf-rt__foot' => 'background-color: {{VALUE}};' ] );
+		$this->color( 'empty_text_color', esc_html__( '"When nothing matches" text', 'refraction' ), [ '{{WRAPPER}} .rf-rec-empty-row td' => 'color: {{VALUE}};' ] );
+
+		$this->end_controls_section();
+	}
+
+	/** A toolbar or pager button: the Button widget's markup inside its part, so the part's style settings reach it. */
+	private static function button( string $part, string $class, string $text, string $icon = '', array $attrs = [] ): string {
+		$html = '<button type="button" class="refraction-button refraction-size-sm rf-rt__btn ' . esc_attr( $class ) . '"';
+
+		foreach ( $attrs as $name => $value ) {
+			$html .= true === $value ? ' ' . esc_attr( $name ) : ' ' . esc_attr( $name ) . '="' . esc_attr( $value ) . '"';
+		}
+
+		$html .= '><span class="refraction-button-content-wrapper">';
+		$html .= '' !== $icon ? '<span class="refraction-button-icon">' . Records_View::icon( $icon ) . '</span>' : '';
+		$html .= '' !== $text ? '<span class="refraction-button-text">' . esc_html( $text ) . '</span>' : '';
+
+		return '<div class="rf-part rf-part--button ' . esc_attr( Part_Controls::scope( $part ) ) . '">' . $html . '</span></button></div>';
 	}
 
 	/** The settings the script sends back with every request, signed so they cannot be changed in the browser. */
@@ -395,6 +646,8 @@ class Records_Table extends Widget_Base {
 				'stops' => (string) ( $col['col_stops'] ?? '' ),
 				'to' => (string) ( $col['col_to'] ?? '' ),
 				'al' => in_array( $col['col_align'] ?? '', [ 'center', 'end' ], true ) ? $col['col_align'] : 'start',
+				'look' => in_array( $col['col_look'] ?? '', [ 'list', 'text' ], true ) ? $col['col_look'] : 'badges',
+				'max' => max( 0, min( 50, (int) ( $col['col_max'] ?? 3 ) ) ),
 			];
 		}
 
@@ -481,13 +734,13 @@ class Records_Table extends Widget_Base {
 				<?php endif; ?>
 				<div class="rf-rt__actions">
 					<?php if ( 'yes' === ( $s['reorder'] ?? '' ) ) : ?>
-						<button type="button" class="rf-rt__btn rf-rt__reset" hidden><?php echo esc_html__( 'Reset columns', 'refraction' ); ?></button>
+						<?php echo self::button( 'tbtn', 'rf-rt__reset', __( 'Reset columns', 'refraction' ), '', [ 'hidden' => true ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<?php endif; ?>
 					<?php if ( 'yes' === ( $s['tool_refresh'] ?? '' ) ) : ?>
-						<button type="button" class="rf-rt__btn rf-rt__refresh" aria-label="<?php echo esc_attr__( 'Refresh', 'refraction' ); ?>"><?php echo Records_View::icon( 'refresh' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html__( 'Refresh', 'refraction' ); ?></span></button>
+						<?php echo self::button( 'tbtn', 'rf-rt__refresh', __( 'Refresh', 'refraction' ), 'refresh' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<?php endif; ?>
 					<?php if ( 'yes' === ( $s['tool_export'] ?? '' ) ) : ?>
-						<button type="button" class="rf-rt__btn rf-rt__export is-primary"><?php echo Records_View::icon( 'download' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html__( 'Export CSV', 'refraction' ); ?></span></button>
+						<?php echo self::button( 'xbtn', 'rf-rt__export is-primary', __( 'Export CSV', 'refraction' ), 'download' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<?php endif; ?>
 				</div>
 			</div>
@@ -508,7 +761,7 @@ class Records_Table extends Widget_Base {
 						<label class="rf-rt__date"><span><?php echo esc_html__( 'From', 'refraction' ); ?></span><input type="date" name="from"></label>
 						<label class="rf-rt__date"><span><?php echo esc_html__( 'To', 'refraction' ); ?></span><input type="date" name="to"></label>
 					<?php endif; ?>
-					<button type="button" class="rf-rt__btn rf-rt__clear" hidden><?php echo esc_html__( 'Clear', 'refraction' ); ?></button>
+					<?php echo self::button( 'tbtn', 'rf-rt__clear', __( 'Clear', 'refraction' ), '', [ 'hidden' => true ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 				</div>
 			<?php endif; ?>
 			<div class="rf-rt__scroll">
@@ -543,14 +796,14 @@ class Records_Table extends Widget_Base {
 			<div class="rf-rt__foot">
 				<span class="rf-rt__summary"><?php echo esc_html( $rows['summary'] ); ?></span>
 				<div class="rf-rt__pager">
-					<button type="button" class="rf-rt__btn rf-rt__prev" aria-label="<?php echo esc_attr__( 'Previous page', 'refraction' ); ?>" disabled><?php echo Records_View::icon( 'chevron-left' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
+					<?php echo self::button( 'tbtn', 'rf-rt__prev', '', 'chevron-left', [ 'aria-label' => __( 'Previous page', 'refraction' ), 'disabled' => true ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<span class="rf-rt__page">
 						<?php
 						/* translators: 1: page, 2: number of pages. */
 						echo esc_html( sprintf( __( 'Page %1$d of %2$d', 'refraction' ), 1, $rows['pages'] ) );
 						?>
 					</span>
-					<button type="button" class="rf-rt__btn rf-rt__next" aria-label="<?php echo esc_attr__( 'Next page', 'refraction' ); ?>"<?php echo $rows['pages'] > 1 ? '' : ' disabled'; ?>><?php echo Records_View::icon( 'chevron-right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
+					<?php echo self::button( 'tbtn', 'rf-rt__next', '', 'chevron-right', array_filter( [ 'aria-label' => __( 'Next page', 'refraction' ), 'disabled' => $rows['pages'] <= 1 ] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 				</div>
 			</div>
 		</div>

@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.169.0
+Stable tag: 0.170.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,11 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.170.0 =
+* Records Table: a new column type, "Choices (badges, a list or text)", for Choices (many) and other choice fields. It shows the first few picks (you choose how many) and a "+N more" button that opens the rest with a tap or click, without choosing the row.
+* Records Table, Style: new sections for every part. Table layout (column widths, narrowest table, wrapping, vertical alignment, striped rows, lines between columns and rows, spacing, title and count colors), Table header (line, sort arrow, padding, a header that stays in view with a table height), Cell texts (main and second lines, reference, amount, initials, journey, status badge), Choices in cells (typography, colors, badge background, border, radius, padding, spacing, list marker, "+N more"), Search, dropdown and dates, and Page bar.
+* Records Table: the toolbar and page buttons are the Button widget's buttons, with all its style settings ("Buttons (toolbar and pages)" and "Export CSV button"); they keep their old look until you change them.
 
 = 0.169.0 =
 * Sidebar Panel: a new placement, "Popup", with the Popup settings: Layout (height, position, distance from the screen edge), Overlay, Popup Box, Close Button, Animation, Behavior (page scroll, close on overlay click or Escape, close after a time) and Triggers (page load, scroll, scroll back up, click, exit intent, inactivity, page views). It also opens when a row of a Records Table is clicked, if "Open when a record is chosen" is on.

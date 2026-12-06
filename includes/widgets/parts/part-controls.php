@@ -55,10 +55,11 @@ class Part_Controls {
 	 * @param string         $prefix   Setting name prefix (`btn`).
 	 * @param array          $sections [ source section id => [ 'label' => ..., 'id' => target id (optional) ] ], in order.
 	 * @param array          $args     `condition` (for every section), `defaults` [ source id => value ], `labels`
-	 *                                 [ source id => label ], `exclude` [ source ids ].
+	 *                                 [ source id => label ], `exclude` [ source ids ], `global_defaults` (false: no
+	 *                                 global color or font to start with).
 	 */
 	public static function add( $el, string $source, string $prefix, array $sections, array $args = [] ): void {
-		$args += [ 'condition' => [], 'defaults' => [], 'labels' => [], 'exclude' => [] ];
+		$args += [ 'condition' => [], 'defaults' => [], 'labels' => [], 'exclude' => [], 'global_defaults' => true ];
 		$controls = self::source( $source );
 
 		foreach ( $sections as $section_id => $section ) {
@@ -147,6 +148,12 @@ class Part_Controls {
 
 		if ( array_key_exists( $id, $args['defaults'] ) ) {
 			$control['default'] = $args['defaults'][ $id ];
+		}
+
+		// A part that has its own starting look (a table's toolbar buttons) leaves out the kit's global colors and
+		// fonts: a global value wins over the part's own settings until it is cleared.
+		if ( ! $args['global_defaults'] && isset( $control['global']['default'] ) ) {
+			unset( $control['global']['default'] );
 		}
 
 		// Every control of the stack already has its "responsive" key (and its device copies are added one by one):

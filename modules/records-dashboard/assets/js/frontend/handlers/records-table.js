@@ -60,7 +60,9 @@ export default class RecordsTable extends Base {
 			const button = target.closest( 'button' );
 
 			if ( button && root.contains( button ) ) {
-				if ( button.classList.contains( 'rf-rt__sort' ) ) {
+				if ( button.classList.contains( 'is-more' ) ) {
+					this.moreChoices( button );
+				} else if ( button.classList.contains( 'rf-rt__sort' ) ) {
 					this.sortBy( button.closest( 'th' ).dataset.sort );
 				} else if ( button.classList.contains( 'rf-rt__prev' ) ) {
 					this.go( this.state.page - 1 );
@@ -206,6 +208,27 @@ export default class RecordsTable extends Base {
 		if ( panel && ! this.isEdit && window.refractionOffCanvas ) {
 			window.refractionOffCanvas.open( panel );
 		}
+	}
+
+	/**
+	 * "+N more" in a Choices cell: shows the rest of the choices, and hides them again.
+	 *
+	 * @param {HTMLButtonElement} button The "+N more" button.
+	 */
+	moreChoices( button ) {
+		const open = 'true' !== button.getAttribute( 'aria-expanded' );
+
+		button.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+		button.parentElement.querySelectorAll( '.is-extra' ).forEach( ( extra ) => {
+			extra.hidden = ! open;
+		} );
+
+		if ( ! button.dataset.more ) {
+			button.dataset.more = button.textContent;
+		}
+
+		button.textContent = open ? button.dataset.less : button.dataset.more;
+		button.parentElement.appendChild( button );
 	}
 
 	async exportCsv( button ) {

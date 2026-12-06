@@ -354,9 +354,47 @@ class Records_View {
 				return self::stack( $text, $sub, 'rf-rec-money' );
 			case 'created':
 				return self::stack( self::text( $definition, $record, '_created' ), $sub );
+			case 'choices':
+				return self::choices( $definition, $record, $key, (string) ( $col['look'] ?? 'badges' ), (int) ( $col['max'] ?? 0 ), $sub );
 			default:
 				return self::stack( self::text( $definition, $record, $key ), $sub );
 		}
+	}
+
+	/**
+	 * A choice field's picks (or any field's text), one piece each: badges, a list or text with commas. Past `$max`
+	 * a "+N more" piece holds the rest in its title and opens to show them (a button, so it works with a tap).
+	 */
+	public static function choices( array $definition, array $record, string $key, string $look, int $max, string $sub = '' ): string {
+		$field = self::field( $definition, $key );
+		$raw = $record['values'][ $key ] ?? '';
+		$labels = $field && ( Schema::has_options( $field['type'] ) || 'choice_set' === $field['type'] ) ? Field_View::choice_labels( $field, $raw ) : array_values( array_filter( array_map( 'trim', explode( "\n", self::text( $definition, $record, $key ) ) ), 'strlen' ) );
+
+		if ( ! $labels ) {
+			return self::stack( '', $sub );
+		}
+
+		$look = in_array( $look, [ 'list', 'text' ], true ) ? $look : 'badges';
+		$shown = $max > 0 && count( $labels ) > $max + 1 ? array_slice( $labels, 0, $max ) : $labels;
+		$rest = array_slice( $labels, count( $shown ) );
+		$html = '';
+
+		foreach ( $shown as $i => $label ) {
+			$html .= '<span class="rf-rec-choice">' . esc_html( $label ) . ( 'text' === $look && ( $i < count( $shown ) - 1 || $rest ) ? ',' : '' ) . '</span>' . ( 'text' === $look ? ' ' : '' );
+		}
+
+		foreach ( $rest as $label ) {
+			$html .= '<span class="rf-rec-choice is-extra" hidden>' . esc_html( $label ) . ( 'text' === $look && end( $rest ) !== $label ? ',' : '' ) . '</span>' . ( 'text' === $look ? ' ' : '' );
+		}
+
+		if ( $rest ) {
+			/* translators: %d: How many more choices there are. */
+			$more = sprintf( _n( '+%d more', '+%d more', count( $rest ), 'refraction' ), count( $rest ) );
+			$html .= '<button type="button" class="rf-rec-choice is-more" aria-expanded="false" data-less="' . esc_attr__( 'Show less', 'refraction' ) . '" title="' . esc_attr( implode( ', ', $rest ) ) . '">' . esc_html( $more ) . '</button>';
+		}
+
+		return '<span class="rf-rec-stack"><span class="rf-rec-choices is-' . esc_attr( $look ) . '">' . $html . '</span>'
+			. ( '' !== $sub ? '<span class="rf-rec-sub">' . esc_html( $sub ) . '</span>' : '' ) . '</span>';
 	}
 
 	private static function stack( string $main, string $sub, string $class = '' ): string {

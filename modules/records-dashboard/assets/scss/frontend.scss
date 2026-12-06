@@ -652,7 +652,13 @@ html.rf-sbp-lock body {
 	font-size: 0.86em;
 }
 
-.rf-rt__btn {
+.rf-rt .rf-part {
+	display: contents;
+}
+
+// Toolbar and pager buttons wear the Button widget's classes (a style part): these are their looks until the
+// part's settings change them (`{{WRAPPER}} .rf-part-tbtn .refraction-button` is stronger).
+.rf-rt .rf-rt__btn {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
@@ -684,6 +690,16 @@ html.rf-sbp-lock body {
 	&:focus-visible {
 		outline: 2px solid var(--rf-rec-accent);
 		outline-offset: 2px;
+	}
+
+	.refraction-button-content-wrapper {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.refraction-button-icon {
+		display: inline-flex;
 	}
 
 	&.is-primary {
@@ -860,6 +876,106 @@ html.rf-sbp-lock body {
 
 	.rf-rt__btn {
 		padding: 6px 8px;
+	}
+}
+
+.rf-rt__table {
+	--rf-rt-arrow: var(--rf-rec-accent);
+}
+
+[aria-sort="descending"] .rf-rt__arrow {
+	border-block-start-color: var(--rf-rt-arrow);
+}
+
+[aria-sort="ascending"] .rf-rt__arrow {
+	border-block-end-color: var(--rf-rt-arrow);
+}
+
+// Header stays in view: the rows scroll under it inside the table (with Table height) or the page.
+.rf-rt-sticky-yes {
+	.rf-rt {
+		overflow: visible;
+	}
+
+	.rf-rt__table thead th {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		background: var(--rf-rt-head-bg, #f7f8fb);
+	}
+}
+
+// Choices in a cell: badges, a list or text with commas, and "+N more".
+.rf-rec-choices {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+
+	&.is-list {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 2px;
+
+		.rf-rec-choice:not(.is-more) {
+			display: flex;
+			align-items: baseline;
+			gap: 7px;
+
+			&::before {
+				flex: 0 0 auto;
+				width: 5px;
+				height: 5px;
+				border-radius: 50%;
+				background: var(--rf-rec-accent);
+				content: "";
+				transform: translateY(-2px);
+			}
+		}
+	}
+
+	// Text with commas: words run on and wrap like a sentence.
+	&.is-text {
+		display: block;
+	}
+}
+
+.rf-rec-choice {
+	color: var(--rf-rec-ink);
+	font-size: 0.92em;
+	line-height: 1.4;
+
+	&[hidden] {
+		display: none !important;
+	}
+
+	.is-badges > & {
+		padding: 2px 9px;
+		border-radius: 999px;
+		background: #eef1f6;
+		font-size: 0.84em;
+		font-weight: 600;
+		white-space: nowrap;
+	}
+
+	&.is-more {
+		margin: 0;
+		padding: 2px 8px;
+		border: 0;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--rf-rec-accent) 12%, transparent);
+		color: var(--rf-rec-accent);
+		cursor: pointer;
+		font: inherit;
+		font-size: 0.82em;
+		font-weight: 700;
+		white-space: nowrap;
+
+		&:focus-visible {
+			outline: 2px solid var(--rf-rec-accent);
+			outline-offset: 1px;
+		}
 	}
 }
 

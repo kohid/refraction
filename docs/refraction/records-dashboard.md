@@ -43,6 +43,16 @@ runs in the editor preview). Styles: `assets/scss/frontend.scss`. Check: `script
 | Rows as cards on phones | Below 768px each row is a card, every cell with its heading. |
 | Toolbar | Search, status filter, from/to dates (the day a record was made), Refresh, Export CSV. |
 | A row opens this Off-Canvas | The Panel ID of an Off-Canvas (opening from the right) holding a Record Details widget. |
+| Column type: Choices (0.170.0) | A choice field's picks (Choices (many) with their quantities, "Laundry × 3"; Choice (one); Dropdown; choice cards) as **badges**, **a list** (one per line) or **text with commas**. "Show at most" keeps the first N and adds a "+N more" button that opens the rest (tap or click, `Records_View::choices()`, `moreChoices()` in the script); it never chooses the row. Other fields show one piece per line. |
+
+Style (0.170.0): **Table** (accent, background, lines, border, radius, shadow, title font), **Headings and rows**, **Table layout**
+(column widths fit or fixed, narrowest table, wrapping, vertical alignment, striped rows, lines between columns, row line
+width, spacing around the title / filters / page bar, gap between buttons, title and count colors), **Table header**
+(line, sortable heading hover, sort arrow, padding, header that stays in view with a table height), **Cell texts** (main and
+second line, reference, amount, empty dash, initials, journey, status badge font and padding), **Choices in cells**,
+**Search, dropdown and dates**, **Buttons (toolbar and pages)** and **Export CSV button** (the Button widget's style settings
+as parts `tbtn` and `xbtn`, without the kit's global colors so the table keeps its look until they are set) and **Page
+bar**. Check: `scripts/check-records-table-style.mjs`.
 
 Column types:
 
