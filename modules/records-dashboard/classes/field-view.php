@@ -73,6 +73,17 @@ class Field_View {
 
 	/** The label and the value of the config's field in a record. */
 	public static function html( array $definition, array $config, array $record ): string {
+		// The widgets about the whole record (0.171.0): its reference, its total, its itemization.
+		if ( in_array( $config['k'] ?? '', [ 'reference', 'sum', 'items' ], true ) ) {
+			$label = 'custom' === ( $config['lm'] ?? '' ) ? (string) ( $config['lt'] ?? '' ) : ( 'none' === ( $config['lm'] ?? '' ) ? '' : (string) ( $config['dl'] ?? '' ) );
+			$method = 'record_' . $config['k'];
+			$value = self::$method( $definition, $config, $record );
+
+			$value = '' === $value ? '<span class="rf-rf-value is-empty">' . esc_html( (string) ( $config['e'] ?? '' ) ) . '</span>' : '<div class="rf-rf-value">' . $value . '</div>';
+
+			return ( '' !== $label ? '<div class="rf-rf-label">' . esc_html( $label ) . '</div>' : '' ) . $value;
+		}
+
 		$key = (string) ( $config['f'] ?? '' );
 		$field = Records_View::field( $definition, $key );
 		$label = self::label( $config, $field );
@@ -148,22 +159,14 @@ class Field_View {
 				return esc_html( self::when( $field['type'], (string) $raw, $look, (string) ( $config['fmt'] ?? '' ) ) );
 
 			case 'choice':
-				$text = Records_View::text( $definition, $record, $field['key'] );
-
-				return 'badge' === $look ? self::badges( [ $text ] ) : esc_html( $text );
-
 			case 'choices':
-				$labels = self::choice_labels( $field, $raw );
-
-				if ( 'badges' === $look ) {
-					return self::badges( $labels );
+				// The picked choices with their prices, "$24 × 3", descriptions and badges (0.171.0).
+				if ( 'choice_set' !== $field['type'] ) {
+					return self::items( $definition, $field, Record_Prices::choices( $field, $raw ), $look, $config );
 				}
 
-				if ( 'list' === $look ) {
-					return '<ul class="rf-rf-list"><li>' . implode( '</li><li>', array_map( 'esc_html', $labels ) ) . '</li></ul>';
-				}
-
-				return esc_html( implode( ', ', $labels ) );
+				// Choice cards: each picked card with its price.
+				return self::items( $definition, $field, Record_Prices::lines( $definition, $record, [ $field['key'] ] ), $look, $config );
 
 			case 'toggle':
 				$on = '1' === (string) $raw;
@@ -291,6 +294,171 @@ class Field_View {
 		}
 
 		return array_values( array_filter( $labels, 'strlen' ) );
+	}
+
+	/**
+	 * Picked choices in the widget's look, each with what is switched on: its price, the price of one and how many
+	 * ("$24 × 3"), its description and its badge from the form. Config: pr price, ea price of one, dt description,
+	 * bd badge, sum a line with their total (Lines look).
+	 */
+	private static function items( array $definition, array $field, array $items, string $look, array $config ): string {
+		if ( ! $items ) {
+			return '';
+		}
+
+		$on = static function ( string $key, bool $default ) use ( $config ): bool {
+			return array_key_exists( $key, $config ) ? (bool) $config[ $key ] : $default;
+		};
+		$parts = [];
+
+		foreach ( $items as $item ) {
+			// Each line in its own field's currency (an itemization mixes fields).
+			$own = '' !== (string) ( $item['key'] ?? '' ) && $item['key'] !== $field['key'] ? Records_View::field( $definition, (string) $item['key'] ) : null;
+			$money = static function ( $n ) use ( $definition, $field, $own ): string {
+				return Records_View::money( $definition, $own ? $own : ( '' !== $field['key'] ? $field : null ), (string) $n );
+			};
+			$name = $item['label'] . ( $item['count'] > 1 ? ' × ' . $item['count'] : '' );
+			$price = $on( 'pr', true ) && null !== $item['amount'] ? $money( $item['amount'] ) : '';
+			$each = '' !== $price && $on( 'ea', true ) && $item['count'] > 1 ? ( null !== $item['unit'] ? $money( $item['unit'] ) . ' × ' . $item['count'] : '× ' . $item['count'] ) : '';
+			$text = $on( 'dt', false ) ? $item['text'] : '';
+			$badge = $on( 'bd', false ) ? $item['badge'] : '';
+			$parts[] = compact( 'name', 'price', 'each', 'text', 'badge' ) + [ 'amount' => $item['amount'] ];
+		}
+
+		$tag = static function ( string $class, string $text, string $el = 'span' ): string {
+			return '' !== $text ? '<' . $el . ' class="' . $class . '">' . esc_html( $text ) . '</' . $el . '>' : '';
+		};
+
+		if ( in_array( $look, [ 'text', 'comma' ], true ) ) {
+			return esc_html( implode( ', ', array_map( static function ( $p ) {
+				return $p['name'] . ( '' !== $p['price'] ? ' (' . $p['price'] . ( '' !== $p['each'] ? ', ' . $p['each'] : '' ) . ')' : '' );
+			}, $parts ) ) );
+		}
+
+		if ( in_array( $look, [ 'badge', 'badges' ], true ) ) {
+			$html = '';
+
+			foreach ( $parts as $p ) {
+				$html .= '<span class="rf-rf-badge">' . esc_html( $p['name'] ) . $tag( 'rf-rf-badge__price', $p['price'] ) . $tag( 'rf-rf-item__badge', $p['badge'] ) . '</span>';
+			}
+
+			return '<span class="rf-rf-badges">' . $html . '</span>';
+		}
+
+		$html = '';
+
+		foreach ( $parts as $p ) {
+			$html .= '<li class="rf-rf-item">' . $tag( 'rf-rf-item__name', $p['name'] ) . $tag( 'rf-rf-item__badge', $p['badge'] ) . $tag( 'rf-rf-item__price', $p['price'] ) . $tag( 'rf-rf-item__each', $p['each'] ) . $tag( 'rf-rf-item__text', $p['text'] ) . '</li>';
+		}
+
+		$sum = '';
+		$amounts = array_filter( array_column( $parts, 'amount' ), 'is_numeric' );
+
+		if ( 'lines' === $look && $on( 'sum', false ) && $on( 'pr', true ) && count( $parts ) > 1 && $amounts ) {
+			$sum = '<li class="rf-rf-item is-sum">' . $tag( 'rf-rf-item__name', '' !== (string) ( $config['sl'] ?? '' ) ? (string) $config['sl'] : __( 'Together', 'refraction' ) ) . $tag( 'rf-rf-item__price', Records_View::money( $definition, '' !== $field['key'] ? $field : null, (string) round( array_sum( $amounts ), 2 ) ) ) . '</li>';
+		}
+
+		return '<ul class="rf-rf-items is-' . ( 'lines' === $look ? 'lines' : 'list' ) . '">' . $html . $sum . '</ul>';
+	}
+
+	/**
+	 * The record's reference (0.171.0). A record without one gets one now in its form's format when the form makes
+	 * references (rf 'assign'), or shows its record number (rf 'id'). Config: look text / badge / code, cp a copy button.
+	 */
+	private static function record_reference( array $definition, array $config, array $record ): string {
+		$reference = (string) ( $record['reference'] ?? '' );
+		$fallback = (string) ( $config['rf'] ?? 'assign' );
+
+		if ( '' === $reference && 'assign' === $fallback && ! empty( $record['id'] ) ) {
+			$reference = Records_View::records()->assign_reference( (int) $record['id'], (array) ( $definition['settings'] ?? [] ) );
+		}
+
+		if ( '' === $reference && in_array( $fallback, [ 'assign', 'id' ], true ) && ! empty( $record['id'] ) ) {
+			$reference = '#' . (int) $record['id'];
+		}
+
+		if ( '' === $reference ) {
+			return '';
+		}
+
+		$look = (string) ( $config['look'] ?? 'text' );
+		$html = self::affixed( $reference, $config );
+
+		if ( 'badge' === $look || 'code' === $look ) {
+			$html = '<span class="rf-rf-ref is-' . $look . '">' . $html . '</span>';
+		}
+
+		if ( ! empty( $config['cp'] ) ) {
+			$words = (string) ( $config['cw'] ?? '' );
+			$html .= '<button type="button" class="rf-rf-copy" data-copy="' . esc_attr( $reference ) . '" data-done="' . esc_attr__( 'Copied', 'refraction' ) . '" aria-label="' . esc_attr( sprintf( /* translators: %s: A reference number. */ __( 'Copy %s', 'refraction' ), $reference ) ) . '">'
+				. '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>'
+				. ( '' !== $words ? '<span>' . esc_html( $words ) . '</span>' : '' ) . '</button>';
+		}
+
+		return $html;
+	}
+
+	/** The record's total (0.171.0): src auto (its Total field, else the prices added up), field (f) or lines. */
+	private static function record_sum( array $definition, array $config, array $record ): string {
+		$src = (string) ( $config['src'] ?? 'auto' );
+		$amount = 'lines' === $src ? null : Record_Prices::stored_total( $definition, $record, 'field' === $src ? (string) ( $config['f'] ?? '' ) : '' );
+
+		if ( null === $amount && 'field' !== $src ) {
+			$lines = Record_Prices::lines( $definition, $record );
+			$subtotal = Record_Prices::subtotal( $lines );
+			$discount = Record_Prices::discount( $definition, $record, $subtotal );
+			$amount = $lines ? round( $subtotal - ( $discount ? $discount['amount'] : 0.0 ), 2 ) : null;
+		}
+
+		if ( null === $amount ) {
+			return '';
+		}
+
+		$field = 'field' === $src ? Records_View::field( $definition, (string) ( $config['f'] ?? '' ) ) : null;
+
+		return '<span class="rf-rf-amount">' . self::affixed( Records_View::money( $definition, $field, (string) $amount ), $config ) . '</span>';
+	}
+
+	/**
+	 * The record's itemization (0.171.0): a line per priced answer (only the fields in fs when given), then the
+	 * subtotal (sub: its words, null hides it), the promo discount (dis) and the total (tot: words, null hides it).
+	 */
+	private static function record_items( array $definition, array $config, array $record ): string {
+		$keys = array_values( array_filter( array_map( 'strval', (array) ( $config['fs'] ?? [] ) ) ) );
+		$lines = Record_Prices::lines( $definition, $record, $keys );
+
+		if ( ! $lines ) {
+			return '';
+		}
+
+		$html = self::items( $definition, [ 'key' => '', 'label' => '', 'type' => 'total' ], $lines, 'lines', [ 'sum' => false ] + $config );
+		$money = static function ( $n ) use ( $definition ): string {
+			return Records_View::money( $definition, null, (string) $n );
+		};
+		$subtotal = Record_Prices::subtotal( $lines );
+		$discount = ! empty( $config['dis'] ) ? Record_Prices::discount( $definition, $record, $subtotal ) : null;
+		$rows = '';
+
+		$row = static function ( string $class, string $label, string $amount ): string {
+			return '<div class="rf-ri__row ' . $class . '"><dt>' . esc_html( $label ) . '</dt><dd>' . esc_html( $amount ) . '</dd></div>';
+		};
+
+		if ( null !== ( $config['sub'] ?? null ) ) {
+			$rows .= $row( 'is-sub', '' !== $config['sub'] ? (string) $config['sub'] : __( 'Subtotal', 'refraction' ), $money( $subtotal ) );
+		}
+
+		if ( $discount && $discount['amount'] > 0 ) {
+			/* translators: %s: A promo code. */
+			$rows .= $row( 'is-discount', sprintf( '' !== (string) ( $config['dw'] ?? '' ) ? (string) $config['dw'] : __( 'Discount (%s)', 'refraction' ), $discount['code'] ), '−' . $money( $discount['amount'] ) );
+		}
+
+		if ( null !== ( $config['tot'] ?? null ) ) {
+			$stored = $keys ? null : Record_Prices::stored_total( $definition, $record );
+			$total = null !== $stored ? $stored : round( $subtotal - ( $discount ? $discount['amount'] : 0.0 ), 2 );
+			$rows .= $row( 'is-total', '' !== $config['tot'] ? (string) $config['tot'] : __( 'Total', 'refraction' ), $money( $total ) );
+		}
+
+		return '<div class="rf-ri">' . $html . ( '' !== $rows ? '<dl class="rf-ri__sums">' . $rows . '</dl>' : '' ) . '</div>';
 	}
 
 	private static function badges( array $labels, string $state = '' ): string {

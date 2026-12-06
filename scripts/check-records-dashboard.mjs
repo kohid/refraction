@@ -210,7 +210,7 @@ const rowsInfo = ( p ) => p.evaluate( () => {
 } );
 
 const waitIdle = async ( p ) => {
-	await p.waitForFunction( () => ! document.querySelector( '.rf-rt.is-loading, .rf-rd.is-loading' ), null, { timeout: 20000 } );
+	await p.waitForFunction( () => ! document.querySelector( '.rf-rt.is-loading, .rf-rdt.is-loading' ), null, { timeout: 20000 } );
 	await sleep( 150 );
 };
 
@@ -352,23 +352,23 @@ async function main() {
 
 		// ------------------------------------------------------ row -> details
 		await p.click( '.rf-rt tbody tr.rf-rec-row >> nth=1' );
-		await p.waitForFunction( () => document.querySelector( '.refraction-offcanvas__layer.is-open' ) && 'ICT-1013' === document.querySelector( '.rf-rd-title' )?.textContent, null, { timeout: 20000 } );
+		await p.waitForFunction( () => document.querySelector( '.refraction-offcanvas__layer.is-open' ) && 'ICT-1013' === document.querySelector( '.rf-rdt-title' )?.textContent, null, { timeout: 20000 } );
 		await sleep( 500 );
 		const det = await p.evaluate( () => {
-			const root = document.querySelector( '.rf-rd' );
+			const root = document.querySelector( '.rf-rdt' );
 			const q = ( s ) => root.querySelector( s );
 			return {
-				title: q( '.rf-rd-title' ).textContent,
-				booked: q( '.rf-rd-booked' ).textContent,
-				current: q( '.rf-rd-status.is-current' )?.textContent,
-				statuses: root.querySelectorAll( '.rf-rd-status' ).length,
+				title: q( '.rf-rdt-title' ).textContent,
+				booked: q( '.rf-rdt-booked' ).textContent,
+				current: q( '.rf-rdt-status.is-current' )?.textContent,
+				statuses: root.querySelectorAll( '.rf-rdt-status' ).length,
 				marks: [ ...root.querySelectorAll( '.rf-rec-mark' ) ].map( ( m ) => m.textContent ).join( '' ),
-				call: q( '.rf-rd-btn[href^="tel:"]' )?.getAttribute( 'href' ),
-				mail: q( '.rf-rd-btn[href^="mailto:"]' )?.getAttribute( 'href' ),
-				money: [ ...root.querySelectorAll( '.rf-rd-item.is-money .rf-rd-value' ) ].map( ( v ) => v.textContent ),
-				total: q( '.rf-rd-item.is-total .rf-rd-value' )?.textContent,
-				half: [ ...root.querySelectorAll( '.rf-rd-item.is-half' ) ].map( ( el ) => Math.round( el.getBoundingClientRect().top ) ),
-				admin: !! q( '.rf-rd-admin' ),
+				call: q( '.rf-rdt-btn[href^="tel:"]' )?.getAttribute( 'href' ),
+				mail: q( '.rf-rdt-btn[href^="mailto:"]' )?.getAttribute( 'href' ),
+				money: [ ...root.querySelectorAll( '.rf-rdt-item.is-money .rf-rdt-value' ) ].map( ( v ) => v.textContent ),
+				total: q( '.rf-rdt-item.is-total .rf-rdt-value' )?.textContent,
+				half: [ ...root.querySelectorAll( '.rf-rdt-item.is-half' ) ].map( ( el ) => Math.round( el.getBoundingClientRect().top ) ),
+				admin: !! q( '.rf-rdt-admin' ),
 				selected: document.querySelector( '.rf-rt tr.is-selected td[data-col="0"] .rf-rec-main' )?.textContent,
 				panelRight: Math.round( window.innerWidth - document.querySelector( '.refraction-offcanvas__panel' ).getBoundingClientRect().right ),
 			};
@@ -380,8 +380,8 @@ async function main() {
 		check( 'details', 'fare rows and the total, two half-width fields side by side', '£85.00,£2.50' === det.money.join( ',' ) && '£85.00' === det.total && 2 === det.half.length && det.half[ 0 ] === det.half[ 1 ] && det.admin, JSON.stringify( det ) );
 		await p.screenshot( { path: join( SHOTS, 'details-open.png' ) } );
 
-		await p.click( '.rf-rd-status[data-status="completed"]' );
-		await p.waitForFunction( () => 'Completed' === document.querySelector( '.rf-rd-status.is-current' )?.textContent, null, { timeout: 20000 } );
+		await p.click( '.rf-rdt-status[data-status="completed"]' );
+		await p.waitForFunction( () => 'Completed' === document.querySelector( '.rf-rdt-status.is-current' )?.textContent, null, { timeout: 20000 } );
 		await waitIdle( p );
 		await sleep( 600 );
 		const stored = php( `echo get_post_meta( ( new WP_Query( [ 'post_type' => 'refraction_fb_record', 'title' => 'ICT-1013', 'fields' => 'ids' ] ) )->posts[0], '_rfb_status', true );` );
@@ -460,7 +460,7 @@ async function main() {
 			return {
 				denied: document.querySelector( '.rf-rec-denied' )?.textContent,
 				rows: document.querySelectorAll( '.rf-rec-row' ).length,
-				details: document.querySelectorAll( '.rf-rd' ).length,
+				details: document.querySelectorAll( '.rf-rdt' ).length,
 				status: r.status,
 				text: ( await r.text() ).slice( 0, 40 ),
 			};
@@ -539,7 +539,7 @@ async function main() {
 		info = await rowsInfo( frame );
 		check( 'editor', 'moving the Fare column first in the panel moves it in the preview', 'Fare' === info.heads[ 0 ], JSON.stringify( info.heads ) );
 
-		const edDet = await frame.evaluate( () => ( { title: document.querySelector( '.rf-rd-title' )?.textContent, items: document.querySelectorAll( '.rf-rd-item' ).length } ) );
+		const edDet = await frame.evaluate( () => ( { title: document.querySelector( '.rf-rdt-title' )?.textContent, items: document.querySelectorAll( '.rf-rdt-item' ).length } ) );
 		check( 'editor', 'Record Details shows the newest booking (ICT-1014) to style', 'ICT-1014' === edDet.title && edDet.items >= 4, JSON.stringify( edDet ) );
 		await p.evaluate( async () => {
 			const el = refraction.getContainer( window.__rd );
@@ -548,7 +548,7 @@ async function main() {
 			$e.run( 'document/elements/settings', { container: el.repeaters.sections.children[ total ], settings: { sec_field: 'fare', sec_look: 'badge' } } );
 			await new Promise( ( r ) => setTimeout( r, 2500 ) );
 		} );
-		const badge = await frame.evaluate( () => document.querySelector( '.rf-rd .rf-rd-item.is-badge .rf-rec-badge' )?.textContent );
+		const badge = await frame.evaluate( () => document.querySelector( '.rf-rdt .rf-rdt-item.is-badge .rf-rec-badge' )?.textContent );
 		check( 'editor', 'a section changed to a Badge in the panel shows as a badge at once', '£90.00' === badge, String( badge ) );
 		await p.screenshot( { path: join( SHOTS, 'editor.png' ) } );
 

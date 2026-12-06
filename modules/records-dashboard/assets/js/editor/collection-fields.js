@@ -3,7 +3,7 @@
  * Field, Second line, From / Stops / To, the details title) lists only that collection's fields, by their own label.
  * The panel's lists are built once for every collection, so the choices are narrowed here, as the panel draws them.
  */
-const WIDGETS = [ 'refraction-records-table', 'refraction-record-details' ];
+const WIDGETS = [ 'refraction-records-table', 'refraction-record-details', 'refraction-record-total-amount', 'refraction-record-itemization' ];
 /**
  * And every Record field widget (0.168.0): `refraction-record-field-email` and the like.
  *

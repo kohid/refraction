@@ -10,15 +10,15 @@ export default class RecordDetails extends Base {
 	onInit() {
 		super.onInit();
 
-		this.root = this.$element[ 0 ].querySelector( '.rf-rd' );
+		this.root = this.$element[ 0 ].querySelector( '.rf-rdt' );
 
 		if ( ! this.root ) {
 			return;
 		}
 
 		this.collection = collectionOf( this.root );
-		this.inner = this.root.querySelector( '.rf-rd__inner' );
-		this.error = this.root.querySelector( '.rf-rd__error' );
+		this.inner = this.root.querySelector( '.rf-rdt__inner' );
+		this.error = this.root.querySelector( '.rf-rdt__error' );
 
 		this.onSelect = ( event ) => {
 			if ( event.detail?.collection === this.collection && event.detail.id ) {
@@ -27,7 +27,7 @@ export default class RecordDetails extends Base {
 		};
 
 		this.onClick = ( event ) => {
-			const button = event.target.closest( '.rf-rd-status' );
+			const button = event.target.closest( '.rf-rdt-status' );
 
 			if ( button && ! button.disabled && 'true' !== button.getAttribute( 'aria-pressed' ) ) {
 				this.setStatus( button.dataset.status );

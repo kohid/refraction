@@ -244,7 +244,28 @@ class Form_Document extends Library_Document {
 			'type' => Controls_Manager::TEXT,
 			'placeholder' => 'IT',
 			'separator' => 'before',
-			'description' => esc_html__( 'Gives every record a reference such as IT-251113-4821, shown after sending, in the emails and the webhook. Letters and digits; empty: no reference. Use {reference} in the message after sending.', 'refraction' ),
+			'description' => esc_html__( 'Gives every record a reference such as IT-251113-4821, shown after sending, in the emails, the webhook and the Dashboard\'s Reference Number widget. Letters and digits, a dash is added after it. Use {reference} in the message after sending.', 'refraction' ),
+		] );
+		// 0.171.0: how the reference is written.
+		$this->add_control( 'rfb_reference_format', [
+			'label' => esc_html__( 'Reference format', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'date',
+			'options' => [
+				'date' => esc_html__( 'Prefix, date and 4 digits (IT-251113-4821)', 'refraction' ),
+				'digits' => esc_html__( 'Prefix and random digits (LC-482193)', 'refraction' ),
+				'mixed' => esc_html__( 'Prefix and random letters and digits (LC-K7Q2MX)', 'refraction' ),
+				'number' => esc_html__( 'Prefix and the record number (LC-000123)', 'refraction' ),
+			],
+			'description' => esc_html__( 'With the date format a reference needs a prefix; the others make one without a prefix too.', 'refraction' ),
+		] );
+		$this->add_control( 'rfb_reference_length', [
+			'label' => esc_html__( 'Characters after the prefix', 'refraction' ),
+			'type' => Controls_Manager::NUMBER,
+			'min' => 4,
+			'max' => 12,
+			'default' => 6,
+			'condition' => [ 'rfb_reference_format!' => 'date' ],
 		] );
 		$this->add_control( 'rfb_confirm_enabled', [ 'label' => esc_html__( 'Email the visitor a copy', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'separator' => 'before' ] );
 		$this->add_control( 'rfb_confirm_field', [ 'label' => esc_html__( 'Their email is in field (key)', 'refraction' ), 'type' => Controls_Manager::TEXT, 'placeholder' => 'email', 'condition' => [ 'rfb_confirm_enabled' => 'yes' ] ] );
@@ -375,6 +396,8 @@ class Form_Document extends Library_Document {
 				'reply_to_field' => $s['rfb_reply_to_field'] ?? '',
 				'webhook_url' => $url( $s['rfb_webhook_url'] ?? '' ),
 				'reference_prefix' => $s['rfb_reference_prefix'] ?? '',
+				'reference_format' => $s['rfb_reference_format'] ?? 'date',
+				'reference_length' => $s['rfb_reference_length'] ?? 6,
 				'confirm_enabled' => $yes( $s['rfb_confirm_enabled'] ?? '' ),
 				'confirm_field' => $s['rfb_confirm_field'] ?? '',
 				'confirm_subject' => $s['rfb_confirm_subject'] ?? '',

@@ -14,6 +14,11 @@ class Record_Field_Total extends Record_Field {
 		return 'total';
 	}
 
+	/** Total Amount (0.171.0) shows a Total field and more: this one stays for pages that hold it. */
+	public function show_in_panel() {
+		return false;
+	}
+
 	public function get_title() {
 		return esc_html__( 'Total', 'refraction' );
 	}

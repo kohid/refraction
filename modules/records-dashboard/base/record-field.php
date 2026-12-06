@@ -64,6 +64,21 @@ abstract class Record_Field extends Widget_Base {
 		return Field_View::KINDS[ static::field_type() ] ?? 'text';
 	}
 
+	/** The form field types the Field setting offers ([] for a widget about the whole record, 0.171.0). */
+	protected function field_types(): array {
+		return [ static::field_type() ];
+	}
+
+	/** Must a field be chosen before it shows anything? */
+	protected function needs_field(): bool {
+		return true;
+	}
+
+	/** The label when "Label" is left on its first choice and there is no field to take it from. */
+	protected function default_label(): string {
+		return '';
+	}
+
 	/** Email, phone and website can be shown as a button (the Button widget's settings). */
 	protected function has_button(): bool {
 		return in_array( $this->kind(), [ 'email', 'phone', 'url' ], true );
@@ -85,10 +100,13 @@ abstract class Record_Field extends Widget_Base {
 			case 'date':
 				return [ 'site' => esc_html__( 'The site\'s format', 'refraction' ), 'custom' => esc_html__( 'Custom format', 'refraction' ) ];
 			case 'choice':
+				return [ 'text' => esc_html__( 'Text', 'refraction' ), 'badge' => esc_html__( 'Badge', 'refraction' ), 'lines' => esc_html__( 'Line with its price', 'refraction' ) ];
 			case 'toggle':
 				return [ 'text' => esc_html__( 'Text', 'refraction' ), 'badge' => esc_html__( 'Badge', 'refraction' ) ];
 			case 'choices':
-				return [ 'comma' => esc_html__( 'In a line, with commas', 'refraction' ), 'list' => esc_html__( 'List', 'refraction' ), 'badges' => esc_html__( 'Badges', 'refraction' ) ];
+				return [ 'comma' => esc_html__( 'In a line, with commas', 'refraction' ), 'list' => esc_html__( 'List', 'refraction' ), 'badges' => esc_html__( 'Badges', 'refraction' ), 'lines' => esc_html__( 'Lines with prices (receipt)', 'refraction' ) ];
+			case 'reference':
+				return [ 'text' => esc_html__( 'Text', 'refraction' ), 'badge' => esc_html__( 'Badge', 'refraction' ), 'code' => esc_html__( 'Box', 'refraction' ) ];
 			case 'file':
 				return [ 'comma' => esc_html__( 'In a line, with commas', 'refraction' ), 'list' => esc_html__( 'List', 'refraction' ) ];
 		}
@@ -107,12 +125,15 @@ abstract class Record_Field extends Widget_Base {
 			'description' => esc_html__( 'The same collection as the Records Table it follows.', 'refraction' ),
 		] );
 
-		$this->add_control( 'field', [
-			'label' => esc_html__( 'Field', 'refraction' ),
-			'type' => Controls_Manager::SELECT,
-			'options' => Field_View::field_options( [ static::field_type() ] ),
-			'default' => '',
-		] );
+		if ( $this->field_types() ) {
+			$this->add_control( 'field', [
+				'label' => esc_html__( 'Field', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'options' => Field_View::field_options( $this->field_types() ),
+				'default' => '',
+				'condition' => $this->field_condition(),
+			] );
+		}
 
 		$this->add_control( 'access', [
 			'label' => esc_html__( 'Who can see it', 'refraction' ),
@@ -126,7 +147,7 @@ abstract class Record_Field extends Widget_Base {
 			'type' => Controls_Manager::SELECT,
 			'default' => 'field',
 			'options' => [
-				'field' => esc_html__( 'The field\'s own label', 'refraction' ),
+				'field' => $this->needs_field() ? esc_html__( 'The field\'s own label', 'refraction' ) : sprintf( /* translators: %s: Words such as Reference. */ esc_html__( 'The usual one (%s)', 'refraction' ), $this->default_label() ),
 				'custom' => esc_html__( 'My own words', 'refraction' ),
 				'none' => esc_html__( 'No label', 'refraction' ),
 			],
@@ -179,11 +200,16 @@ abstract class Record_Field extends Widget_Base {
 		$this->register_style_controls();
 	}
 
+	/** When the Field setting shows ([] always). */
+	protected function field_condition(): array {
+		return [];
+	}
+
 	/** Settings only some kinds have. */
-	private function register_kind_controls(): void {
+	protected function register_kind_controls(): void {
 		$kind = $this->kind();
 
-		if ( in_array( $kind, [ 'text', 'number', 'money' ], true ) ) {
+		if ( in_array( $kind, [ 'text', 'number', 'money', 'reference', 'sum' ], true ) ) {
 			$this->add_control( 'before', [
 				'label' => esc_html__( 'Words before', 'refraction' ),
 				'type' => Controls_Manager::TEXT,
@@ -224,6 +250,57 @@ abstract class Record_Field extends Widget_Base {
 				'description' => esc_html__( 'For example "Call" or "Send an email". Empty shows the value.', 'refraction' ),
 				'condition' => [ 'look!' => 'text' ],
 			] );
+		}
+
+		if ( in_array( $kind, [ 'choice', 'choices' ], true ) ) {
+			// What each picked choice shows besides its name (0.171.0).
+			$this->add_control( 'show_price', [
+				'label' => esc_html__( 'Price', 'refraction' ),
+				'type' => Controls_Manager::SWITCHER,
+				'default' => 'yes',
+				'label_on' => esc_html__( 'Show', 'refraction' ),
+				'label_off' => esc_html__( 'Hide', 'refraction' ),
+				'description' => esc_html__( 'The choice\'s price from the form; a choice picked several times shows the price for all of them.', 'refraction' ),
+			] );
+			$this->add_control( 'show_each', [
+				'label' => esc_html__( 'Price of one and how many ($24 × 3)', 'refraction' ),
+				'type' => Controls_Manager::SWITCHER,
+				'default' => 'yes',
+				'label_on' => esc_html__( 'Show', 'refraction' ),
+				'label_off' => esc_html__( 'Hide', 'refraction' ),
+				'condition' => [ 'show_price' => 'yes' ],
+			] );
+			$this->add_control( 'show_details', [
+				'label' => esc_html__( 'Choice description', 'refraction' ),
+				'type' => Controls_Manager::SWITCHER,
+				'label_on' => esc_html__( 'Show', 'refraction' ),
+				'label_off' => esc_html__( 'Hide', 'refraction' ),
+				'description' => esc_html__( 'The words under the choice in the form.', 'refraction' ),
+				'condition' => [ 'look' => [ 'list', 'lines' ] ],
+			] );
+			$this->add_control( 'show_badge', [
+				'label' => esc_html__( 'Choice badge', 'refraction' ),
+				'type' => Controls_Manager::SWITCHER,
+				'label_on' => esc_html__( 'Show', 'refraction' ),
+				'label_off' => esc_html__( 'Hide', 'refraction' ),
+				'condition' => [ 'look!' => [ 'text', 'comma' ] ],
+			] );
+
+			if ( 'choices' === $kind ) {
+				$this->add_control( 'show_sum', [
+					'label' => esc_html__( 'Line with their total', 'refraction' ),
+					'type' => Controls_Manager::SWITCHER,
+					'label_on' => esc_html__( 'Show', 'refraction' ),
+					'label_off' => esc_html__( 'Hide', 'refraction' ),
+					'condition' => [ 'look' => 'lines', 'show_price' => 'yes' ],
+				] );
+				$this->add_control( 'sum_label', [
+					'label' => esc_html__( 'Total line words', 'refraction' ),
+					'type' => Controls_Manager::TEXT,
+					'placeholder' => esc_html__( 'Together', 'refraction' ),
+					'condition' => [ 'look' => 'lines', 'show_price' => 'yes', 'show_sum' => 'yes' ],
+				] );
+			}
 		}
 
 		if ( 'toggle' === $kind ) {
@@ -345,7 +422,7 @@ abstract class Record_Field extends Widget_Base {
 			] );
 		}
 
-		if ( in_array( $kind, [ 'text', 'number', 'money' ], true ) ) {
+		if ( in_array( $kind, [ 'text', 'number', 'money', 'reference', 'sum' ], true ) ) {
 			$this->add_control( 'affix_color', [
 				'label' => esc_html__( 'Words before / after color', 'refraction' ),
 				'type' => Controls_Manager::COLOR,
@@ -433,12 +510,101 @@ abstract class Record_Field extends Widget_Base {
 
 		$this->end_controls_section();
 
+		if ( in_array( $kind, [ 'choice', 'choices' ], true ) ) {
+			$this->register_items_style();
+		}
+
 		if ( $this->has_button() ) {
 			Part_Controls::add( $this, 'button', 'btn', [
 				'section_style' => [ 'label' => esc_html__( 'Button', 'refraction' ) ],
 				'section_style_icon' => [ 'label' => esc_html__( 'Button icon', 'refraction' ) ],
 			], [ 'condition' => [ 'look' => 'button' ] ] );
 		}
+	}
+
+	/** Style > Choices and prices (0.171.0): each part of a picked choice, and the lines of the receipt look. */
+	private function register_items_style(): void {
+		$this->start_controls_section( 'section_style_items', [ 'label' => esc_html__( 'Choices and prices', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
+
+		$parts = [
+			'item_name' => [ esc_html__( 'Choice name', 'refraction' ), '.rf-rf-item__name' ],
+			'item_price' => [ esc_html__( 'Price', 'refraction' ), '.rf-rf-item__price, {{WRAPPER}} .rf-rf-badge__price' ],
+			'item_each' => [ esc_html__( 'Price of one × how many', 'refraction' ), '.rf-rf-item__each' ],
+			'item_text' => [ esc_html__( 'Description', 'refraction' ), '.rf-rf-item__text' ],
+			'item_sum' => [ esc_html__( 'Total line', 'refraction' ), '.rf-rf-item.is-sum > *' ],
+		];
+
+		foreach ( $parts as $id => $part ) {
+			$this->add_control( $id . '_heading', [
+				'label' => $part[0],
+				'type' => Controls_Manager::HEADING,
+				'separator' => 'item_name' === $id ? 'none' : 'before',
+				'condition' => 'item_sum' === $id ? [ 'look' => 'lines' ] : [],
+			] );
+			$this->add_group_control( Group_Control_Typography::get_type(), [
+				'name' => $id . '_type',
+				'selector' => '{{WRAPPER}} ' . $part[1],
+				'condition' => 'item_sum' === $id ? [ 'look' => 'lines' ] : [],
+			] );
+			$this->add_control( $id . '_color', [
+				'label' => esc_html__( 'Color', 'refraction' ),
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [ '{{WRAPPER}} ' . $part[1] => 'color: {{VALUE}};' ],
+				'condition' => 'item_sum' === $id ? [ 'look' => 'lines' ] : [],
+			] );
+		}
+
+		$this->add_control( 'item_lines_heading', [
+			'label' => esc_html__( 'Lines', 'refraction' ),
+			'type' => Controls_Manager::HEADING,
+			'separator' => 'before',
+			'condition' => [ 'look' => [ 'lines', 'list' ] ],
+		] );
+		$this->add_responsive_control( 'item_pad', [
+			'label' => esc_html__( 'Space above and below each', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', 'em' ],
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 30 ] ],
+			'selectors' => [ '{{WRAPPER}} .rf-rf-items' => '--rf-rf-item-pad: {{SIZE}}{{UNIT}};', '{{WRAPPER}} .rf-rf-items.is-list .rf-rf-item' => 'padding-block: {{SIZE}}{{UNIT}};' ],
+			'condition' => [ 'look' => [ 'lines', 'list' ] ],
+		] );
+		$this->add_responsive_control( 'item_gap', [
+			'label' => esc_html__( 'Space between name and price', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px' ],
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 80 ] ],
+			'selectors' => [ '{{WRAPPER}} .rf-rf-items' => '--rf-rf-item-gap: {{SIZE}}{{UNIT}};' ],
+			'condition' => [ 'look' => 'lines' ],
+		] );
+		$this->add_control( 'item_line_color', [
+			'label' => esc_html__( 'Line between them', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ '{{WRAPPER}} .rf-rf-items' => '--rf-rf-line: {{VALUE}};' ],
+			'condition' => [ 'look' => 'lines' ],
+		] );
+		$this->add_control( 'item_line_width', [
+			'label' => esc_html__( 'Line width', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px' ],
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 6 ] ],
+			'selectors' => [ '{{WRAPPER}} .rf-rf-items' => '--rf-rf-line-w: {{SIZE}}{{UNIT}};' ],
+			'condition' => [ 'look' => 'lines' ],
+		] );
+		$this->add_control( 'item_badge_bg', [
+			'label' => esc_html__( 'Choice badge background', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'separator' => 'before',
+			'selectors' => [ '{{WRAPPER}} .rf-rf-item__badge' => 'background: {{VALUE}};' ],
+			'condition' => [ 'show_badge' => 'yes' ],
+		] );
+		$this->add_control( 'item_badge_color', [
+			'label' => esc_html__( 'Choice badge text', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ '{{WRAPPER}} .rf-rf-item__badge' => 'color: {{VALUE}};' ],
+			'condition' => [ 'show_badge' => 'yes' ],
+		] );
+
+		$this->end_controls_section();
 	}
 
 	/** The settings the page and the script share (signed: the script can not change them). */
@@ -462,6 +628,13 @@ abstract class Record_Field extends Widget_Base {
 			'no' => (string) ( $s['no_text'] ?? '' ),
 			'bt' => (string) ( $s['link_text'] ?? '' ),
 			'e' => (string) ( $s['empty_text'] ?? '' ),
+			'pr' => 'yes' === ( $s['show_price'] ?? 'yes' ),
+			'ea' => 'yes' === ( $s['show_each'] ?? 'yes' ),
+			'dt' => 'yes' === ( $s['show_details'] ?? '' ),
+			'bd' => 'yes' === ( $s['show_badge'] ?? '' ),
+			'sum' => 'yes' === ( $s['show_sum'] ?? '' ),
+			'sl' => (string) ( $s['sum_label'] ?? '' ),
+			'dl' => $this->default_label(),
 		];
 	}
 
@@ -471,10 +644,10 @@ abstract class Record_Field extends Widget_Base {
 		$definition = '' !== $config['c'] ? Records_View::collections()->get( $config['c'] ) : null;
 		$editor = Plugin::$instance->editor && Plugin::$instance->editor->is_edit_mode();
 
-		if ( ! $definition || '' === $config['f'] ) {
+		if ( ! $definition || ( $this->needs_field() && '' === $config['f'] ) ) {
 			if ( $editor ) {
 				/* translators: %s: The widget's name, such as Email. */
-				echo '<div class="rf-rec-placeholder">' . esc_html( sprintf( __( '%s: choose a collection and a field in Content > Field.', 'refraction' ), $this->get_title() ) ) . '</div>';
+				echo '<div class="rf-rec-placeholder">' . esc_html( sprintf( $this->needs_field() ? __( '%s: choose a collection and a field in Content > Field.', 'refraction' ) : __( '%s: choose a collection in Content.', 'refraction' ), $this->get_title() ) ) . '</div>';
 			}
 
 			return;

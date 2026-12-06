@@ -11,6 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Settings {
 
+	/** How a record's reference is written (0.171.0), see reference(). */
+	const REFERENCE_FORMATS = [ 'date', 'digits', 'mixed', 'number' ];
+
 	public static function defaults(): array {
 		return [
 			'submit_text' => Schema::t( 'Submit' ),
@@ -32,6 +35,10 @@ class Settings {
 			'min_seconds' => 3,
 			'hourly_limit' => 10,
 			'reference_prefix' => '',
+			// How the reference is written (0.171.0): date (IT-251113-4821), digits, mixed (letters and digits) or the
+			// record number, with this many characters after the prefix.
+			'reference_format' => 'date',
+			'reference_length' => 6,
 			'confirm_enabled' => false,
 			'confirm_field' => '',
 			'confirm_subject' => '',
@@ -83,6 +90,8 @@ class Settings {
 			'hourly_limit' => max( 0, min( 1000, is_numeric( $raw['hourly_limit'] ?? null ) ? (int) $raw['hourly_limit'] : $d['hourly_limit'] ) ),
 			// A reference per record (IT-251113-4821) and an email to the visitor (0.90.0).
 			'reference_prefix' => substr( (string) preg_replace( '/[^A-Z0-9]/', '', strtoupper( (string) ( $raw['reference_prefix'] ?? '' ) ) ), 0, 8 ),
+			'reference_format' => in_array( $raw['reference_format'] ?? '', self::REFERENCE_FORMATS, true ) ? $raw['reference_format'] : $d['reference_format'],
+			'reference_length' => max( 4, min( 12, is_numeric( $raw['reference_length'] ?? null ) ? (int) $raw['reference_length'] : $d['reference_length'] ) ),
 			'confirm_enabled' => ! empty( $raw['confirm_enabled'] ) && '' !== Schema::key( $raw['confirm_field'] ?? '' ),
 			'confirm_field' => Schema::key( $raw['confirm_field'] ?? '' ),
 			'confirm_subject' => Schema::text( $raw['confirm_subject'] ?? '', 160 ),
@@ -105,9 +114,66 @@ class Settings {
 		return ( '' !== $prefix ? $prefix . '-' : '' ) . $now->format( 'ymd' ) . '-' . str_pad( (string) ( $random % 10000 ), 4, '0', STR_PAD_LEFT );
 	}
 
+	/**
+	 * A reference in one of the formats (0.171.0). `$random( $min, $max )` gives each random digit or letter
+	 * (random_int on the site; a fixed one in the tests).
+	 *
+	 * date: PREFIX-YYMMDD-NNNN; digits: PREFIX-482193; mixed: PREFIX-K7Q2MX (no I, O, 0 or 1, which read alike);
+	 * number: PREFIX-000123, the record number padded to the length.
+	 */
+	public static function reference( string $prefix, string $format, int $length, \DateTimeInterface $now, int $id, callable $random ): string {
+		$length = max( 4, min( 12, $length ) );
+		$lead = '' !== $prefix ? $prefix . '-' : '';
+
+		switch ( $format ) {
+			case 'digits':
+				$body = '';
+
+				for ( $i = 0; $i < $length; $i++ ) {
+					$body .= (string) ( (int) $random( 0, 9 ) % 10 );
+				}
+
+				return $lead . $body;
+			case 'mixed':
+				$set = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+				$body = '';
+
+				for ( $i = 0; $i < $length; $i++ ) {
+					$body .= $set[ max( 0, min( strlen( $set ) - 1, (int) $random( 0, strlen( $set ) - 1 ) ) ) ];
+				}
+
+				return $lead . $body;
+			case 'number':
+				return $lead . str_pad( (string) max( 0, $id ), $length, '0', STR_PAD_LEFT );
+		}
+
+		return self::new_reference( $prefix, $now, (int) $random( 0, 9999 ) );
+	}
+
+	/** A reference as the form would write it, for previews ('' when the form makes none). */
+	public static function sample_reference( array $settings ): string {
+		if ( ! self::makes_reference( $settings ) ) {
+			return '';
+		}
+
+		$digits = '48219377KQ2M';
+
+		return self::reference( (string) ( $settings['reference_prefix'] ?? '' ), (string) ( $settings['reference_format'] ?? 'date' ), (int) ( $settings['reference_length'] ?? 6 ), Schema::now(), 123, static function ( $min, $max ) use ( &$digits ) {
+			$char = $digits[0];
+			$digits = substr( $digits, 1 ) . $char;
+
+			return 9999 === $max ? 4821 : ( 9 === $max ? (int) $char % 10 : ord( $char ) % ( $max + 1 ) );
+		} );
+	}
+
+	/** Does the form give its records a reference: a prefix, or a format other than the date one (0.171.0)? */
+	public static function makes_reference( array $settings ): bool {
+		return '' !== (string) ( $settings['reference_prefix'] ?? '' ) || 'date' !== ( $settings['reference_format'] ?? 'date' );
+	}
+
 	/** Is this a reference the form could have made (for the success message, which reads it from the address)? */
 	public static function is_reference( string $value ): bool {
-		return 1 === preg_match( '/^(?:[A-Z0-9]{1,8}-)?\d{6}-\d{4,8}$/', $value );
+		return 1 === preg_match( '/^(?:[A-Z0-9]{1,8}-)?(?:\d{6}-\d{4,8}|[A-Z0-9]{4,12})$/', $value );
 	}
 
 	/**

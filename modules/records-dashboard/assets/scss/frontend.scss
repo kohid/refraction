@@ -316,6 +316,32 @@ html.rf-sbp-lock body {
 	}
 }
 
+// Edit Mode only: a closed popup or panel leaves this button, so it can be opened again and edited. Pinned to the
+// bottom middle of the preview: in the widget's own place the editor's side panels can cover it.
+.rf-sbp__reopen {
+	display: inline-flex;
+	position: fixed;
+	z-index: 2147483000;
+	bottom: 16px;
+	left: 50%;
+	transform: translateX(-50%);
+	align-items: center;
+	gap: 6px;
+	max-width: calc(100vw - 32px);
+	padding: 10px 16px;
+	box-shadow: 0 6px 20px rgba(20, 30, 60, .18);
+	border: 1px dashed #93a0b8;
+	border-radius: 8px;
+	background: #f4f6fa;
+	color: #31405e;
+	cursor: pointer;
+	font: 600 13px/1.2 system-ui, sans-serif;
+
+	&[hidden] {
+		display: none;
+	}
+}
+
 // Popup: a layer over the page with the panel placed in it, like a Popup.
 .rf-sbp[data-look="modal"] {
 	> .rf-sbp__toggle {
@@ -1038,21 +1064,21 @@ html.rf-sbp-lock body {
 // ---------------------------------------------------------- Record Details
 
 .refraction-widget-record-details {
-	--rf-rd-gap: 18px;
-	--rf-rd-label: var(--rf-rec-muted);
-	--rf-rd-btn-radius: 10px;
+	--rf-rdt-gap: 18px;
+	--rf-rdt-label: var(--rf-rec-muted);
+	--rf-rdt-btn-radius: 10px;
 }
 
-.rf-rd {
+.rf-rdt {
 	color: var(--rf-rec-ink);
 
-	&.is-loading .rf-rd__inner {
+	&.is-loading .rf-rdt__inner {
 		opacity: 0.5;
 		transition: opacity 0.2s;
 	}
 }
 
-.rf-rd__error {
+.rf-rdt__error {
 	margin-top: 12px;
 	padding: 10px 12px;
 	border-radius: 10px;
@@ -1065,19 +1091,19 @@ html.rf-sbp-lock body {
 	}
 }
 
-.rf-rd-empty {
+.rf-rdt-empty {
 	padding: 40px 10px;
 	color: var(--rf-rec-muted);
 	text-align: center;
 }
 
-.rf-rd-head {
-	margin-bottom: var(--rf-rd-gap);
-	padding-bottom: calc(var(--rf-rd-gap) * 0.8);
+.rf-rdt-head {
+	margin-bottom: var(--rf-rdt-gap);
+	padding-bottom: calc(var(--rf-rdt-gap) * 0.8);
 	border-bottom: 1px solid #e7eaf0;
 }
 
-.rf-rd-title {
+.rf-rdt-title {
 	color: var(--rf-rec-ink);
 	font-size: 1.35rem;
 	font-weight: 700;
@@ -1085,89 +1111,89 @@ html.rf-sbp-lock body {
 	word-break: break-word;
 }
 
-.rf-rd-booked {
+.rf-rdt-booked {
 	margin-top: 4px;
 	color: var(--rf-rec-muted);
 	font-size: 0.88em;
 }
 
-.rf-rd-body {
+.rf-rdt-body {
 	display: flex;
 	flex-wrap: wrap;
-	gap: var(--rf-rd-gap) 16px;
+	gap: var(--rf-rdt-gap) 16px;
 }
 
-.rf-rd-item,
-.rf-rd-heading,
-.rf-rd-divider {
+.rf-rdt-item,
+.rf-rdt-heading,
+.rf-rdt-divider {
 	flex: 1 1 100%;
 	min-width: 0;
 }
 
-.rf-rd-item.is-half {
+.rf-rdt-item.is-half {
 	flex-basis: calc(50% - 8px);
 }
 
-.rf-rd-heading {
+.rf-rdt-heading {
 	margin: 6px 0 -6px;
 	color: var(--rf-rec-ink);
 	font-size: 0.95em;
 	font-weight: 700;
 }
 
-.rf-rd-divider {
+.rf-rdt-divider {
 	margin: 0;
 	border: 0;
 	border-top: 1px solid #e7eaf0;
 }
 
-.rf-rd-label {
+.rf-rdt-label {
 	margin-bottom: 6px;
-	color: var(--rf-rd-label);
+	color: var(--rf-rdt-label);
 	font-size: 0.82em;
 	font-weight: 500;
 }
 
-.rf-rd-value {
+.rf-rdt-value {
 	color: var(--rf-rec-ink);
 	line-height: 1.45;
 	word-break: break-word;
 }
 
-.rf-rd-item.is-strong .rf-rd-value {
+.rf-rdt-item.is-strong .rf-rdt-value {
 	font-size: 1.05em;
 	font-weight: 700;
 }
 
-.rf-rd-item.is-row,
-.rf-rd-item.is-money,
-.rf-rd-item.is-total {
+.rf-rdt-item.is-row,
+.rf-rdt-item.is-money,
+.rf-rdt-item.is-total {
 	display: flex;
 	align-items: baseline;
 	justify-content: space-between;
 	gap: 12px;
 
-	.rf-rd-label {
+	.rf-rdt-label {
 		margin: 0;
 		font-size: 0.92em;
 	}
 
-	.rf-rd-value {
+	.rf-rdt-value {
 		text-align: end;
 	}
 }
 
-.rf-rd-item.is-money .rf-rd-value,
-.rf-rd-item.is-total .rf-rd-value {
+.rf-rdt-item.is-money .rf-rdt-value,
+.rf-rdt-item.is-total .rf-rdt-value {
 	font-variant-numeric: tabular-nums;
 }
 
-.rf-rd-item.is-total {
+.rf-rdt-item.is-total {
 	padding-top: 12px;
 	border-top: 1px solid #e7eaf0;
 
-	.rf-rd-label,
-	.rf-rd-value {
+	.rf-rdt-label,
+	.rf-rdt-value {
 		color: var(--rf-rec-ink);
 		font-size: 1.05em;
 		font-weight: 700;
@@ -1175,20 +1201,20 @@ html.rf-sbp-lock body {
 }
 
 // Rows next to each other read as one breakdown.
-.rf-rd-item.is-money + .rf-rd-item.is-money,
-.rf-rd-item.is-row + .rf-rd-item.is-row {
-	margin-top: calc(var(--rf-rd-gap) * -0.55);
+.rf-rdt-item.is-money + .rf-rdt-item.is-money,
+.rf-rdt-item.is-row + .rf-rdt-item.is-row {
+	margin-top: calc(var(--rf-rdt-gap) * -0.55);
 }
 
-.rf-rd-actions {
+.rf-rdt-actions {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
 	margin-top: 12px;
 }
 
-.rf-rd-btn,
-.rf-rd-admin {
+.rf-rdt-btn,
+.rf-rdt-admin {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
@@ -1199,12 +1225,12 @@ html.rf-sbp-lock body {
 	}
 }
 
-.rf-rd-btn {
+.rf-rdt-btn {
 	flex: 1 1 0;
 	justify-content: center;
 	padding: 9px 12px;
 	border: 1px solid color-mix(in srgb, var(--rf-rec-accent) 35%, #e7eaf0);
-	border-radius: var(--rf-rd-btn-radius);
+	border-radius: var(--rf-rdt-btn-radius);
 	color: var(--rf-rec-accent);
 	font-size: 0.9em;
 	font-weight: 600;
@@ -1216,16 +1242,16 @@ html.rf-sbp-lock body {
 	}
 }
 
-.rf-rd-statuses {
+.rf-rdt-statuses {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 6px;
 }
 
-.rf-rd-status {
+.rf-rdt-status {
 	padding: 7px 12px;
 	border: 1px solid color-mix(in srgb, var(--rf-rec-badge) 30%, #e7eaf0);
-	border-radius: var(--rf-rd-btn-radius);
+	border-radius: var(--rf-rdt-btn-radius);
 	background: #fff;
 	color: var(--rf-rec-badge);
 	cursor: pointer;
@@ -1256,8 +1282,8 @@ html.rf-sbp-lock body {
 	}
 }
 
-.rf-rd-admin {
-	margin-top: calc(var(--rf-rd-gap) * 1.2);
+.rf-rdt-admin {
+	margin-top: calc(var(--rf-rdt-gap) * 1.2);
 	color: var(--rf-rec-muted);
 	font-size: 0.86em;
 
@@ -1363,6 +1389,221 @@ html.rf-sbp-lock body {
 		background: var(--rf-rf-badge-off-bg);
 		color: var(--rf-rf-badge-off-color);
 	}
+}
+
+// Picked choices with their prices (0.171.0): a list, or lines like a receipt (name and price, then "$24 × 3" and the
+// choice's description under the name).
+.rf-rf-value:has(> .rf-rf-items.is-lines) {
+	align-self: stretch;
+	width: 100%;
+}
+
+.rf-rf-items {
+	--rf-rf-line: #e7eaf0;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	&.is-list {
+		padding-inline-start: 1.2em;
+		list-style: disc;
+	}
+}
+
+.rf-rf-item__price {
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.rf-rf-item__each,
+.rf-rf-item__text {
+	color: var(--rf-rf-label);
+	font-size: 0.86em;
+}
+
+.rf-rf-item__badge {
+	display: inline-block;
+	padding: 1px 8px;
+	border-radius: var(--rf-rf-badge-radius);
+	background: var(--rf-rf-badge-bg);
+	color: var(--rf-rf-badge-color);
+	font-size: 0.78em;
+	line-height: 1.5;
+	vertical-align: middle;
+}
+
+.rf-rf-items.is-list .rf-rf-item {
+	> * + * {
+		margin-inline-start: 0.5em;
+	}
+
+	> .rf-rf-item__each,
+	> .rf-rf-item__text {
+		display: block;
+		margin-inline-start: 0;
+	}
+}
+
+.rf-rf-items.is-lines .rf-rf-item {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: baseline;
+	column-gap: var(--rf-rf-item-gap, 16px);
+	row-gap: 2px;
+	padding-block: var(--rf-rf-item-pad, 8px);
+	border-bottom: var(--rf-rf-line-w, 1px) solid var(--rf-rf-line);
+	text-align: start;
+
+	&:last-child {
+		border-bottom: 0;
+	}
+
+	> .rf-rf-item__name {
+		grid-column: 1;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	> .rf-rf-item__price {
+		grid-column: 2;
+		grid-row: 1;
+		text-align: end;
+		white-space: nowrap;
+	}
+
+	> .rf-rf-item__badge {
+		grid-column: 1;
+		justify-self: start;
+	}
+
+	> .rf-rf-item__each,
+	> .rf-rf-item__text {
+		grid-column: 1 / -1;
+	}
+
+	&.is-sum {
+		margin-top: 2px;
+		border-top: calc(var(--rf-rf-line-w, 1px) * 2) solid var(--rf-rf-line);
+		font-weight: 700;
+	}
+}
+
+// Reference Number (0.171.0).
+.rf-rf-ref {
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.02em;
+
+	&.is-badge {
+		display: inline-block;
+		padding: 3px 12px;
+		border-radius: var(--rf-rf-badge-radius);
+		background: var(--rf-rf-badge-bg);
+		color: var(--rf-rf-badge-color);
+		font-weight: 600;
+	}
+
+	&.is-code {
+		display: inline-block;
+		padding: 6px 12px;
+		border: 1px solid var(--rf-rf-ref-border, #d6dbe5);
+		border-radius: 8px;
+		background: var(--rf-rf-ref-bg, #f6f7fa);
+		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		font-weight: 600;
+	}
+}
+
+.rf-rf-copy {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 36px;
+	min-height: 36px;
+	margin-inline-start: 8px;
+	padding: 6px 10px;
+	border: 1px solid #d6dbe5;
+	border-radius: 8px;
+	background: #fff;
+	color: inherit;
+	font: inherit;
+	font-size: 0.86em;
+	vertical-align: middle;
+	cursor: pointer;
+
+	svg {
+		width: 16px;
+		height: 16px;
+		fill: currentColor;
+	}
+
+	&:hover,
+	&:focus-visible {
+		border-color: currentColor;
+	}
+
+	&.is-done {
+		border-color: #1f9d55;
+		color: #1f9d55;
+	}
+}
+
+// Itemization (0.171.0): the lines, then the subtotal, the discount and the total.
+.rf-rf-value:has(> .rf-ri) {
+	align-self: stretch;
+	width: 100%;
+}
+
+.rf-ri {
+	--rf-rf-line: #e7eaf0;
+}
+
+.rf-ri__sums {
+	margin: 4px 0 0;
+	border-top: calc(var(--rf-rf-line-w, 1px) * 2) solid var(--rf-rf-line);
+}
+
+.rf-ri__row {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: var(--rf-rf-item-gap, 16px);
+	padding-block: 6px;
+
+	dt,
+	dd {
+		margin: 0;
+	}
+
+	dd {
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	&.is-sub,
+	&.is-discount {
+		color: var(--rf-rf-label);
+	}
+
+	&.is-discount dd {
+		color: #1f9d55;
+	}
+
+	&.is-total {
+		margin-top: 2px;
+		border-top: var(--rf-rf-line-w, 1px) solid var(--rf-rf-line);
+		font-size: 1.15em;
+		font-weight: 700;
+	}
+}
+
+.rf-rf-badge__price {
+	margin-inline-start: 0.4em;
+	font-weight: 700;
+}
+
+.rf-rf-badge .rf-rf-item__badge {
+	margin-inline-start: 0.4em;
+	background: rgba(255, 255, 255, .6);
 }
 
 .rf-rf-stars {

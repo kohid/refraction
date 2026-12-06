@@ -680,9 +680,32 @@ class Sidebar_Panel extends Widget_Nested_Base {
 		if ( canHide ) { classes.push( 'can-hide' ); }
 		if ( canHide && close ) { classes.push( 'has-close' ); }
 		if ( canHide ) { classes.push( 'is-shown' ); }
+		// The same data the page gets (script_config()): Edit Mode closes the popup the way its Behavior says.
+		const on = ( key ) => undefined === settings[ key ] || 'yes' === settings[ key ],
+			ms = ( key, fallback ) => {
+				const n = parseInt( settings[ key ], 10 );
+				return isNaN( n ) ? fallback : Math.min( 5000, Math.max( 0, n ) );
+			},
+			config = canHide ? {
+				triggers: {},
+				display: {
+					prevent_scroll: on( 'rp_prevent_scroll' ),
+					overlay_close: on( 'rp_close_overlay' ),
+					esc_close: on( 'rp_close_esc' ),
+					show_close: on( 'rp_show_close' ),
+					autoclose: Math.min( 3600, Math.max( 0, parseInt( settings.rp_autoclose, 10 ) || 0 ) ),
+					anim_in: settings.rp_anim_in || 'fade',
+					anim_out: settings.rp_anim_out || 'fade',
+					dur_in: ms( 'rp_anim_in_duration', 300 ),
+					dur_out: ms( 'rp_anim_out_duration', 200 ),
+				},
+				record: 'yes' === settings.open_on_record,
+				hidden: modal || 'yes' === settings.start_hidden,
+			} : null;
 		if ( modal && 'yes' !== settings.modal_preview ) { classes.push( 'is-edit-inline' ); }
 		#>
-		<div class="{{ classes.join( ' ' ) }}" data-side="{{ 'right' === settings.side ? 'right' : 'left' }}" data-look="{{ look }}" data-push="{{ 'yes' === settings.push ? 'yes' : 'no' }}" data-collapse="{{ collapse }}" data-preview-open="{{ 'yes' === settings.preview_open ? 'yes' : 'no' }}">
+		<div class="{{ classes.join( ' ' ) }}" data-side="{{ 'right' === settings.side ? 'right' : 'left' }}" data-look="{{ look }}" data-push="{{ 'yes' === settings.push ? 'yes' : 'no' }}" data-collapse="{{ collapse }}" data-preview-open="{{ 'yes' === settings.preview_open ? 'yes' : 'no' }}"<# if ( config ) { #> data-config="{{ JSON.stringify( config ) }}"<# } #>>
+			<# if ( canHide ) { #><button type="button" class="rf-sbp__reopen" hidden><# if ( modal ) { #><?php echo esc_html__( 'Show the popup again', 'refraction' ); ?><# } else { #><?php echo esc_html__( 'Show the panel again', 'refraction' ); ?><# } #></button><# } #>
 			<button type="button" class="rf-sbp__toggle" aria-expanded="false" aria-controls="{{ id }}">
 				<?php echo $this->svg( 'menu' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 				<# if ( settings.toggle_text ) { #><span>{{ settings.toggle_text }}</span><# } #>

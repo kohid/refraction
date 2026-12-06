@@ -275,6 +275,51 @@ async function main() {
 		s = await state( frame );
 		check( 'editor', 'Placement: Popup shows the popup at once', s.shown && s.overlay && /is-shown/.test( s.classes ), JSON.stringify( s ) );
 		check( 'editor', 'the close icon takes the panel text color (not the Popup\'s dark default)', s.close && s.closeColor === s.panelColor, JSON.stringify( s ) );
+
+		// Popup Behavior works in Edit Mode too (0.171.0): it closes as on the site, and a button brings it back.
+		const reopen = () => frame.evaluate( () => {
+			const b = document.querySelector( '.rf-sbp__reopen' );
+			return !! b && ! b.hidden && 'none' !== getComputedStyle( b ).display;
+		} );
+		check( 'editor', 'Behavior: "Prevent page scroll" locks the preview while the popup is open', s.lock, JSON.stringify( s ) );
+		await frame.click( '.rf-sbp__close' );
+		await sleep( 900 );
+		s = await state( frame );
+		check( 'editor', 'Behavior: the close button closes it in Edit Mode, and the page scrolls again', ! s.shown && ! s.overlay && ! s.lock, JSON.stringify( s ) );
+		check( 'editor', 'a "Show the popup again" button appears to keep editing', await reopen() );
+		const spot = await frame.evaluate( () => {
+			const r = document.querySelector( '.rf-sbp__reopen' ).getBoundingClientRect();
+			return { mid: Math.round( r.left + ( r.width / 2 ) - ( innerWidth / 2 ) ), bottom: Math.round( innerHeight - r.bottom ) };
+		} );
+		check( 'editor', 'the "Show again" button sits at the bottom middle of the preview (side panels can not cover it)', Math.abs( spot.mid ) <= 2 && spot.bottom >= 8 && spot.bottom <= 40, JSON.stringify( spot ) );
+		await frame.click( '.rf-sbp__reopen' );
+		await sleep( 900 );
+		s = await state( frame );
+		check( 'editor', 'the button shows the popup again', s.shown && s.overlay && ! await reopen(), JSON.stringify( s ) );
+		await frame.locator( 'body' ).press( 'Escape' );
+		await sleep( 900 );
+		s = await state( frame );
+		check( 'editor', 'Behavior: Escape closes it in Edit Mode', ! s.shown, JSON.stringify( s ) );
+		await frame.click( '.rf-sbp__reopen' );
+		await sleep( 900 );
+		await frame.evaluate( () => document.querySelector( '.rf-sbp__overlay' ).click() );
+		await sleep( 900 );
+		s = await state( frame );
+		check( 'editor', 'Behavior: a click on the overlay closes it in Edit Mode', ! s.shown, JSON.stringify( s ) );
+		await setSb( { rp_close_esc: '', rp_close_overlay: '', rp_prevent_scroll: '' } );
+		s = await state( frame );
+		check( 'editor', 'after a setting changes the popup shows again', s.shown, JSON.stringify( s ) );
+		check( 'editor', 'Behavior: "Prevent page scroll" off leaves the preview scrolling', ! s.lock, JSON.stringify( s ) );
+		await frame.locator( 'body' ).press( 'Escape' );
+		await frame.evaluate( () => document.querySelector( '.rf-sbp__overlay' ).click() );
+		await sleep( 900 );
+		s = await state( frame );
+		check( 'editor', 'Behavior: with Escape and the overlay switched off, neither closes it', s.shown, JSON.stringify( s ) );
+		await setSb( { rp_autoclose: 2 } );
+		await sleep( 2600 );
+		s = await state( frame );
+		check( 'editor', 'Behavior: "Close automatically after 2 seconds" closes it in Edit Mode', ! s.shown && await reopen(), JSON.stringify( s ) );
+		await setSb( { rp_autoclose: 0, rp_close_esc: 'yes', rp_close_overlay: 'yes', rp_prevent_scroll: 'yes' } );
 		await p.screenshot( { path: join( SHOTS, 'editor-popup.png' ) } );
 		await setSb( { modal_preview: '' } );
 		s = await state( frame );

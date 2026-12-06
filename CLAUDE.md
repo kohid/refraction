@@ -9,6 +9,7 @@ Always use the installed skills whenever one applies to the task, and invoke it 
 - Bugs or unexpected behaviour: `superpowers:systematic-debugging` (root cause before any fix).
 - Adding or changing behaviour: `superpowers:brainstorming`, then `superpowers:test-driven-development`.
 - Before saying work is done, fixed or ready to release: `superpowers:verification-before-completion`.
+- Before saying a widget change is done: the project skill `verify-widgets` (`.claude/skills/verify-widgets/SKILL.md`): CSS collisions, a saved page in Edit Mode and on the site (desktop + phone), the widget's check, and a look at the screenshots.
 - Larger multi-step work: `superpowers:writing-plans` / `superpowers:executing-plans`, and `feature-dev:feature-dev`.
 - UI work: `frontend-design:frontend-design`; WordPress/PHP/JS full-stack work: `anthropic-skills:fullstack-developer`.
 - Reviews: `code-review`, `simplify`, `security-review`.

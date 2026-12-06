@@ -76,6 +76,33 @@ class Records {
 		return (int) $id;
 	}
 
+	/**
+	 * Gives a record its reference (0.90.0; formats 0.171.0) when the form makes them and the record has none yet; a
+	 * random one is tried again while another record has it. Returns the record's reference ('' when none).
+	 */
+	public function assign_reference( int $id, array $settings ): string {
+		$have = (string) get_post_meta( $id, self::META_REFERENCE, true );
+
+		if ( '' !== $have || ! Settings::makes_reference( $settings ) ) {
+			return $have;
+		}
+
+		$reference = '';
+
+		for ( $try = 0; $try < 8; $try++ ) {
+			$reference = Settings::reference( (string) $settings['reference_prefix'], (string) ( $settings['reference_format'] ?? 'date' ), (int) ( $settings['reference_length'] ?? 6 ), Schema::now(), $id, 'random_int' );
+			$taken = get_posts( [ 'post_type' => self::POST_TYPE, 'post_status' => 'any', 'meta_key' => self::META_REFERENCE, 'meta_value' => $reference, 'fields' => 'ids', 'posts_per_page' => 1 ] ); // phpcs:ignore WordPress.DB.SlowDBQuery
+
+			if ( ! $taken ) {
+				break;
+			}
+		}
+
+		update_post_meta( $id, self::META_REFERENCE, $reference );
+
+		return $reference;
+	}
+
 	public function update( int $id, array $definition, array $values, string $status ): bool {
 		if ( ! $this->owned( $id, $definition['slug'] ) ) {
 			return false;

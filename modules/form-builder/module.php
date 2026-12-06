@@ -146,8 +146,7 @@ class Module extends BaseModule {
 
 		Classes\Shortcodes::enqueue();
 		$style = $definition['style'];
-		$prefix = (string) $definition['settings']['reference_prefix'];
-		$reference = '' !== $prefix ? Classes\Settings::new_reference( $prefix, Classes\Schema::now(), 4821 ) : '';
+		$reference = Classes\Settings::sample_reference( $definition['settings'] );
 
 		return '<div class="rfb-front rfb-form-wrap ' . esc_attr( Classes\Style::classes( $style ) ) . '" style="' . esc_attr( Classes\Style::inline( $style ) ) . '">'
 			. Classes\Shortcodes::done_html( $definition, $reference, '#' ) . '</div>';

@@ -228,37 +228,37 @@ class Record_Details extends Widget_Base {
 		$this->add_group_control( Group_Control_Typography::get_type(), [
 			'name' => 'title_type',
 			'label' => esc_html__( 'Title', 'refraction' ),
-			'selector' => '{{WRAPPER}} .rf-rd-title',
+			'selector' => '{{WRAPPER}} .rf-rdt-title',
 		] );
 
 		$this->add_control( 'title_color', [
 			'label' => esc_html__( 'Title color', 'refraction' ),
 			'type' => Controls_Manager::COLOR,
-			'selectors' => [ '{{WRAPPER}} .rf-rd-title' => 'color: {{VALUE}};' ],
+			'selectors' => [ '{{WRAPPER}} .rf-rdt-title' => 'color: {{VALUE}};' ],
 		] );
 
 		$this->add_group_control( Group_Control_Typography::get_type(), [
 			'name' => 'heading_type',
 			'label' => esc_html__( 'Headings', 'refraction' ),
-			'selector' => '{{WRAPPER}} .rf-rd-heading',
+			'selector' => '{{WRAPPER}} .rf-rdt-heading',
 		] );
 
 		$this->add_group_control( Group_Control_Typography::get_type(), [
 			'name' => 'label_type',
 			'label' => esc_html__( 'Labels', 'refraction' ),
-			'selector' => '{{WRAPPER}} .rf-rd-label',
+			'selector' => '{{WRAPPER}} .rf-rdt-label',
 		] );
 
 		$this->add_control( 'label_color', [
 			'label' => esc_html__( 'Labels color', 'refraction' ),
 			'type' => Controls_Manager::COLOR,
-			'selectors' => [ '{{WRAPPER}}' => '--rf-rd-label: {{VALUE}};' ],
+			'selectors' => [ '{{WRAPPER}}' => '--rf-rdt-label: {{VALUE}};' ],
 		] );
 
 		$this->add_group_control( Group_Control_Typography::get_type(), [
 			'name' => 'value_type',
 			'label' => esc_html__( 'Values', 'refraction' ),
-			'selector' => '{{WRAPPER}} .rf-rd-value',
+			'selector' => '{{WRAPPER}} .rf-rdt-value',
 		] );
 
 		$this->add_responsive_control( 'gap', [
@@ -266,7 +266,7 @@ class Record_Details extends Widget_Base {
 			'type' => Controls_Manager::SLIDER,
 			'size_units' => [ 'px' ],
 			'range' => [ 'px' => [ 'min' => 0, 'max' => 60 ] ],
-			'selectors' => [ '{{WRAPPER}}' => '--rf-rd-gap: {{SIZE}}{{UNIT}};' ],
+			'selectors' => [ '{{WRAPPER}}' => '--rf-rdt-gap: {{SIZE}}{{UNIT}};' ],
 		] );
 
 		$this->add_control( 'button_radius', [
@@ -274,7 +274,7 @@ class Record_Details extends Widget_Base {
 			'type' => Controls_Manager::SLIDER,
 			'size_units' => [ 'px' ],
 			'range' => [ 'px' => [ 'min' => 0, 'max' => 30 ] ],
-			'selectors' => [ '{{WRAPPER}}' => '--rf-rd-btn-radius: {{SIZE}}{{UNIT}};' ],
+			'selectors' => [ '{{WRAPPER}}' => '--rf-rdt-btn-radius: {{SIZE}}{{UNIT}};' ],
 		] );
 
 		$this->end_controls_section();
@@ -338,7 +338,7 @@ class Record_Details extends Widget_Base {
 		}
 
 		$this->add_render_attribute( 'wrap', [
-			'class' => 'rf-rd',
+			'class' => 'rf-rdt',
 			'data-config' => $signed['config'],
 			'data-sig' => $signed['sig'],
 			'data-collection' => $definition['slug'],
@@ -346,16 +346,16 @@ class Record_Details extends Widget_Base {
 		] + Records_View::ajax_attributes() );
 		?>
 		<div <?php $this->print_render_attribute_string( 'wrap' ); ?>>
-			<div class="rf-rd__inner" aria-live="polite">
+			<div class="rf-rdt__inner" aria-live="polite">
 				<?php
 				if ( $record ) {
 					echo Records_View::details( $definition, $config, $record ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Records_View::details().
 				} else {
-					echo '<div class="rf-rd-empty">' . esc_html( (string) ( $s['empty_text'] ?? '' ) ) . '</div>';
+					echo '<div class="rf-rdt-empty">' . esc_html( (string) ( $s['empty_text'] ?? '' ) ) . '</div>';
 				}
 				?>
 			</div>
-			<div class="rf-rd__error" role="alert" hidden></div>
+			<div class="rf-rdt__error" role="alert" hidden></div>
 		</div>
 		<?php
 	}

@@ -28,7 +28,7 @@ class Module extends BaseModule {
 	const CATEGORY = 'refraction-records';
 
 	/** One Record field widget for each Form Builder field type (0.168.0), in the Record Fields category. */
-	const FIELD_WIDGETS = [ 'Record_Field_Text', 'Record_Field_Address', 'Record_Field_Textarea', 'Record_Field_Name', 'Record_Field_Number', 'Record_Field_Currency', 'Record_Field_Email', 'Record_Field_Phone', 'Record_Field_Url', 'Record_Field_Country', 'Record_Field_Date', 'Record_Field_Time', 'Record_Field_Datetime', 'Record_Field_Select', 'Record_Field_Radio', 'Record_Field_Checkbox', 'Record_Field_Choice_Set', 'Record_Field_Toggle', 'Record_Field_Rating', 'Record_Field_File', 'Record_Field_Signature', 'Record_Field_Hidden', 'Record_Field_Total', 'Record_Field_Promo', 'Record_Field_Account' ];
+	const FIELD_WIDGETS = [ 'Record_Reference', 'Record_Total_Amount', 'Record_Itemization', 'Record_Field_Text', 'Record_Field_Address', 'Record_Field_Textarea', 'Record_Field_Name', 'Record_Field_Number', 'Record_Field_Currency', 'Record_Field_Email', 'Record_Field_Phone', 'Record_Field_Url', 'Record_Field_Country', 'Record_Field_Date', 'Record_Field_Time', 'Record_Field_Datetime', 'Record_Field_Select', 'Record_Field_Radio', 'Record_Field_Checkbox', 'Record_Field_Choice_Set', 'Record_Field_Toggle', 'Record_Field_Rating', 'Record_Field_File', 'Record_Field_Signature', 'Record_Field_Hidden', 'Record_Field_Total', 'Record_Field_Promo', 'Record_Field_Account' ];
 
 	public function get_name() {
 		return 'records-dashboard';

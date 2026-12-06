@@ -768,27 +768,9 @@ class Shortcodes {
 		exit;
 	}
 
-	/**
-	 * The record's reference (0.90.0): made when the form has a reference prefix, kept in the record's meta and shown to the
-	 * visitor, in the emails and in the webhook. Unique among the collection's records.
-	 */
+	/** The record's reference (0.90.0; formats 0.171.0), see Records::assign_reference(). */
 	private function reference( int $id, array $settings ): string {
-		if ( '' === $settings['reference_prefix'] ) {
-			return '';
-		}
-
-		for ( $try = 0; $try < 5; $try++ ) {
-			$reference = Settings::new_reference( $settings['reference_prefix'], Schema::now(), random_int( 0, 9999 ) );
-			$taken = get_posts( [ 'post_type' => Records::POST_TYPE, 'post_status' => 'any', 'meta_key' => self::REFERENCE_META, 'meta_value' => $reference, 'fields' => 'ids', 'posts_per_page' => 1 ] ); // phpcs:ignore WordPress.DB.SlowDBQuery
-
-			if ( ! $taken ) {
-				break;
-			}
-		}
-
-		update_post_meta( $id, self::REFERENCE_META, $reference );
-
-		return $reference;
+		return ( new Records() )->assign_reference( $id, $settings );
 	}
 
 	const REFERENCE_META = Records::META_REFERENCE;
@@ -830,7 +812,7 @@ class Shortcodes {
 			}
 		}
 
-		$reference = '' !== $settings['reference_prefix'] ? Settings::new_reference( $settings['reference_prefix'], Schema::now(), 4821 ) : '';
+		$reference = Settings::sample_reference( $settings );
 		$singular = '' !== (string) ( $from['singular'] ?? '' ) ? (string) $from['singular'] : ( $definition ? $definition['singular'] : __( 'Record', 'refraction' ) );
 
 		if ( 'office' === ( $_POST['who'] ?? '' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked above.

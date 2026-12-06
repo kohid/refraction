@@ -480,14 +480,14 @@ class Records_View {
 	public static function details( array $definition, array $config, array $record ): string {
 		$can_change = self::can_change( (string) ( $config['a'] ?? 'admins' ) );
 		$title = self::text( $definition, $record, '' !== (string) ( $config['tf'] ?? '' ) ? $config['tf'] : '_title' );
-		$html = '<div class="rf-rd-head"><div class="rf-rd-title">' . esc_html( '' !== $title ? $title : '#' . $record['id'] ) . '</div>';
+		$html = '<div class="rf-rdt-head"><div class="rf-rdt-title">' . esc_html( '' !== $title ? $title : '#' . $record['id'] ) . '</div>';
 
 		if ( 'yes' === ( $config['booked'] ?? 'yes' ) ) {
 			/* translators: %s: the date the record was made. */
-			$html .= '<div class="rf-rd-booked">' . esc_html( sprintf( '' !== (string) ( $config['bl'] ?? '' ) ? $config['bl'] . ' %s' : __( 'Booked %s', 'refraction' ), self::text( $definition, $record, '_created' ) ) ) . '</div>';
+			$html .= '<div class="rf-rdt-booked">' . esc_html( sprintf( '' !== (string) ( $config['bl'] ?? '' ) ? $config['bl'] . ' %s' : __( 'Booked %s', 'refraction' ), self::text( $definition, $record, '_created' ) ) ) . '</div>';
 		}
 
-		$html .= '</div><div class="rf-rd-body">';
+		$html .= '</div><div class="rf-rdt-body">';
 
 		foreach ( (array) ( $config['secs'] ?? [] ) as $sec ) {
 			$html .= self::section( $definition, $record, is_array( $sec ) ? $sec : [], $can_change );
@@ -497,7 +497,7 @@ class Records_View {
 
 		if ( 'yes' === ( $config['admin'] ?? '' ) && current_user_can( 'manage_options' ) && class_exists( '\Refraction\Modules\FormBuilder\Classes\Admin_Page' ) ) {
 			$url = \Refraction\Modules\FormBuilder\Classes\Admin_Page::url( [ 'view' => 'record', 'collection' => $definition['slug'], 'record' => $record['id'] ] );
-			$html .= '<a class="rf-rd-admin" href="' . esc_url( $url ) . '">' . self::icon( 'open-in-new', 16 ) . '<span>' . esc_html__( 'Open in the Builder', 'refraction' ) . '</span></a>';
+			$html .= '<a class="rf-rdt-admin" href="' . esc_url( $url ) . '">' . self::icon( 'open-in-new', 16 ) . '<span>' . esc_html__( 'Open in the Builder', 'refraction' ) . '</span></a>';
 		}
 
 		return $html;
@@ -510,37 +510,37 @@ class Records_View {
 
 		switch ( $type ) {
 			case 'heading':
-				return '<h4 class="rf-rd-heading">' . esc_html( $label ) . '</h4>';
+				return '<h4 class="rf-rdt-heading">' . esc_html( $label ) . '</h4>';
 			case 'divider':
-				return '<hr class="rf-rd-divider">';
+				return '<hr class="rf-rdt-divider">';
 			case 'journey':
 				$places = self::journey( $definition, $record, (string) ( $sec['from'] ?? '' ), (string) ( $sec['stops'] ?? '' ), (string) ( $sec['to'] ?? '' ) );
 
-				return '<div class="rf-rd-item is-journey">' . ( '' !== $label ? '<div class="rf-rd-label">' . esc_html( $label ) . '</div>' : '' ) . self::journey_html( $places ) . '</div>';
+				return '<div class="rf-rdt-item is-journey">' . ( '' !== $label ? '<div class="rf-rdt-label">' . esc_html( $label ) . '</div>' : '' ) . self::journey_html( $places ) . '</div>';
 			case 'person':
 				$name = self::text( $definition, $record, (string) ( $sec['f'] ?? '' ) );
 				$phone = self::text( $definition, $record, (string) ( $sec['phone'] ?? '' ) );
 				$email = self::text( $definition, $record, (string) ( $sec['email'] ?? '' ) );
 				$sub = implode( ' · ', array_filter( [ $phone, $email ] ) );
-				$html = '<div class="rf-rd-item is-person">' . ( '' !== $label ? '<div class="rf-rd-label">' . esc_html( $label ) . '</div>' : '' ) . self::person( $name, $sub );
+				$html = '<div class="rf-rdt-item is-person">' . ( '' !== $label ? '<div class="rf-rdt-label">' . esc_html( $label ) . '</div>' : '' ) . self::person( $name, $sub );
 				$buttons = '';
 
 				if ( '' !== $phone ) {
-					$buttons .= '<a class="rf-rd-btn" href="' . esc_url( 'tel:' . preg_replace( '/[^0-9+]/', '', $phone ) ) . '">' . self::icon( 'call', 16 ) . '<span>' . esc_html( '' !== (string) ( $sec['call'] ?? '' ) ? $sec['call'] : __( 'Call', 'refraction' ) ) . '</span></a>';
+					$buttons .= '<a class="rf-rdt-btn" href="' . esc_url( 'tel:' . preg_replace( '/[^0-9+]/', '', $phone ) ) . '">' . self::icon( 'call', 16 ) . '<span>' . esc_html( '' !== (string) ( $sec['call'] ?? '' ) ? $sec['call'] : __( 'Call', 'refraction' ) ) . '</span></a>';
 				}
 
 				if ( '' !== $email && is_email( $email ) ) {
-					$buttons .= '<a class="rf-rd-btn" href="' . esc_url( 'mailto:' . $email ) . '">' . self::icon( 'mail', 16 ) . '<span>' . esc_html( '' !== (string) ( $sec['mail'] ?? '' ) ? $sec['mail'] : __( 'Email', 'refraction' ) ) . '</span></a>';
+					$buttons .= '<a class="rf-rdt-btn" href="' . esc_url( 'mailto:' . $email ) . '">' . self::icon( 'mail', 16 ) . '<span>' . esc_html( '' !== (string) ( $sec['mail'] ?? '' ) ? $sec['mail'] : __( 'Email', 'refraction' ) ) . '</span></a>';
 				}
 
-				return $html . ( '' !== $buttons ? '<div class="rf-rd-actions">' . $buttons . '</div>' : '' ) . '</div>';
+				return $html . ( '' !== $buttons ? '<div class="rf-rdt-actions">' . $buttons . '</div>' : '' ) . '</div>';
 			case 'status':
-				$html = '<div class="rf-rd-item is-status">' . ( '' !== $label ? '<div class="rf-rd-label">' . esc_html( $label ) . '</div>' : '' ) . '<div class="rf-rd-statuses" role="group" aria-label="' . esc_attr( '' !== $label ? $label : __( 'Status', 'refraction' ) ) . '">';
+				$html = '<div class="rf-rdt-item is-status">' . ( '' !== $label ? '<div class="rf-rdt-label">' . esc_html( $label ) . '</div>' : '' ) . '<div class="rf-rdt-statuses" role="group" aria-label="' . esc_attr( '' !== $label ? $label : __( 'Status', 'refraction' ) ) . '">';
 
 				foreach ( $definition['statuses'] as $status ) {
 					$current = $status['key'] === $record['status'];
 					$color = self::COLORS[ $status['color'] ] ?? self::COLORS['secondary'];
-					$html .= '<button type="button" class="rf-rd-status' . ( $current ? ' is-current' : '' ) . '" style="--rf-rec-badge:' . esc_attr( $color ) . '" data-status="' . esc_attr( $status['key'] ) . '" aria-pressed="' . ( $current ? 'true' : 'false' ) . '"' . ( $can_change ? '' : ' disabled' ) . '>' . esc_html( $status['label'] ) . '</button>';
+					$html .= '<button type="button" class="rf-rdt-status' . ( $current ? ' is-current' : '' ) . '" style="--rf-rec-badge:' . esc_attr( $color ) . '" data-status="' . esc_attr( $status['key'] ) . '" aria-pressed="' . ( $current ? 'true' : 'false' ) . '"' . ( $can_change ? '' : ' disabled' ) . '>' . esc_html( $status['label'] ) . '</button>';
 				}
 
 				return $html . '</div></div>';
@@ -553,13 +553,13 @@ class Records_View {
 				} else {
 					$field = self::field( $definition, $key );
 					$text = in_array( $look, [ 'money', 'total' ], true ) && $field && ! in_array( $field['type'], [ 'currency', 'total' ], true ) ? self::money( $definition, null, $record['values'][ $key ] ?? '' ) : self::text( $definition, $record, $key );
-					$value = '' !== $text ? '<span class="rf-rd-value">' . nl2br( esc_html( $text ) ) . '</span>' : '<span class="rf-rec-muted">&mdash;</span>';
+					$value = '' !== $text ? '<span class="rf-rdt-value">' . nl2br( esc_html( $text ) ) . '</span>' : '<span class="rf-rec-muted">&mdash;</span>';
 				}
 
 				$own = '' === $label ? self::field( $definition, $key ) : null;
 				$label = $own ? $own['label'] : $label;
 
-				return '<div class="rf-rd-item is-field is-' . esc_attr( $look ) . $width . '"><div class="rf-rd-label">' . esc_html( $label ) . '</div>' . $value . '</div>';
+				return '<div class="rf-rdt-item is-field is-' . esc_attr( $look ) . $width . '"><div class="rf-rdt-label">' . esc_html( $label ) . '</div>' . $value . '</div>';
 		}
 	}
 }

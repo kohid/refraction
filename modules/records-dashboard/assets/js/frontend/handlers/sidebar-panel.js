@@ -93,6 +93,9 @@ export default class SidebarPanel extends Base {
 		this.toggle = this.root.querySelector( '.rf-sbp__toggle' );
 		this.overlay = this.root.querySelector( '.rf-sbp__overlay' );
 		this.closeBtn = this.panel.querySelector( '.rf-sbp__close' );
+		// Edit Mode only: brings back a popup or panel that its Behavior closed, so it can be edited again.
+		this.reopen = this.root.querySelector( '.rf-sbp__reopen' );
+		this.inlinePreview = this.root.classList.contains( 'is-edit-inline' );
 		this.isOpen = false;
 		this.cfg = this.readConfig();
 		this.canHide = !! this.cfg;
@@ -108,7 +111,7 @@ export default class SidebarPanel extends Base {
 		}
 
 		if ( this.modal ) {
-			this.overlay.hidden = ! this.shown || this.root.classList.contains( 'is-edit-inline' );
+			this.overlay.hidden = ! this.shown || this.inlinePreview;
 		}
 
 		this.onToggle = () => this.pressToggle();
@@ -126,6 +129,8 @@ export default class SidebarPanel extends Base {
 			}
 		};
 
+		this.onReopen = () => this.show( 'button' );
+		this.reopen?.addEventListener( 'click', this.onReopen );
 		this.toggle.addEventListener( 'click', this.onToggle );
 		this.closeBtn.addEventListener( 'click', this.onClose );
 		this.overlay.addEventListener( 'click', this.onOverlay );
@@ -143,6 +148,11 @@ export default class SidebarPanel extends Base {
 		}
 
 		this.update();
+
+		// In Edit Mode the popup starts open: its Behavior (page scroll, closing by itself) applies from the start.
+		if ( this.isEdit && this.canHide && this.shown ) {
+			this.openBehavior();
+		}
 	}
 
 	readConfig() {
@@ -158,6 +168,7 @@ export default class SidebarPanel extends Base {
 			return;
 		}
 
+		this.reopen?.removeEventListener( 'click', this.onReopen );
 		this.toggle.removeEventListener( 'click', this.onToggle );
 		this.closeBtn.removeEventListener( 'click', this.onClose );
 		this.overlay.removeEventListener( 'click', this.onOverlay );
@@ -291,7 +302,7 @@ export default class SidebarPanel extends Base {
 			return this.close();
 		}
 
-		if ( this.canHide && ! this.isEdit ) {
+		if ( this.canHide ) {
 			this.hide();
 		}
 	}
@@ -300,7 +311,7 @@ export default class SidebarPanel extends Base {
 		if ( 'Escape' === event.key ) {
 			if ( this.isOpen && ! this.previewOpen ) {
 				this.close();
-			} else if ( this.modal && this.shown && ! this.isEdit && this.cfg.display.esc_close ) {
+			} else if ( this.modal && this.shown && this.cfg.display.esc_close ) {
 				this.hide();
 			}
 
@@ -398,20 +409,10 @@ export default class SidebarPanel extends Base {
 		this.toggle.setAttribute( 'aria-expanded', 'true' );
 
 		if ( this.modal ) {
-			this.overlay.hidden = false;
-
-			if ( this.cfg.display.prevent_scroll && ! this.locked ) {
-				this.locked = true;
-				lockScroll( true );
-			}
-
-			clearTimeout( this.autoTimer );
-
-			if ( this.cfg.display.autoclose > 0 ) {
-				this.autoTimer = setTimeout( () => this.hide(), this.cfg.display.autoclose * 1000 );
-			}
+			this.overlay.hidden = this.inlinePreview;
 		}
 
+		this.openBehavior();
 		this.measure();
 		this.play( 'in', () => {} );
 
@@ -420,6 +421,28 @@ export default class SidebarPanel extends Base {
 		}
 
 		this.root.dispatchEvent( new CustomEvent( 'refraction:sidebar-panel:shown', { bubbles: true, detail: { reason } } ) );
+	}
+
+	/** Popup Behavior while open: no page scroll, and closing by itself after the set time. */
+	openBehavior() {
+		if ( this.reopen ) {
+			this.reopen.hidden = true;
+		}
+
+		if ( ! this.modal ) {
+			return;
+		}
+
+		if ( this.cfg.display.prevent_scroll && ! this.locked && ! this.inlinePreview ) {
+			this.locked = true;
+			lockScroll( true );
+		}
+
+		clearTimeout( this.autoTimer );
+
+		if ( this.cfg.display.autoclose > 0 ) {
+			this.autoTimer = setTimeout( () => this.hide(), this.cfg.display.autoclose * 1000 );
+		}
 	}
 
 	hide() {
@@ -448,6 +471,10 @@ export default class SidebarPanel extends Base {
 			if ( this.locked ) {
 				this.locked = false;
 				lockScroll( false );
+			}
+
+			if ( this.reopen ) {
+				this.reopen.hidden = false;
 			}
 
 			this.measure();

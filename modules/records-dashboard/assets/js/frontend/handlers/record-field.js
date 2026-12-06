@@ -32,13 +32,58 @@ export default class RecordField extends Base {
 			}
 		};
 
+		// Reference Number's copy button (0.171.0); the inside is drawn again for each record, so the click is caught here.
+		this.onCopy = ( event ) => {
+			const button = event.target.closest( '.rf-rf-copy' );
+
+			if ( button ) {
+				this.copy( button );
+			}
+		};
+
 		document.addEventListener( 'refraction:record-select', this.onSelect );
 		document.addEventListener( 'refraction:record-changed', this.onChanged );
+		this.root.addEventListener( 'click', this.onCopy );
+	}
+
+	async copy( button ) {
+		const text = button.dataset.copy || '';
+		const words = button.querySelector( 'span' );
+		const before = words ? words.textContent : '';
+
+		try {
+			await navigator.clipboard.writeText( text );
+		} catch ( e ) {
+			// No clipboard (an http page): select the reference instead, so it can be copied by hand.
+			const range = document.createRange();
+			range.selectNodeContents( button.previousElementSibling || button.parentNode );
+			window.getSelection().removeAllRanges();
+			window.getSelection().addRange( range );
+			return;
+		}
+
+		button.classList.add( 'is-done' );
+		button.setAttribute( 'aria-label', button.dataset.done || '' );
+
+		if ( words ) {
+			words.textContent = button.dataset.done || before;
+		}
+
+		clearTimeout( this.copyTimer );
+		this.copyTimer = setTimeout( () => {
+			button.classList.remove( 'is-done' );
+
+			if ( words ) {
+				words.textContent = before;
+			}
+		}, 1600 );
 	}
 
 	onDestroy() {
 		document.removeEventListener( 'refraction:record-select', this.onSelect );
 		document.removeEventListener( 'refraction:record-changed', this.onChanged );
+		this.root?.removeEventListener( 'click', this.onCopy );
+		clearTimeout( this.copyTimer );
 		super.onDestroy();
 	}
 
