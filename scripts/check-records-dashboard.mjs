@@ -496,7 +496,7 @@ async function main() {
 			window.__sbp = el.id;
 			return { count: el.children.length, type: el.children[ 0 ]?.model.get( 'elType' ) };
 		} );
-		check( 'editor', 'a new Sidebar Panel holds one container', 1 === made.count && 'container' === made.type, JSON.stringify( made ) );
+		check( 'editor', 'a new Sidebar Panel holds its body, header and footer containers', 3 === made.count && 'container' === made.type, JSON.stringify( made ) );
 		await sleep( 800 );
 		sb = await sidebar( frame );
 		check( 'editor', 'the preview shows it docked at the left, the page moved aside', 'fixed' === sb.position && 0 === sb.left && '260px' === sb.padLeft, JSON.stringify( sb ) );

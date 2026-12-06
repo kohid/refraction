@@ -98,6 +98,12 @@ standard localized settings (`refractionPopups`: the two breakpoints). The runti
 
 ## Code
 
+The Layout, Overlay, Box, Close Button, Animation, Behavior and Triggers controls are the trait
+`modules/popups/traits/popup-controls.php` (`Popup_Controls`): the Popup document and the Sidebar Panel (Popup
+placement) both use it. A user says where each section goes (`rp_section()`), which element each part styles
+(`rp_selector()`: box, layer, overlay, close) and which controls it leaves out (`rp_skip()`). Change a Popup setting
+there and both get it.
+
 `classes/popup-rules.php` (pure rules, `scripts/test-popups.php`), `classes/popup-manager.php` (which popups, printing),
 `classes/popup-renderer.php` (markup), `documents/popup.php` (settings), `templates/preview.php` (editor canvas),
 `assets/js/frontend.js` and `assets/scss/frontend.scss` (runtime and styles). The rule logic exists twice, in PHP

@@ -10,7 +10,10 @@ bookings in its own tables (for example a separate booking plugin) is not read b
 
 ## Sidebar Panel (`refraction-sidebar-panel`)
 
-A nested widget holding one container, like Off-Canvas. Put a menu, a logo, links or any widgets in it.
+A nested widget holding three containers: the body (child 0), the header (child 1) and the footer (child 2). Put a
+menu, a logo, links or any widgets in them. A panel made before 0.169.0 has only the body; turning on Header or Footer
+container in the editor adds the missing containers (`assets/js/editor/sidebar-parts.js`, on any
+`document/elements/settings` run).
 
 | Setting | What it does |
 | --- | --- |
@@ -19,11 +22,14 @@ A nested widget holding one container, like Off-Canvas. Put a menu, a logo, link
 | Move the page aside | Docked and floating panels give `<body>` a padding on their side (the panel width, plus twice the space for floating) so nothing is covered. The widest panel on each side wins. |
 | Width, Space from the edge, Space at the top | Per screen size. The top space leaves room for a fixed header; the WordPress admin bar is added on its own. |
 | Small screens > Fold into a button on | Never, phones, tablets and phones, or every screen. Folded, a **Menu** button (fixed in the top corner, or where the widget is) opens the panel as a drawer from its side over an overlay; Escape, the overlay or the close button closes it, and the page is not moved. |
+| Placement: Popup (0.169.0) | A dialog over the page with the Popup's settings, shared through `Modules\Popups\Traits\Popup_Controls`: Popup Layout (height, horizontal and vertical position, distance from the screen edge; the width is the panel's Width and the padding Style > Panel padding), Popup Animation (in / out and their durations, animejs), Popup Behavior (page scroll, overlay click, Escape, close after N seconds), Popup Triggers (page load, scroll, scroll back up, click on a selector, exit intent, inactivity, page views) and, on Style, Popup Box, Popup Overlay and Popup Close Button. Rules are read by `Popup_Rules::normalize()` like a Popup's. In Edit Mode it shows as a popup at once; "Show it as a popup in Edit Mode" off draws it in its place so the page around it can be edited. |
+| Can be hidden and shown (docked, floating) | A close button hides it (the page moves back), "Hidden until it is opened", "Open when a record is chosen" (a Records Table row, `refraction:record-select`; also for the Popup) and "A button that shows and hides it". The Popup Animation and Close Button settings apply. Edit Mode always shows it. |
+| Header container, Footer container, Only the body scrolls | Header above and footer below the body; with "Only the body scrolls" they stay put and only the body scrolls. Style > Header, body and footer: space and line between them, scroll bar (thin, the browser's, hidden). |
 | Keep the drawer open in Edit Mode | In the editor's tablet/phone preview the folded drawer stays open so its content can be edited. |
 | Style | Background (colour or gradient; dark navy by default), text colour, padding, border, radius, shadow, stack order; button typography and colours; overlay colour. |
 
-Script: `assets/js/frontend/handlers/sidebar-panel.js` (screen-size checks use the site's breakpoints; the same code
-runs in the editor preview). Styles: `assets/scss/frontend.scss`.
+Script: `assets/js/frontend/handlers/sidebar-panel.js` (show/hide, triggers, focus trap and scroll lock for the Popup, animejs motion with none for reduced motion; screen-size checks use the site's breakpoints; the same code
+runs in the editor preview). Styles: `assets/scss/frontend.scss`. Check: `scripts/check-sidebar-panel.mjs`.
 
 ## Records Table (`refraction-records-table`)
 

@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.168.0
+Stable tag: 0.169.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,12 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.169.0 =
+* Sidebar Panel: a new placement, "Popup", with the Popup settings: Layout (height, position, distance from the screen edge), Overlay, Popup Box, Close Button, Animation, Behavior (page scroll, close on overlay click or Escape, close after a time) and Triggers (page load, scroll, scroll back up, click, exit intent, inactivity, page views). It also opens when a row of a Records Table is clicked, if "Open when a record is chosen" is on.
+* Sidebar Panel, Docked and Floating: "Can be hidden and shown" adds a close button, can start hidden, can open when a row of a Records Table is clicked, and can show a button to bring it back. The Animation settings move it in and out (animejs; none for reduced motion).
+* Sidebar Panel: "Header" and "Footer" switches add an empty container above and below the body. With "Only the body scrolls" the header and footer stay put while the body scrolls; Style > Header, body and footer sets the space and line between them and the scroll bar (thin, the browser's or hidden).
+* The Popup's settings are now shared code, so the Popup and the Sidebar Panel's Popup look stay the same.
 
 = 0.168.0 =
 * Theme Builder: two new template types, Dashboard and User Profile, in the New Template list and as their own tabs. Settings > Reading gets a "Dashboard and User Profile" section to choose the page that shows each, its template (or the newest published) and who may open the Dashboard. Only signed-in visitors can open these pages; others are asked to sign in. Each template chooses "Only this template" or "With the site's header and footer".

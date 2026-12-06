@@ -42,14 +42,80 @@ body.rf-sbp-push-right {
 	outline: none;
 
 	> .rf-sbp__content {
+		display: flex;
 		flex: 1 1 auto;
+		flex-direction: column;
 		min-height: 0;
-
-		> .e-con,
-		> .refraction-element {
-			min-height: 100%;
-		}
 	}
+}
+
+// Header, body and footer: three slots, shown in that order.
+.rf-sbp__slot {
+	box-sizing: border-box;
+	min-width: 0;
+
+	> .e-con,
+	> .refraction-element {
+		width: 100%;
+	}
+}
+
+.rf-sbp__body {
+	flex: 1 1 auto;
+
+	> .e-con,
+	> .refraction-element {
+		min-height: 100%;
+	}
+}
+
+.rf-sbp__head {
+	flex: 0 0 auto;
+	order: -1;
+}
+
+.rf-sbp__foot {
+	flex: 0 0 auto;
+	order: 1;
+}
+
+.rf-sbp:not(.has-header) .rf-sbp__head,
+.rf-sbp:not(.has-footer) .rf-sbp__foot {
+	display: none;
+}
+
+// Only the body scrolls: the header and footer stay put.
+.rf-sbp.is-body-scroll > .rf-sbp__panel,
+.rf-sbp.is-body-scroll > .rf-sbp__layer > .rf-sbp__panel {
+	overflow: hidden;
+
+	.rf-sbp__body {
+		min-height: 0;
+		overflow-x: hidden;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		-webkit-overflow-scrolling: touch;
+	}
+}
+
+.rf-sbp-bar-thin .rf-sbp__body,
+.rf-sbp-bar-thin .rf-sbp__panel {
+	scrollbar-width: thin;
+	scrollbar-color: rgba(127, 135, 150, 0.55) transparent;
+}
+
+.rf-sbp-bar-none .rf-sbp__body,
+.rf-sbp-bar-none .rf-sbp__panel {
+	scrollbar-width: none;
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
+}
+
+html.rf-sbp-lock,
+html.rf-sbp-lock body {
+	overflow: hidden;
 }
 
 .rf-sbp__toggle,
@@ -221,6 +287,95 @@ body.rf-sbp-push-right {
 @media (prefers-reduced-motion: reduce) {
 	.rf-sbp.is-folded > .rf-sbp__panel {
 		transition: none;
+	}
+}
+
+// Can be hidden (docked or floating with Show and hide on): a close button, and a button to bring it back.
+.rf-sbp.has-close:not(.is-folded) > .rf-sbp__panel > .rf-sbp__close {
+	display: inline-flex;
+}
+
+.rf-sbp.can-hide:not(.is-folded) {
+	&.is-hidden > .rf-sbp__panel {
+		display: none;
+	}
+
+	&.has-toggle.is-hidden > .rf-sbp__toggle {
+		display: inline-flex;
+		position: fixed;
+		z-index: calc(var(--rf-sbp-z) - 2);
+		top: calc(var(--rf-sbp-top) + var(--rf-sbp-admin) + 12px);
+	}
+
+	&.has-toggle.is-hidden[data-side="left"] > .rf-sbp__toggle {
+		left: 12px;
+	}
+
+	&.has-toggle.is-hidden[data-side="right"] > .rf-sbp__toggle {
+		right: 12px;
+	}
+}
+
+// Popup: a layer over the page with the panel placed in it, like a Popup.
+.rf-sbp[data-look="modal"] {
+	> .rf-sbp__toggle {
+		display: none;
+	}
+
+	&.has-toggle:not(.is-shown) > .rf-sbp__toggle {
+		display: inline-flex;
+	}
+
+	> .rf-sbp__overlay {
+		z-index: var(--rf-sbp-z);
+		background-color: rgba(15, 18, 30, 0.62);
+	}
+
+	> .rf-sbp__layer {
+		box-sizing: border-box;
+		position: fixed;
+		inset: var(--rf-sbp-admin) 0 0;
+		z-index: calc(var(--rf-sbp-z) + 1);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 16px;
+		pointer-events: none;
+	}
+
+	&:not(.is-shown) > .rf-sbp__layer {
+		display: none;
+	}
+
+	> .rf-sbp__layer > .rf-sbp__panel {
+		position: relative;
+		width: min(var(--rf-sbp-w), 100%);
+		max-width: 100%;
+		max-height: 100%;
+		border-radius: 12px;
+		pointer-events: auto;
+
+		> .rf-sbp__close {
+			display: none;
+		}
+	}
+
+	&.has-close > .rf-sbp__layer > .rf-sbp__panel > .rf-sbp__close {
+		display: inline-flex;
+	}
+}
+
+// Edit Mode with "Show it as a popup in Edit Mode" off: drawn in its place.
+.rf-sbp[data-look="modal"].is-edit-inline {
+	> .rf-sbp__overlay {
+		display: none;
+	}
+
+	> .rf-sbp__layer {
+		position: relative;
+		inset: auto;
+		z-index: auto;
+		display: flex;
 	}
 }
 
