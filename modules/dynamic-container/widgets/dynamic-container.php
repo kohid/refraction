@@ -47,6 +47,11 @@ class Dynamic_Container extends Widget_Nested_Base {
 		return [ 'widget-dynamic-container' ];
 	}
 
+	/** animejs: the glide after the row is dragged with the mouse (0.173.0). */
+	public function get_script_depends(): array {
+		return [ 'refraction-anime' ];
+	}
+
 	protected function is_dynamic_content(): bool {
 		return false;
 	}
@@ -145,8 +150,8 @@ class Dynamic_Container extends Widget_Nested_Base {
 			'description' => esc_html__( 'Per screen size (the device icon). The row scrolls with a swipe or the trackpad, with no scrollbar shown.', 'refraction' ),
 			// Each layout's own declarations; the custom properties come from the settings below.
 			'selectors_dictionary' => [
-				'grid' => 'grid-auto-flow: row; grid-template-columns: repeat(var(--rf-dc-cols, 3), minmax(0, 1fr)); grid-auto-columns: auto; overflow-x: visible; scroll-snap-type: none;',
-				'scroll' => 'grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: calc((100% - (var(--rf-dc-show, 1.15) - 1) * var(--rf-dc-col-gap, 16px)) / var(--rf-dc-show, 1.15)); overflow-x: auto; scroll-snap-type: var(--rf-dc-snap, x mandatory);',
+				'grid' => 'grid-auto-flow: row; grid-template-columns: repeat(var(--rf-dc-cols, 3), minmax(0, 1fr)); grid-auto-columns: auto; overflow-x: visible; scroll-snap-type: none; --rf-dc-row: 0;',
+				'scroll' => 'grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: calc((100% - (var(--rf-dc-show, 1.15) - 1) * var(--rf-dc-col-gap, 16px)) / var(--rf-dc-show, 1.15)); overflow-x: auto; scroll-snap-type: var(--rf-dc-snap, x mandatory); --rf-dc-row: 1;',
 			],
 			'selectors' => [ $list => '{{VALUE}}' ],
 		] );
@@ -218,6 +223,17 @@ class Dynamic_Container extends Widget_Nested_Base {
 			'selectors' => [ $list => '--rf-dc-snap: {{VALUE}};' ],
 		] );
 
+		// 0.173.0: on a computer the row is dragged with the mouse too (a finger or the trackpad already scrolls it).
+		$this->add_control( 'drag', [
+			'label' => esc_html__( 'Drag with the mouse', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'return_value' => 'yes',
+			'frontend_available' => true,
+			'render_type' => 'none',
+			'description' => esc_html__( 'In the scrolling row: on a computer, hold and drag left or right to scroll it. Links and buttons in the items still work with a click.', 'refraction' ),
+		] );
+
 		// Padding around the items (0.121.0), in either layout: in the scrolling row, the left and right ones are also where
 		// a swipe lines an item up. 0.120.0's "Room at the row's ends" (edge) still counts where it was set and no padding is.
 		$this->add_responsive_control( 'list_padding', [
@@ -227,6 +243,20 @@ class Dynamic_Container extends Widget_Nested_Base {
 			'description' => esc_html__( 'Space around the items, per screen size. In the scrolling row the left and right padding keep the first and last items off the screen\'s edges.', 'refraction' ),
 			'selectors' => [ $list => '--rf-dc-pt: {{TOP}}{{UNIT}}; --rf-dc-pr: {{RIGHT}}{{UNIT}}; --rf-dc-pb: {{BOTTOM}}{{UNIT}}; --rf-dc-pl: {{LEFT}}{{UNIT}};' ],
 			'separator' => 'before',
+		] );
+
+		// 0.173.0: in a boxed container the row starts where the box starts and scrolls out to the screen's edges.
+		$this->add_responsive_control( 'bleed', [
+			'label' => esc_html__( 'Row width', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'box',
+			'options' => [
+				'box' => esc_html__( 'Inside the box', 'refraction' ),
+				'edges' => esc_html__( 'Out to the screen\'s edges', 'refraction' ),
+			],
+			'description' => esc_html__( 'In the scrolling row. Out to the screen\'s edges: the first item starts where the page\'s box (Content Width: Boxed) starts, and the row scrolls out to the left and right edges of the screen. A container around it with Overflow: Hidden cuts it at the container.', 'refraction' ),
+			'selectors_dictionary' => [ 'box' => '0', 'edges' => '1' ],
+			'selectors' => [ $list => '--rf-dc-bleed: {{VALUE}};' ],
 		] );
 
 		$this->add_responsive_control( 'edge', [

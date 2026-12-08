@@ -333,6 +333,22 @@ const PRESETS = {
 			await page.unrouteAll();
 		},
 	},
+	// 0.173.0: Dynamic Container as a row out to the screen's edges (dragged with the mouse) and as a grid, with a
+	// family widget (Dynamic Tabs) on the same saved page.
+	dynamic: {
+		type: 'page',
+		elements: () => {
+			const card = ( n ) => ( { id: id(), elType: 'container', isInner: true, settings: { _title: `Item #${ n }`, content_width: 'full', min_height: { unit: 'px', size: 180 }, padding: { unit: 'px', top: '20', right: '20', bottom: '20', left: '20', isLinked: true }, border_border: 'solid', border_width: { unit: 'px', top: '1', right: '1', bottom: '1', left: '1', isLinked: true }, border_color: '#D5D8DC' }, elements: [
+				{ id: id(), elType: 'widget', widgetType: 'heading', settings: { title: `Service ${ n }`, header_size: 'h3' }, elements: [] },
+			] } );
+			const items = ( n ) => Array.from( { length: n }, ( _, i ) => ( { _id: id(), item_title: `Item #${ i + 1 }` } ) );
+			return [
+				widget( 'refraction-dynamic-container', { items: items( 6 ), layout: 'scroll', show: 3.2, bleed: 'edges', bleed_mobile: 'edges' }, '.rf-dc > .e-con', Array.from( { length: 6 }, ( _, i ) => card( i + 1 ) ), [ 'Service 1' ] ),
+				widget( 'refraction-dynamic-container', { items: items( 3 ), layout: 'grid' }, '.rf-dc > .e-con', Array.from( { length: 3 }, ( _, i ) => card( i + 1 ) ), [ 'Service 3' ] ),
+				widget( 'refraction-dynamic-tabs', {}, '' ),
+			];
+		},
+	},
 };
 
 /* ------------------------------------------------------------------ run */

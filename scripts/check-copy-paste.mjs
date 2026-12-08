@@ -6,7 +6,8 @@
  *   another page, and the pasted copies are there after saving;
  * - Ctrl+C on a widget whose text is being edited (a click on a heading puts the caret in it) copies the widget, and
  *   Ctrl+V there pastes the widget, not its code; with text selected, Ctrl+C stays the text's;
- * - a nested widget's slide (Showcase Wheel) offers "Copy Showcase Wheel", and Ctrl+C on the slide copies the widget;
+ * - a nested widget's slide (Showcase Wheel) offers "Copy Showcase Wheel"; Ctrl+C on the slide copies the slide itself
+ *   (0.173.0: pasted on a slide it becomes a new slide, check-dynamic-container.mjs);
  * - a right-click on an embed (Video) opens the editor's menu, not the iframe's.
  *
  * Usage: node scripts/check-copy-paste.mjs [--site /tmp/rf-copy-site] [--port 9382] [--shots /tmp/copy-paste-shots]
@@ -217,28 +218,30 @@ async function main() {
 		// ------------------------------------------------------------ a nested widget's slide
 		const wheel = frame.locator( `[data-id="${ made[ 'refraction-showcase-wheel' ] }"]` );
 		await wheel.scrollIntoViewIfNeeded();
-		await wheel.click( { button: 'right', position: { x: 40, y: 60 }, force: true } );
-		await sleep( 300 );
-		const menuItem = await e.evaluate( () => {
-			const m = [ ...document.querySelectorAll( '.refraction-context-menu' ) ].find( ( x ) => x.offsetParent );
-			const i = m && m.querySelector( '.refraction-context-menu-list__item-copyWidget' );
-			return i && i.offsetParent ? i.textContent.trim() : null;
-		} );
-		await e.screenshot( { path: join( SHOTS, 'slide-menu.png' ) } );
+		// The slide is covered by its parts (picture, content): it is selected through the editor, as from the Structure
+		// panel, and its menu read from its view.
+		const slideId = await e.evaluate( ( wid ) => refraction.getContainer( wid ).children[ 0 ].id, made[ 'refraction-showcase-wheel' ] );
+		const menu = await e.evaluate( ( id ) => {
+			const c = refraction.getContainer( id );
+			$e.run( 'document/elements/select', { container: c } );
+			refractionCommon.storage.set( 'clipboard', null );
+			const actions = c.view.getContextMenuGroups().flatMap( ( g ) => g.actions || [] );
+			const widgetCopy = actions.find( ( a ) => 'copyWidget' === a.name );
+			const own = actions.find( ( a ) => 'copy' === a.name );
+			const title = widgetCopy && widgetCopy.isVisible() ? widgetCopy.title() : null;
+			if ( title ) {
+				widgetCopy.callback();
+			}
+			return { title, viaMenu: refractionCommon.storage.get( 'clipboard' )?.elements?.[ 0 ]?.widgetType, ownCopy: !! own && own.isEnabled() };
+		}, slideId );
+		check( 'nested', 'a Showcase Wheel slide\'s menu offers "Copy Showcase Wheel", which copies the widget, and its own Copy (0.173.0)', 'Copy Showcase Wheel' === menu.title && 'refraction-showcase-wheel' === menu.viaMenu && menu.ownCopy, JSON.stringify( menu ) );
 		await e.evaluate( () => refractionCommon.storage.set( 'clipboard', null ) );
-		if ( menuItem ) {
-			await e.click( '.refraction-context-menu:visible .refraction-context-menu-list__item-copyWidget' );
-		}
-		const viaMenu = await e.evaluate( () => refractionCommon.storage.get( 'clipboard' )?.elements?.[ 0 ]?.widgetType );
-		check( 'nested', 'right-clicking a Showcase Wheel slide offers "Copy Showcase Wheel", which copies the widget', 'Copy Showcase Wheel' === menuItem && 'refraction-showcase-wheel' === viaMenu, JSON.stringify( { menuItem, viaMenu } ) );
-		await e.keyboard.press( 'Escape' );
-		await wheel.click( { position: { x: 40, y: 60 }, force: true } );
-		await sleep( 300 );
-		await e.evaluate( () => refractionCommon.storage.set( 'clipboard', null ) );
+		await e.locator( '#refraction-panel' ).click( { position: { x: 5, y: 5 } } ).catch( () => {} );
+		await e.evaluate( ( id ) => $e.run( 'document/elements/select', { container: refraction.getContainer( id ) } ), slideId );
 		await e.keyboard.press( 'Control+c' );
 		await sleep( 300 );
-		const viaKey = await e.evaluate( () => refractionCommon.storage.get( 'clipboard' )?.elements?.[ 0 ]?.widgetType );
-		check( 'nested', 'Ctrl+C on the slide copies the Showcase Wheel', 'refraction-showcase-wheel' === viaKey, viaKey );
+		const viaKey = await e.evaluate( () => refractionCommon.storage.get( 'clipboard' )?.elements?.[ 0 ] );
+		check( 'nested', 'Ctrl+C on the slide copies the slide itself (0.173.0), as a free container', viaKey?.id === slideId && 'container' === viaKey?.elType && ! viaKey?.isLocked, JSON.stringify( { id: viaKey?.id, slideId, elType: viaKey?.elType } ) );
 		const plain = await e.evaluate( ( id ) => {
 			const c = refraction.getContainer( id );
 			return [ ...document.querySelectorAll( '.refraction-context-menu-list__item-copyWidget' ) ].some( ( x ) => x.offsetParent ) || ! c;

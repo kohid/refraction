@@ -3,11 +3,16 @@ import * as commands from './commands/';
 
 export default class Component extends ComponentBase {
 	/**
-	 * What copying a container copies: a nested widget's own slide or item (locked) copies its widget.
+	 * What copying a container copies: a nested widget's own item copies itself (0.173.0: pasted on another item it
+	 * becomes a new item, and its style can be pasted); another locked container copies its widget.
 	 *
 	 * @param {Object} container
 	 */
 	static copyTarget( container ) {
+		if ( container?.id && refraction.helpers.getNestedItem( container.id ) ) {
+			return container;
+		}
+
 		if ( container?.isLocked?.() && 'widget' === container.parent?.model?.get( 'elType' ) ) {
 			return container.parent;
 		}
@@ -24,7 +29,7 @@ export default class Component extends ComponentBase {
 	}
 
 	defaultShortcuts() {
-		// A widget's own slide or item (locked: it goes with its widget) stands for its widget when copying.
+		// A locked container that is not a widget's own item stands for its widget when copying.
 		const copyable = () => refraction.selection.getElements().map( ( container ) => Component.copyTarget( container ) );
 
 		const shouldRun = () => {
@@ -45,7 +50,7 @@ export default class Component extends ComponentBase {
 				exclude: [ 'input' ],
 				// In a widget's inline editing with no text selected, Ctrl+C copies the widget.
 				noTextSelected: true,
-				dependency: () => copyable().length > 0 && ! copyable().some( ( container ) => container?.isLocked?.() ),
+				dependency: () => copyable().length > 0 && ! copyable().some( ( container ) => container?.isLocked?.() && ! refraction.helpers.getNestedItem( container.id ) ),
 			},
 			delete: {
 				keys: 'del',

@@ -36,6 +36,27 @@ function newItemContent( container, index, role = '' ) {
 		elements: structuredClone( source.elements || [] ).map( fresh ),
 	};
 }
+
+/**
+ * A pasted item (0.173.0, document/ui/paste on an item): the copied container's settings and inner elements, each
+ * element with a new id (its title is set by the paste).
+ *
+ * @param {Object} element The copied container's data.
+ * @return {Object} Extra model properties.
+ */
+function pastedContent( element ) {
+	const fresh = ( child ) => ( {
+		...child,
+		id: refractionCommon.helpers.getUniqueId(),
+		elements: ( child.elements || [] ).map( fresh ),
+	} );
+
+	return {
+		settings: structuredClone( element.settings || {} ),
+		elements: structuredClone( element.elements || [] ).map( fresh ),
+	};
+}
+
 import {
 	extractNestedItemTitle,
 	shouldUseAtomicRepeaters,
@@ -59,12 +80,13 @@ export class NestedRepeaterCreateContainer extends Base {
 
 	getConditions( args ) {
 		// Will only handle when command called directly and not through another command like `duplicate` or `move`.
-		const isCommandCalledDirectly = $e.commands.isCurrentFirstTrace( this.getCommand() );
+		// A paste on an item (document/ui/paste, 0.173.0) runs it with the copied container: that too needs its container.
+		const isCommandCalledDirectly = $e.commands.isCurrentFirstTrace( this.getCommand() ) || !! args.element;
 
 		return super.getConditions( args ) && isCommandCalledDirectly;
 	}
 
-	apply( { container, name, model = {}, options = {} } ) {
+	apply( { container, name, model = {}, options = {}, element = null } ) {
 		// The container goes where the row went (options.at, 0.144.0): before, always at the end.
 		// The row is already in (this runs after the insert): the containers are one fewer.
 		const count = container.children.length;
@@ -77,7 +99,7 @@ export class NestedRepeaterCreateContainer extends Base {
 				elType: 'container',
 				isLocked: true,
 				_title: extractNestedItemTitle( container, index ),
-				...newItemContent( container, index, model.role || '' ),
+				...( element ? pastedContent( element ) : newItemContent( container, index, model.role || '' ) ),
 			},
 			options: {
 				edit: false, // Not losing focus.

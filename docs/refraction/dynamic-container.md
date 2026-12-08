@@ -58,3 +58,33 @@ tag, gets `refraction-has-link`, and prints `<a class="refraction-container-link
 links, buttons and fields inside sit above it and keep their own links. Link text for screen readers names the link
 (empty: "Open"). Choosing the "a" tag still makes the container itself the link. Check:
 `scripts/check-dynamic-container.mjs` (linked cards).
+
+## Dragging with the mouse, and out to the screen's edges (0.173.0)
+
+- **Drag with the mouse** (`drag`, on by default, Content > Layout): where the row scrolls (its overflow is `auto` and
+  there is more to see), a mouse press and drag scrolls it (`pointerdown` on `.rf-dc`, `pointermove`/`pointerup` on the
+  document, a 6 px start). A finger or a pen scroll natively and are left alone. While dragged `.is-dragging` turns the
+  snap off and stops text selection; on release the row glides (animejs on a plain `{ x }` object writing `scrollLeft`,
+  `refraction-anime` is a script dependency) by the throw's speed and, with Stop at each item, to the nearest item
+  lined up at the start (after `scroll-padding-left`). A drag swallows the next click (a card's link is not followed);
+  on the site `dragstart` is cancelled so pictures and links are not dragged out. In Edit Mode the editor's own
+  dragging of widgets wins on a widget; the item's padding drags the row. `.is-draggable` shows the grab hand.
+  Reduced motion: no glide, it stops where it is let go.
+- **Row width** (`bleed`, responsive, `box` / `edges`): writes `--rf-dc-bleed: 0|1`; the Layout writes `--rf-dc-row:
+  0|1` (grid / row). The script measures the widget's distance from the window's edges (`--rf-dc-bl`, `--rf-dc-br`,
+  from `getBoundingClientRect()` and `documentElement.clientWidth`, so no scrollbar overflow, on resize and a
+  ResizeObserver). The CSS multiplies them (`--rf-dc-xl/xr`): negative side margins take the row to the edges and the
+  padding and `scroll-padding-inline` grow by as much, so the first item starts where the box starts and the item
+  widths (`grid-auto-columns` from the content box) stay those of the box. A container around it with Overflow: Hidden
+  cuts the row at that container.
+
+## Copying an item (0.173.0)
+
+- An item's own **Copy** (context menu) and **Ctrl+C** copy the item (`document/ui` `Component.copyTarget()` returns a
+  nested item itself, `refraction.helpers.getNestedItem()`); the copy has no `isLocked` (`document/elements/copy`
+  `elementData()`), so pasted elsewhere it is a free container. "Copy <widget>" still copies the widget.
+- **Paste** on an item with containers in the clipboard (`document/ui/paste` `pasteAsItems()`): each becomes a new item
+  after it via `document/repeater/insert` with `element` (the copied data): the nested-repeater insert hook builds the
+  container from it (`pastedContent()`, new ids), so the widget's list and its containers stay in step. A default name
+  ("Item #2") takes the new place's number; a name given by hand stays. Widgets in the clipboard paste into the item.
+- **Paste style** works on items as on any container.

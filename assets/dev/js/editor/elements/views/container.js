@@ -348,6 +348,14 @@ const ContainerView = BaseElementView.extend( {
 		const nested = () => refraction.helpers.getNestedItem( this.getContainer().id );
 		const actionOf = ( name ) => groups.flatMap( ( group ) => group.actions || [] ).find( ( action ) => name === action.name );
 		const duplicate = actionOf( 'duplicate' );
+		const copy = actionOf( 'copy' );
+
+		// The item itself can be copied (0.173.0): pasted on an item it becomes a new item; its style can be pasted.
+		if ( copy ) {
+			const { isEnabled } = copy;
+
+			copy.isEnabled = () => ( nested() ? refraction.selection.isSameType() : isEnabled() );
+		}
 		const remove = actionOf( 'delete' );
 
 		if ( duplicate ) {

@@ -30,6 +30,13 @@ export class Paste extends $e.modules.CommandBase {
 			return false;
 		}
 
+		// Copied containers pasted on a widget's own item (Dynamic Container, carousels, tabs...): new items after it.
+		const items = this.pasteAsItems( this.target );
+
+		if ( items ) {
+			return items;
+		}
+
 		const result = [];
 
 		this.target.forEach( ( /* Container */ container ) => {
@@ -75,6 +82,58 @@ export class Paste extends $e.modules.CommandBase {
 		}
 
 		return result;
+	}
+
+	/**
+	 * Containers pasted on a nested widget's item (0.173.0) join the widget's list: each a new item after that one,
+	 * with the copied settings and contents, as the panel's Add Item and Duplicate do. Else (widgets in the clipboard,
+	 * or no item selected) null: the paste goes on as usual (a widget goes into the item).
+	 *
+	 * @param {Object[]} targets
+	 * @return {Object[]|null} The new items.
+	 */
+	pasteAsItems( targets ) {
+		const elements = this.storage.elements.map( ( model ) => model.toJSON() );
+
+		if ( ! elements.every( ( element ) => 'container' === element.elType ) ) {
+			return null;
+		}
+
+		const nested = targets.map( ( target ) => refraction.helpers.getNestedItem( target.id ) );
+
+		if ( ! nested.length || nested.some( ( item ) => ! item ) ) {
+			return null;
+		}
+
+		const created = [];
+
+		// The last item first, so the places of the others stay as they were.
+		nested.sort( ( a, b ) => b.index - a.index ).forEach( ( item ) => {
+			const names = refraction.helpers.nestedDefaultTitle( item.owner );
+
+			elements.forEach( ( element, k ) => {
+				const at = item.index + 1 + k;
+				const own = String( element.settings?._title || '' ).trim();
+				// A name given by hand stays; a default one ("Item #2") takes the new place's number.
+				let title = own;
+
+				if ( names && ( ! own || names.test( own ) ) ) {
+					title = names.at( at + 1 );
+				}
+
+				$e.run( 'document/repeater/insert', {
+					container: item.owner,
+					name: item.name,
+					model: { [ item.titleKey ]: title },
+					options: { at },
+					element: { ...element, settings: { ...( element.settings || {} ), _title: title } },
+				} );
+
+				created.push( item.owner.children[ at ] );
+			} );
+		} );
+
+		return created;
 	}
 
 	getTarget( containers ) {

@@ -2,7 +2,7 @@ import Component from '../component';
 
 export class Copy extends $e.modules.CommandBase {
 	apply() {
-		// A nested widget's slide or item copies its widget.
+		// A nested widget's item copies itself; another locked container copies its widget.
 		const selectedElements = [ ...new Set( refraction.selection.getElements().map( ( container ) => Component.copyTarget( container ) ) ) ];
 
 		if ( selectedElements.length ) {

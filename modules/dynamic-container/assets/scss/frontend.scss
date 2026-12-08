@@ -5,9 +5,17 @@
 	grid-template-columns: repeat(var(--rf-dc-cols, 3), minmax(0, 1fr));
 	gap: var(--rf-dc-row-gap, 16px) var(--rf-dc-col-gap, 16px);
 	align-items: stretch;
+	// Row width "Out to the screen's edges" (0.173.0): the scrolling row (--rf-dc-row) reaches past the widget to the
+	// window's edges (--rf-dc-bl / --rf-dc-br, measured by the script) and is padded back by as much, so the first item
+	// starts where the box starts and the others scroll out to the edges. 0 in the grid or "Inside the box".
+	--rf-dc-xl: calc(var(--rf-dc-bl, 0px) * var(--rf-dc-bleed, 0) * var(--rf-dc-row, 0));
+	--rf-dc-xr: calc(var(--rf-dc-br, 0px) * var(--rf-dc-bleed, 0) * var(--rf-dc-row, 0));
+
+	margin-left: calc(-1 * var(--rf-dc-xl));
+	margin-right: calc(-1 * var(--rf-dc-xr));
 	// Padding (0.121.0); 0.120.0's "Room at the row's ends" (--rf-dc-edge) where it was set and Padding is not.
-	padding: var(--rf-dc-pt, 0px) var(--rf-dc-pr, var(--rf-dc-edge, 0px)) var(--rf-dc-pb, 0px) var(--rf-dc-pl, var(--rf-dc-edge, 0px));
-	scroll-padding-inline: var(--rf-dc-pl, var(--rf-dc-edge, 0px)) var(--rf-dc-pr, var(--rf-dc-edge, 0px));
+	padding: var(--rf-dc-pt, 0px) calc(var(--rf-dc-pr, var(--rf-dc-edge, 0px)) + var(--rf-dc-xr)) var(--rf-dc-pb, 0px) calc(var(--rf-dc-pl, var(--rf-dc-edge, 0px)) + var(--rf-dc-xl));
+	scroll-padding-inline: calc(var(--rf-dc-pl, var(--rf-dc-edge, 0px)) + var(--rf-dc-xl)) calc(var(--rf-dc-pr, var(--rf-dc-edge, 0px)) + var(--rf-dc-xr));
 	// The scrolling row: no scrollbar shown (it still scrolls with a swipe, the trackpad or the keyboard).
 	overscroll-behavior-x: contain;
 	scrollbar-width: none;
@@ -27,6 +35,28 @@
 		min-width: 0;
 		margin: 0;
 		scroll-snap-align: start;
+	}
+}
+
+// Dragged with the mouse (0.173.0, the script): a grab hand where the row scrolls; while dragged or gliding the snap
+// waits (the script lines an item up itself), and the text is not selected.
+.rf-dc.is-draggable {
+	cursor: grab;
+}
+
+.rf-dc.is-dragging,
+.rf-dc.is-gliding {
+	scroll-snap-type: none !important;
+	scroll-behavior: auto;
+}
+
+.rf-dc.is-dragging {
+	cursor: grabbing;
+	user-select: none;
+
+	a,
+	img {
+		pointer-events: none;
 	}
 }
 

@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.172.0
+Stable tag: 0.173.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,11 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.173.0 =
+* Dynamic Container: on a computer the sideways-scrolling row can be dragged with the mouse, left and right. It carries on a little when let go and settles on an item (with Stop at each item). A drag does not open the card it started on; a click still does. Drag with the mouse can be turned off (Content > Layout).
+* Dynamic Container: new Row width setting (per screen size), "Out to the screen's edges": in a Boxed container, the first item starts where the box starts and the row scrolls out to the left and right edges of the screen. Shows in Edit Mode as soon as it is chosen.
+* Editor: an item of a Dynamic Container (or a carousel, tabs...) can be copied by itself: its Copy in the right-click menu and Ctrl+C copy the item. Pasted on another item it becomes a new item right after it, with the copied look and widgets; Paste style puts its look on another item. Copy <widget> still copies the whole widget.
 
 = 0.172.0 =
 * Every button in the Records widgets is now the Button widget itself, with all its settings: Confirm Booking and Edit, Record Status, Mark as, and the Records Table buttons get an icon, icon position, size, type and a working Hover Animation, and every color has the global colors button.

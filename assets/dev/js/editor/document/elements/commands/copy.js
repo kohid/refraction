@@ -70,6 +70,9 @@ export class Copy extends $e.modules.editor.CommandContainerBase {
 		const data = container.model.toJSON( { copyHtmlCache: true, remove: [ 'default', 'editSettings', 'defaultEditSettings' ] } );
 
 		data.settings = container.settings.toJSON();
+		// A widget's own item copied by itself (0.173.0) is a free container wherever it is pasted; pasted on an item it
+		// becomes a new item (document/ui/paste), locked to its widget again.
+		delete data.isLocked;
 
 		return data;
 	}

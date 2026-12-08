@@ -9,6 +9,10 @@
  * Columns setting shows at once; Add Item gives a fourth container like the others; the phone preview scrolls sideways.
  * 0.121.0: the Entrance (items in sync, then the widgets inside), Padding on phones, a Container's Link (default tag)
  * and Hover Animation.
+ * 0.173.0: the scrolling row is dragged with the mouse on a computer (both ways, settling on an item, a drag does not
+ * follow a link; off with Drag with the mouse off); Row width "Out to the screen's edges" starts the row where the box
+ * starts and scrolls it out to the window's edges (site and Edit Mode, desktop and phone, no page overflow); in Edit
+ * Mode an item can be copied (menu and Ctrl+C), pasted on an item as a new item after it, and its style pasted.
  *
  * Usage: node scripts/check-dynamic-container.mjs [--site /tmp/rf-dc-site] [--port 8964] [--shots /tmp/dc-shots]
  */
@@ -103,6 +107,13 @@ async function main() {
 	const linkedCards = page( 'Linked cards', cards );
 	const plainLink = page( 'Container link', [ { id: id(), elType: 'container', settings: { link: { url: 'https://example.com/plain' } }, elements: [ { id: id(), elType: 'widget', widgetType: 'heading', settings: { title: 'Linked box' }, elements: [] } ] } ] );
 	const row = page( 'Dynamic container row', grid( { layout: 'scroll', show: 2.5, column_gap: { unit: 'px', size: 24 } }, 6 ) );
+	// 0.173.0: out to the screen's edges, linked cards (a drag must not open them); and one with dragging off.
+	const edgesData = grid( { layout: 'scroll', show: 3.2, bleed: 'edges', bleed_mobile: 'edges' }, 7 );
+	edgesData[ 0 ].elements[ 0 ].elements.forEach( ( it, i ) => {
+		it.settings.link = { url: `https://example.com/edge-${ i + 1 }`, is_external: '', nofollow: '' };
+	} );
+	const edges = page( 'Dynamic container edges', edgesData );
+	const noDrag = page( 'Dynamic container no drag', grid( { layout: 'scroll', show: 2.5, drag: '' }, 6 ) );
 
 	const browser = await chromium.launch( existsSync( '/opt/pw-browsers/chromium' ) ? { executablePath: '/opt/pw-browsers/chromium', args: [ '--no-sandbox' ] } : {} );
 	const errors = [];
@@ -155,6 +166,71 @@ async function main() {
 		l = await layout( pg );
 		check( 'settings', 'the scrolling row on desktop with 2.5 items in view and 24px gaps', 1 === l.rows && l.scrolls && '24px' === l.gap && Math.abs( l.itemWidth - Math.round( ( l.width - ( 1.5 * 24 ) ) / 2.5 ) ) <= 2, JSON.stringify( l ) );
 		await pg.locator( '.rf-dc' ).screenshot( { path: join( SHOTS, 'desktop-row.png' ) } );
+		await ctx.close();
+
+		// ------------------------------------------------------------ 0.173.0: out to the screen's edges, dragging
+		const edgeState = ( pg ) => pg.evaluate( () => {
+			const list = document.querySelector( '.rf-dc' );
+			const host = list.closest( '.refraction-widget-dynamic-container' ).getBoundingClientRect();
+			const lr = list.getBoundingClientRect();
+			const items = [ ...list.children ].map( ( el ) => el.getBoundingClientRect() );
+			const pad = parseFloat( getComputedStyle( list ).scrollPaddingLeft );
+			return {
+				hostLeft: Math.round( host.left ), hostRight: Math.round( host.right ), listLeft: Math.round( lr.left ), listRight: Math.round( lr.right ),
+				firstLeft: Math.round( items[ 0 ].left ), lastRight: Math.round( items[ items.length - 1 ].right ), width: document.documentElement.clientWidth,
+				pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, scrollLeft: Math.round( list.scrollLeft ),
+				lined: items.some( ( r ) => Math.abs( r.left - ( lr.left + pad ) ) <= 2 ) || 0 === Math.round( list.scrollLeft ) || Math.abs( list.scrollLeft - ( list.scrollWidth - list.clientWidth ) ) <= 2,
+				grab: list.classList.contains( 'is-draggable' ) && 'grab' === getComputedStyle( list ).cursor,
+			};
+		} );
+		( { pg, ctx } = await at( edges.url, 1280 ) );
+		let e = await edgeState( pg );
+		check( 'edges', 'in a boxed page the row runs to the window\'s edges, the first item starting where the box starts, no page overflow', e.hostLeft > 40 && 0 === e.listLeft && e.width === e.listRight && Math.abs( e.firstLeft - e.hostLeft ) <= 1 && e.lastRight > e.width && e.pageOverflow <= 0, JSON.stringify( e ) );
+		await pg.screenshot( { path: join( SHOTS, 'edges-start.png' ) } );
+		check( 'drag', 'on a computer the row shows a grab hand', e.grab, JSON.stringify( e ) );
+		const drag = async ( dx ) => {
+			const box = await pg.locator( '.rf-dc' ).boundingBox();
+			const y = box.y + ( box.height / 2 );
+			const x = box.x + ( box.width / 2 );
+			await pg.mouse.move( x, y );
+			await pg.mouse.down();
+			await pg.mouse.move( x + dx, y, { steps: 12 } );
+			await pg.mouse.up();
+			await pg.waitForTimeout( 1000 );
+		};
+		const before = pg.url();
+		await drag( -420 );
+		e = await edgeState( pg );
+		check( 'drag', 'dragging left with the mouse scrolls the row on and it settles with an item lined up; the card under it is not opened', e.scrollLeft > 250 && e.lined && pg.url() === before, JSON.stringify( { e, url: pg.url() } ) );
+		check( 'edges', 'scrolled, the items reach the window\'s left edge (past the box)', e.firstLeft < e.hostLeft - 40, JSON.stringify( e ) );
+		await pg.screenshot( { path: join( SHOTS, 'edges-dragged.png' ) } );
+		const mid2 = e.scrollLeft;
+		await drag( 260 );
+		e = await edgeState( pg );
+		check( 'drag', 'dragging right scrolls it back', e.scrollLeft < mid2 && e.lined, JSON.stringify( { e, mid2 } ) );
+		await pg.mouse.click( 400, ( await pg.locator( '.rf-dc' ).boundingBox() ).y + 60 );
+		await pg.waitForTimeout( 800 );
+		check( 'drag', 'a plain click on a card still opens its link', /example\.com\/edge-/.test( pg.url() ), pg.url() );
+		await ctx.close();
+
+		( { pg, ctx } = await at( edges.url, 390 ) );
+		e = await edgeState( pg );
+		check( 'edges', 'phone: the row spans the screen, no page overflow', 0 === e.listLeft && e.width === e.listRight && e.pageOverflow <= 0, JSON.stringify( e ) );
+		await pg.screenshot( { path: join( SHOTS, 'edges-phone.png' ) } );
+		await ctx.close();
+
+		( { pg, ctx } = await at( noDrag.url, 1280 ) );
+		e = await edgeState( pg );
+		{
+			const box = await pg.locator( '.rf-dc' ).boundingBox();
+			await pg.mouse.move( box.x + 600, box.y + 100 );
+			await pg.mouse.down();
+			await pg.mouse.move( box.x + 200, box.y + 100, { steps: 10 } );
+			await pg.mouse.up();
+			await pg.waitForTimeout( 600 );
+		}
+		const still = await edgeState( pg );
+		check( 'drag', 'with Drag with the mouse off: no grab hand and a drag does not scroll', ! e.grab && 0 === still.scrollLeft && e.hostLeft === e.listLeft, JSON.stringify( still ) );
 		await ctx.close();
 
 		// ------------------------------------------------------------ the Entrance
@@ -296,7 +372,9 @@ async function main() {
 			$e.run( 'panel/editor/open', { model: el.model, view: el.view } );
 			await new Promise( ( r ) => setTimeout( r, 600 ) );
 			const page = refraction.getPanelView().getCurrentPageView();
-			page.activateSection( 'section_entrance' );
+			// In the element's one Reveal animation section, on the Style tab (0.152.0).
+			page.activateTab( 'style' );
+			page.activateSection( 'section_effects' );
 			page._renderChildren();
 			await new Promise( ( r ) => setTimeout( r, 400 ) );
 		} );
@@ -311,6 +389,89 @@ async function main() {
 		await p.waitForTimeout( 2000 );
 		const replay = await frame.evaluate( () => ( { first: window.__dcSeen, after: document.querySelectorAll( '.rf-dc .rf-dc-a' ).length } ) );
 		check( 'editor', 'choosing an Entrance in the panel plays it in the preview', replay.first >= 3 && 0 === replay.after, JSON.stringify( replay ) );
+
+		// 0.173.0: an item copied (its own Copy in the menu, Ctrl+C) and pasted on an item: a new item after it; Paste style.
+		const clip = await p.evaluate( async () => {
+			const find = ( c ) => c.children.flatMap( ( x ) => [ x, ...find( x ) ] );
+			const el = find( refraction.getPreviewContainer() ).find( ( c ) => c.id === window.__dc );
+			const first = el.children[ 0 ];
+			$e.run( 'document/elements/settings', { container: first, settings: { background_background: 'classic', background_color: '#E6F7E9', border_color: '#2E7D32' } } );
+			$e.run( 'document/elements/create', { container: first, model: { elType: 'widget', widgetType: 'heading', settings: { title: 'Copied card' } } } );
+			await new Promise( ( r ) => setTimeout( r, 600 ) );
+			const groups = first.view.getContextMenuGroups();
+			const copy = groups.flatMap( ( g ) => g.actions || [] ).find( ( a ) => 'copy' === a.name );
+			$e.run( 'document/elements/select', { container: first } );
+			const enabled = copy.isEnabled();
+			copy.callback();
+			const stored = refractionCommon.storage.get( 'clipboard' );
+			const target = el.children[ 1 ];
+			$e.run( 'document/elements/select', { container: target } );
+			$e.run( 'document/ui/paste', { container: target } );
+			await new Promise( ( r ) => setTimeout( r, 1200 ) );
+			const pasted = el.children[ 2 ];
+			// Ctrl+C on an item copies the item itself.
+			$e.run( 'document/elements/select', { container: el.children[ 3 ] } );
+			$e.run( 'document/ui/copy' );
+			const viaKeys = refractionCommon.storage.get( 'clipboard' );
+			// Paste style: the first item's look onto the last one.
+			$e.run( 'document/elements/copy', { containers: [ el.children[ 0 ] ] } );
+			const last = el.children[ el.children.length - 1 ];
+			$e.run( 'document/elements/paste-style', { containers: [ last ] } );
+			await new Promise( ( r ) => setTimeout( r, 600 ) );
+			return {
+				enabled,
+				storedType: stored?.elements?.[ 0 ]?.elType,
+				storedLocked: !! stored?.elements?.[ 0 ]?.isLocked,
+				count: el.children.length,
+				rows: el.settings.get( 'items' ).length,
+				pastedLocked: pasted.model.get( 'isLocked' ),
+				pastedBg: pasted.settings.get( 'background_color' ),
+				pastedText: pasted.children.map( ( c ) => c.settings.get( 'title' ) ).join( '/' ),
+				pastedTitle: pasted.settings.get( '_title' ),
+				rowTitle: el.settings.get( 'items' ).at( 2 ).get( 'item_title' ),
+				keysType: viaKeys?.elements?.[ 0 ]?.elType,
+				keysId: viaKeys?.elements?.[ 0 ]?.id === el.children[ 3 ].id,
+				styled: last.settings.get( 'background_color' ) + ' ' + last.settings.get( 'border_color' ),
+				lastId: last.id,
+			};
+		} );
+		check( 'copy', 'an item\'s own Copy is enabled and copies the item (a free container in the clipboard)', clip.enabled && 'container' === clip.storedType && ! clip.storedLocked, JSON.stringify( clip ) );
+		check( 'copy', 'pasted on another item it becomes a new item after it, with the copied look and widgets, in the widget\'s list', 5 === clip.count && 5 === clip.rows && clip.pastedLocked && '#E6F7E9' === clip.pastedBg && /Copied card/.test( clip.pastedText ) && 'Item #3' === clip.pastedTitle && 'Item #3' === clip.rowTitle, JSON.stringify( clip ) );
+		check( 'copy', 'Ctrl+C on an item copies the item itself', 'container' === clip.keysType && clip.keysId, JSON.stringify( clip ) );
+		check( 'copy', 'Paste style puts the copied item\'s look on another item', '#E6F7E9 #2E7D32' === clip.styled, JSON.stringify( clip ) );
+		const styledInPreview = await frame.evaluate( ( lastId ) => getComputedStyle( document.querySelector( `.refraction-element-${ lastId }` ) ).backgroundColor, clip.lastId );
+		check( 'copy', 'and the preview shows it', 'rgb(230, 247, 233)' === styledInPreview, styledInPreview );
+
+		// 0.173.0: the row out to the screen's edges in the preview, and dragged with the mouse there.
+		await p.evaluate( () => {
+			const find = ( c ) => c.children.flatMap( ( x ) => [ x, ...find( x ) ] );
+			const el = find( refraction.getPreviewContainer() ).find( ( c ) => c.id === window.__dc );
+			$e.run( 'document/elements/settings', { container: el, settings: { layout: 'scroll', show: 2.2, bleed: 'edges', entrance: '' } } );
+		} );
+		await p.waitForTimeout( 1200 );
+		const edEdges = await frame.evaluate( () => {
+			const list = document.querySelector( '.rf-dc' );
+			const host = list.closest( '.refraction-widget-dynamic-container' ).getBoundingClientRect();
+			const lr = list.getBoundingClientRect();
+			return { hostLeft: Math.round( host.left ), listLeft: Math.round( lr.left ), listRight: Math.round( lr.right ), firstLeft: Math.round( list.children[ 0 ].getBoundingClientRect().left ), width: document.documentElement.clientWidth };
+		} );
+		check( 'editor', 'Row width "Out to the screen\'s edges" shows at once in the preview', edEdges.hostLeft > 20 && 0 === edEdges.listLeft && edEdges.width === edEdges.listRight && Math.abs( edEdges.firstLeft - edEdges.hostLeft ) <= 1, JSON.stringify( edEdges ) );
+		await frame.locator( 'body' ).screenshot( { path: join( SHOTS, 'editor-edges.png' ) } );
+		{
+			const listEl = frame.locator( '.rf-dc' );
+			const box = await listEl.boundingBox();
+			// On an item's own padding (not on a widget inside: the editor drags widgets).
+			const firstItem = await frame.locator( '.rf-dc > .e-con' ).first().boundingBox();
+			const x = firstItem.x + firstItem.width - 8;
+			const y = firstItem.y + firstItem.height - 8;
+			await p.mouse.move( x, y );
+			await p.mouse.down();
+			await p.mouse.move( x - 350, y, { steps: 12 } );
+			await p.mouse.up();
+			await p.waitForTimeout( 1000 );
+			const sl = await frame.evaluate( () => Math.round( document.querySelector( '.rf-dc' ).scrollLeft ) );
+			check( 'editor', 'in the preview the row is dragged with the mouse too', sl > 150, JSON.stringify( { sl, box } ) );
+		}
 
 		await p.evaluate( () => refraction.changeDeviceMode( 'mobile' ) );
 		await p.waitForTimeout( 1500 );
