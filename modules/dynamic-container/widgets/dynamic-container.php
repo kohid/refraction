@@ -2,6 +2,10 @@
 namespace Refraction\Modules\DynamicContainer\Widgets;
 
 use Refraction\Controls_Manager;
+use Refraction\Group_Control_Border;
+use Refraction\Group_Control_Box_Shadow;
+use Refraction\Group_Control_Typography;
+use Refraction\Icons_Manager;
 use Refraction\Modules\NestedElements\Base\Widget_Nested_Base;
 use Refraction\Modules\NestedElements\Controls\Control_Nested_Repeater;
 use Refraction\Modules\ProWidgets\Classes\Motion_Easings;
@@ -22,6 +26,21 @@ if ( ! defined( 'ABSPATH' ) ) {
  * assets/js/frontend/handlers/dynamic-container.js.
  */
 class Dynamic_Container extends Widget_Nested_Base {
+
+	/** The CSS classes that mark an item's Header, Body and Footer containers (0.174.0). */
+	const PARTS = [
+		'head' => 'rf-dc-head',
+		'body' => 'rf-dc-body',
+		'foot' => 'rf-dc-foot',
+	];
+
+	/** The slide controls' own line icons (0.174.0), where no icon is chosen. */
+	const SC_ICONS = [
+		'prev' => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+		'next' => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+		'play' => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+		'pause' => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5v13m6-13v13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+	];
 
 	public function get_name() {
 		return 'refraction-dynamic-container';
@@ -62,7 +81,24 @@ class Dynamic_Container extends Widget_Nested_Base {
 
 	// ---------------------------------------------------------------- the items
 
-	/** An item: a container like any other, with a little room and a soft outline to start from. */
+	/** An item's Header, Body or Footer (0.174.0): a container marked by its CSS class, with no room of its own. */
+	private function item_part( string $part, string $title ): array {
+		return [
+			'elType' => 'container',
+			'settings' => [
+				'_title' => $title,
+				'content_width' => 'full',
+				'css_classes' => self::PARTS[ $part ],
+				'padding' => [ 'unit' => 'px', 'top' => '0', 'right' => '0', 'bottom' => '0', 'left' => '0', 'isLinked' => true ],
+			],
+			'elements' => [],
+		];
+	}
+
+	/**
+	 * An item: a container like any other, with a little room and a soft outline to start from. Inside (0.174.0): a
+	 * Header, a Body and a Footer container; the Header and the Footer show when the widget's switches are on.
+	 */
 	private function item_container( int $index ): array {
 		return [
 			'elType' => 'container',
@@ -77,7 +113,11 @@ class Dynamic_Container extends Widget_Nested_Base {
 				'border_color' => '#D5D8DC',
 				'border_radius' => [ 'unit' => 'px', 'top' => '12', 'right' => '12', 'bottom' => '12', 'left' => '12', 'isLinked' => true ],
 			],
-			'elements' => [],
+			'elements' => [
+				$this->item_part( 'head', __( 'Header', 'refraction' ) ),
+				$this->item_part( 'body', __( 'Body', 'refraction' ) ),
+				$this->item_part( 'foot', __( 'Footer', 'refraction' ) ),
+			],
 		];
 	}
 
@@ -128,6 +168,33 @@ class Dynamic_Container extends Widget_Nested_Base {
 			],
 			'title_field' => '{{{ item_title }}}',
 			'button_text' => esc_html__( 'Add Item', 'refraction' ),
+		] );
+
+		// 0.174.0: each item holds a Header, a Body and a Footer container; the Header and the Footer show when on.
+		$parts = '{{WRAPPER}} .rf-dc > .e-con > .%1$s, {{WRAPPER}} .rf-dc > .e-con > .e-con-inner > .%1$s';
+
+		$this->add_control( 'use_header', [
+			'label' => esc_html__( 'Header container', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'separator' => 'before',
+			'description' => esc_html__( 'A container at the top of every item, for a picture, a badge or a title. Items made before have one added.', 'refraction' ),
+			'selectors' => [ sprintf( $parts, self::PARTS['head'] ) => 'display: var(--display, flex);' ],
+		] );
+
+		$this->add_control( 'use_footer', [
+			'label' => esc_html__( 'Footer container', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'description' => esc_html__( 'A container at the bottom of every item, for a button or a link.', 'refraction' ),
+			'selectors' => [ sprintf( $parts, self::PARTS['foot'] ) => 'display: var(--display, flex);' ],
+		] );
+
+		$this->add_control( 'footer_bottom', [
+			'label' => esc_html__( 'Footers line up at the bottom', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'description' => esc_html__( 'Items of different lengths: their footers still sit at the same height, at the bottom of each item.', 'refraction' ),
+			'selectors' => [ sprintf( $parts, self::PARTS['foot'] ) => 'margin-top: auto;' ],
+			'condition' => [ 'use_footer' => 'yes' ],
 		] );
 
 		$this->end_controls_section();
@@ -266,6 +333,9 @@ class Dynamic_Container extends Widget_Nested_Base {
 
 		$this->end_controls_section();
 
+		// ------------------------------------------------ Slide controls (0.174.0)
+		$this->register_slide_controls();
+
 		// ------------------------------------------------ Entrance (0.121.0)
 		// Style tab, at the top of the element's one Reveal animation section in the panel (0.152.0).
 		$this->start_controls_section( 'section_entrance', [ 'label' => esc_html__( 'Reveal animation', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE, 'rf_reveal_part' => true ] );
@@ -363,21 +433,503 @@ class Dynamic_Container extends Widget_Nested_Base {
 		$this->end_controls_section();
 	}
 
+	// ---------------------------------------------------------------- slide controls (0.174.0)
+
+	/**
+	 * Slide controls (0.174.0): Previous, Play / Pause and Next buttons and a count ("02/10"), shown where the row
+	 * scrolls sideways. Inside the widget's box at one of nine places, or outside it, above or below the row.
+	 */
+	private function register_slide_controls(): void {
+		$sc = '{{WRAPPER}} .rf-dc-sc';
+		$on = [ 'sc_show' => 'yes' ];
+
+		$this->start_controls_section( 'section_slide_controls', [ 'label' => esc_html__( 'Slide controls', 'refraction' ) ] );
+
+		$this->add_control( 'sc_show', [
+			'label' => esc_html__( 'Slide controls', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'frontend_available' => true,
+			'description' => esc_html__( 'Previous, Play / Pause and Next buttons and a count. They show where the row scrolls sideways (Layout) and there is more to see.', 'refraction' ),
+		] );
+
+		$this->add_control( 'sc_arrows', [
+			'label' => esc_html__( 'Previous and Next', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'condition' => $on,
+		] );
+
+		$this->add_control( 'sc_play', [
+			'label' => esc_html__( 'Play / Pause (in the middle)', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'condition' => $on,
+		] );
+
+		$this->add_control( 'sc_counter', [
+			'label' => esc_html__( 'Count (02/10)', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'condition' => $on,
+		] );
+
+		$this->add_control( 'sc_counter_at', [
+			'label' => esc_html__( 'Count', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'below',
+			'options' => [
+				'below' => esc_html__( 'Under the buttons', 'refraction' ),
+				'above' => esc_html__( 'Above the buttons', 'refraction' ),
+				'after' => esc_html__( 'After the buttons', 'refraction' ),
+				'before' => esc_html__( 'Before the buttons', 'refraction' ),
+			],
+			'selectors_dictionary' => [
+				'below' => 'flex-direction: column;',
+				'above' => 'flex-direction: column-reverse;',
+				'after' => 'flex-direction: row;',
+				'before' => 'flex-direction: row-reverse;',
+			],
+			'selectors' => [ $sc => '{{VALUE}}' ],
+			'condition' => $on + [ 'sc_counter' => 'yes' ],
+		] );
+
+		$this->add_control( 'sc_pad', [
+			'label' => esc_html__( 'Two-digit numbers (02 not 2)', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'frontend_available' => true,
+			'condition' => $on + [ 'sc_counter' => 'yes' ],
+		] );
+
+		// Where: inside the widget's box (nine places) or outside it, above or below the row (left, center, right).
+		$this->add_responsive_control( 'sc_place', [
+			'label' => esc_html__( 'Place', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'inside',
+			'mobile_default' => 'bottom',
+			'separator' => 'before',
+			'options' => [
+				'inside' => esc_html__( 'Inside the container', 'refraction' ),
+				'top' => esc_html__( 'Outside: top of the container', 'refraction' ),
+				'bottom' => esc_html__( 'Outside: bottom of the container', 'refraction' ),
+			],
+			'selectors_dictionary' => [
+				'inside' => 'position: absolute; top: var(--rf-sc-t); right: var(--rf-sc-r); bottom: var(--rf-sc-b); left: var(--rf-sc-l); translate: var(--rf-sc-tx) var(--rf-sc-ty); order: 1; align-self: auto; margin: 0;',
+				'top' => 'position: relative; inset: auto; translate: none; order: -1; align-self: var(--rf-sc-align, flex-end); margin: 0 0 var(--rf-sc-space, 16px);',
+				'bottom' => 'position: relative; inset: auto; translate: none; order: 1; align-self: var(--rf-sc-align, flex-end); margin: var(--rf-sc-space, 16px) 0 0;',
+			],
+			'selectors' => [ $sc => '{{VALUE}}' ],
+			'condition' => $on,
+		] );
+
+		$at = static function ( string $v, string $h ): string {
+			$x = [ 'left' => [ 'var(--rf-sc-x, 16px)', 'auto', '0%' ], 'center' => [ '50%', 'auto', '-50%' ], 'right' => [ 'auto', 'var(--rf-sc-x, 16px)', '0%' ] ][ $h ];
+			$y = [ 'top' => [ 'var(--rf-sc-y, 16px)', 'auto', '0%' ], 'center' => [ '50%', 'auto', '-50%' ], 'bottom' => [ 'auto', 'var(--rf-sc-y, 16px)', '0%' ] ][ $v ];
+
+			return "--rf-sc-l: {$x[0]}; --rf-sc-r: {$x[1]}; --rf-sc-tx: {$x[2]}; --rf-sc-t: {$y[0]}; --rf-sc-b: {$y[1]}; --rf-sc-ty: {$y[2]};";
+		};
+		$places = [];
+		$dictionary = [];
+
+		foreach ( [ 'top', 'center', 'bottom' ] as $v ) {
+			foreach ( [ 'left', 'center', 'right' ] as $h ) {
+				$key = $h . '-' . $v;
+				$places[ $key ] = [
+					'left' => [ 'top' => __( 'Left, top', 'refraction' ), 'center' => __( 'Left, middle', 'refraction' ), 'bottom' => __( 'Left, bottom', 'refraction' ) ],
+					'center' => [ 'top' => __( 'Center, top', 'refraction' ), 'center' => __( 'Center, middle', 'refraction' ), 'bottom' => __( 'Center, bottom', 'refraction' ) ],
+					'right' => [ 'top' => __( 'Right, top', 'refraction' ), 'center' => __( 'Right, middle', 'refraction' ), 'bottom' => __( 'Right, bottom', 'refraction' ) ],
+				][ $h ][ $v ];
+				$dictionary[ $key ] = $at( $v, $h );
+			}
+		}
+
+		$this->add_responsive_control( 'sc_inside', [
+			'label' => esc_html__( 'Inside at', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'right-center',
+			'options' => $places,
+			'description' => esc_html__( 'With Place: Inside the container. Laid over the items.', 'refraction' ),
+			'selectors_dictionary' => $dictionary,
+			'selectors' => [ $sc => '{{VALUE}}' ],
+			'condition' => $on,
+		] );
+
+		$this->add_responsive_control( 'sc_align', [
+			'label' => esc_html__( 'Outside at', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'options' => [
+				'left' => [ 'title' => esc_html__( 'Left', 'refraction' ), 'icon' => 'rficon-h-align-left' ],
+				'center' => [ 'title' => esc_html__( 'Center', 'refraction' ), 'icon' => 'rficon-h-align-center' ],
+				'right' => [ 'title' => esc_html__( 'Right', 'refraction' ), 'icon' => 'rficon-h-align-right' ],
+			],
+			'default' => 'right',
+			'mobile_default' => 'center',
+			'description' => esc_html__( 'With Place: Outside, top or bottom.', 'refraction' ),
+			'selectors_dictionary' => [ 'left' => 'flex-start', 'center' => 'center', 'right' => 'flex-end' ],
+			'selectors' => [ $sc => '--rf-sc-align: {{VALUE}};' ],
+			'condition' => $on,
+		] );
+
+		$this->add_responsive_control( 'sc_offset_x', [
+			'label' => esc_html__( 'Inside: space from the side', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', '%', 'em', 'rem' ],
+			'range' => [ 'px' => [ 'min' => -100, 'max' => 200 ] ],
+			'selectors' => [ $sc => '--rf-sc-x: {{SIZE}}{{UNIT}};' ],
+			'condition' => $on,
+		] );
+
+		$this->add_responsive_control( 'sc_offset_y', [
+			'label' => esc_html__( 'Inside: space from the top or bottom', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', '%', 'em', 'rem' ],
+			'range' => [ 'px' => [ 'min' => -100, 'max' => 200 ] ],
+			'selectors' => [ $sc => '--rf-sc-y: {{SIZE}}{{UNIT}};' ],
+			'condition' => $on,
+		] );
+
+		$this->add_responsive_control( 'sc_space', [
+			'label' => esc_html__( 'Outside: space from the row', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', 'em', 'rem' ],
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 100 ] ],
+			'selectors' => [ $sc => '--rf-sc-space: {{SIZE}}{{UNIT}};' ],
+			'condition' => $on,
+		] );
+
+		// Playing on its own.
+		$js = [ 'frontend_available' => true, 'render_type' => 'none' ];
+
+		$this->add_control( 'sc_autoplay', $js + [
+			'label' => esc_html__( 'Play when the page opens', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'separator' => 'before',
+			'description' => esc_html__( 'Moves to the next item on its own until Pause is pressed. Not for visitors who asked for less motion; in Edit Mode, press Play.', 'refraction' ),
+			'condition' => $on,
+		] );
+
+		$this->add_control( 'sc_interval', $js + [
+			'label' => esc_html__( 'Time on each item (ms)', 'refraction' ),
+			'type' => Controls_Manager::NUMBER,
+			'min' => 1000,
+			'max' => 20000,
+			'step' => 100,
+			'default' => 4000,
+			'condition' => $on,
+		] );
+
+		$this->add_control( 'sc_pause_hover', $js + [
+			'label' => esc_html__( 'Wait while the mouse is over it', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'condition' => $on,
+		] );
+
+		$this->add_control( 'sc_loop', $js + [
+			'label' => esc_html__( 'After the last item, back to the first', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'description' => esc_html__( 'Off: Next stops at the end and Previous at the start.', 'refraction' ),
+			'condition' => $on,
+		] );
+
+		// Icons: empty, the controls' own thin line icons.
+		$icons = [
+			'sc_icon_prev' => esc_html__( 'Previous icon', 'refraction' ),
+			'sc_icon_play' => esc_html__( 'Play icon', 'refraction' ),
+			'sc_icon_pause' => esc_html__( 'Pause icon', 'refraction' ),
+			'sc_icon_next' => esc_html__( 'Next icon', 'refraction' ),
+		];
+		$first = true;
+
+		foreach ( $icons as $key => $label ) {
+			$this->add_control( $key, [
+				'label' => $label,
+				'type' => Controls_Manager::ICONS,
+				'skin' => 'inline',
+				'label_block' => false,
+				'separator' => $first ? 'before' : 'default',
+				'description' => $first ? esc_html__( 'Empty: a thin line icon.', 'refraction' ) : '',
+				'condition' => $on,
+			] );
+			$first = false;
+		}
+
+		$this->end_controls_section();
+
+		// ------------------------------------------------ Style
+		$this->start_controls_section( 'section_style_slide_controls', [
+			'label' => esc_html__( 'Slide controls', 'refraction' ),
+			'tab' => Controls_Manager::TAB_STYLE,
+			'condition' => $on,
+		] );
+
+		$btn = $sc . ' .rf-dc-sc__btn';
+
+		$this->add_responsive_control( 'sc_size', [
+			'label' => esc_html__( 'Button size', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', 'em', 'rem' ],
+			'range' => [ 'px' => [ 'min' => 24, 'max' => 120 ] ],
+			'selectors' => [ $sc => '--rf-sc-size: {{SIZE}}{{UNIT}};' ],
+		] );
+
+		$this->add_responsive_control( 'sc_icon_size', [
+			'label' => esc_html__( 'Icon size', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', 'em', 'rem' ],
+			'range' => [ 'px' => [ 'min' => 8, 'max' => 64 ] ],
+			'selectors' => [ $sc => '--rf-sc-icon: {{SIZE}}{{UNIT}};' ],
+		] );
+
+		$this->add_responsive_control( 'sc_play_size', [
+			'label' => esc_html__( 'Play / Pause size', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', 'em', 'rem' ],
+			'range' => [ 'px' => [ 'min' => 24, 'max' => 140 ] ],
+			'description' => esc_html__( 'Empty: as the others.', 'refraction' ),
+			'selectors' => [ $sc => '--rf-sc-play-size: {{SIZE}}{{UNIT}};' ],
+		] );
+
+		$this->add_responsive_control( 'sc_gap', [
+			'label' => esc_html__( 'Space between the buttons', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', 'em', 'rem' ],
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 60 ] ],
+			'selectors' => [ $sc => '--rf-sc-gap: {{SIZE}}{{UNIT}};' ],
+		] );
+
+		$this->add_responsive_control( 'sc_radius', [
+			'label' => esc_html__( 'Button corners', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', '%' ],
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 60 ], '%' => [ 'min' => 0, 'max' => 50 ] ],
+			'selectors' => [ $btn => 'border-radius: {{SIZE}}{{UNIT}};' ],
+		] );
+
+		$this->add_control( 'sc_border_width', [
+			'label' => esc_html__( 'Button border width', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px' ],
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 6 ] ],
+			'selectors' => [ $btn => 'border-width: {{SIZE}}{{UNIT}};' ],
+		] );
+
+		$this->start_controls_tabs( 'sc_tabs' );
+
+		foreach ( [ 'normal' => [ esc_html__( 'Normal', 'refraction' ), $btn ], 'hover' => [ esc_html__( 'Hover', 'refraction' ), $btn . ':is(:hover, :focus-visible)' ] ] as $state => $part ) {
+			$this->start_controls_tab( 'sc_tab_' . $state, [ 'label' => $part[0] ] );
+			$this->add_control( 'sc_' . $state . '_color', [
+				'label' => esc_html__( 'Icon color', 'refraction' ),
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [ $part[1] => 'color: {{VALUE}};' ],
+			] );
+			$this->add_control( 'sc_' . $state . '_bg', [
+				'label' => esc_html__( 'Background', 'refraction' ),
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [ $part[1] => 'background-color: {{VALUE}};' ],
+			] );
+			$this->add_control( 'sc_' . $state . '_border', [
+				'label' => esc_html__( 'Border color', 'refraction' ),
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [ $part[1] => 'border-color: {{VALUE}};' ],
+			] );
+			$this->end_controls_tab();
+		}
+
+		$this->end_controls_tabs();
+
+		$this->add_control( 'sc_play_heading', [
+			'label' => esc_html__( 'Play / Pause', 'refraction' ),
+			'type' => Controls_Manager::HEADING,
+			'separator' => 'before',
+			'description' => esc_html__( 'Empty: as the others.', 'refraction' ),
+		] );
+		$this->add_control( 'sc_play_color', [
+			'label' => esc_html__( 'Icon color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ $sc . ' .rf-dc-sc__play' => 'color: {{VALUE}};' ],
+		] );
+		$this->add_control( 'sc_play_bg', [
+			'label' => esc_html__( 'Background', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ $sc . ' .rf-dc-sc__play' => 'background-color: {{VALUE}};' ],
+		] );
+		$this->add_control( 'sc_play_border', [
+			'label' => esc_html__( 'Border color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ $sc . ' .rf-dc-sc__play' => 'border-color: {{VALUE}};' ],
+		] );
+
+		$this->add_control( 'sc_off_opacity', [
+			'label' => esc_html__( 'Previous or Next with nowhere to go: opacity', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 1, 'step' => 0.05 ] ],
+			'selectors' => [ $sc => '--rf-sc-off: {{SIZE}};' ],
+			'condition' => [ 'sc_loop!' => 'yes' ],
+		] );
+
+		$this->add_control( 'sc_count_heading', [
+			'label' => esc_html__( 'Count', 'refraction' ),
+			'type' => Controls_Manager::HEADING,
+			'separator' => 'before',
+			'condition' => [ 'sc_counter' => 'yes' ],
+		] );
+		$this->add_group_control( Group_Control_Typography::get_type(), [
+			'name' => 'sc_count_type',
+			'selector' => $sc . ' .rf-dc-sc__count',
+			'condition' => [ 'sc_counter' => 'yes' ],
+		] );
+		$this->add_control( 'sc_count_color', [
+			'label' => esc_html__( 'Color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ $sc . ' .rf-dc-sc__count' => 'color: {{VALUE}};' ],
+			'condition' => [ 'sc_counter' => 'yes' ],
+		] );
+		$this->add_control( 'sc_now_color', [
+			'label' => esc_html__( 'Current number color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ $sc . ' .rf-dc-sc__now' => 'color: {{VALUE}};' ],
+			'condition' => [ 'sc_counter' => 'yes' ],
+		] );
+		$this->add_control( 'sc_now_weight', [
+			'label' => esc_html__( 'Current number weight', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [ '' => esc_html__( 'Bold', 'refraction' ), '400' => '400', '500' => '500', '600' => '600', '800' => '800', '900' => '900' ],
+			'selectors' => [ $sc . ' .rf-dc-sc__now' => 'font-weight: {{VALUE}};' ],
+			'condition' => [ 'sc_counter' => 'yes' ],
+		] );
+
+		$this->add_control( 'sc_box_heading', [
+			'label' => esc_html__( 'Box around the controls', 'refraction' ),
+			'type' => Controls_Manager::HEADING,
+			'separator' => 'before',
+		] );
+		$this->add_control( 'sc_box_bg', [
+			'label' => esc_html__( 'Background', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ $sc => 'background-color: {{VALUE}};' ],
+		] );
+		$this->add_responsive_control( 'sc_box_padding', [
+			'label' => esc_html__( 'Padding', 'refraction' ),
+			'type' => Controls_Manager::DIMENSIONS,
+			'size_units' => [ 'px', 'em', 'rem' ],
+			'selectors' => [ $sc => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
+		] );
+		$this->add_group_control( Group_Control_Border::get_type(), [ 'name' => 'sc_box_border', 'selector' => $sc ] );
+		$this->add_responsive_control( 'sc_box_radius', [
+			'label' => esc_html__( 'Corners', 'refraction' ),
+			'type' => Controls_Manager::DIMENSIONS,
+			'size_units' => [ 'px', '%' ],
+			'selectors' => [ $sc => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
+		] );
+		$this->add_group_control( Group_Control_Box_Shadow::get_type(), [ 'name' => 'sc_box_shadow', 'selector' => $sc ] );
+
+		$this->end_controls_section();
+	}
+
+	/** A slide control's icon: the chosen one, else the built-in line icon. */
+	private function sc_icon( array $s, string $name ): string {
+		$icon = $s[ 'sc_icon_' . $name ] ?? [];
+
+		if ( is_array( $icon ) && ! empty( $icon['value'] ) ) {
+			return (string) Icons_Manager::try_get_icon_html( $icon, [ 'aria-hidden' => 'true' ] );
+		}
+
+		return self::SC_ICONS[ $name ];
+	}
+
+	/** The slide controls' markup (the script shows them where the row scrolls, and works them). */
+	private function render_slide_controls( array $s, int $count ): void {
+		if ( 'yes' !== ( $s['sc_show'] ?? '' ) ) {
+			return;
+		}
+
+		$arrows = 'yes' === ( $s['sc_arrows'] ?? 'yes' );
+		$play = 'yes' === ( $s['sc_play'] ?? 'yes' );
+		$counter = 'yes' === ( $s['sc_counter'] ?? 'yes' );
+		$pad = static function ( int $n ) use ( $s ): string {
+			return 'yes' === ( $s['sc_pad'] ?? 'yes' ) ? str_pad( (string) $n, 2, '0', STR_PAD_LEFT ) : (string) $n;
+		};
+		?>
+		<div class="rf-dc-sc" role="group" aria-label="<?php esc_attr_e( 'Slide controls', 'refraction' ); ?>">
+			<?php if ( $arrows || $play ) : ?>
+				<div class="rf-dc-sc__buttons">
+					<?php if ( $arrows ) : ?>
+						<button type="button" class="rf-dc-sc__btn rf-dc-sc__prev" aria-label="<?php esc_attr_e( 'Previous', 'refraction' ); ?>"><?php echo $this->sc_icon( $s, 'prev' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
+					<?php endif; ?>
+					<?php if ( $play ) : ?>
+						<button type="button" class="rf-dc-sc__btn rf-dc-sc__play" aria-pressed="false" aria-label="<?php esc_attr_e( 'Play', 'refraction' ); ?>" data-play="<?php esc_attr_e( 'Play', 'refraction' ); ?>" data-pause="<?php esc_attr_e( 'Pause', 'refraction' ); ?>">
+							<span class="rf-dc-sc__i rf-dc-sc__i--play"><?php echo $this->sc_icon( $s, 'play' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+							<span class="rf-dc-sc__i rf-dc-sc__i--pause"><?php echo $this->sc_icon( $s, 'pause' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+						</button>
+					<?php endif; ?>
+					<?php if ( $arrows ) : ?>
+						<button type="button" class="rf-dc-sc__btn rf-dc-sc__next" aria-label="<?php esc_attr_e( 'Next', 'refraction' ); ?>"><?php echo $this->sc_icon( $s, 'next' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
+					<?php endif; ?>
+				</div>
+			<?php endif; ?>
+			<?php if ( $counter ) : ?>
+				<div class="rf-dc-sc__count"><span class="rf-dc-sc__now"><?php echo esc_html( $pad( 1 ) ); ?></span><span class="rf-dc-sc__sep">/</span><span class="rf-dc-sc__all"><?php echo esc_html( $pad( $count ) ); ?></span></div>
+			<?php endif; ?>
+		</div>
+		<?php
+	}
+
 	// ---------------------------------------------------------------- output
 
 	protected function render() {
+		$children = $this->get_children();
 		?>
-		<div class="rf-dc">
-			<?php foreach ( $this->get_children() as $child ) {
-				$child->print_element();
-			} ?>
+		<div class="rf-dc-frame">
+			<div class="rf-dc">
+				<?php foreach ( $children as $child ) {
+					$child->print_element();
+				} ?>
+			</div>
+			<?php $this->render_slide_controls( $this->get_settings_for_display(), count( $children ) ); ?>
 		</div>
 		<?php
 	}
 
 	protected function content_template() {
 		?>
-		<div class="rf-dc"></div>
+		<#
+		const scIcon = ( name, fallback ) => {
+			const chosen = settings[ 'sc_icon_' + name ];
+			const icon = chosen && chosen.value ? refraction.helpers.renderIcon( view, chosen, { 'aria-hidden': true }, 'i', 'object' ) : null;
+			return icon && icon.rendered ? icon.value : fallback;
+		};
+		const scPad = ( n ) => ( 'yes' === settings.sc_pad ? String( n ).padStart( 2, '0' ) : String( n ) );
+		const scCount = ( settings.items || [] ).length;
+		#>
+		<div class="rf-dc-frame">
+			<div class="rf-dc"></div>
+			<# if ( 'yes' === settings.sc_show ) { #>
+				<div class="rf-dc-sc" role="group" aria-label="<?php esc_attr_e( 'Slide controls', 'refraction' ); ?>">
+					<# if ( 'yes' === settings.sc_arrows || 'yes' === settings.sc_play ) { #>
+						<div class="rf-dc-sc__buttons">
+							<# if ( 'yes' === settings.sc_arrows ) { #>
+								<button type="button" class="rf-dc-sc__btn rf-dc-sc__prev" aria-label="<?php esc_attr_e( 'Previous', 'refraction' ); ?>">{{{ scIcon( 'prev', <?php echo wp_json_encode( self::SC_ICONS['prev'] ); ?> ) }}}</button>
+							<# } #>
+							<# if ( 'yes' === settings.sc_play ) { #>
+								<button type="button" class="rf-dc-sc__btn rf-dc-sc__play" aria-pressed="false" aria-label="<?php esc_attr_e( 'Play', 'refraction' ); ?>" data-play="<?php esc_attr_e( 'Play', 'refraction' ); ?>" data-pause="<?php esc_attr_e( 'Pause', 'refraction' ); ?>">
+									<span class="rf-dc-sc__i rf-dc-sc__i--play">{{{ scIcon( 'play', <?php echo wp_json_encode( self::SC_ICONS['play'] ); ?> ) }}}</span>
+									<span class="rf-dc-sc__i rf-dc-sc__i--pause">{{{ scIcon( 'pause', <?php echo wp_json_encode( self::SC_ICONS['pause'] ); ?> ) }}}</span>
+								</button>
+							<# } #>
+							<# if ( 'yes' === settings.sc_arrows ) { #>
+								<button type="button" class="rf-dc-sc__btn rf-dc-sc__next" aria-label="<?php esc_attr_e( 'Next', 'refraction' ); ?>">{{{ scIcon( 'next', <?php echo wp_json_encode( self::SC_ICONS['next'] ); ?> ) }}}</button>
+							<# } #>
+						</div>
+					<# } #>
+					<# if ( 'yes' === settings.sc_counter ) { #>
+						<div class="rf-dc-sc__count"><span class="rf-dc-sc__now">{{ scPad( 1 ) }}</span><span class="rf-dc-sc__sep">/</span><span class="rf-dc-sc__all">{{ scPad( scCount ) }}</span></div>
+					<# } #>
+				</div>
+			<# } #>
+		</div>
 		<?php
 	}
 }

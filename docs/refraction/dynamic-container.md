@@ -88,3 +88,35 @@ links, buttons and fields inside sit above it and keep their own links. Link tex
   container from it (`pastedContent()`, new ids), so the widget's list and its containers stay in step. A default name
   ("Item #2") takes the new place's number; a name given by hand stays. Widgets in the clipboard paste into the item.
 - **Paste style** works on items as on any container.
+
+## Slide controls (0.174.0)
+
+Content > Slide controls (`sc_show`, off by default): Previous, Play / Pause and Next buttons (`sc_arrows`, `sc_play`)
+and a count (`sc_counter`, "02/10", `sc_pad` for two digits; `sc_counter_at` under / above / before / after the
+buttons). Markup `.rf-dc-frame` > `.rf-dc` + `.rf-dc-sc` (PHP `render_slide_controls()` and the same in
+`content_template`, so the editor preview draws them at once); the script adds `.is-on` only where the row scrolls
+and there is more to see (hidden in the grid).
+
+- **Place** (`sc_place`, responsive; phones default to below): Inside (absolute over the row, in the widget's box,
+  at one of nine places, `sc_inside`, which writes `--rf-sc-t/r/b/l/tx/ty`; `sc_offset_x/y`), or Outside top / bottom
+  (`order` in the flex column frame, `sc_align` left / center / right, `sc_space`).
+- **Behaviour** (`assets/js/frontend/handlers/dynamic-container.js`): Next / Previous go to the next distinct stop
+  (each item lined up at the start, as the snap does), gliding with animejs; at the ends they go round with
+  `sc_loop` (default) or fade (`aria-disabled`). The count shows the item at the start, the last at the end of the
+  row. Play (`aria-pressed`, label Play / Pause) steps every `sc_interval` ms (1000-20000), waiting while the mouse is
+  over it (`sc_pause_hover`), while dragged, a moment after a visitor's own move, and while the tab is hidden.
+  `sc_autoplay` plays on page load on the site, not in Edit Mode and not for reduced motion.
+- **Icons**: `sc_icon_prev/play/pause/next` (ICONS); empty: the built-in line SVGs (`SC_ICONS`).
+- **Style > Slide controls**: button size, icon size, Play / Pause size, gap, corners, border width, Normal / Hover
+  icon, background and border colors (globals work: CSS selectors), Play / Pause's own colors, ends opacity, count
+  typography and color, current number color and weight, a box (background, padding, border, corners, shadow).
+  The default hover look is only for devices that hover (a tapped button keeps `:hover` on touch screens).
+
+## Header, Body and Footer in each item (0.174.0)
+
+A new item holds three containers marked by CSS class: `rf-dc-head`, `rf-dc-body`, `rf-dc-foot` (`item_part()`).
+Header and Footer are hidden (`frontend.scss`) until Content > Items > Header container / Footer container
+(`use_header`, `use_footer`) write `display: var(--display, flex)` for them; Footers line up at the bottom
+(`footer_bottom`, default on) gives the footer `margin-top: auto`, so items stretched to the tallest share the footer
+line. Turned off, their content stays (hidden). `assets/js/editor/parts.js`: turning a switch on adds the missing part
+to every item that has none (items made before 0.174.0, or one deleted): the Header first, the Footer last.

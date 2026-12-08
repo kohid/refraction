@@ -22,6 +22,8 @@ const FROM = {
 	rise: ( d ) => [ `translate3d(0, ${ d }px, 0) rotate(3deg)`, '' ],
 };
 
+const reduced = () => !! ( window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches );
+
 export default class DynamicContainer extends Base {
 	getDefaultSettings() {
 		return { selectors: { list: '.rf-dc' } };
@@ -212,6 +214,7 @@ export default class DynamicContainer extends Base {
 		list.style.setProperty( '--rf-dc-bl', Math.max( 0, Math.round( r.left ) ) + 'px' );
 		list.style.setProperty( '--rf-dc-br', Math.max( 0, Math.round( width - r.right ) ) + 'px' );
 		this.updateDraggable();
+		this.updateControls();
 	}
 
 	watchEdges() {
@@ -299,9 +302,23 @@ export default class DynamicContainer extends Base {
 		}
 
 		list.classList.remove( 'is-dragging' );
+		this.glideTo( to );
+	}
 
-		if ( Math.abs( to - from ) < 1 || ( window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ) ) {
+	/**
+	 * Moves the row to a place, gliding (animejs), or at once for reduced motion.
+	 *
+	 * @param {number} to scrollLeft.
+	 */
+	glideTo( to ) {
+		const list = this.elements.$list[ 0 ];
+		const from = list.scrollLeft;
+
+		this.stopGlide();
+
+		if ( Math.abs( to - from ) < 1 || reduced() ) {
 			list.scrollLeft = to;
+			this.updateCount();
 			return;
 		}
 
@@ -318,8 +335,241 @@ export default class DynamicContainer extends Base {
 			onComplete: () => {
 				this.glide = null;
 				list.classList.remove( 'is-gliding' );
+				this.updateCount();
 			},
 		} );
+	}
+
+	// ------------------------------------------------ slide controls (0.174.0)
+
+	scOpts() {
+		const s = this.getElementSettings();
+		const interval = Number( s.sc_interval );
+
+		return {
+			on: 'yes' === s.sc_show,
+			autoplay: 'yes' === s.sc_autoplay,
+			interval: Number.isFinite( interval ) && interval >= 1000 ? Math.min( interval, 20000 ) : 4000,
+			pauseHover: 'yes' === s.sc_pause_hover,
+			loop: 'yes' === s.sc_loop,
+			pad: 'yes' === s.sc_pad,
+		};
+	}
+
+	/** The places the row stops at, in order, each once (the last items all stop at the end). */
+	distinctStops() {
+		const list = this.elements.$list[ 0 ];
+
+		return [ ...new Set( this.stops( list ).map( ( at ) => Math.round( at ) ) ) ].sort( ( a, b ) => a - b );
+	}
+
+	/**
+	 * One step on (+1) or back (-1). At the end (or the start) it goes round when looping (always while playing).
+	 *
+	 * @param {number}  dir
+	 * @param {boolean} round
+	 */
+	step( dir, round = this.scOpts().loop ) {
+		const list = this.elements.$list[ 0 ];
+		const stops = this.distinctStops();
+		const now = list.scrollLeft;
+		const max = list.scrollWidth - list.clientWidth;
+
+		if ( ! stops.length ) {
+			return;
+		}
+
+		let to = dir > 0 ? stops.find( ( at ) => at > now + 2 ) : [ ...stops ].reverse().find( ( at ) => at < now - 2 );
+
+		if ( undefined === to ) {
+			if ( ! round ) {
+				return;
+			}
+
+			to = dir > 0 ? 0 : max;
+		}
+
+		this.glideTo( to );
+	}
+
+	/** Which item is at the start ("02/10"; at the end of the row, the last). */
+	current() {
+		const list = this.elements.$list[ 0 ];
+		const count = this.items().length;
+		const max = list.scrollWidth - list.clientWidth;
+
+		if ( count && list.scrollLeft >= max - 2 && max > 0 ) {
+			return count;
+		}
+
+		const stops = this.stops( list );
+		let best = 0;
+
+		stops.forEach( ( at, i ) => {
+			if ( Math.abs( at - list.scrollLeft ) < Math.abs( stops[ best ] - list.scrollLeft ) ) {
+				best = i;
+			}
+		} );
+
+		return best + 1;
+	}
+
+	updateCount() {
+		const sc = this.sc;
+		const list = this.elements.$list[ 0 ];
+
+		if ( ! sc || ! list ) {
+			return;
+		}
+
+		const o = this.scOpts();
+		const pad = ( n ) => ( o.pad ? String( n ).padStart( 2, '0' ) : String( n ) );
+		const now = sc.querySelector( '.rf-dc-sc__now' );
+		const all = sc.querySelector( '.rf-dc-sc__all' );
+		const max = list.scrollWidth - list.clientWidth;
+
+		if ( now ) {
+			now.textContent = pad( this.current() );
+		}
+
+		if ( all ) {
+			all.textContent = pad( this.items().length );
+		}
+
+		// Nowhere to go (no looping): Previous at the start, Next at the end.
+		const prev = sc.querySelector( '.rf-dc-sc__prev' );
+		const next = sc.querySelector( '.rf-dc-sc__next' );
+
+		if ( prev ) {
+			prev.setAttribute( 'aria-disabled', String( ! o.loop && list.scrollLeft <= 2 ) );
+		}
+
+		if ( next ) {
+			next.setAttribute( 'aria-disabled', String( ! o.loop && list.scrollLeft >= max - 2 ) );
+		}
+	}
+
+	/** Shown where the row scrolls and there is more to see; else hidden, and not playing. */
+	updateControls() {
+		if ( ! this.sc ) {
+			return;
+		}
+
+		const on = this.scOpts().on && this.scrolls();
+
+		this.sc.classList.toggle( 'is-on', on );
+
+		if ( ! on ) {
+			this.pauseSlides();
+		}
+
+		this.updateCount();
+	}
+
+	playSlides() {
+		const button = this.sc?.querySelector( '.rf-dc-sc__play' );
+
+		window.clearInterval( this.playTimer );
+		this.playing = true;
+		this.lastTouch = 0;
+		this.playTimer = window.setInterval( () => {
+			// Waits while the mouse is over it, while it is being dragged, a moment after a visitor's own move, and
+			// while the tab is hidden.
+			const o = this.scOpts();
+
+			if ( document.hidden || this.dragging || ( o.pauseHover && this.hovered ) || Date.now() - this.lastTouch < o.interval ) {
+				return;
+			}
+
+			this.step( 1, true );
+		}, this.scOpts().interval );
+
+		if ( button ) {
+			button.setAttribute( 'aria-pressed', 'true' );
+			button.setAttribute( 'aria-label', button.dataset.pause || 'Pause' );
+		}
+	}
+
+	pauseSlides() {
+		const button = this.sc?.querySelector( '.rf-dc-sc__play' );
+
+		window.clearInterval( this.playTimer );
+		this.playTimer = null;
+		this.playing = false;
+
+		if ( button ) {
+			button.setAttribute( 'aria-pressed', 'false' );
+			button.setAttribute( 'aria-label', button.dataset.play || 'Play' );
+		}
+	}
+
+	bindControls() {
+		const root = this.$element[ 0 ];
+		const list = this.elements.$list[ 0 ];
+
+		// This widget's own controls (never those of a Dynamic Container inside one of its items).
+		this.sc = [ ...root.querySelectorAll( '.rf-dc-sc' ) ].find( ( el ) => el.closest( '.refraction-widget-dynamic-container' ) === root ) || null;
+
+		if ( ! this.sc || ! list ) {
+			return;
+		}
+
+		this.onControl = ( event ) => {
+			const button = event.target.closest( '.rf-dc-sc__btn' );
+
+			if ( ! button || ! this.sc.contains( button ) ) {
+				return;
+			}
+
+			event.preventDefault();
+
+			if ( button.classList.contains( 'rf-dc-sc__play' ) ) {
+				( this.playing ? this.pauseSlides : this.playSlides ).call( this );
+				return;
+			}
+
+			if ( 'true' === button.getAttribute( 'aria-disabled' ) ) {
+				return;
+			}
+
+			this.lastTouch = Date.now();
+			this.step( button.classList.contains( 'rf-dc-sc__next' ) ? 1 : -1 );
+		};
+
+		let frame = 0;
+
+		this.onRowScroll = () => {
+			window.cancelAnimationFrame( frame );
+			frame = window.requestAnimationFrame( () => this.updateCount() );
+		};
+
+		const box = root.querySelector( '.rf-dc-frame' ) || list;
+
+		this.onHover = ( event ) => {
+			if ( 'mouse' === event.pointerType ) {
+				this.hovered = 'pointerenter' === event.type;
+			}
+		};
+
+		this.sc.addEventListener( 'click', this.onControl );
+		list.addEventListener( 'scroll', this.onRowScroll, { passive: true } );
+		box.addEventListener( 'pointerenter', this.onHover );
+		box.addEventListener( 'pointerleave', this.onHover );
+
+		this.unbindControls = () => {
+			this.pauseSlides();
+			this.sc.removeEventListener( 'click', this.onControl );
+			list.removeEventListener( 'scroll', this.onRowScroll );
+			box.removeEventListener( 'pointerenter', this.onHover );
+			box.removeEventListener( 'pointerleave', this.onHover );
+		};
+
+		this.updateControls();
+
+		// On its own when the page opens: on the site, and not for visitors who asked for less motion.
+		if ( this.scOpts().autoplay && ! this.isEdit && ! reduced() && this.sc.classList.contains( 'is-on' ) ) {
+			this.playSlides();
+		}
 	}
 
 	bindDrag() {
@@ -338,6 +588,8 @@ export default class DynamicContainer extends Base {
 
 			const { moved, samples } = press;
 			press = null;
+			this.dragging = false;
+			this.lastTouch = Date.now();
 			document.removeEventListener( 'pointermove', move );
 			document.removeEventListener( 'pointerup', end );
 			document.removeEventListener( 'pointercancel', end );
@@ -373,6 +625,7 @@ export default class DynamicContainer extends Base {
 				}
 
 				press.moved = true;
+				this.dragging = true;
 				list.classList.add( 'is-dragging' );
 			}
 
@@ -441,6 +694,7 @@ export default class DynamicContainer extends Base {
 	onInit( ...args ) {
 		super.onInit( ...args );
 		this.bindDrag();
+		this.bindControls();
 		this.watchEdges();
 		// In Edit Mode the items are drawn just after the widget: wait for them.
 		this.buildTimer = window.setTimeout( () => {
@@ -459,6 +713,10 @@ export default class DynamicContainer extends Base {
 			this.unbindDrag();
 		}
 
+		if ( this.unbindControls ) {
+			this.unbindControls();
+		}
+
 		super.onDestroy();
 	}
 
@@ -469,6 +727,15 @@ export default class DynamicContainer extends Base {
 
 		if ( 'drag' === propertyName ) {
 			this.updateDraggable();
+		}
+
+		// The layout, the items in view or a slide control setting: the controls follow (shown, count, ends).
+		if ( 0 === propertyName.indexOf( 'sc_' ) || [ 'layout', 'show', 'column_gap', 'bleed', 'list_padding' ].includes( propertyName.replace( /_(tablet|mobile|mobile_extra|tablet_extra|laptop|widescreen)$/, '' ) ) ) {
+			if ( 'sc_interval' === propertyName && this.playing ) {
+				this.playSlides();
+			}
+
+			window.setTimeout( () => this.updateControls(), 50 );
 		}
 	}
 }

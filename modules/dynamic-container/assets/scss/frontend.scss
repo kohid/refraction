@@ -90,3 +90,168 @@
 		scroll-behavior: auto;
 	}
 }
+
+// An item's Header and Footer containers (0.174.0): hidden until the widget's switches show them (their selectors).
+.rf-dc > .e-con > .rf-dc-head,
+.rf-dc > .e-con > .rf-dc-foot,
+.rf-dc > .e-con > .e-con-inner > .rf-dc-head,
+.rf-dc > .e-con > .e-con-inner > .rf-dc-foot {
+	display: none;
+}
+
+// Slide controls (0.174.0, the script shows them where the row scrolls). The frame holds the row and the controls:
+// inside, laid over the row at one of nine places (Place: Inside); outside, above or below it (order).
+.rf-dc-frame {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+}
+
+.rf-dc-frame > .rf-dc {
+	order: 0;
+}
+
+.rf-dc-sc {
+	--rf-sc-size: 56px;
+	--rf-sc-icon: 22px;
+	--rf-sc-gap: 12px;
+	--rf-sc-l: auto;
+	--rf-sc-r: var(--rf-sc-x, 16px);
+	--rf-sc-t: 50%;
+	--rf-sc-b: auto;
+	--rf-sc-tx: 0%;
+	--rf-sc-ty: -50%;
+
+	display: none;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	z-index: 3;
+	position: absolute;
+	top: var(--rf-sc-t);
+	right: var(--rf-sc-r);
+	bottom: var(--rf-sc-b);
+	left: var(--rf-sc-l);
+	translate: var(--rf-sc-tx) var(--rf-sc-ty);
+	box-sizing: border-box;
+	max-width: 100%;
+
+	&.is-on {
+		display: flex;
+	}
+}
+
+.rf-dc-sc__buttons {
+	display: flex;
+	align-items: center;
+	gap: var(--rf-sc-gap);
+}
+
+.rf-dc-sc__btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	inline-size: var(--rf-sc-size);
+	block-size: var(--rf-sc-size);
+	padding: 0;
+	margin: 0;
+	border: 1px solid #1f2124;
+	border-radius: 50%;
+	background: #fff;
+	color: #1f2124;
+	font-size: var(--rf-sc-icon);
+	line-height: 1;
+	cursor: pointer;
+	transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+	-webkit-tap-highlight-color: transparent;
+
+	// A tapped button keeps :hover on a touch screen: the hover look only where there is a mouse.
+	@media (hover: hover) {
+
+		&:hover {
+			background: #1f2124;
+			color: #fff;
+		}
+	}
+
+	&:focus-visible {
+		background: #1f2124;
+		color: #fff;
+	}
+
+	&:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 3px;
+	}
+
+	&:active {
+		transform: scale(0.94);
+	}
+
+	&[aria-disabled="true"] {
+		opacity: var(--rf-sc-off, 0.35);
+		cursor: default;
+	}
+
+	svg {
+		inline-size: var(--rf-sc-icon);
+		block-size: var(--rf-sc-icon);
+		fill: currentColor;
+	}
+
+	i {
+		font-size: var(--rf-sc-icon);
+	}
+}
+
+.rf-dc-sc__play {
+	inline-size: var(--rf-sc-play-size, var(--rf-sc-size));
+	block-size: var(--rf-sc-play-size, var(--rf-sc-size));
+}
+
+// Play shows while paused, Pause while playing.
+.rf-dc-sc__i {
+	display: inline-flex;
+}
+
+.rf-dc-sc__play .rf-dc-sc__i--pause,
+.rf-dc-sc__play[aria-pressed="true"] .rf-dc-sc__i--play {
+	display: none;
+}
+
+.rf-dc-sc__play[aria-pressed="true"] .rf-dc-sc__i--pause {
+	display: inline-flex;
+}
+
+.rf-dc-sc__count {
+	font-size: 16px;
+	line-height: 1.2;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	color: #1f2124;
+}
+
+.rf-dc-sc__now {
+	font-weight: 700;
+}
+
+// Phones: touch targets of at least 44px.
+@media (max-width: 767px) {
+
+	.rf-dc-sc {
+		--rf-sc-size: 48px;
+	}
+
+	.rf-dc-sc__btn {
+		min-inline-size: 44px;
+		min-block-size: 44px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.rf-dc-sc__btn {
+		transition: none;
+	}
+}

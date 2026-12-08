@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.173.0
+Stable tag: 0.174.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.174.0 =
+* Dynamic Container: optional Slide controls (Content > Slide controls). Previous, Play / Pause in the middle and Next buttons, and a count (02/10) under, above, before or after them. Place them inside the container at one of nine places (left, center or right; top, middle or bottom) or outside it, above or below the row, at the left, center or right, per screen size (on phones below the row by default). Choose your own icons (empty: thin line icons). Play moves on to the next item on its own (Time on each item), waits while the mouse is over it, and can start when the page opens. Looping can be turned off (then Previous and Next fade at the ends). Style > Slide controls: button and icon size, Play / Pause size and colors, corners, border, Normal and Hover colors with the global colors, the count's font and the current number's color and weight, and a box around the controls. They show only where the row scrolls sideways.
+* Dynamic Container: every item now holds a Header, a Body and a Footer container. Header container and Footer container (Content > Items) show them; with "Footers line up at the bottom" the footers of items of different lengths sit at the same height. Items made before get a Header or Footer added when you switch it on in the editor.
 
 = 0.173.0 =
 * Dynamic Container: on a computer the sideways-scrolling row can be dragged with the mouse, left and right. It carries on a little when let go and settles on an item (with Stop at each item). A drag does not open the card it started on; a click still does. Drag with the mouse can be turned off (Content > Layout).

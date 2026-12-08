@@ -13,6 +13,10 @@
  * follow a link; off with Drag with the mouse off); Row width "Out to the screen's edges" starts the row where the box
  * starts and scrolls it out to the window's edges (site and Edit Mode, desktop and phone, no page overflow); in Edit
  * Mode an item can be copied (menu and Ctrl+C), pasted on an item as a new item after it, and its style pasted.
+ * 0.174.0: Slide controls (Previous, Play / Pause, Next, a count): inside at one of nine places or outside below or
+ * above, Next / Previous / looping, Play and Pause, playing when the page opens, own icons, hidden in the grid, phones;
+ * each item's Header, Body and Footer containers (Header and Footer shown by their switches, footers lined up; turned
+ * on in Edit Mode, an item without one gets one).
  *
  * Usage: node scripts/check-dynamic-container.mjs [--site /tmp/rf-dc-site] [--port 8964] [--shots /tmp/dc-shots]
  */
@@ -114,6 +118,25 @@ async function main() {
 	} );
 	const edges = page( 'Dynamic container edges', edgesData );
 	const noDrag = page( 'Dynamic container no drag', grid( { layout: 'scroll', show: 2.5, drag: '' }, 6 ) );
+	// 0.174.0: slide controls, and items with Header / Body / Footer containers.
+	const sc = page( 'Dynamic container controls', grid( { layout: 'scroll', show: 2.5, sc_show: 'yes', sc_icon_next: { value: 'fas fa-chevron-right', library: 'fa-solid' } }, 6 ) );
+	const scBelow = page( 'Dynamic container controls below', grid( { layout: 'scroll', show: 2.5, sc_show: 'yes', sc_place: 'bottom', sc_align: 'center', sc_loop: '' }, 6 ) );
+	const scAuto = page( 'Dynamic container autoplay', grid( { layout: 'scroll', show: 2.5, sc_show: 'yes', sc_autoplay: 'yes', sc_interval: 1000 }, 6 ) );
+	const scGrid = page( 'Dynamic container controls grid', grid( { layout: 'grid', layout_mobile: 'grid', sc_show: 'yes' }, 3 ) );
+	const partsData = grid( { use_header: 'yes', use_footer: 'yes' }, 3 );
+	partsData[ 0 ].elements[ 0 ].elements.forEach( ( it, i ) => {
+		const part = ( css, title, widgets ) => ( { id: id(), elType: 'container', isInner: true, settings: { _title: title, content_width: 'full', css_classes: css, padding: { unit: 'px', top: '0', right: '0', bottom: '0', left: '0', isLinked: true } }, elements: widgets } );
+		const text = ( t ) => ( { id: id(), elType: 'widget', widgetType: 'text-editor', settings: { editor: `<p>${ t }</p>` }, elements: [] } );
+		it.elements = [
+			part( 'rf-dc-head', 'Header', [ text( `Header ${ i + 1 }` ) ] ),
+			part( 'rf-dc-body', 'Body', [ text( 'Body text. '.repeat( 4 + ( i * 12 ) ) ) ] ),
+			part( 'rf-dc-foot', 'Footer', [ text( `Explore more ${ i + 1 }` ) ] ),
+		];
+	} );
+	const parts = page( 'Dynamic container parts', partsData );
+	const partsOff = JSON.parse( JSON.stringify( partsData ) );
+	Object.assign( partsOff[ 0 ].elements[ 0 ].settings, { use_header: '', use_footer: '' } );
+	const noParts = page( 'Dynamic container parts off', partsOff );
 
 	const browser = await chromium.launch( existsSync( '/opt/pw-browsers/chromium' ) ? { executablePath: '/opt/pw-browsers/chromium', args: [ '--no-sandbox' ] } : {} );
 	const errors = [];
@@ -231,6 +254,129 @@ async function main() {
 		}
 		const still = await edgeState( pg );
 		check( 'drag', 'with Drag with the mouse off: no grab hand and a drag does not scroll', ! e.grab && 0 === still.scrollLeft && e.hostLeft === e.listLeft, JSON.stringify( still ) );
+		await ctx.close();
+
+		// ------------------------------------------------------------ 0.174.0: slide controls
+		const scState = ( pg ) => pg.evaluate( () => {
+			const frame = document.querySelector( '.rf-dc-frame' );
+			const list = frame.querySelector( '.rf-dc' );
+			const box = frame.querySelector( '.rf-dc-sc' );
+			const fr = frame.getBoundingClientRect();
+			const lr = list.getBoundingClientRect();
+			const r = box.getBoundingClientRect();
+			const btn = box.querySelector( '.rf-dc-sc__btn' );
+			return {
+				on: box.classList.contains( 'is-on' ) && 'none' !== getComputedStyle( box ).display,
+				count: ( box.querySelector( '.rf-dc-sc__count' ) || {} ).textContent,
+				buttons: [ ...box.querySelectorAll( '.rf-dc-sc__btn' ) ].map( ( b ) => b.className.replace( /rf-dc-sc__btn /, '' ) ).join(),
+				right: Math.round( fr.right - r.right ), middle: Math.round( ( r.top + ( r.height / 2 ) ) - ( lr.top + ( lr.height / 2 ) ) ),
+				below: Math.round( r.top - lr.bottom ), centered: Math.round( ( r.left + ( r.width / 2 ) ) - ( fr.left + ( fr.width / 2 ) ) ),
+				size: btn ? Math.round( btn.getBoundingClientRect().width ) : 0,
+				fits: r.left >= 0 && r.right <= document.documentElement.clientWidth,
+				scrollLeft: Math.round( list.scrollLeft ),
+				max: Math.round( list.scrollWidth - list.clientWidth ),
+				pressed: ( box.querySelector( '.rf-dc-sc__play' ) || { getAttribute: () => null } ).getAttribute( 'aria-pressed' ),
+				nextIcon: !! box.querySelector( '.rf-dc-sc__next .fa-chevron-right, .rf-dc-sc__next [class*="chevron-right"]' ),
+				prevOff: ( box.querySelector( '.rf-dc-sc__prev' ) || { getAttribute: () => null } ).getAttribute( 'aria-disabled' ),
+				nextOff: ( box.querySelector( '.rf-dc-sc__next' ) || { getAttribute: () => null } ).getAttribute( 'aria-disabled' ),
+			};
+		} );
+		( { pg, ctx } = await at( sc.url, 1280 ) );
+		let c = await scState( pg );
+		check( 'controls', 'Slide controls show: Previous, Play / Pause in the middle, Next, and the count 01/06', c.on && 'rf-dc-sc__prev,rf-dc-sc__play,rf-dc-sc__next' === c.buttons && '01/06' === c.count, JSON.stringify( c ) );
+		check( 'controls', 'inside the container at the right, in the middle (the default), 56px buttons', Math.abs( c.right - 16 ) <= 2 && Math.abs( c.middle ) <= 2 && 56 === c.size, JSON.stringify( c ) );
+		check( 'controls', 'a chosen icon (Next: chevron) replaces the line icon', c.nextIcon, JSON.stringify( c ) );
+		await pg.locator( '.rf-dc' ).screenshot( { path: join( SHOTS, 'controls-inside.png' ) } );
+		await pg.click( '.rf-dc-sc__next' );
+		await pg.waitForTimeout( 900 );
+		c = await scState( pg );
+		check( 'controls', 'Next moves the row on by one item: 02/06', c.scrollLeft > 100 && '02/06' === c.count, JSON.stringify( c ) );
+		await pg.click( '.rf-dc-sc__prev' );
+		await pg.waitForTimeout( 900 );
+		c = await scState( pg );
+		check( 'controls', 'Previous moves it back: 01/06', 0 === c.scrollLeft && '01/06' === c.count, JSON.stringify( c ) );
+		await pg.evaluate( () => {
+			const list = document.querySelector( '.rf-dc' );
+			list.scrollLeft = list.scrollWidth;
+		} );
+		await pg.waitForTimeout( 400 );
+		c = await scState( pg );
+		check( 'controls', 'at the end the count shows the last item: 06/06', '06/06' === c.count, JSON.stringify( c ) );
+		await pg.click( '.rf-dc-sc__next' );
+		await pg.waitForTimeout( 1000 );
+		c = await scState( pg );
+		check( 'controls', 'Next at the end goes back to the first (looping, the default)', 0 === c.scrollLeft && '01/06' === c.count, JSON.stringify( c ) );
+		await pg.evaluate( () => {
+			const list = document.querySelector( '.rf-dc' );
+			list.scrollLeft = 0;
+		} );
+		// Play: the mouse off the row (it waits while the mouse is over it).
+		await pg.focus( '.rf-dc-sc__play' );
+		await pg.keyboard.press( 'Enter' );
+		await pg.mouse.move( 5, 880 );
+		await pg.waitForTimeout( 200 );
+		const pressed = ( await scState( pg ) ).pressed;
+		await pg.waitForTimeout( 4600 );
+		c = await scState( pg );
+		check( 'controls', 'Play (with the keyboard) plays: Pause shown, the row moves on by itself', 'true' === pressed && c.scrollLeft > 100 && '01/06' !== c.count, JSON.stringify( { pressed, c } ) );
+		await pg.click( '.rf-dc-sc__play' );
+		await pg.mouse.move( 5, 880 );
+		await pg.waitForTimeout( 900 );
+		const held = await scState( pg );
+		await pg.waitForTimeout( 4600 );
+		c = await scState( pg );
+		check( 'controls', 'Pause stops it', 'false' === held.pressed && held.scrollLeft === c.scrollLeft, JSON.stringify( { held, c } ) );
+		await ctx.close();
+
+		( { pg, ctx } = await at( scBelow.url, 1280 ) );
+		c = await scState( pg );
+		check( 'controls', 'outside: below the row, in the center; not looping, Previous has nowhere to go at the start', c.on && c.below >= 12 && Math.abs( c.centered ) <= 2 && 'true' === c.prevOff && 'false' === c.nextOff, JSON.stringify( c ) );
+		await pg.locator( '.rf-dc-frame' ).screenshot( { path: join( SHOTS, 'controls-below.png' ) } );
+		await ctx.close();
+
+		( { pg, ctx } = await at( scAuto.url, 1280 ) );
+		await pg.mouse.move( 5, 880 );
+		await pg.waitForTimeout( 2600 );
+		c = await scState( pg );
+		check( 'controls', 'Play when the page opens: it moves on by itself every second', 'true' === c.pressed && c.scrollLeft > 100, JSON.stringify( c ) );
+		await ctx.close();
+
+		( { pg, ctx } = await at( scGrid.url, 1280 ) );
+		c = await scState( pg );
+		check( 'controls', 'in the grid (nothing to scroll) they do not show', ! c.on, JSON.stringify( c ) );
+		await ctx.close();
+
+		( { pg, ctx } = await at( sc.url, 390 ) );
+		c = await scState( pg );
+		check( 'controls', 'phone: below the row in the center (the phone default), within the screen, 44px+ buttons', c.on && c.below >= 12 && Math.abs( c.centered ) <= 2 && c.fits && c.size >= 44, JSON.stringify( c ) );
+		await pg.click( '.rf-dc-sc__next' );
+		await pg.waitForTimeout( 900 );
+		c = await scState( pg );
+		check( 'controls', 'phone: Next works', '02/06' === c.count, JSON.stringify( c ) );
+		await pg.screenshot( { path: join( SHOTS, 'controls-phone.png' ) } );
+		await ctx.close();
+
+		// ------------------------------------------------------------ 0.174.0: Header, Body and Footer
+		const partState = ( pg ) => pg.evaluate( () => [ ...document.querySelector( '.rf-dc' ).children ].map( ( item ) => {
+			const show = ( css ) => {
+				const el = item.querySelector( `.${ css }` );
+				return el && 'none' !== getComputedStyle( el ).display ? Math.round( el.getBoundingClientRect().top ) : null;
+			};
+			return { head: show( 'rf-dc-head' ), body: show( 'rf-dc-body' ), foot: show( 'rf-dc-foot' ), itemBottom: Math.round( item.getBoundingClientRect().bottom ) };
+		} ) );
+		( { pg, ctx } = await at( parts.url, 1280 ) );
+		let ps = await partState( pg );
+		check( 'parts', 'each item shows its Header, Body and Footer, the header first', ps.every( ( it ) => null !== it.head && null !== it.foot && it.head < it.body && it.body < it.foot ), JSON.stringify( ps ) );
+		check( 'parts', 'items with longer bodies: the footers still line up at the same height', 1 >= Math.max( ...ps.map( ( it ) => it.foot ) ) - Math.min( ...ps.map( ( it ) => it.foot ) ), JSON.stringify( ps ) );
+		await pg.locator( '.rf-dc' ).screenshot( { path: join( SHOTS, 'parts.png' ) } );
+		await ctx.close();
+		( { pg, ctx } = await at( parts.url, 390 ) );
+		ps = await partState( pg );
+		check( 'parts', 'phone: header, body and footer show', ps.every( ( it ) => null !== it.head && null !== it.foot ), JSON.stringify( ps ) );
+		await ctx.close();
+		( { pg, ctx } = await at( noParts.url, 1280 ) );
+		ps = await partState( pg );
+		check( 'parts', 'with Header and Footer off they are hidden; the body shows', ps.every( ( it ) => null === it.head && null === it.foot && null !== it.body ), JSON.stringify( ps ) );
 		await ctx.close();
 
 		// ------------------------------------------------------------ the Entrance
@@ -448,12 +594,22 @@ async function main() {
 			const el = find( refraction.getPreviewContainer() ).find( ( c ) => c.id === window.__dc );
 			$e.run( 'document/elements/settings', { container: el, settings: { layout: 'scroll', show: 2.2, bleed: 'edges', entrance: '' } } );
 		} );
-		await p.waitForTimeout( 1200 );
+		// The preview lays the page out again after the change: wait for the row to reach the edges (at most 5 s).
+		await frame.waitForFunction( () => {
+			const list = document.querySelector( '.rf-dc' );
+			const host = list && list.closest( '.refraction-widget-dynamic-container' ).getBoundingClientRect();
+			return host && host.left > 20 && Math.round( list.getBoundingClientRect().left ) === 0;
+		}, null, { timeout: 5000 } ).catch( () => {} );
 		const edEdges = await frame.evaluate( () => {
 			const list = document.querySelector( '.rf-dc' );
 			const host = list.closest( '.refraction-widget-dynamic-container' ).getBoundingClientRect();
 			const lr = list.getBoundingClientRect();
-			return { hostLeft: Math.round( host.left ), listLeft: Math.round( lr.left ), listRight: Math.round( lr.right ), firstLeft: Math.round( list.children[ 0 ].getBoundingClientRect().left ), width: document.documentElement.clientWidth };
+			const chain = [];
+			for ( let el = list; el && el !== document.body; el = el.parentElement ) {
+				const r = el.getBoundingClientRect();
+				chain.push( `${ el.className.split( ' ' ).slice( 0, 2 ).join( '.' ) }:${ Math.round( r.left ) }/${ Math.round( r.width ) }` );
+			}
+			return { hostLeft: Math.round( host.left ), listLeft: Math.round( lr.left ), listRight: Math.round( lr.right ), firstLeft: Math.round( list.children[ 0 ].getBoundingClientRect().left ), width: document.documentElement.clientWidth, chain: chain.slice( 0, 7 ).join( ' < ' ) };
 		} );
 		check( 'editor', 'Row width "Out to the screen\'s edges" shows at once in the preview', edEdges.hostLeft > 20 && 0 === edEdges.listLeft && edEdges.width === edEdges.listRight && Math.abs( edEdges.firstLeft - edEdges.hostLeft ) <= 1, JSON.stringify( edEdges ) );
 		await frame.locator( 'body' ).screenshot( { path: join( SHOTS, 'editor-edges.png' ) } );
@@ -472,6 +628,48 @@ async function main() {
 			const sl = await frame.evaluate( () => Math.round( document.querySelector( '.rf-dc' ).scrollLeft ) );
 			check( 'editor', 'in the preview the row is dragged with the mouse too', sl > 150, JSON.stringify( { sl, box } ) );
 		}
+
+		// 0.174.0: a new item holds a Header, a Body and a Footer; the switches show them; an item without one gets one.
+		const edParts = await p.evaluate( async () => {
+			const el = refraction.getContainer( window.__dc );
+			const css = ( item ) => item.children.map( ( c ) => c.settings.get( 'css_classes' ) ).join( ',' );
+			const fresh = css( el.children[ 1 ] );
+			const headOf = ( item ) => item.children.find( ( c ) => /rf-dc-head/.test( c.settings.get( 'css_classes' ) || '' ) );
+			const shown = ( item ) => {
+				const head = headOf( item );
+				return head ? 'none' !== getComputedStyle( head.view.el ).display : null;
+			};
+			const before = shown( el.children[ 1 ] );
+			$e.run( 'document/elements/delete', { container: headOf( el.children[ 0 ] ) } );
+			$e.run( 'document/elements/settings', { container: el, settings: { use_header: 'yes' } } );
+			await new Promise( ( r ) => setTimeout( r, 800 ) );
+			return { fresh, before, after: shown( el.children[ 1 ] ), readded: !! headOf( el.children[ 0 ] ) && 0 === el.children[ 0 ].children.indexOf( headOf( el.children[ 0 ] ) ), every: el.children.every( ( item ) => !! headOf( item ) ) };
+		} );
+		check( 'editor', 'a new item holds a Header, a Body and a Footer container; the Header is hidden until switched on, then shows at once', 'rf-dc-head,rf-dc-body,rf-dc-foot' === edParts.fresh && false === edParts.before && true === edParts.after, JSON.stringify( edParts ) );
+		check( 'editor', 'switching Header on adds one, first, to an item that has none', edParts.readded && edParts.every, JSON.stringify( edParts ) );
+
+		// 0.174.0: slide controls in the preview, shown as soon as they are switched on, and working.
+		await p.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( window.__dc ), settings: { sc_show: 'yes' } } ) );
+		await p.waitForTimeout( 2000 );
+		const edSc = await frame.evaluate( async () => {
+			const box = document.querySelector( '.rf-dc-sc' );
+			const list = document.querySelector( '.rf-dc' );
+			const before = box && box.classList.contains( 'is-on' ) ? box.querySelector( '.rf-dc-sc__count' ).textContent : null;
+			box.querySelector( '.rf-dc-sc__next' ).dispatchEvent( new MouseEvent( 'click', { bubbles: true } ) );
+			await new Promise( ( r ) => setTimeout( r, 900 ) );
+			return { before, after: box.querySelector( '.rf-dc-sc__count' ).textContent, scrollLeft: Math.round( list.scrollLeft ) };
+		} );
+		check( 'editor', 'Slide controls show in the preview as soon as they are switched on, and Next works there', /^01\//.test( edSc.before || '' ) && /^02\//.test( edSc.after ) && edSc.scrollLeft > 50, JSON.stringify( edSc ) );
+		await p.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( window.__dc ), settings: { sc_place: 'bottom', sc_align: 'left' } } ) );
+		await p.waitForTimeout( 900 );
+		const edBelow = await frame.evaluate( () => {
+			const box = document.querySelector( '.rf-dc-sc' ).getBoundingClientRect();
+			const list = document.querySelector( '.rf-dc' ).getBoundingClientRect();
+			const frameBox = document.querySelector( '.rf-dc-frame' ).getBoundingClientRect();
+			return { below: Math.round( box.top - list.bottom ), left: Math.round( box.left - frameBox.left ) };
+		} );
+		check( 'editor', 'Place: Outside, bottom, at the left shows at once in the preview', edBelow.below >= 12 && Math.abs( edBelow.left ) <= 2, JSON.stringify( edBelow ) );
+		await frame.locator( '.rf-dc-frame' ).screenshot( { path: join( SHOTS, 'editor-controls.png' ) } );
 
 		await p.evaluate( () => refraction.changeDeviceMode( 'mobile' ) );
 		await p.waitForTimeout( 1500 );

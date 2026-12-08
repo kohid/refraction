@@ -344,6 +344,12 @@ const PRESETS = {
 			const items = ( n ) => Array.from( { length: n }, ( _, i ) => ( { _id: id(), item_title: `Item #${ i + 1 }` } ) );
 			return [
 				widget( 'refraction-dynamic-container', { items: items( 6 ), layout: 'scroll', show: 3.2, bleed: 'edges', bleed_mobile: 'edges' }, '.rf-dc > .e-con', Array.from( { length: 6 }, ( _, i ) => card( i + 1 ) ), [ 'Service 1' ] ),
+				// 0.174.0: slide controls (inside, at the right; below on phones) and a header and footer in each item.
+				widget( 'refraction-dynamic-container', { items: items( 5 ), layout: 'scroll', show: 2.5, sc_show: 'yes', use_header: 'yes', use_footer: 'yes' }, '.rf-dc-sc.is-on .rf-dc-sc__play', Array.from( { length: 5 }, ( _, i ) => ( { ...card( i + 1 ), elements: [
+					{ id: id(), elType: 'container', isInner: true, settings: { _title: 'Header', content_width: 'full', css_classes: 'rf-dc-head' }, elements: [ { id: id(), elType: 'widget', widgetType: 'heading', settings: { title: `Top ${ i + 1 }` }, elements: [] } ] },
+					{ id: id(), elType: 'container', isInner: true, settings: { _title: 'Body', content_width: 'full', css_classes: 'rf-dc-body' }, elements: [] },
+					{ id: id(), elType: 'container', isInner: true, settings: { _title: 'Footer', content_width: 'full', css_classes: 'rf-dc-foot' }, elements: [ { id: id(), elType: 'widget', widgetType: 'heading', settings: { title: `Bottom ${ i + 1 }` }, elements: [] } ] },
+				] } ) ), [ 'Top 1', 'Bottom 1', '01/05' ] ),
 				widget( 'refraction-dynamic-container', { items: items( 3 ), layout: 'grid' }, '.rf-dc > .e-con', Array.from( { length: 3 }, ( _, i ) => card( i + 1 ) ), [ 'Service 3' ] ),
 				widget( 'refraction-dynamic-tabs', {}, '' ),
 			];
