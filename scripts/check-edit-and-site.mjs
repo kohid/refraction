@@ -334,7 +334,7 @@ const PRESETS = {
 		},
 	},
 	// 0.173.0: Dynamic Container as a row out to the screen's edges (dragged with the mouse) and as a grid, with a
-	// family widget (Dynamic Tabs) on the same saved page.
+	// family widget (Dynamic Tabs) and (0.175.0) a Floating Container on the same saved page.
 	dynamic: {
 		type: 'page',
 		elements: () => {
@@ -352,6 +352,10 @@ const PRESETS = {
 				] } ) ), [ 'Top 1', 'Bottom 1', '01/05' ] ),
 				widget( 'refraction-dynamic-container', { items: items( 3 ), layout: 'grid' }, '.rf-dc > .e-con', Array.from( { length: 3 }, ( _, i ) => card( i + 1 ) ), [ 'Service 3' ] ),
 				widget( 'refraction-dynamic-tabs', {}, '' ),
+				// 0.175.0: Floating Container, three placed white cards that float (one under another on phones).
+				widget( 'refraction-floating-container', { items: items( 3 ) }, '.rf-fc > .e-con', [ [ 4, 8 ], [ 60, 4 ], [ 30, 56 ] ].map( ( [ x, y ], i ) => ( { id: id(), elType: 'container', isInner: true, settings: { _title: `Floating #${ i + 1 }`, content_width: 'full', width: { unit: '%', size: 34 }, min_height: { unit: 'px', size: 120 }, padding: { unit: 'px', top: '20', right: '20', bottom: '20', left: '20', isLinked: true }, background_background: 'classic', background_color: '#FFFFFF', position: 'absolute', _offset_x: { unit: '%', size: x }, _offset_y: { unit: '%', size: y } }, elements: [
+					{ id: id(), elType: 'widget', widgetType: 'heading', settings: { title: `Float ${ i + 1 }`, header_size: 'h3' }, elements: [] },
+				] } ) ), [ 'Float 1', 'Float 3' ] ),
 			];
 		},
 	},

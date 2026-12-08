@@ -1,0 +1,160 @@
+// Floating Container (0.175.0): a canvas (.rf-fc) of item containers, each placed by its own Advanced > Position, or
+// one under another per screen size (the Items setting writes --rf-fc-display / --rf-fc-pos / --rf-fc-sw / --rf-fc-min).
+//
+// The floating (animejs, the handler) writes --rf-fc-x, --rf-fc-y and --rf-fc-r on each item; the hover moves
+// --rf-fc-lift-now, --rf-fc-scale-now and --rf-fc-turn-now. Both go into the CSS `translate`, `rotate` and `scale`
+// properties, which add to the item's own `transform` (Advanced > Transform, Motion Effects) instead of replacing it.
+// The hover values are registered so they ease (a plain custom property cannot); they do not inherit, so an item's
+// own inner containers are not moved twice.
+
+@property --rf-fc-lift-now {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+
+@property --rf-fc-scale-now {
+	syntax: "<number>";
+	inherits: false;
+	initial-value: 1;
+}
+
+@property --rf-fc-turn-now {
+	syntax: "<angle>";
+	inherits: false;
+	initial-value: 0deg;
+}
+
+.rf-fc {
+	--rf-fc-lift: 8px;
+	--rf-fc-grow: 1.03;
+	--rf-fc-turn: 0deg;
+	--rf-fc-dim: 1;
+	--rf-fc-speed: 350ms;
+	--rf-fc-gap: 32px;
+	--rf-fc-align: center;
+
+	position: relative;
+	display: var(--rf-fc-display, block);
+	flex-direction: column;
+	align-items: var(--rf-fc-align);
+	gap: var(--rf-fc-gap);
+	min-height: var(--rf-fc-min, var(--rf-fc-h, 520px));
+	width: 100%;
+
+	> .e-con {
+		--position: var(--rf-fc-pos, absolute);
+		position: var(--rf-fc-pos, absolute);
+		width: var(--rf-fc-sw, var(--width));
+		max-width: 100%;
+		margin: 0;
+		translate: var(--rf-fc-x, 0px) calc(var(--rf-fc-y, 0px) + var(--rf-fc-lift-now));
+		rotate: calc(var(--rf-fc-r, 0deg) + var(--rf-fc-turn-now));
+		scale: var(--rf-fc-scale-now);
+		transition:
+			--rf-fc-lift-now var(--rf-fc-speed) cubic-bezier(0.22, 1, 0.36, 1),
+			--rf-fc-scale-now var(--rf-fc-speed) cubic-bezier(0.22, 1, 0.36, 1),
+			--rf-fc-turn-now var(--rf-fc-speed) cubic-bezier(0.22, 1, 0.36, 1),
+			opacity var(--rf-fc-speed) ease,
+			background var(--background-transition, 0.3s),
+			border var(--border-transition, 0.3s),
+			box-shadow var(--border-transition, 0.3s),
+			transform var(--e-con-transform-transition-duration, 0.4s);
+		will-change: translate;
+	}
+}
+
+// One under another (--rf-fc-pos: static): the free place's offsets do not move a static item, so they are kept
+// for the screen sizes where the items are free.
+
+// Pointed at with a mouse (touch screens: no hover, so nothing sticks after a tap).
+@media (hover: hover) {
+	.rf-fc > .e-con:hover {
+		--rf-fc-lift-now: calc(-1 * var(--rf-fc-lift));
+		--rf-fc-scale-now: var(--rf-fc-grow);
+		--rf-fc-turn-now: var(--rf-fc-turn);
+	}
+
+	.rf-fc-front-yes .rf-fc > .e-con:hover {
+		z-index: 20;
+	}
+
+	.rf-fc:has(> .e-con:hover) > .e-con:not(:hover) {
+		opacity: var(--rf-fc-dim);
+	}
+}
+
+.rf-fc > .e-con:focus-within {
+	--rf-fc-lift-now: calc(-1 * var(--rf-fc-lift));
+}
+
+// The editor's preview: the canvas shows faintly, and each free item has a grip to drag it into place.
+.refraction-element-edit-mode .rf-fc {
+	outline: 1px dashed rgba(127, 127, 127, 0.35);
+	outline-offset: -1px;
+}
+
+.rf-fc-grips {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	z-index: 30;
+}
+
+.rf-fc-grip {
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	margin: -14px 0 0 -14px;
+	padding: 0;
+	border: 2px solid #fff;
+	border-radius: 50%;
+	background: #2563eb;
+	color: #fff;
+	box-shadow: 0 2px 8px rgba(15, 23, 42, 0.35);
+	cursor: grab;
+	pointer-events: auto;
+	touch-action: none;
+	opacity: 0.85;
+	transition: opacity 0.2s, scale 0.2s;
+
+	svg {
+		width: 14px;
+		height: 14px;
+		pointer-events: none;
+	}
+
+	&:hover,
+	&.is-dragging {
+		opacity: 1;
+		scale: 1.12;
+	}
+
+	&.is-dragging {
+		cursor: grabbing;
+	}
+
+	&[hidden] {
+		display: none;
+	}
+}
+
+.rf-fc > .e-con.is-dragged {
+	z-index: 25;
+	transition: none;
+	outline: 2px solid #2563eb;
+	outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rf-fc > .e-con {
+		--rf-fc-x: 0px !important;
+		--rf-fc-y: 0px !important;
+		--rf-fc-r: 0deg !important;
+		transition-duration: 0.01ms;
+	}
+}

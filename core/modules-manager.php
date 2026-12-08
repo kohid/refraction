@@ -138,6 +138,7 @@ class Modules_Manager {
 			'focus-stack',
 			'showcase-wheel',
 			'dynamic-container',
+			'floating-container',
 			'timeline',
 			'connector',
 			'connector-steps',

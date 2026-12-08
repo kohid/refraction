@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.174.0
+Stable tag: 0.175.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,9 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.175.0 =
+* New widget, Floating Container: a canvas of containers that float gently, each an empty Container you fill with any widgets (a rating, a badge, a picture, a button). Place each one anywhere, inside the canvas or past its edges: in the editor drag its round grip (or use its arrow keys), and the place is saved for the screen size shown, as the item's Advanced > Position offsets. Floating (Content > Floating): up and down, side to side, a figure of eight, small circles or each its own way, with the distance, a little rocking, the time, out of step and each at its own speed; it holds still under the mouse. Hover (Style > Hover): lift, grow, turn, come to the front, and the others fade. Per screen size the items can sit one under another (the default on phones), where they keep floating. Plays in the editor; visitors who ask for less motion see the items still.
 
 = 0.174.0 =
 * Dynamic Container: optional Slide controls (Content > Slide controls). Previous, Play / Pause in the middle and Next buttons, and a count (02/10) under, above, before or after them. Place them inside the container at one of nine places (left, center or right; top, middle or bottom) or outside it, above or below the row, at the left, center or right, per screen size (on phones below the row by default). Choose your own icons (empty: thin line icons). Play moves on to the next item on its own (Time on each item), waits while the mouse is over it, and can start when the page opens. Looping can be turned off (then Previous and Next fade at the ends). Style > Slide controls: button and icon size, Play / Pause size and colors, corners, border, Normal and Hover colors with the global colors, the count's font and the current number's color and weight, and a box around the controls. They show only where the row scrolls sideways.
