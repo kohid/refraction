@@ -525,7 +525,7 @@ async function main() {
 			walk( w );
 			return { id: w.id, slides: w.children.length, inside: w.children.map( ( c ) => c.children.length ), unique: new Set( ids ).size === ids.length, n: ids.length };
 		} );
-		check( 'editor', 'dragged in: three slide containers, each with an eyebrow, title, text and button (unique ids)', made && 3 === made.slides && '4,4,4' === made.inside.join() && made.unique, JSON.stringify( made ) );
+		check( 'editor', 'dragged in: three empty slide containers (unique ids)', made && 3 === made.slides && '0,0,0' === made.inside.join() && made.unique, JSON.stringify( made ) );
 
 		if ( made ) {
 			const wid = made.id;
@@ -540,7 +540,7 @@ async function main() {
 				};
 			}, wid );
 			let v = await prev();
-			check( 'editor', 'the preview shows the first slide\'s widgets and three cards', 3 === v.texts && '0' === v.shown && 3 === v.cards && /Slide 1 title/i.test( v.first ), JSON.stringify( v ) );
+			check( 'editor', 'the preview shows the first slide (empty, ready for widgets) and three cards', 3 === v.texts && '0' === v.shown && 3 === v.cards, JSON.stringify( v ) );
 
 			await admin.evaluate( ( id ) => $e.run( 'panel/editor/open', { model: refraction.getContainer( id ).model, view: refraction.getContainer( id ).view } ), wid );
 			await sleep( 800 );
@@ -555,7 +555,7 @@ async function main() {
 			await admin.evaluate( () => $e.route( 'panel/elements/categories' ) );
 			await admin.fill( '#refraction-panel-elements-search-input', 'Image' );
 			await sleep( 600 );
-			await drag( admin.locator( '#refraction-panel-elements .refraction-element[data-library-element-type="image"]' ), frame().locator( `[data-id="${ slide2 }"] .refraction-widget-button` ) );
+			await drag( admin.locator( '#refraction-panel-elements .refraction-element[data-library-element-type="image"]' ), frame().locator( `[data-id="${ slide2 }"]` ), 20 );
 			const after = await admin.evaluate( ( id ) => refraction.getContainer( id ).children.map( ( c ) => c.model.get( 'widgetType' ) ), slide2 );
 			check( 'editor', 'a widget dragged from the panel lands in the shown slide', after.length === before + 1 && after.includes( 'image' ), JSON.stringify( after ) );
 
