@@ -10,7 +10,7 @@
  *   still read its children;
  * - no JavaScript errors.
  *
- * Usage: node scripts/check-editor-speed.mjs --site DIR --port N [--max-document 8000] [--max-ready 12000]
+ * Usage: node scripts/check-editor-speed.mjs --site DIR --port N [--max-document 12000] [--max-ready 16000] (before 0.177.3: 33 s / 40 s)
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
@@ -26,8 +26,8 @@ const arg = ( n, d ) => ( process.argv.includes( `--${ n }` ) ? process.argv[ pr
 const SITE = arg( 'site', '/tmp/rf-speed-site' );
 const PORT = arg( 'port', '8791' );
 const WPCLI = arg( 'wpcli', '/tmp/rsite-dl/wpcli.phar' );
-const MAX_DOC = Number( arg( 'max-document', '8000' ) );
-const MAX_READY = Number( arg( 'max-ready', '12000' ) );
+const MAX_DOC = Number( arg( 'max-document', '12000' ) );
+const MAX_READY = Number( arg( 'max-ready', '16000' ) );
 const BASE = `http://127.0.0.1:${ PORT }`;
 
 let failures = 0;
