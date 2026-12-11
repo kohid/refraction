@@ -51,9 +51,14 @@
 
 	// One slide container per slide, stacked; only the current one shows (.is-active, set by the script).
 	> .rf-tco__text {
-		padding-right: 0;
 		max-width: 100%;
 	}
+}
+
+// No right padding by default (the text runs to the cards). Set as the container's padding variable, not the
+// property, more specific than `.e-con`'s default but less than the container's own Padding, which still applies.
+.rf-ts__content > .rf-tco__text {
+	--padding-right: 0px;
 }
 
 .rf-ts .rf-ts__rail {

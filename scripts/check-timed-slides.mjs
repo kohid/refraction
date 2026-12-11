@@ -422,6 +422,21 @@ async function main() {
 		await pv.p.locator( '[data-id="wp_percent"]' ).screenshot( { path: join( SHOTS, 'progress.png' ) } );
 		await pv.ctx.close();
 
+		// ------------------------------------------------------------ a slide container's own padding (all four sides)
+		const padded = {
+			...slider( 'pad', {}, slides.slice( 0, 2 ) ),
+			elements: slides.slice( 0, 2 ).map( ( _, i ) => ( { ...content( i + 1 ), id: `padc${ i + 1 }`, settings: { ...content( i + 1 ).settings, padding: { unit: 'px', top: '11', right: '50', bottom: '13', left: '17', isLinked: false } } } ) ),
+		};
+		const padPage = page( 'Timed slides padding', row( 'pad', padded ) );
+		const pp = await visit( padPage.url );
+		const pads = await pp.p.evaluate( () => {
+			const el = document.querySelector( '[data-id="padc1"]' );
+			const cs = getComputedStyle( el );
+			return [ cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft ].join( ' ' );
+		} );
+		check( 'padding', "a slide container's own padding applies on every side (11 50 13 17), the right one too", '11px 50px 13px 17px' === pads, pads );
+		await pp.ctx.close();
+
 		// ------------------------------------------------------------ per view: Layout, Padding, Cards and arrows (0.133.0)
 		const longText = 'Loch Ness is one of the most famous natural landmarks in Scotland and attracts visitors from all over the world. Our tour offers a comfortable and enjoyable way to explore the area with a knowledgeable local guide who knows the history, legends and best viewpoints. Highlights include the castle, the loch and the glens.';
 		const views = slider( 'v', {

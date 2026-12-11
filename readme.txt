@@ -48,6 +48,8 @@ Other things you may notice that are not Refraction's own services: the editor l
 
 = 0.177.2 =
 * Repeater items that were never opened in the editor (a widget's default items, or a page built by Ask Claude, the MCP server or an import) now each get their own id, so their own styles apply: Phone Showcase's default floating cards no longer pile up past the phone and push the page sideways.
+* Timed Slides: a slide container's own right padding applies (it was always 0; the default stays 0).
+* A settings audit of every widget (selectors, manual and Global Colors, hover, entrance animations, container padding) in Edit Mode and on the site: `docs/refraction/widget-settings-audit.md`, tools in `scripts/audit-settings/`.
 
 = 0.177.1 =
 * Ask Claude and the MCP server: an image left empty on purpose (such as an image box whose card shows its photo as the background) stays empty instead of turning into the placeholder picture. A gallery keeps only library images.

@@ -1,0 +1,10 @@
+const { chromium } = require('playwright'); const fs=require('fs');
+const pages=Object.fromEntries(fs.readFileSync('pages.txt','utf8').trim().split(/\s+/).map(s=>s.split('=')));
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1440,height:900}});
+await p.goto(`${process.env.BASE || 'http://127.0.0.1:8791'}/?page_id=${pages.A}`,{waitUntil:'networkidle'});
+const r=await p.evaluate(()=>{const pad=e=>{const i=e.classList.contains('e-con-boxed')?e.querySelector(':scope>.e-con-inner'):null;const c=getComputedStyle(e),ci=i?getComputedStyle(i):c;return [ci.paddingTop,c.paddingRight,ci.paddingBottom,c.paddingLeft].map(v=>parseInt(v)).join('/');const _x=()=>{return [c.paddingTop,c.paddingRight,c.paddingBottom,c.paddingLeft].map(v=>parseInt(v)).join('/')}};
+ const own=document.querySelector('.refraction-element-4164d83');
+ const inner=[...document.querySelectorAll('.refraction-widget .e-con, .refraction-widget .refraction-element[data-element_type="container"]')].map(e=>({w:e.closest('.refraction-widget').dataset.widget_type, pad:pad(e)}));
+ const by={}; inner.forEach(i=>{(by[i.w]=by[i.w]||new Set()).add(i.pad)});
+ return {own:pad(own), inner:Object.fromEntries(Object.entries(by).map(([k,v])=>[k,[...v]]))};});
+console.log(JSON.stringify(r,null,1));await b.close();})();
