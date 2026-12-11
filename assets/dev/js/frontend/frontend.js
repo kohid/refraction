@@ -118,7 +118,20 @@ export default class Frontend extends refractionModules.ViewModule {
 	}
 
 	getCurrentDeviceMode() {
-		return getComputedStyle( this.elements.$deviceMode[ 0 ], ':after' ).content.replace( /"/g, '' );
+		// Reading the computed style forces the browser to recalculate styles, and every handler asks while the page is
+		// being set up. The breakpoints depend on the width only, so the answer is kept until the width changes.
+		const width = window.innerWidth;
+
+		if ( this.deviceModeCache && width === this.deviceModeCache.width ) {
+			return this.deviceModeCache.mode;
+		}
+
+		const mode = getComputedStyle( this.elements.$deviceMode[ 0 ], ':after' ).content.replace( /"/g, '' );
+
+		// An empty answer (the stylesheet not loaded yet) is not kept.
+		this.deviceModeCache = mode ? { width, mode } : null;
+
+		return mode;
 	}
 
 	getDeviceSetting( deviceMode, settings, settingKey ) {

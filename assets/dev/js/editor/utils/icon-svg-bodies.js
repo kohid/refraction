@@ -38,9 +38,22 @@ export function svgMarkup( library, name, onLoad ) {
 		return null;
 	}
 
-	const body = loaded[ name ];
+	let body = loaded[ name ];
+	let fill = '';
 
-	return body ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ library.viewBox || '0 0 24 24' }" width="1em" height="1em">${ body }</svg>` : '';
+	if ( ! body ) {
+		return '';
+	}
+
+	// A body wrapped in <g fill="currentColor"> (Phosphor): the fill goes on the <svg>, as the PHP drawing does.
+	const open = '<g fill="currentColor">';
+
+	if ( body.startsWith( open ) && body.endsWith( '</g>' ) && -1 === body.indexOf( '<g', 1 ) ) {
+		body = body.slice( open.length, -4 );
+		fill = ' fill="currentColor"';
+	}
+
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ library.viewBox || '0 0 24 24' }" width="1em" height="1em"${ fill }>${ body }</svg>`;
 }
 
 export function loadBodies( library ) {

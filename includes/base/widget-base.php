@@ -182,6 +182,21 @@ abstract class Widget_Base extends Element_Base {
 		return $stack;
 	}
 
+	/**
+	 * Whether the widget draws an extra `.refraction-widget-container` div inside its element (0.178.0).
+	 *
+	 * Refraction's own widgets (the modules) draw without it once optimized markup is on, as the core widgets do: one
+	 * node less per widget, and its Advanced styles (padding, background, border) go on the element itself through
+	 * the `common-optimized` stack. A widget that needs the wrapper says so by overriding this.
+	 */
+	public function has_widget_inner_wrapper(): bool {
+		if ( 0 === strpos( static::class, 'Refraction\\Modules\\' ) ) {
+			return ! Plugin::$instance->experiments->is_feature_active( 'e_optimized_markup' );
+		}
+
+		return parent::has_widget_inner_wrapper();
+	}
+
 	private function get_common_widget_name() {
 		if ( Plugin::$instance->experiments->is_feature_active( 'e_optimized_markup' ) ) {
 			return $this->has_widget_inner_wrapper() ? 'common' : 'common-optimized';

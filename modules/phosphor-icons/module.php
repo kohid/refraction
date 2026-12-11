@@ -102,7 +102,17 @@ class Module extends BaseModule {
 		$attributes['aria-hidden'] = 'true';
 		$tag = in_array( $tag, [ 'i', 'span', 'div' ], true ) ? $tag : 'i';
 
-		return '<' . $tag . ' ' . Utils::render_html_attributes( $attributes ) . '><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="1em" height="1em">' . $body . '</svg></' . $tag . '>';
+		// The icon data wraps every body in <g fill="currentColor">: the fill goes on the <svg> instead, one node less per
+		// icon (the editor's drawing does the same, assets/dev/js/editor/utils/icon-svg-bodies.js).
+		$fill = '';
+		$open = '<g fill="currentColor">';
+
+		if ( 0 === strpos( $body, $open ) && '</g>' === substr( $body, -4 ) && false === strpos( $body, '<g', 1 ) ) {
+			$body = substr( $body, strlen( $open ), -4 );
+			$fill = ' fill="currentColor"';
+		}
+
+		return '<' . $tag . ' ' . Utils::render_html_attributes( $attributes ) . '><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="1em" height="1em"' . $fill . '>' . $body . '</svg></' . $tag . '>';
 	}
 
 	/** "rf-ph rf-ph-car" is "car". */

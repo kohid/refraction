@@ -3475,16 +3475,27 @@
 		search.placeholder = i18n.countrySearch || 'Search countries';
 		empty.textContent = i18n.countryNone || 'No country matches.';
 
-		Array.from( select.options ).filter( ( o ) => '' !== o.value ).forEach( ( o ) => {
-			const li = doc.createElement( 'li' );
-			li.className = 'rfb-cp-option';
-			li.id = uid + '-' + o.value;
-			li.setAttribute( 'role', 'option' );
-			li.dataset.value = o.value;
-			li.innerHTML = '<img alt="" loading="lazy" width="22" height="16" src="' + flagUrl( o.value ) + '"><span></span>';
-			li.querySelector( 'span' ).textContent = o.textContent;
-			list.appendChild( li );
-		} );
+		// The list (about 250 countries, 750 nodes with their flags) is built the first time it opens, not on page load.
+		const fill = () => {
+			if ( list.children.length ) {
+				return;
+			}
+
+			const items = doc.createDocumentFragment();
+
+			Array.from( select.options ).filter( ( o ) => '' !== o.value ).forEach( ( o ) => {
+				const li = doc.createElement( 'li' );
+				li.className = 'rfb-cp-option';
+				li.id = uid + '-' + o.value;
+				li.setAttribute( 'role', 'option' );
+				li.dataset.value = o.value;
+				li.innerHTML = '<img alt="" loading="lazy" width="22" height="16" src="' + flagUrl( o.value ) + '"><span></span>';
+				li.querySelector( 'span' ).textContent = o.textContent;
+				items.appendChild( li );
+			} );
+			list.appendChild( items );
+			show();
+		};
 
 		select.classList.add( 'rfb-cp-native' );
 		select.tabIndex = -1;
@@ -3539,6 +3550,7 @@
 		};
 
 		const open = () => {
+			fill();
 			pop.hidden = false;
 			button.setAttribute( 'aria-expanded', 'true' );
 			search.value = '';

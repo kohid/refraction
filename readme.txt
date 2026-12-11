@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.178.0
+Stable tag: 0.178.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,12 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.178.1 =
+* Lighter pages: Refraction's own widgets no longer draw an extra wrapper div inside each element (their Advanced padding, background and border now sit on the element itself; saved pages get fresh CSS with the update). A page with every widget went from 5,160 to 4,390 nodes.
+* Country field: the list of countries with their flags (about 750 nodes) is built when a visitor first opens it, not on page load.
+* Phosphor icons are drawn with one node less each.
+* The front-end script reads the current screen size once per window width instead of recalculating the page's styles each time a widget asks.
 
 = 0.178.0 =
 * New Style > Floating on every widget and container, right after Hover animation: make anything drift gently and endlessly (Up and down, Side to side, Figure of eight, Small circles, Breathe, Rock), with its distance, growth, tilt and speed. Choose when it floats: always, while hovered (a tap on phones), while it is active (inside the open tab or accordion item, the current slide or menu item, a chosen option) or while selected (a click starts and stops it). Neighbours float out of step, it eases in and out, plays in Edit Mode as soon as it is chosen, pauses off screen, adds up with Scrolling Effects and stays still for visitors who ask for less motion. Its script loads only on pages that use it.
