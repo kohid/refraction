@@ -27,6 +27,7 @@ namespace {
 
 namespace Refraction\Tests\DynamicTags {
 
+	use Refraction\Modules\DynamicTags\Classes\Business_Details;
 	use Refraction\Modules\DynamicTags\Classes\Contact_Url;
 	use Refraction\Modules\DynamicTags\Classes\Context;
 	use Refraction\Modules\DynamicTags\Classes\Value;
@@ -125,6 +126,20 @@ namespace Refraction\Tests\DynamicTags {
 	check( 'timestamp from unix number', Value::to_timestamp( 1700000000 ), 1700000000 );
 	check( 'timestamp from junk', Value::to_timestamp( 'someday' ), null );
 	check( 'timestamp from empty', Value::to_timestamp( '' ), null );
+
+	// Business Details (Site Settings > Business Details), 0.177.0.
+	$biz = [ 'business_phone' => '+44 20 7946 0321', 'business_whatsapp' => '+44 7700 900321', 'business_email' => 'hello@example.co.uk', 'business_address' => "1 Example Road\nLondon", 'business_area' => 'Greater London', 'business_hours' => "Mon-Fri: 8am-6pm\nSat: 9am-2pm", 'business_facebook' => 'https://facebook.com/example', 'business_instagram' => 'javascript:alert(1)' ];
+	check( 'business: a field reads its setting', Business_Details::text( $biz, 'area' ), 'Greater London' );
+	check( 'business: an unknown field is empty', Business_Details::text( $biz, 'secret' ), '' );
+	check( 'business: a missing value is empty', Business_Details::text( $biz, 'name' ), '' );
+	check( 'business: phone link', Business_Details::link( $biz, 'phone' ), 'tel:+442079460321' );
+	check( 'business: whatsapp link', Business_Details::link( $biz, 'whatsapp' ), 'https://wa.me/447700900321' );
+	check( 'business: email link', Business_Details::link( $biz, 'email' ), 'mailto:hello@example.co.uk' );
+	check( 'business: address opens a map search', Business_Details::link( $biz, 'address' ), 'https://www.google.com/maps/search/?api=1&query=1%20Example%20Road%2C%20London' );
+	check( 'business: social link kept when it is a web address', Business_Details::link( $biz, 'facebook' ), 'https://facebook.com/example' );
+	check( 'business: a social link that is not a web address is empty', Business_Details::link( $biz, 'instagram' ), '' );
+	check( 'business: a text-only field has no link', Business_Details::link( $biz, 'hours' ), '' );
+	check( 'business: fields that make links', Business_Details::link_fields(), [ 'phone', 'whatsapp', 'email', 'address', 'facebook', 'instagram' ] );
 
 	echo "\n$total checks, $fail failed\n";
 	exit( $fail ? 1 : 0 );

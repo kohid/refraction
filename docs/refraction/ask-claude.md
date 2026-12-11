@@ -67,7 +67,7 @@ Refraction is also an MCP server (Model Context Protocol, Streamable HTTP, state
 
 | Tool | Does |
 | --- | --- |
-| `get_format`, `get_site`, `list_widgets`, `get_widget_controls` | the element format and content rules, version, global colors and fonts, the widget catalog, and compact settings of chosen widgets (`*` = has tablet/mobile copies) |
+| `get_format`, `get_site`, `list_widgets`, `get_widget_controls` | the element format and content rules, version, global colors and fonts, the site's real screen sizes (`breakpoints`), the business details from Site Settings (`business`), the widget catalog, and compact settings of chosen widgets (`*` = has tablet/mobile copies) |
 | `list_media`, `upload_media` | library files (images, video, .glb) with ids; add a file from a URL or base64 (normal upload checks) |
 | `list_pages`, `get_page` | pages and a page's saved element tree |
 | `save_draft` | creates or replaces a draft page made through MCP (never publishes, never touches other pages), checked by `Layout_Sanitizer`; returns a **secret preview link** (`?page_id=ID&rf_preview=KEY`, `Classes\Draft_Preview`: works without login, renewed on every save, noindex, no-store) and what was left out |
@@ -127,3 +127,7 @@ Tests point the SDK at a local fake API with the constant `REFRACTION_CLAUDE_BAS
 ### Replacing and withdrawing proposals (0.148.0)
 
 `propose_to_page` deletes this account's earlier proposals for the same page that are still ready (not inserted) and lists them under `replaced`; `decline_request` on such a proposal withdraws it (`{"withdrawn": id}`). Other requests are declined as before.
+
+## Business details in designs
+
+An answer may show the site's business details (Site Settings > Business Details) live instead of as typed text: on a control that takes dynamic content, `"__dynamic__": {"<control>": {"tag": "business-detail", "detail": "phone", "fallback": "020 7946 0000"}}` for text, or `{"tag": "business-link", "detail": "phone"}` for a link (phone, whatsapp, email, address, facebook, instagram). `before` / `after` are allowed too, and the shortcode form `[refraction-tag ...]` is read as well. Any other tag, a detail that does not exist, or a control without dynamic content is dropped (listed as ignored). Keep the control's own value filled with the same text, so the page reads right on a site without the details. `get_site` returns the current details under `business`.

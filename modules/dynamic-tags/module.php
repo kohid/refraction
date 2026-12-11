@@ -150,6 +150,7 @@ class Module extends BaseModule {
 			'Site_Tagline',
 			'Site_Url',
 			'Site_Logo',
+			'Business_Detail',
 			'Current_Date_Time',
 			'Request_Parameter',
 			'Shortcode',
@@ -162,6 +163,7 @@ class Module extends BaseModule {
 			'Archive_Meta',
 			// Actions and URLs.
 			'Contact_Url',
+			'Business_Link',
 			'Internal_Url',
 			'Lightbox',
 			'Popup',

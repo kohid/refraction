@@ -13,6 +13,8 @@ function wp_strip_all_tags( $text ) { return trim( strip_tags( $text ) ); }
 function sanitize_key( $key ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $key ) ); }
 
 require $root . '/modules/ask-claude/classes/icon-sets.php';
+require $root . '/modules/dynamic-tags/classes/contact-url.php';
+require $root . '/modules/dynamic-tags/classes/business-details.php';
 require $root . '/modules/ask-claude/classes/layout-sanitizer.php';
 require $root . '/modules/ask-claude/classes/claude-builder.php';
 require $root . '/modules/ask-claude/classes/prompt-builder.php';
@@ -194,6 +196,32 @@ $g_bad = $sg->settings( [ 'transition' => 'spin' ], $grouped );
 t( 'grouped select options: a value from any group is kept', 'slide-up' === ( $g_ok['transition'] ?? '' ) && 'zoom-in' === ( $g_zoom['transition'] ?? '' ) );
 t( 'grouped select options: a value from no group is still dropped', ! isset( $g_bad['transition'] ) );
 t( 'grouped select options: Claude is shown the grouped values', [ 'fade', 'slide-up', 'zoom-in' ] === L::option_keys( $grouped['transition'] ) );
+
+// 0.177.0: a setting may show a business detail (Site Settings > Business Details) through its dynamic tag.
+$dyn_controls = [ 'title' => [ 'type' => 'textarea', 'dynamic' => [ 'active' => true ] ], 'link' => [ 'type' => 'url', 'dynamic' => [ 'active' => true ] ], 'plain' => [ 'type' => 'text' ], 'size' => [ 'type' => 'select', 'options' => [ 'a' => 'A' ], 'dynamic' => [ 'active' => true ] ] ];
+$sd = new L( function () { return null; }, function () { return ''; } );
+$d = $sd->settings( [ 'title' => '020 7946 0321', 'link' => [ 'url' => '' ], '__dynamic__' => [
+	'title' => [ 'tag' => 'business-detail', 'detail' => 'phone', 'fallback' => '020 7946 0321' ],
+	'link' => [ 'tag' => 'business-link', 'detail' => 'phone' ],
+	'plain' => [ 'tag' => 'business-detail', 'detail' => 'email' ],
+	'size' => [ 'tag' => 'business-detail', 'detail' => 'email' ],
+] ], $dyn_controls );
+$tag_of = function ( $text ) { preg_match( '/name="([^"]*)" settings="([^"]*)"\]/', (string) $text, $m ); return $m ? [ $m[1], json_decode( urldecode( $m[2] ), true ) ] : null; };
+$t_title = $tag_of( $d['__dynamic__']['title'] ?? '' );
+$t_link = $tag_of( $d['__dynamic__']['link'] ?? '' );
+t( 'dynamic: a text setting shows a business detail, with its fallback', [ 'business-detail', [ 'detail' => 'phone', 'fallback' => '020 7946 0321' ] ] === $t_title );
+t( 'dynamic: a link setting gets a business link', [ 'business-link', [ 'detail' => 'phone' ] ] === $t_link );
+t( 'dynamic: the tag text is the page builder\'s own shortcode', 1 === preg_match( '/^\[refraction-tag id="[a-f0-9]{7}" name="business-detail" settings="[^"]*"\]$/', $d['__dynamic__']['title'] ?? '' ) );
+t( 'dynamic: not on a setting that takes no tags, nor on a choice', ! isset( $d['__dynamic__']['plain'] ) && ! isset( $d['__dynamic__']['size'] ) );
+$d2 = $sd->settings( [ '__dynamic__' => [
+	'title' => [ 'tag' => 'post-custom-field', 'key' => 'secret' ],
+	'link' => [ 'tag' => 'business-link', 'detail' => 'hours' ],
+] ], $dyn_controls );
+t( 'dynamic: other tags, and a link from a field that makes none, are dropped', ! isset( $d2['__dynamic__'] ) );
+$d3 = $sd->settings( [ '__dynamic__' => [ 'title' => '[refraction-tag id="1234567" name="business-detail" settings="%7B%22detail%22%3A%22area%22%7D"]' ] ], $dyn_controls );
+t( 'dynamic: the shortcode form is read too', [ 'business-detail', [ 'detail' => 'area' ] ] === $tag_of( $d3['__dynamic__']['title'] ?? '' ) );
+$d4 = $sd->settings( [ '__dynamic__' => [ 'title' => [ 'tag' => 'business-detail', 'detail' => 'phone', 'fallback' => '<script>x</script>Call us', 'before' => 'Tel: ' ] ] ], $dyn_controls );
+t( 'dynamic: the fallback and before text are plain text', [ 'business-detail', [ 'detail' => 'phone', 'fallback' => 'Call us', 'before' => 'Tel: ' ] ] === $tag_of( $d4['__dynamic__']['title'] ?? '' ) );
 
 // Items of nested widgets (accordion titles) are kept like repeater items.
 $sx = new L( function () { return null; }, function () { return ''; } );

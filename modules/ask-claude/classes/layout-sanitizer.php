@@ -182,6 +182,16 @@ class Layout_Sanitizer {
 				continue;
 			}
 
+			if ( '__dynamic__' === $name ) {
+				$dynamic = $this->dynamic_refs( (array) $value, $controls );
+
+				if ( $dynamic ) {
+					$out['__dynamic__'] = $dynamic;
+				}
+
+				continue;
+			}
+
 			$control = $controls[ $name ] ?? self::device_copy_of( $name, $controls );
 
 			if ( is_array( $control ) && 'hidden' === ( $control['type'] ?? '' ) && in_array( $name, self::KEEP_HIDDEN, true ) && is_string( $value ) ) {
@@ -209,6 +219,70 @@ class Layout_Sanitizer {
 		}
 
 		return $out;
+	}
+
+	/**
+	 * Settings shown through a dynamic tag: only the site's business details (Site Settings >
+	 * Business Details), Business Detail on a text setting and Business Link on a link, on
+	 * settings that take tags. Given as {"tag", "detail", "fallback"?, "before"?, "after"?}
+	 * or as the page builder's own [refraction-tag ...] text; stored as that text.
+	 */
+	private function dynamic_refs( array $refs, array $controls ): array {
+		$out = [];
+
+		foreach ( $refs as $name => $ref ) {
+			$control = $controls[ $name ] ?? null;
+
+			if ( ! is_array( $control ) || empty( $control['dynamic']['active'] ) ) {
+				continue;
+			}
+
+			if ( is_string( $ref ) ) {
+				$ref = self::tag_text_to_ref( $ref );
+			}
+
+			if ( ! is_array( $ref ) ) {
+				continue;
+			}
+
+			$type = (string) ( $control['type'] ?? '' );
+			$tag = (string) ( $ref['tag'] ?? '' );
+			$detail = (string) ( $ref['detail'] ?? '' );
+
+			if ( 'url' === $type ) {
+				$ok = 'business-link' === $tag && in_array( $detail, \Refraction\Modules\DynamicTags\Classes\Business_Details::link_fields(), true );
+			} else {
+				$ok = 'business-detail' === $tag && in_array( $type, [ 'text', 'textarea', 'wysiwyg' ], true ) && in_array( $detail, \Refraction\Modules\DynamicTags\Classes\Business_Details::FIELDS, true );
+			}
+
+			if ( ! $ok ) {
+				$this->ignore( '__dynamic__.' . $name );
+				continue;
+			}
+
+			$settings = [ 'detail' => $detail ];
+
+			foreach ( [ 'fallback', 'before', 'after' ] as $key ) {
+				if ( isset( $ref[ $key ] ) && is_scalar( $ref[ $key ] ) && '' !== trim( (string) $ref[ $key ] ) ) {
+					$settings[ $key ] = $this->inline( (string) $ref[ $key ] );
+				}
+			}
+
+			$out[ $name ] = sprintf( '[refraction-tag id="%s" name="%s" settings="%s"]', substr( bin2hex( random_bytes( 4 ) ), 0, 7 ), $tag, urlencode( (string) json_encode( $settings, JSON_FORCE_OBJECT ) ) );
+		}
+
+		return $out;
+	}
+
+	/** The page builder's [refraction-tag ...] text as {"tag", ...settings}, or null. */
+	private static function tag_text_to_ref( string $text ) {
+		if ( 1 !== preg_match( '/^\[refraction-tag id="[^"]*" name="([a-z0-9-]+)" settings="([^"]*)"\]$/', trim( $text ), $m ) ) {
+			return null;
+		}
+
+		$settings = json_decode( urldecode( $m[2] ), true );
+
+		return is_array( $settings ) ? [ 'tag' => $m[1] ] + $settings : null;
 	}
 
 	/** References to the site's global colors and fonts ("globals/colors?id=primary") on color/typography controls. */

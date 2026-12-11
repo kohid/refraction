@@ -205,6 +205,7 @@ class Kit extends PageBase {
 			'theme-style-images' => Tabs\Theme_Style_Images::class,
 			'theme-style-form-fields' => Tabs\Theme_Style_Form_Fields::class,
 			'settings-site-identity' => Tabs\Settings_Site_Identity::class,
+			'settings-business-details' => Tabs\Settings_Business_Details::class,
 			'settings-background' => Tabs\Settings_Background::class,
 			'settings-layout' => Tabs\Settings_Layout::class,
 			'settings-lightbox' => Tabs\Settings_Lightbox::class,

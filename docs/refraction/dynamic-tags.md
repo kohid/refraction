@@ -21,10 +21,19 @@ these types: text, textarea, WYSIWYG, URL, media (image), gallery, number, color
 |---|---|
 | Post | Post Title, Excerpt, Content, Date, Modified Date, Time, Featured Image, URL, ID, Terms, Comments Number, Custom Field, Custom Field (URL / Color / Image / Gallery) |
 | Author | Name, Bio, Avatar, Meta, URL (archive or website) |
-| Site | Site Title, Tagline, URL, Logo, Current Date Time, Request Parameter (GET or POST), Shortcode, Page Title, Visitor Info |
+| Site | Site Title, Tagline, URL, Logo, Business Detail, Current Date Time, Request Parameter (GET or POST), Shortcode, Page Title, Visitor Info |
 | Archive | Title, Description, URL, Meta (term field) |
-| Actions and URLs | Contact URL (email, phone, SMS, WhatsApp, Skype), Internal URL (post, term archive, author archive), Lightbox (image or video), Popup (see below) |
+| Actions and URLs | Contact URL (email, phone, SMS, WhatsApp, Skype), Business Link, Internal URL (post, term archive, author archive), Lightbox (image or video), Popup (see below) |
 | Advanced Custom Fields | ACF Text, Number, URL, Image, Gallery, Color, Date; present only while the ACF plugin is active |
+
+## Business details
+
+**Site Settings > Business Details** (kit tab `settings-business-details`, controls `business_<field>`) holds the business name, phone, WhatsApp, email, address, service area, opening hours, Facebook and Instagram, entered once for the whole site. Two tags read them (`Classes\Business_Details` holds the list and the link rules):
+
+- **Business Detail** (`business-detail`, text): any one detail as text; the address and hours keep their line breaks.
+- **Business Link** (`business-link`, URL): phone → `tel:`, WhatsApp → `wa.me`, email → `mailto:`, address → a map search, Facebook / Instagram → the page (only `http(s)` links).
+
+Change a detail and every page that shows it follows. While a detail is empty the tag's **Fallback** shows. Ask Claude and the MCP server may use both tags (see [ask-claude.md](ask-claude.md)). Check: `scripts/check-business-details.mjs`; logic tests in `scripts/test-dynamic-tags.php`.
 
 ## Which post a tag talks about
 

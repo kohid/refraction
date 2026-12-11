@@ -25,7 +25,7 @@ class Mcp_Tools {
 
 		return [
 			'get_format' => [ 'How to write Refraction elements (containers, widgets, setting values, group controls, responsive copies) and the content rules. Read it once before building.', [], 'format' ],
-			'get_site' => [ 'The site: Refraction version, address, the global colors and fonts (use them through __globals__), and the page templates.', [], 'site' ],
+			'get_site' => [ 'The site: Refraction version, address, the global colors and fonts (use them through __globals__), the page templates, the screen sizes, and the business details (Site Settings > Business Details, shown through __dynamic__ tags).', [], 'site' ],
 			'list_widgets' => [ 'Every widget that may be used: name - title (keywords) [holds containers].', [], 'widgets' ],
 			'get_widget_controls' => [ 'The settings of some widgets and/or "container", compact: name:type(allowed options), * when it has _tablet and _mobile copies; plus the fields of group controls and the settings every widget shares.', [ 'widgets' => [ 'type' => 'array', 'items' => $string ] ], 'controls', [ 'widgets' ] ],
 			'list_icons' => [ 'Refraction\'s own icons (Solar and Phosphor) whose names contain the words searched, with the value to use: {"value": "rf-solar rf-solar-<name>", "library": "solar-bold-duotone"} (styles bold-duotone, line-duotone, bold, linear, outline, broken) or {"value": "rf-ph rf-ph-<name>", "library": "phosphor-bold"} (weights regular, bold, fill, duotone, light, thin). Prefer them to Font Awesome.', [ 'search' => $string ], 'icons', [ 'search' ] ],
@@ -102,7 +102,33 @@ class Mcp_Tools {
 			'url' => home_url( '/' ),
 			'globals' => $specs->globals(),
 			'templates' => [ 'canvas' => 'Only the page content (no theme header or footer)', 'full-width' => 'Theme header and footer, content full width', 'default' => 'The theme\'s own page template' ],
-			'breakpoints' => [ 'mobile' => 767, 'tablet' => 1024 ],
+			'breakpoints' => self::breakpoints_list(),
+			'business' => self::business(),
+		];
+	}
+
+	/** Each active screen size's setting suffix (_tablet, _mobile, ...) and its max width. */
+	private static function breakpoints_list(): array {
+		$out = [];
+
+		foreach ( \Refraction\Plugin::$instance->breakpoints->get_active_breakpoints() as $name => $breakpoint ) {
+			$out[ $name ] = (int) $breakpoint->get_value();
+		}
+
+		return $out;
+	}
+
+	/** Site Settings > Business Details, and how a design shows them. */
+	private static function business(): array {
+		$values = [];
+
+		foreach ( \Refraction\Modules\DynamicTags\Classes\Business_Details::from_kit() as $key => $value ) {
+			$values[ substr( $key, 9 ) ] = $value;
+		}
+
+		return [
+			'details' => $values,
+			'use' => 'Show a detail with "__dynamic__": {"<text setting>": {"tag": "business-detail", "detail": "<field>", "fallback": "<text shown while the detail is empty>"}} or {"<link setting>": {"tag": "business-link", "detail": "phone|whatsapp|email|address|facebook|instagram"}}; keep the setting itself filled with the same text too. Changes in Site Settings then reach the page.',
 		];
 	}
 
