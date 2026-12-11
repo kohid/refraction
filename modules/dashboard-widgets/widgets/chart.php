@@ -244,7 +244,7 @@ class Chart extends Widget_Base {
 
 		// Style tab, at the top of the element's one Reveal animation section in the panel (0.152.0).
 		$this->start_controls_section( 'section_reveal', [ 'label' => esc_html__( 'Reveal animation', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE, 'rf_reveal_part' => true ] );
-		$this->add_control( 'animate', [ 'label' => esc_html__( 'Draw In When Shown', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'default' => 'yes' ] );
+		$this->add_control( 'animate', [ 'label' => esc_html__( 'Draw In When Shown', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'default' => '' ] );
 		$this->end_controls_section();
 
 		$this->add_card_style_controls();
@@ -401,7 +401,7 @@ class Chart extends Widget_Base {
 			'<figure class="rf-chart rf-chart--%1$s rf-chart--legend-%2$s%3$s%4$s" data-rf-chart="%5$s">',
 			esc_attr( $type ),
 			esc_attr( $legend ),
-			'yes' === ( $s['animate'] ?? 'yes' ) ? ' rf-chart--animate' : '',
+			'yes' === ( $s['animate'] ?? '' ) ? ' rf-chart--animate' : '',
 			'yes' === ( $s['grid'] ?? 'yes' ) ? '' : ' rf-chart--no-grid',
 			esc_attr( wp_json_encode( $tip ) )
 		);

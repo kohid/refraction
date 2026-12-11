@@ -1,0 +1,314 @@
+#!/usr/bin/env node
+/**
+ * Floating (0.178.0), SQLite test site, Chromium: Style > Floating on every widget and container.
+ * - the script loads only on pages that use it;
+ * - Always: a heading floats up and down; two neighbours float out of step;
+ * - While the pointer is on it: still until hovered, floats while hovered, eases back after;
+ * - Once clicked or tapped: a click starts it (Breathe: it grows and shrinks), a second click stops it;
+ * - While it is active: floats while the item it sits in is marked open / current, stops after;
+ * - with Scrolling Effects on the same element, both add up (the float's variables are in its `translate`);
+ * - phone (390 px): a tap starts a hover float, a tap elsewhere stops it; nothing wider than the screen;
+ * - nothing floats with reduced motion;
+ * - Edit Mode: Style > Floating comes after Hover animation; a float chosen in the panel shows at once, None stops it;
+ *   the widgets' own entrances (Image Stack, Ring Diagram, Chart, Stat Card) are off until chosen.
+ *
+ * Usage: node scripts/check-floating-motion.mjs [--site /tmp/rf-fl-site] [--port 8966] [--shots /tmp/floating-motion-shots]
+ */
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire( fileURLToPath( import.meta.url ) );
+const { chromium } = require( 'playwright' );
+
+const arg = ( n, d ) => ( process.argv.includes( `--${ n }` ) ? process.argv[ process.argv.indexOf( `--${ n }` ) + 1 ] : d );
+const SITE = arg( 'site', '/tmp/rf-fl-site' );
+const PORT = arg( 'port', '8966' );
+const SHOTS = arg( 'shots', '/tmp/floating-motion-shots' );
+const WPCLI = arg( 'wpcli', '/tmp/rsite-dl/wpcli.phar' );
+const BASE = `http://127.0.0.1:${ PORT }`;
+const WPDIR = join( SITE, 'wordpress' );
+const LOG = join( SITE, 'php-error.log' );
+
+let failures = 0;
+const check = ( area, name, pass, evidence = '' ) => {
+	if ( ! pass ) {
+		failures++;
+	}
+	console.log( `${ pass ? 'ok  ' : 'FAIL' }  ${ area } / ${ name }${ pass || ! evidence ? '' : ` -- ${ String( evidence ).slice( 0, 600 ) }` }` );
+};
+const sleep = ( ms ) => new Promise( ( r ) => setTimeout( r, ms ) );
+
+function findChromium() {
+	const root = '/opt/pw-browsers';
+	if ( ! existsSync( root ) ) {
+		return undefined;
+	}
+	for ( const d of readdirSync( root ).filter( ( x ) => /^chromium-\d+$/.test( x ) ).sort().reverse() ) {
+		for ( const sub of [ 'chrome-linux64/chrome', 'chrome-linux/chrome' ] ) {
+			if ( existsSync( join( root, d, sub ) ) ) {
+				return join( root, d, sub );
+			}
+		}
+	}
+	return undefined;
+}
+
+const wp = ( args ) => execFileSync( 'php', [ '-d', 'memory_limit=512M', WPCLI, `--path=${ WPDIR }`, '--allow-root', ...args ], { encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'pipe' ] } ).trim();
+const logSize = () => ( existsSync( LOG ) ? statSync( LOG ).size : 0 );
+const logTail = ( from ) => ( existsSync( LOG ) ? readFileSync( LOG, 'utf8' ).slice( from ) : '' );
+const up = async () => {
+	try {
+		await fetch( `${ BASE }/wp-login.php` );
+		return true;
+	} catch {
+		return false;
+	}
+};
+
+function page( title, elements ) {
+	const id = wp( [ 'post', 'create', '--post_type=page', '--post_status=publish', `--post_title=${ title }`, '--porcelain' ] );
+	wp( [ 'post', 'meta', 'update', id, '_refraction_edit_mode', 'builder' ] );
+	wp( [ 'post', 'meta', 'update', id, '_refraction_template_type', 'wp-page' ] );
+	wp( [ 'post', 'meta', 'update', id, '_refraction_data', JSON.stringify( elements ) ] );
+	wp( [ 'post', 'update', id, '--page_template=refraction_canvas' ] );
+	return { id, url: `${ BASE }/?page_id=${ id }` };
+}
+
+/** The float as drawn: the element's own variables and its computed translate / rotate / scale. */
+const fl = ( locator ) => locator.evaluate( ( n ) => {
+	const cs = getComputedStyle( n );
+	const v = ( k ) => parseFloat( n.style.getPropertyValue( k ) ) || 0;
+	return { on: n.classList.contains( 'rf-fl-on' ), cls: n.classList.contains( 'rf-fl' ), x: v( '--rf-fl-x' ), y: v( '--rf-fl-y' ), r: v( '--rf-fl-r' ), s: parseFloat( n.style.getPropertyValue( '--rf-fl-s' ) ) || 1, translate: cs.translate, scale: cs.scale };
+} );
+/** Several samples over a time. */
+const samples = async ( locator, n = 6, gap = 150 ) => {
+	const out = [];
+	for ( let i = 0; i < n; i++ ) {
+		out.push( await fl( locator ) );
+		await sleep( gap );
+	}
+	return out;
+};
+const spread = ( list, key ) => Math.max( ...list.map( ( x ) => x[ key ] ) ) - Math.min( ...list.map( ( x ) => x[ key ] ) );
+
+async function main() {
+	if ( ! existsSync( join( WPDIR, 'wp-config.php' ) ) ) {
+		throw new Error( `no WordPress at ${ WPDIR }; run scripts/setup-menu-test-site.sh` );
+	}
+	mkdirSync( SHOTS, { recursive: true } );
+	let server;
+	if ( ! ( await up() ) ) {
+		server = spawn( 'php', [ '-S', `127.0.0.1:${ PORT }`, '-t', WPDIR ], { stdio: 'ignore', env: { ...process.env, PHP_CLI_SERVER_WORKERS: '4' } } );
+		for ( let i = 0; i < 50 && ! ( await up() ); i++ ) {
+			await sleep( 200 );
+		}
+	}
+
+	const logStart = logSize();
+	const browser = await chromium.launch( { executablePath: findChromium(), args: [ '--no-sandbox' ] } );
+	const errors = [];
+
+	try {
+		const box = ( id, settings, elements ) => ( { id, elType: 'container', settings: { flex_align_items: 'center', padding: { unit: 'px', top: '40', right: '30', bottom: '40', left: '30', isLinked: false }, ...settings }, elements } );
+		const w = ( id, widgetType, settings ) => ( { id, elType: 'widget', widgetType, settings, elements: [] } );
+		const demo = page( 'Floating', [
+			box( 'flb0001', { flex_direction: 'row', flex_justify_content: 'center' }, [
+				w( 'flalw01', 'heading', { title: 'Always floats', rf_float: 'bob', rf_float_distance: { unit: 'px', size: 12 }, rf_float_duration: { unit: 'px', size: 2 } } ),
+				w( 'flalw02', 'heading', { title: 'Its neighbour', rf_float: 'bob', rf_float_distance: { unit: 'px', size: 12 }, rf_float_duration: { unit: 'px', size: 2 } } ),
+			] ),
+			box( 'flb0002', {}, [ w( 'flhov01', 'button', { text: 'Hover me', rf_float: 'sway', rf_float_when: 'hover', rf_float_distance: { unit: 'px', size: 14 }, rf_float_duration: { unit: 'px', size: 1.5 } } ) ] ),
+			box( 'flb0003', {}, [ w( 'flsel01', 'heading', { title: 'Click me', rf_float: 'breathe', rf_float_when: 'selected', rf_float_grow: { unit: 'px', size: 10 }, rf_float_duration: { unit: 'px', size: 1.5 } } ) ] ),
+			box( 'flact00', {}, [ w( 'flact01', 'heading', { title: 'Floats while active', rf_float: 'rock', rf_float_when: 'active', rf_float_duration: { unit: 'px', size: 1.5 } } ) ] ),
+			box( 'flb0005', { min_height: { unit: 'px', size: 500 } }, [ w( 'flscr01', 'heading', { title: 'Scrolls and floats', rf_float: 'bob', rf_float_duration: { unit: 'px', size: 2 }, rf_scroll_ty: 'yes', rf_scroll_devices: [ 'desktop', 'mobile' ] } ) ] ),
+			box( 'flb0006', { min_height: { unit: 'px', size: 900 } }, [ w( 'flplain', 'heading', { title: 'Still' } ) ] ),
+		] );
+		const plain = page( 'Not floating', [ box( 'flp0001', {}, [ w( 'flp0002', 'heading', { title: 'Plain' } ) ] ) ] );
+		const entrances = page( 'Entrances off', [ box( 'fle0001', {}, [ w( 'fle0002', 'heading', { title: 'Entrances' } ) ] ) ] );
+
+		const ctx = await browser.newContext( { viewport: { width: 1200, height: 900 } } );
+		const p = await ctx.newPage();
+		p.on( 'pageerror', ( e ) => errors.push( 'site: ' + e.message ) );
+		const loaded = async ( url ) => {
+			await p.goto( url, { waitUntil: 'load' } );
+			return p.evaluate( () => !! document.querySelector( 'script[src*="floating-motion-frontend"]' ) );
+		};
+		check( 'loading', 'the script loads on a page that uses it, not on one that does not', ( await loaded( demo.url ) ) && ! ( await loaded( plain.url ) ) );
+		await p.goto( demo.url, { waitUntil: 'load' } );
+		await sleep( 900 );
+
+		// Always.
+		const a1 = p.locator( '.refraction-element-flalw01' );
+		const a2 = p.locator( '.refraction-element-flalw02' );
+		const s1 = await samples( a1 );
+		check( 'always', 'a heading set to float always moves up and down (and only up and down)', s1[ 0 ].cls && s1[ 0 ].on && spread( s1, 'y' ) > 6 && spread( s1, 'x' ) < 0.01 && /px/.test( s1[ 0 ].translate ), JSON.stringify( s1.map( ( x ) => [ x.y, x.translate ] ) ) );
+		const both = await Promise.all( [ fl( a1 ), fl( a2 ) ] );
+		check( 'always', 'two neighbours float out of step', Math.abs( both[ 0 ].y - both[ 1 ].y ) > 1, JSON.stringify( both.map( ( x ) => x.y ) ) );
+
+		// Hover.
+		const hov = p.locator( '.refraction-element-flhov01' );
+		const before = await samples( hov, 3, 120 );
+		await hov.hover();
+		await sleep( 500 );
+		const during = await samples( hov, 6, 120 );
+		await p.mouse.move( 5, 5 );
+		await sleep( 1100 );
+		const after = await fl( hov );
+		check( 'hover', 'still until the pointer comes; floats side to side while it stays; eases back to rest after', spread( before, 'x' ) < 0.01 && spread( during, 'x' ) > 6 && during[ 0 ].on && ! after.on && Math.abs( after.x ) < 0.5, JSON.stringify( { before: before.map( ( x ) => x.x ), during: during.map( ( x ) => x.x ), after: after.x } ) );
+
+		// Selected.
+		const sel = p.locator( '.refraction-element-flsel01' );
+		await sel.click();
+		await sleep( 400 );
+		const selOn = await samples( sel, 6, 130 );
+		await sel.click();
+		await sleep( 1100 );
+		const selOff = await fl( sel );
+		check( 'selected', 'a click starts it (Breathe: it grows and shrinks), a second click stops it', selOn[ 0 ].on && spread( selOn, 's' ) > 0.03 && ! selOff.on && Math.abs( selOff.s - 1 ) < 0.005, JSON.stringify( { on: selOn.map( ( x ) => x.s ), off: selOff.s } ) );
+
+		// Active.
+		const act = p.locator( '.refraction-element-flact01' );
+		const idle = await fl( act );
+		await p.evaluate( () => document.querySelector( '.refraction-element-flact00' ).classList.add( 'is-active' ) );
+		await sleep( 500 );
+		const actOn = await samples( act, 6, 130 );
+		await p.evaluate( () => document.querySelector( '.refraction-element-flact00' ).classList.remove( 'is-active' ) );
+		await sleep( 1100 );
+		const actOff = await fl( act );
+		check( 'active', 'still; rocks while the container it sits in is the active one; stops after', ! idle.on && actOn[ 0 ].on && spread( actOn, 'r' ) > 2 && ! actOff.on && Math.abs( actOff.r ) < 0.1, JSON.stringify( { idle: idle.on, on: actOn.map( ( x ) => x.r ), off: actOff.r } ) );
+
+		// With Scrolling Effects.
+		const scr = p.locator( '.refraction-element-flscr01' );
+		await scr.scrollIntoViewIfNeeded();
+		await p.mouse.wheel( 0, 200 );
+		await sleep( 900 );
+		const inline = await scr.evaluate( ( n ) => n.style.translate );
+		const scrS = await samples( scr, 5, 150 );
+		check( 'scrolling effects', 'an element that also moves with the scroll keeps floating: both add up in its translate', /var\(--rf-fl-y/.test( inline ) && spread( scrS, 'y' ) > 4, JSON.stringify( { inline, y: scrS.map( ( x ) => x.y ) } ) );
+
+		check( 'plain', 'an element without a float does not move', ! ( await fl( p.locator( '.refraction-element-flplain' ) ) ).cls );
+		await p.evaluate( () => window.scrollTo( 0, 0 ) );
+		await sleep( 300 );
+		await p.screenshot( { path: join( SHOTS, 'desktop.png' ) } );
+		await ctx.close();
+
+		// Phone.
+		const touch = await browser.newContext( { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } );
+		const t = await touch.newPage();
+		t.on( 'pageerror', ( e ) => errors.push( 'phone: ' + e.message ) );
+		await t.goto( demo.url, { waitUntil: 'load' } );
+		await sleep( 800 );
+		const th = t.locator( '.refraction-element-flhov01' );
+		await th.scrollIntoViewIfNeeded();
+		await th.locator( '.refraction-button' ).tap();
+		await sleep( 500 );
+		const tapOn = await samples( th, 5, 120 );
+		await t.locator( '.refraction-element-flplain' ).tap();
+		await sleep( 1100 );
+		const tapOff = await fl( th );
+		check( 'phone', 'a tap starts a hover float, a tap elsewhere stops it', tapOn[ 0 ].on && spread( tapOn, 'x' ) > 6 && ! tapOff.on, JSON.stringify( { on: tapOn.map( ( x ) => x.x ), off: tapOff } ) );
+		const overflow = await t.evaluate( () => document.documentElement.scrollWidth - window.innerWidth );
+		check( 'phone', 'nothing is wider than the screen', overflow <= 0, overflow );
+		await t.evaluate( () => window.scrollTo( 0, 0 ) );
+		await sleep( 300 );
+		await t.screenshot( { path: join( SHOTS, 'phone.png' ) } );
+		await touch.close();
+
+		// Reduced motion.
+		const calm = await browser.newContext( { viewport: { width: 1200, height: 900 }, reducedMotion: 'reduce' } );
+		const q = await calm.newPage();
+		await q.goto( demo.url, { waitUntil: 'load' } );
+		await sleep( 700 );
+		const still = await samples( q.locator( '.refraction-element-flalw01' ), 3, 150 );
+		check( 'reduced motion', 'nothing floats for visitors who ask for less motion', ! still[ 0 ].cls && spread( still, 'y' ) === 0, JSON.stringify( still ) );
+		await calm.close();
+
+		// ---------------------------------------------------------------- Edit Mode
+		const ed = await ( await browser.newContext( { viewport: { width: 1500, height: 1000 } } ) ).newPage();
+		ed.on( 'pageerror', ( e ) => ! /Transition was (skipped|aborted because of invalid state)/.test( e.message ) && errors.push( 'editor: ' + e.message ) );
+		await ed.goto( `${ BASE }/wp-login.php` );
+		await ed.fill( '#user_login', 'admin' );
+		await ed.fill( '#user_pass', 'admin' );
+		await Promise.all( [ ed.waitForURL( /wp-admin/, { timeout: 120000, waitUntil: 'commit' } ), ed.click( '#wp-submit' ) ] );
+		await ed.goto( `${ BASE }/wp-admin/post.php?post=${ demo.id }&action=refraction`, { timeout: 120000 } );
+		await ed.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '#refraction-panel' ), null, { timeout: 120000 } );
+		await sleep( 3000 );
+		const pv = ed.frameLocator( '#refraction-preview-iframe' );
+
+		const edAlways = await samples( pv.locator( '.refraction-element-flalw01' ), 5, 150 );
+		check( 'edit mode', 'a saved float plays in the preview', spread( edAlways, 'y' ) > 6, JSON.stringify( edAlways.map( ( x ) => x.y ) ) );
+
+		// The panel: Style > Floating, after Hover animation.
+		await ed.evaluate( () => {
+			const c = refraction.getContainer( 'flplain' );
+			$e.run( 'panel/editor/open', { model: c.model, view: c.view } );
+		} );
+		await sleep( 1200 );
+		await ed.locator( '.refraction-tab-control-style a, .refraction-tab-control-style' ).first().click();
+		await sleep( 800 );
+		const sections = await ed.evaluate( () => [ ...document.querySelectorAll( '#refraction-controls .refraction-control-type-section' ) ].map( ( s ) => s.textContent.trim() ) );
+		const hi = sections.indexOf( 'Hover animation' );
+		check( 'panel', 'Style tab: a Floating section right after Hover animation', hi > -1 && 'Floating' === sections[ hi + 1 ], sections.join( ' | ' ) );
+		await ed.locator( '.refraction-control-section_rf_float' ).click();
+		await sleep( 600 );
+		await ed.screenshot( { path: join( SHOTS, 'editor-panel.png' ) } );
+
+		// Chosen in the panel: shows at once; None stops it.
+		await ed.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'flplain' ), settings: { rf_float: 'orbit', rf_float_distance: { unit: 'px', size: 14 }, rf_float_duration: { unit: 'px', size: 2 } } } ) );
+		await sleep( 700 );
+		const chosen = await samples( pv.locator( '.refraction-element-flplain' ), 6, 140 );
+		check( 'edit mode', 'a float chosen in the panel shows in the preview at once', chosen[ 0 ].cls && spread( chosen, 'x' ) > 6 && spread( chosen, 'y' ) > 6, JSON.stringify( chosen.map( ( x ) => [ x.x, x.y ] ) ) );
+		await ed.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'flplain' ), settings: { rf_float_when: 'hover' } } ) );
+		await sleep( 1200 );
+		const hoverOnly = await samples( pv.locator( '.refraction-element-flplain' ), 3, 150 );
+		check( 'edit mode', 'changing "Floats" to the pointer stops it until hovered', spread( hoverOnly, 'x' ) < 0.5 && ! hoverOnly[ 0 ].on, JSON.stringify( hoverOnly ) );
+		await ed.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'flplain' ), settings: { rf_float: '' } } ) );
+		await sleep( 700 );
+		check( 'edit mode', 'None stops it', ! ( await fl( pv.locator( '.refraction-element-flplain' ) ) ).cls );
+		await ed.evaluate( () => $e.run( 'document/history/undo' ) );
+		await sleep( 900 );
+		check( 'edit mode', 'Undo brings the float back', ( await fl( pv.locator( '.refraction-element-flplain' ) ) ).cls );
+
+		// Entrances are off until chosen.
+		await ed.goto( `${ BASE }/wp-admin/post.php?post=${ entrances.id }&action=refraction`, { timeout: 120000 } );
+		await ed.waitForFunction( () => window.refraction?.documents?.getCurrent?.()?.container?.children?.length > 0, null, { timeout: 120000 } );
+		const defaults = await ed.evaluate( async () => {
+			const want = [ 'refraction-image-stack', 'refraction-ring-diagram', 'refraction-dash-chart', 'refraction-dash-stat' ];
+			const types = Object.keys( refraction.widgetsCache ).filter( ( k ) => /image-stack|ring-diagram|chart|stat/.test( k ) );
+			for ( let i = 0; i < 60 && types.some( ( k ) => ! Object.keys( refraction.widgetsCache[ k ].controls || {} ).length ); i++ ) {
+				await new Promise( ( r ) => setTimeout( r, 250 ) );
+			}
+			const out = {};
+			types.forEach( ( k ) => {
+				const c = refraction.widgetsCache[ k ].controls || {};
+				[ 'intro', 'animate', 'count_up' ].forEach( ( n ) => {
+					if ( c[ n ] ) {
+						out[ k + '.' + n ] = c[ n ].default;
+					}
+				} );
+			} );
+			return { out, want };
+		} );
+		const vals = Object.values( defaults.out );
+		check( 'entrances', 'Image Stack and Ring Diagram (and Chart and Stat Card, where the page offers them) start with their entrance off', defaults.out[ 'refraction-image-stack.intro' ] && defaults.out[ 'refraction-ring-diagram.intro' ] && vals.every( ( v ) => 'none' === v || '' === v ), JSON.stringify( defaults.out ) );
+
+		check( 'site', 'no JavaScript errors', ! errors.length, errors.slice( 0, 4 ).join( ' | ' ) );
+		const php = logTail( logStart ).split( '\n' ).filter( ( l ) => /PHP (Fatal|Warning|Parse|Deprecated)/.test( l ) );
+		check( 'site', 'no PHP errors', ! php.length, php.slice( 0, 3 ).join( ' | ' ) );
+	} finally {
+		await browser.close();
+		if ( server ) {
+			server.kill();
+		}
+	}
+
+	console.log( failures ? `\n${ failures } check(s) failed` : '\nall checks passed' );
+	process.exit( failures ? 1 : 0 );
+}
+
+main().catch( ( err ) => {
+	console.error( err );
+	process.exit( 1 );
+} );

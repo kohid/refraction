@@ -357,8 +357,9 @@
 		const ty = t.ty + entry.eased.ty;
 		const out = {};
 
-		out.translate = tx || ty ? tx.toFixed( 2 ) + 'px ' + ty.toFixed( 2 ) + 'px' : '';
-		out.scale = 1 !== t.scale ? t.scale.toFixed( 4 ) : '';
+		// Floating (modules/floating-motion) writes --rf-fl-*: added here, so an element can float and scroll at once.
+		out.translate = tx || ty ? 'calc(' + tx.toFixed( 2 ) + 'px + var(--rf-fl-x, 0px)) calc(' + ty.toFixed( 2 ) + 'px + var(--rf-fl-y, 0px))' : '';
+		out.scale = 1 !== t.scale ? 'calc(' + t.scale.toFixed( 4 ) + ' * var(--rf-fl-s, 1))' : '';
 
 		const filters = [];
 
@@ -378,7 +379,7 @@
 			// An entrance animation owns `transform`: express the tilt as part of `rotate` instead.
 			out.rotate = t.rz || tilting ? rotateValue( t.rz, tilting ? entry.eased.ax : 0, tilting ? entry.eased.ay : 0 ) : '';
 		} else {
-			out.rotate = t.rz ? t.rz.toFixed( 3 ) + 'deg' : '';
+			out.rotate = t.rz ? 'calc(' + t.rz.toFixed( 3 ) + 'deg + var(--rf-fl-r, 0deg))' : '';
 			out.transform = tilting ? 'perspective(900px) rotateX(' + entry.eased.ax.toFixed( 3 ) + 'deg) rotateY(' + entry.eased.ay.toFixed( 3 ) + 'deg)' : '';
 		}
 

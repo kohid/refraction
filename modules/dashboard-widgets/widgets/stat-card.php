@@ -80,7 +80,7 @@ class Stat_Card extends Widget_Base {
 		$this->add_control( 'suffix', [ 'label' => esc_html__( 'After The Value', 'refraction' ), 'type' => Controls_Manager::TEXT ] );
 		$this->add_control( 'decimals', [ 'label' => esc_html__( 'Decimals', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'default' => 0, 'min' => 0, 'max' => 4 ] );
 		$this->add_control( 'compact', [ 'label' => esc_html__( 'Short Number (1.2K, 3.4M)', 'refraction' ), 'type' => Controls_Manager::SWITCHER ] );
-		$this->add_control( 'count_up', [ 'label' => esc_html__( 'Count Up When Shown', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'default' => 'yes' ] );
+		$this->add_control( 'count_up', [ 'label' => esc_html__( 'Count Up When Shown', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'default' => '' ] );
 
 		$this->add_control( 'change', [
 			'label' => esc_html__( 'Change', 'refraction' ),
@@ -183,7 +183,7 @@ class Stat_Card extends Widget_Base {
 		$suffix = (string) ( $s['suffix'] ?? '' );
 		$compact = 'yes' === ( $s['compact'] ?? '' );
 		$shown = null === $number ? $raw : D::format( $number, $decimals, $prefix, $suffix, $compact );
-		$count = null !== $number && 'yes' === ( $s['count_up'] ?? 'yes' ) && ! $compact;
+		$count = null !== $number && 'yes' === ( $s['count_up'] ?? '' ) && ! $compact;
 		$icon = ! empty( $s['icon']['value'] ) ? (string) Icons_Manager::try_get_icon_html( $s['icon'], [ 'aria-hidden' => 'true' ] ) : '';
 
 		printf( '<div class="rf-stat rf-stat--%1$s rf-dash-tone--%2$s">', esc_attr( $layout ), esc_attr( $tone ) );

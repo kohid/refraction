@@ -550,7 +550,8 @@ class Image_Stack extends Widget_Nested_Base {
 		$this->add_control( 'intro', $js + [
 			'label' => esc_html__( 'When it comes into view', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
-			'default' => 'spread',
+			// Off until chosen (0.178.0): an entrance is the page author's choice, not the widget's.
+			'default' => 'none',
 			'options' => [
 				'none' => esc_html__( 'Already spread out', 'refraction' ),
 				'spread' => esc_html__( 'The cards spread out from a pile', 'refraction' ),

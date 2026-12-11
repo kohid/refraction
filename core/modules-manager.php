@@ -151,6 +151,7 @@ class Modules_Manager {
 			'ring-diagram',
 			'texture',
 			'hover-motion',
+			'floating-motion',
 			'woocommerce',
 			'form-builder',
 			'records-dashboard',

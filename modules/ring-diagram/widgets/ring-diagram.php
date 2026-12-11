@@ -800,7 +800,8 @@ class Ring_Diagram extends Widget_Nested_Base {
 		$this->add_control( 'intro', $js + [
 			'label' => esc_html__( 'When it comes into view', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
-			'default' => 'draw',
+			// Off until chosen (0.178.0): an entrance is the page author's choice, not the widget's.
+			'default' => 'none',
 			'options' => [
 				'none' => esc_html__( 'Already drawn', 'refraction' ),
 				'draw' => esc_html__( 'The ring draws itself, then the points come in one by one', 'refraction' ),
