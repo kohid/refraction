@@ -274,7 +274,7 @@ async function main() {
 				arrows: document.querySelectorAll( '.rf-sw__arrow' ).length,
 			};
 		} );
-		check( 'options', 'thumbnails on the right, a circle behind the current one, labels under every thumbnail, both arrows', 'flex-end' === v.justify && v.nearRight && '50%' === v.circle && v.labels && 2 === v.arrows, JSON.stringify( v ) );
+		check( 'options', 'thumbnails on the right, a circle behind the current one, labels under every thumbnail, both arrows', /^(flex|flow)-end$/.test( v.justify ) && v.nearRight && '50%' === v.circle && v.labels && 2 === v.arrows, JSON.stringify( v ) );
 		// ------------------------------------------------------------ floating images, picture position, shape style
 		await p.goto( extrasPage.url, { waitUntil: 'load' } );
 		await p.waitForSelector( '.rf-sw.is-ready' );

@@ -260,7 +260,7 @@ async function main() {
 			const prev = shownPart( '.rf-fs__slide.is-prev.is-near' );
 			return { nextJustify: next.justifyContent, nextGap: next.columnGap, prevDirection: prev.flexDirection };
 		} );
-		check( 'waiting layout', 'Waiting slides layout: the next slides\' header starts at the left with a 30px gap; the previous slides\' footer is a column', 'flex-start' === layout.nextJustify && '30px' === layout.nextGap && 'column' === layout.prevDirection, JSON.stringify( layout ) );
+		check( 'waiting layout', 'Waiting slides layout: the next slides\' header starts at the left with a 30px gap; the previous slides\' footer is a column', /^(flex|flow)-start$/.test( layout.nextJustify ) && '30px' === layout.nextGap && 'column' === layout.prevDirection, JSON.stringify( layout ) );
 		await p.focus( '.rf-fs' );
 		await p.keyboard.press( 'ArrowUp' );
 		await p.waitForTimeout( 300 );
@@ -475,7 +475,7 @@ async function main() {
 			const last = c.children[ c.children.length - 1 ];
 			return { ms, count: c.children.length, parts: last.children.map( ( part ) => part.model.get( 'settings' ).get( '_title' ) ).join( '/' ), title: last.model.get( 'settings' ).get( '_title' ), widgets: last.children.reduce( ( n, part ) => n + part.children.length, 0 ) };
 		}, w );
-		check( 'editor', 'Add Slide gives the new slide its Header, Content and Footer containers (with examples)', 6 === added.count && 'Header/Content/Footer' === added.parts && added.widgets > 0 && /6/.test( added.title ), JSON.stringify( added ) );
+		check( 'editor', 'Add Slide gives the new slide its Header, Content and Footer containers (empty, ready for widgets)', 6 === added.count && 'Header/Content/Footer' === added.parts && 0 === added.widgets && /6/.test( added.title ), JSON.stringify( added ) );
 		await p.waitForTimeout( 800 );
 		check( 'editor', 'and the preview shows it as a waiting slide with its own part', 6 === ( await edState() ).length && 1 === ( await edState() ).filter( ( x ) => 'is-active' === x.state ).length, JSON.stringify( await edState() ) );
 

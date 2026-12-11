@@ -464,7 +464,7 @@ async function main() {
 		await ed.locator( '.refraction-control-items .refraction-repeater-add' ).click();
 		await sleep( 2200 );
 		e = await measure( pv, 'rdca001' );
-		check( 'edit mode', 'Add point: a sixth point around the ring, its container shown in the hub', 6 === e.points.length && 5 === e.current && /Point|Drop any widget/.test( e.hubText ), JSON.stringify( { n: e.points.length, cur: e.current, hub: e.hubText } ) );
+		check( 'edit mode', 'Add point: a sixth point around the ring, its container shown in the hub', 6 === e.points.length && 5 === e.current && /Point|Drop any widget|Drag widget here/.test( e.hubText ), JSON.stringify( { n: e.points.length, cur: e.current, hub: e.hubText } ) );
 		const addedTitle = await ed.evaluate( () => refraction.getContainer( 'rdca001' ).settings.get( 'items' ).at( 5 ).get( 'item_title' ) );
 		check( 'edit mode', 'the new point is named "Point 6"', 'Point 6' === addedTitle, addedTitle );
 
@@ -501,7 +501,7 @@ async function main() {
 		}, created );
 		check( 'edit mode', 'a new Ring Carousel starts with five points, each with its container', 5 === fresh.children && 5 === fresh.rows.filter( ( r ) => 'point' === r ).length && 'Ring Carousel' === fresh.title, JSON.stringify( fresh ) );
 		e = await measure( pv, created );
-		check( 'edit mode', 'its hub shows "Point 1" and a line of text', /^Point 1\s+Lorem ipsum/.test( e.hubText ), e.hubText );
+		check( 'edit mode', 'its hub shows the first point\'s (empty) container, ready for widgets', /Drag widget here/.test( e.hubText ), e.hubText );
 		await pv.locator( `.refraction-element-${ created }` ).screenshot( { path: join( SHOTS, 'editor-new.png' ) } );
 
 		await ed.evaluate( ( id ) => $e.run( 'document/elements/select', { container: refraction.getContainer( id ) } ), created );

@@ -290,7 +290,7 @@ async function main() {
 		} );
 		await sleep( 2500 );
 		let em = await measure( f, made );
-		check( 'editor', 'a new Pin Board starts with five notes numbered 01 to 05, in a zigzag, with four curves', '01,02,03,04,05' === em.notes.map( ( x ) => x.text ).join() && 4 === em.paths.length && em.notes[ 1 ].l > em.notes[ 0 ].l + 100, JSON.stringify( { notes: em.notes.map( ( x ) => [ x.text, x.l ] ), paths: em.paths.length } ) );
+		check( 'editor', 'a new Pin Board starts with five empty notes in a zigzag, with four curves', 5 === em.notes.length && 4 === em.paths.length && em.notes[ 1 ].l > em.notes[ 0 ].l + 100, JSON.stringify( { notes: em.notes.map( ( x ) => [ x.text, x.l ] ), paths: em.paths.length } ) );
 		await e.evaluate( ( wid ) => $e.run( 'document/repeater/insert', { container: refraction.getContainer( wid ), name: 'items', model: { item_title: 'Note #6' } } ), made );
 		await sleep( 1500 );
 		em = await measure( f, made );
@@ -304,6 +304,9 @@ async function main() {
 		// ---- 0.144.0: Heading and Footer, drag and resize.
 		await e.evaluate( ( wid ) => $e.run( 'document/elements/settings', { container: refraction.getContainer( wid ), settings: { layout: 'zigzag', show_heading: 'yes', show_footer: 'yes' } } ), made );
 		await sleep( 1800 );
+		// New parts start empty (0.177.3): give the heading its title, as a person would.
+		await e.evaluate( ( wid ) => $e.run( 'document/elements/create', { container: refraction.getContainer( wid ).children[ 0 ], model: { elType: 'widget', widgetType: 'heading', settings: { title: 'Add your heading here' } }, options: { edit: false } } ), made );
+		await sleep( 1500 );
 		const parts = await e.evaluate( ( wid ) => {
 			const c = refraction.getContainer( wid );
 			const rows = c.repeaters.items.children.map( ( r ) => r.settings.get( 'role' ) || 'note' );
