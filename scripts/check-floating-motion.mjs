@@ -160,10 +160,10 @@ async function main() {
 
 		// Selected.
 		const sel = p.locator( '.refraction-element-flsel01' );
-		await sel.click();
+		await sel.click( { force: true } );
 		await sleep( 400 );
 		const selOn = await samples( sel, 6, 130 );
-		await sel.click();
+		await sel.click( { force: true } );
 		await sleep( 1100 );
 		const selOff = await fl( sel );
 		check( 'selected', 'a click starts it (Breathe: it grows and shrinks), a second click stops it', selOn[ 0 ].on && spread( selOn, 's' ) > 0.03 && ! selOff.on && Math.abs( selOff.s - 1 ) < 0.005, JSON.stringify( { on: selOn.map( ( x ) => x.s ), off: selOff.s } ) );
@@ -181,7 +181,7 @@ async function main() {
 
 		// With Scrolling Effects.
 		const scr = p.locator( '.refraction-element-flscr01' );
-		await scr.scrollIntoViewIfNeeded();
+		await scr.evaluate( ( el ) => el.scrollIntoView( { block: "center" } ) );
 		await p.mouse.wheel( 0, 200 );
 		await sleep( 900 );
 		const inline = await scr.evaluate( ( n ) => n.style.translate );
@@ -201,7 +201,7 @@ async function main() {
 		await t.goto( demo.url, { waitUntil: 'load' } );
 		await sleep( 800 );
 		const th = t.locator( '.refraction-element-flhov01' );
-		await th.scrollIntoViewIfNeeded();
+		await th.evaluate( ( el ) => el.scrollIntoView( { block: "center" } ) );
 		await th.locator( '.refraction-button' ).tap();
 		await sleep( 500 );
 		const tapOn = await samples( th, 5, 120 );
@@ -258,6 +258,9 @@ async function main() {
 		// Chosen in the panel: shows at once; None stops it.
 		await ed.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'flplain' ), settings: { rf_float: 'orbit', rf_float_distance: { unit: 'px', size: 14 }, rf_float_duration: { unit: 'px', size: 2 } } } ) );
 		await sleep( 700 );
+		// Off screen a float pauses (by design): bring it into view first.
+		await pv.locator( '.refraction-element-flplain' ).evaluate( ( el ) => el.scrollIntoView( { block: 'center' } ) );
+		await sleep( 500 );
 		const chosen = await samples( pv.locator( '.refraction-element-flplain' ), 6, 140 );
 		check( 'edit mode', 'a float chosen in the panel shows in the preview at once', chosen[ 0 ].cls && spread( chosen, 'x' ) > 6 && spread( chosen, 'y' ) > 6, JSON.stringify( chosen.map( ( x ) => [ x.x, x.y ] ) ) );
 		await ed.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'flplain' ), settings: { rf_float_when: 'hover' } } ) );
@@ -267,6 +270,8 @@ async function main() {
 		await ed.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'flplain' ), settings: { rf_float: '' } } ) );
 		await sleep( 700 );
 		check( 'edit mode', 'None stops it', ! ( await fl( pv.locator( '.refraction-element-flplain' ) ) ).cls );
+		// A settings change reaches the Undo history 800 ms after it is made.
+		await sleep( 1200 );
 		await ed.evaluate( () => $e.run( 'document/history/undo' ) );
 		await sleep( 900 );
 		check( 'edit mode', 'Undo brings the float back', ( await fl( pv.locator( '.refraction-element-flplain' ) ) ).cls );

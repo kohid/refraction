@@ -52,7 +52,7 @@ Style
   - cards: how far they stand out of the ring, and the Container's box settings (0.152.2): Background (Color or Gradient), Frosted glass, Border, Border Radius, Box Shadow and Padding. The current card has an outline in its point's color over them. Card settings saved before 0.152.2 are carried over;
   - markers: size, background, icon color, space to the name;
   - pointing at a point dims the other arcs.
-- **Reveal animation**: at the top, its own entrance. Either the ring draws itself and the points come in one by one, or everything grows out of the hub.
+- **Reveal animation**: at the top, its own entrance (None by default since 0.178.0). Either the ring draws itself and the points come in one by one, or everything grows out of the hub.
 
 ## Using it
 

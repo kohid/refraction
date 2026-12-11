@@ -17,7 +17,7 @@ Style
 - **Cards**: width (per screen size), shape (3/4, 4/5, 1/1, 2/3, 4/3, 16/9), spacing (narrowed by the script where the stage has no room), tilt, turn away (3D), smaller behind, corners, shadow, front card outline and its width, dim the cards behind, ripple color.
 - **Content**: width beside the pictures, space to the pictures (Classic); padding on the picture, shade under the content (from the side the content sits on) and text color (Cover; headings and text that keep the site's colors take it).
 - **Dots**: size, color, color of the one in front.
-- **Reveal animation**: at the top, the stack's own entrance: the cards spread out from a pile or are dealt in one by one when it comes into view, the first time or every time. Then the shared Reveal effects and the classic entrance (`settings-tabs.md`).
+- **Reveal animation**: at the top, the stack's own entrance (None by default since 0.178.0; choose one to play it): the cards spread out from a pile or are dealt in one by one when it comes into view, the first time or every time. Then the shared Reveal effects and the classic entrance (`settings-tabs.md`).
 - **Hover animation**: the shared one.
 
 ## How it works

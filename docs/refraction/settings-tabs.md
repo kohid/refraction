@@ -22,6 +22,8 @@ Every widget and container has **Style > Reveal animation** (section id `section
 
 Nothing moved in the saved data: every control keeps its id, so saved pages keep their settings.
 
+**Entrances are the page author's choice (0.178.0).** No widget plays an entrance unless someone picks one: every widget's own entrance starts at None / off (Image Stack, Ring Diagram, Chart's draw-in and Stat Card's count-up used to be on by default). A new widget with an entrance follows the same rule: its main entrance control defaults to `''`/`none`; the controls that shape the entrance (duration, repeat, stagger) may have defaults, since they show only once an entrance is chosen.
+
 ### How a widget adds its own entrance
 
 The shared section comes from the common controls (`includes/widgets/common-base.php`), so a widget cannot add to it in PHP. The widget registers its entrance in a section of its own on the Style tab, marked `rf_reveal_part`:
@@ -47,6 +49,10 @@ A main container is one at the top of the page; an inner container is one inside
 
 **Style > Hover animation** (`section_rf_hover_motion`, `modules/hover-motion`), after Reveal animation. The per-state CSS hover animations some widgets have (Button's "Hover Animation" in its Hover tab) stay where they are, inside the style they belong to.
 
+## Floating
+
+**Style > Floating** (`section_rf_float`, `modules/floating-motion`), right after Hover animation, on every widget and container: an endless gentle motion (Up and down, Side to side, Figure of eight, Small circles, Breathe, Rock) that plays Always, While hovered (a tap on phones), While it is active (it or a container around it is open, current or chosen) or While selected (a click toggles it). See `floating-motion.md`.
+
 ## animejs, once
 
 `assets/dev/js/frontend/vendors-anime.js` publishes animejs as `window.refractionVendors.anime`, registered as the `refraction-anime` script (about 27 KB gzipped: animations, timelines, timers, eases and springs, stagger, utils, scroll-linked playback, SVG and text splitting; Draggable, layout, animatable and WAAPI are left out until a feature needs them). The build maps every `animejs` and `animejs/...` import elsewhere to that global (`scripts/vite/shared/externals.mjs`), so a feature imports animejs as usual and lists `refraction-anime` as a script dependency (a widget's `get_script_depends()`, a module's `wp_register_script` deps). Pages that animate nothing never load it.
@@ -57,4 +63,4 @@ A build whose version has `-foundation` (`Updater::channel()`) reads GitHub's re
 
 ## Checks
 
-`node scripts/check-settings-tabs.mjs --site DIR --port N`: the tabs of a heading, button, container, Before and After, Pin Board and Chart; the order inside Reveal animation; a reveal and a hover animation chosen in the panel playing at once in the preview; and animejs loading only where it is used.
+`node scripts/check-settings-tabs.mjs --site DIR --port N`: the tabs of a heading, button, container, Before and After, Pin Board and Chart; the order inside Reveal animation; a reveal and a hover animation chosen in the panel playing at once in the preview; and animejs loading only where it is used. `node scripts/check-floating-motion.mjs` covers Floating.

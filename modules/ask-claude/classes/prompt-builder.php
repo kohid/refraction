@@ -240,7 +240,7 @@ class Prompt_Builder {
 
 		if ( $only ) {
 			$lines[] = '';
-			$lines[] = 'Where settings go (docs/refraction/settings-tabs.md): Content = what it shows and how it behaves; Style = how it looks, with every element\'s Reveal animation (its own entrance first) and Hover animation (a widget\'s classic hover_animation effect is shown there too); Advanced = place, visibility, code.';
+			$lines[] = 'Where settings go (docs/refraction/settings-tabs.md): Content = what it shows and how it behaves; Style = how it looks, with every element\'s Reveal animation (its own entrance first, off until chosen), Hover animation (a widget\'s classic hover_animation effect is shown there too) and Floating (rf_float); Advanced = place, visibility, code.';
 		}
 
 		return implode( "\n", $lines );

@@ -46,6 +46,10 @@ Other things you may notice that are not Refraction's own services: the editor l
 
 == Changelog ==
 
+= 0.178.0 =
+* New Style > Floating on every widget and container, right after Hover animation: make anything drift gently and endlessly (Up and down, Side to side, Figure of eight, Small circles, Breathe, Rock), with its distance, growth, tilt and speed. Choose when it floats: always, while hovered (a tap on phones), while it is active (inside the open tab or accordion item, the current slide or menu item, a chosen option) or while selected (a click starts and stops it). Neighbours float out of step, it eases in and out, plays in Edit Mode as soon as it is chosen, pauses off screen, adds up with Scrolling Effects and stays still for visitors who ask for less motion. Its script loads only on pages that use it.
+* Entrances are now the page author's choice: no widget plays its own entrance until one is picked in Style > Reveal animation. Image Stack (was Spread out) and Ring Diagram (was Draw) start at None, and Chart's "Draw in when shown" and Stat Card's count-up start off. Pages saved with the old defaults now show those widgets still; choose the entrance again to bring it back.
+
 = 0.177.3 =
 * Edit Mode opens long pages two to three times faster: a page of 120 containers and 160 widgets that took 40 s to show is ready in 11 to 14 s, and a real 150-element page went from 46 s to under 20 s locally. The editor no longer copies every element's controls and settings on each render, a container no longer serializes everything inside it each time it draws, Navigator rows read only what they show, and resize handles are built when the pointer first enters an element.
 * Dynamic Tabs as an accordion: a widget inside an open tab can be picked and edited in Edit Mode; picking it used to close the tab.
