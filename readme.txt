@@ -47,9 +47,10 @@ Other things you may notice that are not Refraction's own services: the editor l
 == Changelog ==
 
 = 0.177.3 =
-* Edit Mode opens long pages two to three times faster: a page of 120 containers and 160 widgets that took 40 s to show is ready in about 13 s, and a real 150-element page went from 46 s to under 20 s locally. The editor no longer copies every element's controls and settings on each render, a container no longer serializes everything inside it each time it draws, Navigator rows read only what they show, and resize handles are built when the pointer first enters an element.
+* Edit Mode opens long pages two to three times faster: a page of 120 containers and 160 widgets that took 40 s to show is ready in 11 to 14 s, and a real 150-element page went from 46 s to under 20 s locally. The editor no longer copies every element's controls and settings on each render, a container no longer serializes everything inside it each time it draws, Navigator rows read only what they show, and resize handles are built when the pointer first enters an element.
 * Dynamic Tabs as an accordion: a widget inside an open tab can be picked and edited in Edit Mode; picking it used to close the tab.
 * New nested widgets (Dynamic Tabs, Timed Slides, Focus Stack, Showcase Wheel, Connector Steps, Pin Board, Image Stack, Ring Diagram, Mega Menu) start with empty containers, without sample headings, texts and buttons; items added later are empty too. Their inner layout containers stay.
+* Focus Stack in Edit Mode lays the stack out again after undo and redo of its Stack settings (direction, which part the waiting slides show, and so on), not only after a change in the panel.
 * New checks: `scripts/check-editor-speed.mjs` (load time and what the speed-ups must not break) and `scripts/test-nested-defaults.php`.
 
 = 0.177.2 =
