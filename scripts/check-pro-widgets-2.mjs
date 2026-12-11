@@ -412,8 +412,7 @@ SECTIONS.hotspot = async ( { browser, admin, pages } ) => {
 	await h.evaluate( ( e ) => e.scrollIntoView( { block: 'center' } ) );
 	check( k, 'hover mode: tooltips are in the page but hidden', ! ( await h.locator( '.refraction-hotspot__tip' ).first().isVisible() ) );
 	await h.locator( '.refraction-hotspot__marker' ).first().hover();
-	await sleep( 200 );
-	check( k, 'hovering shows the tooltip', await h.locator( '.refraction-hotspot__tip' ).first().isVisible() );
+	check( k, 'hovering shows the tooltip', await h.locator( '.refraction-hotspot__tip' ).first().waitFor( { state: 'visible', timeout: 3000 } ).then( () => true, () => false ) );
 	await h.locator( '.refraction-hotspot__marker' ).first().click();
 	check( k, 'a mouse click while hovering keeps it open', await h.locator( '.refraction-hotspot__tip' ).first().isVisible() );
 	await p.mouse.move( 5, 5 );
