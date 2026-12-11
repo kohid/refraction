@@ -181,7 +181,7 @@ async function main() {
 
 		// With Scrolling Effects.
 		const scr = p.locator( '.refraction-element-flscr01' );
-		await scr.evaluate( ( el ) => el.scrollIntoView( { block: "center" } ) );
+		await scr.evaluate( ( el ) => el.scrollIntoView( { block: 'center' } ) );
 		await p.mouse.wheel( 0, 200 );
 		await sleep( 900 );
 		const inline = await scr.evaluate( ( n ) => n.style.translate );
@@ -201,7 +201,7 @@ async function main() {
 		await t.goto( demo.url, { waitUntil: 'load' } );
 		await sleep( 800 );
 		const th = t.locator( '.refraction-element-flhov01' );
-		await th.evaluate( ( el ) => el.scrollIntoView( { block: "center" } ) );
+		await th.evaluate( ( el ) => el.scrollIntoView( { block: 'center' } ) );
 		await th.locator( '.refraction-button' ).tap();
 		await sleep( 500 );
 		const tapOn = await samples( th, 5, 120 );
@@ -222,7 +222,7 @@ async function main() {
 		await q.goto( demo.url, { waitUntil: 'load' } );
 		await sleep( 700 );
 		const still = await samples( q.locator( '.refraction-element-flalw01' ), 3, 150 );
-		check( 'reduced motion', 'nothing floats for visitors who ask for less motion', ! still[ 0 ].cls && spread( still, 'y' ) === 0, JSON.stringify( still ) );
+		check( 'reduced motion', 'nothing floats for visitors who ask for less motion', ! still[ 0 ].cls && 0 === spread( still, 'y' ), JSON.stringify( still ) );
 		await calm.close();
 
 		// ---------------------------------------------------------------- Edit Mode
