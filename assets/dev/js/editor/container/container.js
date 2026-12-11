@@ -245,8 +245,6 @@ export default class Container extends ArgsObject {
 
 			if ( control.global && ! controlValue?.length ) {
 				if ( this.globals.get( control.name )?.length || this.getGlobalDefault( controlName ).length ) {
-					control.global.utilized = true;
-
 					result[ controlName ] = control;
 
 					return;
@@ -255,8 +253,6 @@ export default class Container extends ArgsObject {
 
 			if ( control.dynamic ) {
 				if ( this.dynamic.get( controlName ) ) {
-					control.dynamic.utilized = true;
-
 					result[ controlName ] = control;
 
 					return;

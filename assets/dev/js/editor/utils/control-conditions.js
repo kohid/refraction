@@ -9,6 +9,36 @@ import Conditions from './conditions';
  */
 export default class ControlConditions extends Conditions {
 	/**
+	 * Split a condition key into its parts, once per key: the editor checks every control's conditions for every
+	 * element, so these regular expressions ran tens of thousands of times while a long page opened.
+	 *
+	 * @param {string} conditionName A condition key, such as 'image[url]!'.
+	 * @return {Object} conditionRealName, isNegativeCondition, conditionNameWithoutSubKey, conditionSubKey.
+	 */
+	parseConditionName( conditionName ) {
+		this.parsedConditionNames = this.parsedConditionNames || new Map();
+
+		let parsed = this.parsedConditionNames.get( conditionName );
+
+		if ( ! parsed ) {
+			const conditionNameParts = conditionName.match( /(@?[\w-]+(?:\[[\w-]+])?)?(!?)$/i ),
+				conditionRealName = conditionNameParts[ 1 ],
+				parsedControlName = conditionRealName.match( /(@?[\w-]+)(?:\[([\w-]+)])?/ );
+
+			parsed = {
+				conditionRealName,
+				isNegativeCondition: !! conditionNameParts[ 2 ],
+				conditionNameWithoutSubKey: parsedControlName[ 1 ],
+				conditionSubKey: parsedControlName[ 2 ],
+			};
+
+			this.parsedConditionNames.set( conditionName, parsed );
+		}
+
+		return parsed;
+	}
+
+	/**
 	 * Convert Condition to Conditions
 	 *
 	 * "Condition" is the simple form of Refraction's control conditioning system, which allows to create one or more
@@ -33,15 +63,14 @@ export default class ControlConditions extends Conditions {
 		// The first step is to isolate the term from the negative operator if exists. For example, a condition format
 		// can look like 'selected_icon[value]!', so we examine this term with a negative connotation.
 		// A leading "@" names a setting of the widget a repeater row belongs to (see controls/base.js rowValues()).
-		const conditionNameParts = conditionName.match( /(@?[\w-]+(?:\[[\w-]+])?)?(!?)$/i ),
-			conditionRealName = conditionNameParts[ 1 ],
-			isNegativeCondition = !! conditionNameParts[ 2 ];
-
-		const parsedControlName = conditionRealName.match( /(@?[\w-]+)(?:\[([\w-]+)])?/ ),
-			// ConditionNameWithoutSubKey example: the condition key 'image[url]' will give the value of 'image'.
-			conditionNameWithoutSubKey = parsedControlName[ 1 ],
-			// ConditionSubKey example: the condition key 'image[url]' will give the value of 'url'.
-			conditionSubKey = parsedControlName[ 2 ],
+		const {
+				conditionRealName,
+				isNegativeCondition,
+				// ConditionNameWithoutSubKey example: the condition key 'image[url]' will give the value of 'image'.
+				conditionNameWithoutSubKey,
+				// ConditionSubKey example: the condition key 'image[url]' will give the value of 'url'.
+				conditionSubKey,
+			} = this.parseConditionName( conditionName ),
 			// In some cases the control's attributes will be under the 'attributes' property, and in some
 			// cases they will be directly on the model object.
 			controlResponsiveProp = controlModel.attributes?.responsive || controlModel.responsive;

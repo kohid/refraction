@@ -15,8 +15,8 @@ the new one turns in from above, both rotating, while the text and background cr
 
 - Every slide is a container under the widget, the **main container**: its own Style tab gives it a background
   (Normal and Hover: colour, gradient, video, slideshow), a background overlay and a border, like any container. Inside
-  it the **Content** container holds the text. A new widget starts with three slides (soft backgrounds, a heading, a
-  text and a button); **Add Slide** gives the new slide its Content container and background the same way.
+  it the **Content** container holds the text. A new widget starts with three slides (soft backgrounds and empty Content
+  containers, 0.177.3); **Add Slide** gives the new slide its Content container and background the same way.
 - In the slide list, each slide has: **Label** (under its thumbnail, and for screen readers), **Badge** (a small tag
   such as a price), **Picture** and its description, **Thumbnail** (empty: the picture), **Content on the** left (picture
   on the right) or right (picture on the left), and **Behind the picture**: nothing, an **arc in a corner**, a

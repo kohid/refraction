@@ -494,6 +494,17 @@ async function main() {
 		} );
 		await sleep( 1500 );
 		check( 'edit mode', 'a layout per device: Accordion on desktop shows at once; the phone preview keeps the strip', 'rf-dt--accordion' === deskMode && 'rf-dt--strip' === phoneMode, `${ deskMode } ${ phoneMode }` );
+
+		// Editing a tab's content in the accordion: picking a widget inside the open tab keeps that tab open (it used
+		// to close: the editor's "show this tab" for the open tab acted as a second tap on its title).
+		await pv.locator( '.refraction-element-dtma001 .rf-dt__tab' ).nth( 1 ).click();
+		await sleep( 1200 );
+		await pv.locator( '.refraction-element-dtma001 .rf-dt__panels > .rf-dt__panel' ).nth( 1 ).locator( '.refraction-widget-heading' ).first().click();
+		await sleep( 1500 );
+		const accEdit = await est( 'dtma001' );
+		const accTitle = await ed.evaluate( () => document.querySelector( '#refraction-panel-header-title' )?.textContent?.trim() );
+		await pv.locator( '.refraction-element-dtma001' ).screenshot( { path: join( SHOTS, 'editor-accordion-editing.png' ) } );
+		check( 'edit mode', 'the accordion: a widget inside the open tab can be picked to edit, and its tab stays open', 1 === accEdit.active && '1' === accEdit.shown.join() && /Heading/.test( accTitle || '' ), JSON.stringify( { active: accEdit.active, shown: accEdit.shown, accTitle } ) );
 		await set( 'dtma001', { layout: 'tabs' } );
 		await sleep( 800 );
 

@@ -305,6 +305,11 @@ ElementModel = BaseElementModel.extend( {
 		var data = Backbone.Model.prototype.toJSON.call( this );
 
 		_.each( data, function( attribute, key ) {
+			// A key that is removed below is not serialized first (for a container, `elements` is its whole subtree).
+			if ( options.remove && options.remove.includes( key ) ) {
+				return;
+			}
+
 			if ( attribute && attribute.toJSON ) {
 				data[ key ] = attribute.toJSON( options );
 			}

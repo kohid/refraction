@@ -1131,7 +1131,14 @@ export default class DynamicTabs extends Base {
 
 	onEditSettingsChange( propertyName ) {
 		if ( 'activeItemIndex' === propertyName && this.elements.root && 'manual' === this.elements.root.dataset.source ) {
-			this.open( ( this.getEditSettings( 'activeItemIndex' ) || 1 ) - 1 );
+			const index = ( this.getEditSettings( 'activeItemIndex' ) || 1 ) - 1;
+
+			// The editor shows the tab a selected widget is in. Asking for the open tab is not a second tap on its
+			// title: in the accordion that closed it ("tap the open title to close it"), so the widget just picked to
+			// edit disappeared with its tab.
+			if ( index !== this.active ) {
+				this.open( index );
+			}
 		}
 	}
 

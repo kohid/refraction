@@ -66,6 +66,7 @@ function fill() {
 
 		if ( cache && cache.controls && cache.controls.step_target ) {
 			cache.controls.step_target.options = options;
+			window.refraction.forgetMergedControl?.( cache.controls.step_target );
 		}
 
 		const page = window.refraction.getPanelView().getCurrentPageView();

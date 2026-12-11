@@ -12,7 +12,7 @@ BaseSettingsModel = Backbone.Model.extend( {
 		// Keep the options for cloning
 		self.options = options;
 
-		self.controls = refraction.mergeControlsSettings( options.controls );
+		self.controls = refraction.mergeControlsSettings( options.controls, true );
 
 		self.validators = {};
 
@@ -127,7 +127,9 @@ BaseSettingsModel = Backbone.Model.extend( {
 	getStyleControls( controls, attributes ) {
 		var self = this;
 
-		controls = structuredClone( self.getActiveControls( controls, attributes ) );
+		// No deep copy: each control is shallow-copied below before anything is set on it, and the CSS parser only
+		// reads. Deep-copying every active control on every render was a large part of the Edit Mode load time.
+		controls = self.getActiveControls( controls, attributes );
 
 		var styleControls = [];
 
@@ -257,11 +259,17 @@ BaseSettingsModel = Backbone.Model.extend( {
 	parseDynamicSettings( settings, options, controls ) {
 		var self = this;
 
+		controls = controls || this.controls;
+
+		// No dynamic tag is set and there are no repeater rows that could hold one: nothing to replace, so the settings
+		// are returned as they are (callers only read them) instead of being copied on every render.
+		if ( ! this.hasDynamicValues( settings || self.attributes ) && ! this.hasRepeaterRows( settings || self.attributes, controls ) ) {
+			return settings || self.attributes;
+		}
+
 		settings = refractionCommon.helpers.cloneObject( settings || self.attributes );
 
 		options = options || {};
-
-		controls = controls || this.controls;
 
 		jQuery.each( controls, function() {
 			var control = this,
@@ -324,10 +332,52 @@ BaseSettingsModel = Backbone.Model.extend( {
 		return settings;
 	},
 
-	parseGlobalSettings( settings, controls ) {
-		settings = refractionCommon.helpers.cloneObject( settings );
+	hasGlobalValues( settings ) {
+		const globals = settings?.__globals__;
 
+		return !! globals && Object.values( globals ).some( Boolean );
+	},
+
+	hasDynamicValues( settings ) {
+		const dynamic = settings?.__dynamic__;
+
+		return !! dynamic && Object.values( dynamic ).some( Boolean );
+	},
+
+	/**
+	 * Whether any repeater of these controls has rows in these settings. Modules add repeaters to every element
+	 * (they are nearly always empty), so this checks the rows, not only the controls.
+	 *
+	 * @param {Object}       settings Settings values.
+	 * @param {Object|Array} controls Controls.
+	 * @return {boolean} Whether there are repeater rows.
+	 */
+	hasRepeaterRows( settings, controls ) {
+		BaseSettingsModel.repeaterNames = BaseSettingsModel.repeaterNames || new WeakMap();
+
+		let names = BaseSettingsModel.repeaterNames.get( controls );
+
+		if ( ! names ) {
+			names = _.filter( controls, ( control ) => control.is_repeater ).map( ( control ) => control.name );
+
+			BaseSettingsModel.repeaterNames.set( controls, names );
+		}
+
+		return names.some( ( name ) => settings?.[ name ]?.length > 0 );
+	},
+
+	parseGlobalSettings( settings, controls ) {
 		controls = controls || this.controls;
+
+		// Nothing to replace: no global value is set and no repeater has rows that could hold one. The settings
+		// are returned as they are (callers only read them) instead of being copied, which this did several times per
+		// element on every render.
+		if ( ! this.hasGlobalValues( settings ) && ! this.hasRepeaterRows( settings, controls ) ) {
+			return settings;
+		}
+
+		// Only top-level values are replaced below, so without repeater rows a shallow copy is enough.
+		settings = this.hasRepeaterRows( settings, controls ) ? refractionCommon.helpers.cloneObject( settings ) : { ...settings };
 
 		jQuery.each( controls, ( index, control ) => {
 			let valueToParse;

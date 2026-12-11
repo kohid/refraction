@@ -337,20 +337,38 @@ export default class EditorBase extends Marionette.Application {
 			return this.widgetsCache[ widgetType ];
 		}
 
-		if ( ! this.config.elements[ elType ] ) {
+		const source = this.config.elements[ elType ];
+
+		if ( ! source ) {
 			return false;
 		}
 
-		const elementConfig = structuredClone( this.config.elements[ elType ] );
+		// Prepared once per element type (and inner variant) and shared, like widgets' config above: it was copied
+		// (structuredClone of every control) on each call, and labels, icons and edit handles call this for every
+		// container on every render, so a page of many containers took tens of seconds to open. Callers only read it.
+		const isInnerSection = 'section' === elType && !! model.get( 'isInner' );
+		const key = elType + ( isInnerSection ? ':inner' : '' );
+
+		this.elementsDataCache = this.elementsDataCache || {};
+
+		const cached = this.elementsDataCache[ key ];
+
+		if ( cached && cached.source === source ) {
+			return cached.config;
+		}
+
+		const elementConfig = structuredClone( source );
 
 		// A container's classic hover effect joins its Hover animation section too.
 		if ( elementConfig.controls ) {
 			elementConfig.controls = joinHoverParts( elementConfig.controls );
 		}
 
-		if ( 'section' === elType && model.get( 'isInner' ) ) {
+		if ( isInnerSection ) {
 			elementConfig.title = __( 'Inner Section', 'refraction' );
 		}
+
+		this.elementsDataCache[ key ] = { source, config: elementConfig };
 
 		return elementConfig;
 	}
@@ -376,12 +394,44 @@ export default class EditorBase extends Marionette.Application {
 		return controls;
 	}
 
-	mergeControlsSettings( controls ) {
+	/**
+	 * Merge each control definition with its control type's defaults.
+	 *
+	 * @param {Object}  controls Control definitions by name; changed in place.
+	 * @param {boolean} shared   Settings models pass true: each definition is then merged once and the result is shared
+	 *                           by every element that uses it (read only), because deep-merging ~2,000 controls for every
+	 *                           element was the slowest part of opening a long page in Edit Mode. Panels pass nothing
+	 *                           and get their own copies, which their control views may change.
+	 * @return {Object} The controls.
+	 */
+	mergeControlsSettings( controls, shared = false ) {
+		this.mergedControls = this.mergedControls || new WeakMap();
+
 		_.each( controls, ( controlData, controlKey ) => {
-			controls[ controlKey ] = jQuery.extend( true, {}, this.config.controls[ controlData.type ], controlData );
+			let merged = shared && this.mergedControls.get( controlData );
+
+			if ( ! merged ) {
+				merged = jQuery.extend( true, {}, this.config.controls[ controlData.type ], controlData );
+
+				if ( shared ) {
+					this.mergedControls.set( controlData, merged );
+					this.mergedControls.set( merged, merged );
+				}
+			}
+
+			controls[ controlKey ] = merged;
 		} );
 
 		return controls;
+	}
+
+	/**
+	 * Code that changes a control definition after the editor started calls this, so elements added later see it.
+	 *
+	 * @param {Object} controlData The changed definition.
+	 */
+	forgetMergedControl( controlData ) {
+		this.mergedControls?.delete( controlData );
 	}
 
 	getControlView( controlID ) {

@@ -31,7 +31,7 @@ pin. It draws again when the board or a note changes size, and in Edit Mode on a
   (margin, padding, position, motion, responsive, CSS) is the usual one.
 - **Heading and Footer** (Content > Heading And Footer, before Notes): each switch adds or removes a row with a role
   (`role` = heading / footer) first or last in the Notes list (`pin-board.js` `toggleRole()`, Edit Mode); its
-  container starts with `get_default_role_elements()` content (the nested-repeater insert hook takes a role's content
+  container starts with `get_default_role_elements()` containers (empty of widgets since 0.177.3) (the nested-repeater insert hook takes a role's content
   and puts the container where the row went, `options.at`). Heading and footer rows are `.rf-pb__part`, across the
   board; notes keep their number, tilt and colour among the notes only.
 - **Free layout**: the notes share one grid cell (row 2; the heading row 1, the footer row 3), each moved by margins

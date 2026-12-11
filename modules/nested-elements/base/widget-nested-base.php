@@ -102,6 +102,32 @@ abstract class Widget_Nested_Base extends Widget_Base {
 	}
 
 	/**
+	 * A new widget's items, and items added later, start as empty containers (owner, 0.177.3): the sample headings,
+	 * texts and buttons a widget's defaults describe are left out, while its containers (an item's inner layout, such
+	 * as a slide's text column) stay.
+	 *
+	 * @param array $elements Elements.
+	 * @return array The elements without widgets.
+	 */
+	public static function without_widgets( array $elements ): array {
+		$kept = [];
+
+		foreach ( $elements as $element ) {
+			if ( ! is_array( $element ) || 'widget' === ( $element['elType'] ?? '' ) ) {
+				continue;
+			}
+
+			if ( ! empty( $element['elements'] ) && is_array( $element['elements'] ) ) {
+				$element['elements'] = self::without_widgets( $element['elements'] );
+			}
+
+			$kept[] = $element;
+		}
+
+		return $kept;
+	}
+
+	/**
 	 * @inheritDoc
 	 *
 	 * Adding new 'defaults' config for handling children elements.
@@ -109,13 +135,13 @@ abstract class Widget_Nested_Base extends Widget_Base {
 	protected function get_initial_config() {
 		return array_merge( parent::get_initial_config(), [
 			'defaults' => [
-				'elements' => $this->get_default_children_elements(),
+				'elements' => self::without_widgets( $this->get_default_children_elements() ),
 				'elements_title' => $this->get_default_children_title(),
 				'elements_placeholder_selector' => $this->get_default_children_placeholder_selector(),
 				'child_container_placeholder_selector' => $this->get_default_children_container_placeholder_selector(),
 				'repeater_title_setting' => $this->get_default_repeater_title_setting_key(),
-				'role_elements' => (object) $this->get_default_role_elements(),
-				'new_item_elements' => $this->get_new_item_elements(),
+				'role_elements' => (object) array_map( static fn ( $element ) => self::without_widgets( [ $element ] )[0] ?? $element, $this->get_default_role_elements() ),
+				'new_item_elements' => self::without_widgets( $this->get_new_item_elements() ),
 			],
 			'support_nesting' => true,
 			'new_items_like_defaults' => $this->new_items_like_defaults(),

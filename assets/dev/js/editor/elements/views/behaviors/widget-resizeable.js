@@ -40,7 +40,23 @@ export default class extends Marionette.Behavior {
 		this.$el.resizable( this.getOptions() );
 	}
 
+	/**
+	 * Build the resize handles when the pointer first enters the element, not for every element as a page opens:
+	 * building jQuery UI's handles measures the element's layout, which took over a second on long pages.
+	 */
+	activateOnPointer() {
+		if ( this.$el[ 0 ]?.matches( ':hover' ) ) {
+			this.activate();
+
+			return;
+		}
+
+		this.$el.one( 'mouseenter.refractionResizable', () => this.activate() );
+	}
+
 	deactivate() {
+		this.$el.off( 'mouseenter.refractionResizable' );
+
 		if ( ! this.$el.resizable( 'instance' ) ) {
 			return;
 		}
@@ -52,7 +68,7 @@ export default class extends Marionette.Behavior {
 		this.deactivate();
 
 		if ( this.view.container.isDesignable() && ! this.view.container.isGridContainer() ) {
-			this.activate();
+			this.activateOnPointer();
 		}
 	}
 

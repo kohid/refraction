@@ -7,7 +7,7 @@ Module `modules/dynamic-tabs` (0.160.0), widget `refraction-dynamic-tabs`. Tabs 
 Content
 
 - **Tabs**: **Content from**: Your tabs, Posts or Categories.
-  - Your tabs: one row per tab: title (dynamic tags work), subtitle, icon, badge, and a link name (`#pricing` opens that tab). Each row has its own container under the widget: drop any widgets in it. A new row starts with a heading and a line, like the first ones.
+  - Your tabs: one row per tab: title (dynamic tags work), subtitle, icon, badge, and a link name (`#pricing` opens that tab). Each row has its own container under the widget: drop any widgets in it. A new widget's tabs and a new row start as empty containers (0.177.3).
   - Tab open at first (1 = the first; 0 = none, for the accordion).
 - **Posts** (Content from Posts): the shared Query settings (the Loop Grid's), the tab's title (post title, first category or date), its second line (none, date, category or excerpt) and the featured picture as the tab's icon.
 - **Categories** (Content from Categories): taxonomy, which ones (slugs or IDs in your order; empty: all), their order, how many, hide empty ones, the number of posts on each tab, the posts' order, and the grid's columns (3 / 2 / 1 by default) and gap.

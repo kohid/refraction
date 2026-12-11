@@ -954,7 +954,27 @@ BaseElementView = BaseContainer.extend( {
 	},
 
 	serializeData() {
-		const data = BaseContainer.prototype.serializeData.apply( this, arguments );
+		// The element's children are serialized only if the template reads them: every container render used to
+		// serialize its whole subtree, which made opening a long page in Edit Mode grow with the square of its size.
+		const data = this.model.toJSON( { remove: [ 'elements' ] } ),
+			children = this.model.get( 'elements' );
+
+		if ( children && children.toJSON ) {
+			let serialized;
+
+			Object.defineProperty( data, 'elements', {
+				configurable: true,
+				enumerable: true,
+				get: () => {
+					serialized = serialized || children.toJSON();
+
+					return serialized;
+				},
+				set: ( value ) => {
+					serialized = value;
+				},
+			} );
+		}
 
 		data.settings = this.getEditModel().get( 'settings' ).parseDynamicSettings( data.settings, this.getDynamicParsingSettings() );
 

@@ -11,7 +11,7 @@ widgets into it (headings, text, buttons, forms, images, other sliders...).
   title and the small text above it (shown on the slide's card, in the navigator and to screen readers), Background
   image (with an Image description), Background color, YouTube video (plays muted behind the slide, with its thumbnail
   as background and card picture when there is no image), Next slide when the video ends, Sound button. A new widget
-  starts with three slides, each with an example eyebrow, title, text and button to edit or replace.
+  starts with three slides; their text containers are empty (0.177.3): drop a heading, text and button in them.
 - **Slider**: Height (responsive; 100vh, 640 px on phones), Autoplay, Time per slide, Pause on hover, Timer line at the
   top, Transition speed, Shade over the background.
 - **Content Position** (responsive): Horizontal, Vertical, Text Alignment, Width, Space from the edges, and how the

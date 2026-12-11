@@ -95,6 +95,15 @@ export default class extends Marionette.CompositeView {
 		};
 	}
 
+	serializeData() {
+		// The row's template reads only these two: serializing the whole model also serialized the element's settings
+		// and every element inside it, once per row, which slowed opening a long page in Edit Mode.
+		return {
+			elType: this.model.get( 'elType' ),
+			isLocked: this.model.get( 'isLocked' ),
+		};
+	}
+
 	templateHelpers() {
 		const helpers = {};
 

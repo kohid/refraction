@@ -8,7 +8,7 @@ It replaces the Image widget's Card stack (`card-motion.md`): new Image widgets 
 
 Content
 
-- **Pictures**: one row per picture: name (navigator and screen readers), picture, description, card color. Each row has its own container under the widget: drop any widgets in it. It shows while that picture is in front. A new row starts with a heading and a line, like the first ones. Image size, accessible name.
+- **Pictures**: one row per picture: name (navigator and screen readers), picture, description, card color. Each row has its own container under the widget: drop any widgets in it. It shows while that picture is in front. A new widget's rows and a new row start as empty containers (0.177.3). Image size, accessible name.
 - **Layout**: **Classic**, the content beside the pictures (right, left, below or above, per screen size; below on phones by default), or **Cover**, the content over the front picture. **Content placed**: top, middle or bottom (beside the pictures: against their height; Cover: on the picture).
 - **Stack**: Fan (the front card in the middle, the others fanned out at both sides, smaller and turned away), Carousel (the neighbours wait at the sides), Deck (the top card is thrown off to the back), Shuffle (the front card lifts and drops to the back); cards shown at each side (Fan, Carousel) or behind (Deck, Shuffle); pressing the front picture brings the next one or does nothing (a picture behind always comes forward); ripple where it is pressed; play by itself and the time per picture; move duration; dots.
 
