@@ -168,7 +168,8 @@ async function editorBasics( ctx, admin, key, widgetType, title ) {
 	const panelRight = ( await admin.page.locator( '#refraction-panel' ).boundingBox() ).width;
 	const dropX = Math.max( tb.x + 30, Math.min( panelRight + 40, tb.x + tb.width - 10 ) );
 	// In the lower part of the first widget (the new one goes after it), clear of the element's own handles.
-	const dropY = tb.y + Math.min( tb.height * 0.75, 600 );
+	// Kept clear of the window's bottom edge (where the editor scrolls instead of dropping) when the widget starts low.
+	const dropY = Math.max( tb.y + 20, Math.min( tb.y + Math.min( tb.height * 0.75, 600 ), admin.page.viewportSize().height - 120 ) );
 	await admin.page.mouse.move( dropX, dropY, { steps: 15 } );
 	await admin.page.mouse.move( dropX + 2, dropY + 1, { steps: 3 } );
 	await sleep( 300 );
