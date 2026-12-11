@@ -147,8 +147,9 @@ class Widget_Specs {
 					$row['label'] = wp_strip_all_tags( (string) $control['label'] );
 				}
 
-				if ( ! empty( $control['options'] ) && is_array( $control['options'] ) ) {
-					$row['options'] = array_slice( array_map( 'strval', array_keys( $control['options'] ) ), 0, 40 );
+				$options = Layout_Sanitizer::option_keys( $control );
+				if ( $options ) {
+					$row['options'] = array_slice( $options, 0, 40 );
 				}
 
 				if ( ! empty( $control['size_units'] ) ) {

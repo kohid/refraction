@@ -355,8 +355,22 @@ class Layout_Sanitizer {
 		return floor( $number ) === $number ? (int) $number : $number;
 	}
 
+	/**
+	 * A choice control's values: its options, and those of its option groups (a select with `groups`).
+	 */
+	public static function option_keys( array $control ): array {
+		$keys = array_keys( (array) ( $control['options'] ?? [] ) );
+		foreach ( (array) ( $control['groups'] ?? [] ) as $group ) {
+			if ( is_array( $group ) ) {
+				$keys = array_merge( $keys, array_keys( (array) ( $group['options'] ?? [] ) ) );
+			}
+		}
+
+		return array_values( array_unique( array_map( 'strval', $keys ) ) );
+	}
+
 	private function choice( $value, array $control ) {
-		$options = array_map( 'strval', array_keys( (array) ( $control['options'] ?? [] ) ) );
+		$options = self::option_keys( $control );
 
 		if ( ! empty( $control['multiple'] ) && is_array( $value ) ) {
 			return array_values( array_intersect( array_map( 'strval', $value ), $options ) );

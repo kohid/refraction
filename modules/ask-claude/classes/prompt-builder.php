@@ -84,8 +84,9 @@ class Prompt_Builder {
 		$type = (string) ( $control['type'] ?? '' );
 		$out = $type;
 
-		if ( ! empty( $control['options'] ) && is_array( $control['options'] ) && in_array( $type, [ 'select', 'choose', 'select2', 'visual_choice' ], true ) ) {
-			$out .= '(' . implode( '|', array_slice( array_map( 'strval', array_keys( $control['options'] ) ), 0, 25 ) ) . ')';
+		$options = Layout_Sanitizer::option_keys( $control );
+		if ( $options && in_array( $type, [ 'select', 'choose', 'select2', 'visual_choice' ], true ) ) {
+			$out .= '(' . implode( '|', array_slice( $options, 0, 25 ) ) . ')';
 		}
 
 		if ( in_array( $type, [ 'repeater', 'nested-elements-repeater' ], true ) && ! empty( $control['fields'] ) ) {

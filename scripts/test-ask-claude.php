@@ -185,6 +185,16 @@ t( 'responsive: no copies of a control that is not responsive, nor of unknown on
 $cleaned = ( new L( function () { return null; }, function () { return ''; } ) )->settings( [ 'padding_mobile' => [ 'unit' => 'px', 'top' => '20', 'right' => '20', 'bottom' => '20', 'left' => '20' ], 'title_mobile' => 'x' ], $rc );
 t( 'responsive: the copy is kept and cleaned like its control', isset( $cleaned['padding_mobile'] ) && '20' === (string) $cleaned['padding_mobile']['top'] && ! isset( $cleaned['title_mobile'] ) );
 
+// 0.176.0: a select whose options come in groups (Dynamic Tabs' Transition) takes the grouped values.
+$grouped = [ 'transition' => [ 'type' => 'select', 'groups' => [ [ 'label' => 'Slide', 'options' => [ 'fade' => 'Fade', 'slide-up' => 'Slide up' ] ], [ 'label' => 'Zoom', 'options' => [ 'zoom-in' => 'Zoom in' ] ] ] ] ];
+$sg = new L( function () { return null; }, function () { return ''; } );
+$g_ok = $sg->settings( [ 'transition' => 'slide-up' ], $grouped );
+$g_zoom = $sg->settings( [ 'transition' => 'zoom-in' ], $grouped );
+$g_bad = $sg->settings( [ 'transition' => 'spin' ], $grouped );
+t( 'grouped select options: a value from any group is kept', 'slide-up' === ( $g_ok['transition'] ?? '' ) && 'zoom-in' === ( $g_zoom['transition'] ?? '' ) );
+t( 'grouped select options: a value from no group is still dropped', ! isset( $g_bad['transition'] ) );
+t( 'grouped select options: Claude is shown the grouped values', [ 'fade', 'slide-up', 'zoom-in' ] === L::option_keys( $grouped['transition'] ) );
+
 // Items of nested widgets (accordion titles) are kept like repeater items.
 $sx = new L( function () { return null; }, function () { return ''; } );
 $shadowed = $sx->settings( [ 'shadow' => [ 'horizontal' => 0, 'vertical' => 40, 'blur' => 80, 'spread' => -20, 'color' => 'rgba(0,0,0,0.5)' ], 'bad_shadow' => [ 'blur' => 'x' ], 'divider' => 'curve', 'divider_b' => 'nope', 'unknown' => 1 ], [ 'shadow' => [ 'type' => 'box_shadow' ], 'bad_shadow' => [ 'type' => 'box_shadow' ], 'divider' => [ 'type' => 'visual_choice', 'options' => [ 'curve' => [], 'waves' => [] ] ], 'divider_b' => [ 'type' => 'visual_choice', 'options' => [ 'curve' => [] ] ] ] );

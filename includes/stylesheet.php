@@ -358,8 +358,11 @@ class Stylesheet {
 
 				$b_query = $this->hash_to_query( $b );
 
+				// Queries with a min-width go after the max-width-only ones. The answer must flip when a and b
+				// swap: answering 1 both ways let the order of the max-width blocks depend on the order rules
+				// were added in, and a Tablet block printed after a Mobile Landscape one overrode it.
 				if ( isset( $a_query['min'] ) xor isset( $b_query['min'] ) ) {
-					return 1;
+					return isset( $a_query['min'] ) ? 1 : -1;
 				}
 
 				if ( isset( $a_query['min'] ) ) {
