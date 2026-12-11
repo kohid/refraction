@@ -59,6 +59,9 @@
 // property, more specific than `.e-con`'s default but less than the container's own Padding, which still applies.
 .rf-ts__content > .rf-tco__text {
 	--padding-right: 0px;
+	// Card Motion's shared .rf-tco__text sets padding-right: 32px (for the Slides widget): give the side back to the
+	// container's own padding.
+	padding-inline-end: var(--padding-inline-end);
 }
 
 .rf-ts .rf-ts__rail {
