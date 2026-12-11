@@ -328,7 +328,8 @@ class Layout_Sanitizer {
 			case 'switcher':
 				$on = (string) ( $control['return_value'] ?? 'yes' );
 
-				return $on === $value || true === $value ? $on : '';
+				// Claude writes "yes" for every switch; a switch whose value is "true" (the Form widget's) must still turn on.
+				return $on === $value || true === $value || ( is_string( $value ) && in_array( strtolower( $value ), [ 'yes', 'true', 'on', '1' ], true ) ) ? $on : '';
 
 			case 'popover_toggle':
 				return in_array( $value, [ 'custom', 'yes', '' ], true ) ? $value : null;

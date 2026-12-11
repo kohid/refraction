@@ -50,6 +50,7 @@ Other things you may notice that are not Refraction's own services: the editor l
 * Site Settings > Business Details: the business name, phone, WhatsApp, email, address, service area, opening hours and Facebook / Instagram links, entered once.
 * New dynamic tags. Business Detail shows any of them as text (an address or opening hours keep their lines). Business Link makes a link from one: a phone call, WhatsApp, an email, the address in a map, or the social page. Change a detail in Site Settings and every page that shows it follows; while a detail is empty, the tag's Fallback shows.
 * Ask Claude and the MCP server: a design can show the business details through these tags, and get_site reports them along with the site's real screen sizes.
+* Ask Claude: a switch written as "yes" now turns on switches whose own value is "true" (the Form widget's Label, Required and Honeypot); before, it quietly turned them off.
 
 = 0.176.0 =
 * Ask Claude MCP server: new tool open_editor. It gives Claude Code a link that opens a page in the page builder's Edit Mode in a browser, so it can see how your pages are built and check its designs in the editor, not only on the site. The link works once, for two minutes, and signs the browser in as the same account the MCP server uses (an Application Password alone works only for the API). A page that account may not edit opens as a private draft copy, refreshed from the page each time; the page itself is never changed. Turn it off with the refraction/ask_claude/editor_login filter.

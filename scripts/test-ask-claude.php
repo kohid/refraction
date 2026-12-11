@@ -125,7 +125,10 @@ $tabs = $new()->elements( [ [ 'elType' => 'container', 'elements' => [ [ 'elType
 t( 'nested widgets keep their child containers, marked inner', 1 === count( $tabs[0]['elements'][0]['elements'] ) && true === $tabs[0]['elements'][0]['elements'][0]['isInner'] );
 
 $text = $new()->settings( [ 'editor' => '<p>Hello</p><script>bad()</script>', 'columns' => 40, 'drop_cap' => 'on' ], $controls['text-editor'] );
-t( 'wysiwyg keeps markup but not scripts (nor their text), numbers are bounded, switchers are yes or empty', '<p>Hello</p>' === $text['editor'] && 10 === $text['columns'] && '' === $text['drop_cap'] );
+t( 'wysiwyg keeps markup but not scripts (nor their text), numbers are bounded, an "on" switcher becomes its own value', '<p>Hello</p>' === $text['editor'] && 10 === $text['columns'] && 'yes' === $text['drop_cap'] );
+$sw = [ 'show_labels' => [ 'type' => 'switcher', 'return_value' => 'true' ], 'a' => [ 'type' => 'switcher', 'return_value' => 'true' ], 'b' => [ 'type' => 'switcher', 'return_value' => 'true' ], 'c' => [ 'type' => 'switcher', 'return_value' => 'yes' ] ];
+$swv = $new()->settings( [ 'show_labels' => 'yes', 'a' => true, 'b' => 'no', 'c' => '' ], $sw );
+t( 'a switcher whose value is "true" takes "yes" (or true) as on, and "no" or empty as off', 'true' === $swv['show_labels'] && 'true' === $swv['a'] && '' === $swv['b'] && '' === $swv['c'] );
 t( 'an unclosed script or a style block goes too', '<p>A</p>' === L::without_code( '<p>A</p><style>p{}</style><script>x' ) );
 
 $many = $new();

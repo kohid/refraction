@@ -188,3 +188,4 @@ Things that went wrong once and how to get them right the first time. Read this 
 - A Site Settings (kit) tab's route `panel/global/<tab>` exists only after `$e.run('panel/global/open')`; a check that runs the tab route straight away gets "route not found".
 - A standalone PHP test (no WordPress) cannot call `esc_html__()`: keep plain lists (field keys) in a constant and the translated labels in a separate method, so the logic stays testable (`Business_Details::FIELDS` / `labels()`).
 - `Widget_Specs` needs a post id (`new Widget_Specs( 0 )` is fine for a test).
+- Switchers do not all store "yes": the Form widget's store "true" (`return_value`). Code that takes switcher values from outside (Ask Claude, imports) must map any "on" spelling to the control's own `return_value`, or the switch is silently off (a form with hidden labels and no required marks).
