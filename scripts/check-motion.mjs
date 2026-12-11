@@ -224,7 +224,7 @@ async function mouseChecks( browser, label, url ) {
 	await page.mouse.move( 1240, 760, { steps: 8 } );
 	await sleep( 900 );
 	const right = await props( page, 'mtrack' );
-	check( A, 'mouse track (opposite): cursor top-left moves the element right/down', left.translate[ 0 ] > 40 && left.translate[ 1 ] > 25, JSON.stringify( left.translate ) );
+	check( A, 'mouse track (opposite): cursor top-left moves the element right/down', left.translate[ 0 ] > 40 && left.translate[ 1 ] > 25, JSON.stringify( left ) );
 	check( A, 'mouse track (opposite): cursor bottom-right moves it left/up', right.translate[ 0 ] < -40 && right.translate[ 1 ] < -25, JSON.stringify( right.translate ) );
 	check( A, 'mouse track speed is applied (5 -> about 72px)', near( Math.abs( left.translate[ 0 ] ), 72, 8 ), JSON.stringify( left.translate ) );
 
