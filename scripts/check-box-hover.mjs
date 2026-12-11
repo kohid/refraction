@@ -166,24 +166,23 @@ async function main() {
 		await a.waitForTimeout( 1500 );
 		check( 'edit mode', 'Icon Box: choosing "Pulse" puts it on the card at once', ( await moved( frame, 'icb', 'refraction-icon-box-wrapper' ) ).cls.includes( 'refraction-animation-pulse' ) );
 
-		// The panel: Style > Box > Hover has Hover Animation on both widgets.
+		// The panel: the box's Hover Animation is in Style > Hover animation (since 0.152.0-foundation every hover
+		// animation of a widget is gathered in that one section, reveal-parts.js).
 		for ( const [ id, name ] of [ [ 'ib', 'ib_box' ], [ 'icb', 'icb_box' ] ] ) {
 			await a.evaluate( ( i ) => $e.run( 'panel/editor/open', { model: refraction.getContainer( i ).model, view: refraction.getContainer( i ).view } ), id );
 			await a.waitForTimeout( 800 );
 			await a.locator( '.refraction-panel-navigation-tab:has-text("Style")' ).first().click();
 			await a.waitForTimeout( 600 );
 			await a.evaluate( () => {
-				const s = document.querySelector( '.refraction-control-section_style_box' );
-				if ( s && ! s.classList.contains( 'e-open' ) ) { s.querySelector( '.refraction-panel-heading' ).click(); }
+				const s = document.querySelector( '.refraction-control-section_rf_hover_motion' );
+				if ( s && ! s.classList.contains( 'e-open' ) ) {
+					s.querySelector( '.refraction-panel-heading' ).click();
+				}
 			} );
 			await a.waitForTimeout( 600 );
-			await a.evaluate( () => [ ...document.querySelectorAll( '.rf-section-groups__tab' ) ].find( ( t ) => 'Box' === t.textContent.trim() )?.click() );
-			await a.waitForTimeout( 400 );
-			await a.locator( `.refraction-control-${ name }_tab_hover` ).first().click();
-			await a.waitForTimeout( 500 );
 			const shown = await a.evaluate( ( n ) => !! document.querySelector( `.refraction-control-${ n }_hover_animation` )?.offsetParent, name );
-			check( 'panel', `${ 'ib' === id ? 'Image Box' : 'Icon Box' } > Style > Box > Hover has Hover Animation`, shown );
-			if ( 'icb' === id ) {
+			check( 'panel', `${ 'ib' === id ? 'Image Box' : 'Icon Box' } > Style > Hover animation has the box's Hover Animation`, shown );
+			if ( 'icb' === id && shown ) {
 				await a.locator( `.refraction-control-${ name }_hover_animation` ).scrollIntoViewIfNeeded();
 				await a.screenshot( { path: join( SHOTS, 'panel-box-hover.png' ), clip: { x: 0, y: 0, width: 420, height: 1000 } } );
 			}
