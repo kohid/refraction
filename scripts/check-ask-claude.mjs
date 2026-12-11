@@ -282,7 +282,7 @@ async function main() {
 		// The MCP server, as Claude Code uses it (scripts/claude/refraction-mcp.mjs with the same account).
 		const mcp = ( ...args ) => execFileSync( 'node', [ join( dirname( fileURLToPath( import.meta.url ) ), 'claude/refraction-mcp.mjs' ), ...args ], { encoding: 'utf8', env: queueEnv, stdio: [ 'ignore', 'pipe', 'pipe' ] } );
 		const toolList = mcp( 'tools' );
-		check( 'mcp', 'the MCP server lists its tools', [ 'get_widget_controls', 'save_draft', 'propose_to_page', 'answer_request' ].every( ( t ) => toolList.includes( t ) ), toolList.slice( 0, 300 ) );
+		check( 'mcp', 'the MCP server lists its tools', [ 'get_widget_controls', 'save_draft', 'propose_to_page', 'answer_request', 'open_editor' ].every( ( t ) => toolList.includes( t ) ), toolList.slice( 0, 300 ) );
 		const draft = JSON.parse( mcp( 'call', 'save_draft', JSON.stringify( { title: 'MCP draft', elements: [ { elType: 'container', settings: { padding_mobile: { unit: 'px', top: '12', right: '12', bottom: '12', left: '12' } }, elements: [ { elType: 'widget', widgetType: 'heading', settings: { title: 'Drafted over MCP' } }, { elType: 'widget', widgetType: 'html', settings: { html: '<script>x</script>' } } ] } ] } ) ) );
 		const previewHtml = await ( await fetch( draft.preview ) ).text();
 		const hiddenHtml = await ( await fetch( `${ BASE }/?page_id=${ draft.id }` ) ).text();
@@ -292,6 +292,30 @@ async function main() {
 		const prettyHtml = await ( await fetch( draft.preview, { redirect: 'manual' } ).then( ( r ) => r.text() ) );
 		wp( [ 'rewrite', 'structure', '' ] );
 		check( 'mcp', 'the preview link also works with pretty permalinks (no redirect away)', /Drafted over MCP/.test( prettyHtml ) );
+		// 0.176.0: open_editor gives a single-use link that signs a fresh browser in and opens Edit Mode; a page the
+		// account may not edit opens as a private draft copy, and the page itself stays as it was.
+		const openByLink = async ( id ) => {
+			const link = JSON.parse( mcp( 'call', 'open_editor', JSON.stringify( { id } ) ) );
+			const ectx = await browser.newContext( { viewport: { width: 1400, height: 900 } } );
+			const ep = await ectx.newPage();
+			await ep.goto( link.url, { timeout: 120000 } );
+			const loaded = await ep.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '.refraction-panel-category' ), null, { timeout: 120000 } ).then( () => true ).catch( () => false );
+			await ep.waitForTimeout( 1500 );
+			const text = loaded ? await ep.frameLocator( '#refraction-preview-iframe' ).locator( 'body' ).textContent( { timeout: 30000 } ).catch( () => '' ) : '';
+			await ep.screenshot( { path: join( SHOTS, `open-editor-${ id }.png` ) } ).catch( () => null );
+			const again = await ( await ectx.newPage() ).goto( link.url ).then( async ( r ) => [ r.status(), await r.text() ] );
+			await ectx.close();
+			return { link, loaded, text, again };
+		};
+		const own = await openByLink( draft.id );
+		check( 'mcp', 'open_editor: the link opens the account\'s own draft in Edit Mode in a browser that was not signed in', own.loaded && /Drafted over MCP/.test( own.text ) && own.link.post === draft.id && ! own.link.study_copy_of, JSON.stringify( own.link ) );
+		check( 'mcp', 'open_editor: the link works once only', 403 === own.again[ 0 ] && /expired or was already used/.test( own.again[ 1 ] ), own.again[ 0 ] );
+		const homeBefore = wp( [ 'post', 'meta', 'get', String( home.id ), '_refraction_data' ] );
+		const study = await openByLink( Number( home.id ) );
+		const study2 = JSON.parse( mcp( 'call', 'open_editor', JSON.stringify( { id: Number( home.id ) } ) ) );
+		check( 'mcp', 'open_editor: a page the account may not edit opens as a private draft copy with the same content, reused next time, and the page is untouched', study.loaded && study.link.study_copy_of === Number( home.id ) && study.link.post !== Number( home.id ) && /Bread, early/.test( study.text ) && study2.post === study.link.post && 'draft' === wp( [ 'post', 'get', String( study.link.post ), '--field=post_status' ] ).trim() && homeBefore === wp( [ 'post', 'meta', 'get', String( home.id ), '_refraction_data' ] ), JSON.stringify( study.link ) );
+		const forged = await ( await fetch( `${ BASE }/wp-login.php?rf_editor_login=${ 'x'.repeat( 48 ) }`, { redirect: 'manual' } ) ).status;
+		check( 'mcp', 'open_editor: a made-up token is refused', 403 === forged, forged );
 		let replaceOther = '';
 		try {
 			mcp( 'call', 'save_draft', JSON.stringify( { id: Number( home.id ), title: 'x', elements: [ { elType: 'widget', widgetType: 'heading', settings: { title: 'y' } } ] } ) );

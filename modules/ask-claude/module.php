@@ -4,6 +4,7 @@ namespace Refraction\Modules\AskClaude;
 use Refraction\Core\Base\Module as BaseModule;
 use Refraction\Modules\AskClaude\Classes\Document_Import;
 use Refraction\Modules\AskClaude\Classes\Draft_Preview;
+use Refraction\Modules\AskClaude\Classes\Editor_Login;
 use Refraction\Modules\AskClaude\Classes\Job_Queue;
 use Refraction\Modules\AskClaude\Classes\Key_Store;
 use Refraction\Modules\AskClaude\Classes\Mcp_Server;
@@ -49,6 +50,7 @@ class Module extends BaseModule {
 		add_action( 'rest_api_init', [ new Page_Rest(), 'register' ] );
 		add_action( 'rest_api_init', [ new Document_Import(), 'register' ] );
 		Draft_Preview::register();
+		Editor_Login::register();
 		add_action( 'init', [ Job_Queue::class, 'register' ] );
 		add_action( 'admin_bar_menu', [ $this, 'admin_bar' ], 90 );
 		add_action( 'wp_enqueue_scripts', [ $this, 'enqueue' ] );

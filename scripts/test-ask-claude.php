@@ -18,6 +18,16 @@ require $root . '/modules/ask-claude/classes/claude-builder.php';
 require $root . '/modules/ask-claude/classes/prompt-builder.php';
 require $root . '/modules/ask-claude/classes/job-rules.php';
 
+// Transients and the few helpers Editor_Login uses.
+$GLOBALS['rf_transients'] = [];
+function set_transient( $k, $v, $ttl ) { $GLOBALS['rf_transients'][ $k ] = $v; return true; }
+function get_transient( $k ) { return $GLOBALS['rf_transients'][ $k ] ?? false; }
+function delete_transient( $k ) { unset( $GLOBALS['rf_transients'][ $k ] ); return true; }
+function wp_generate_password( $n = 12, $special = true ) { return substr( bin2hex( random_bytes( $n ) ), 0, $n ); }
+function site_url( $path = '' ) { return 'https://site.test/' . ltrim( $path, '/' ); }
+function add_query_arg( $key, $value, $url ) { return $url . ( false === strpos( $url, '?' ) ? '?' : '&' ) . $key . '=' . rawurlencode( $value ); }
+require $root . '/modules/ask-claude/classes/editor-login.php';
+
 use Refraction\Modules\AskClaude\Classes\Layout_Sanitizer as L;
 use Refraction\Modules\AskClaude\Classes\Claude_Builder as B;
 use Refraction\Modules\AskClaude\Classes\Prompt_Builder as P;
@@ -200,6 +210,20 @@ t( 'icons: Solar and Phosphor names that exist are kept, made-up names and wrong
 t( 'icons: every Solar and Phosphor style is a library, with its names', 12 === count( $I::libraries() ) && count( $I::names( 'solar-linear' ) ) > 1000 && count( $I::names( 'phosphor-thin' ) ) > 1000 && [] === $I::names( 'solar-nope' ) );
 $found = $I::search( 'plane landing' );
 t( 'icons: search finds names with every word, as values to use', in_array( 'rf-ph rf-ph-airplane-landing', $found['phosphor'], true ) && ! in_array( 'rf-ph rf-ph-airplane', $found['phosphor'], true ) && in_array( 'rf-solar rf-solar-plane', $I::search( 'plane' )['solar'], true ) );
+
+// Editor login links (MCP open_editor): single use, short lived, bound to one user and one post.
+use Refraction\Modules\AskClaude\Classes\Editor_Login as EL;
+$url = EL::issue( 5, 21 );
+parse_str( (string) parse_url( $url, PHP_URL_QUERY ), $q );
+$token = $q['rf_editor_login'] ?? '';
+t( 'editor login: the link goes to wp-login.php with a long token, and the token itself is not stored', 0 === strpos( $url, 'https://site.test/wp-login.php?' ) && strlen( $token ) >= 32 && false === strpos( serialize( $GLOBALS['rf_transients'] ), $token ) );
+t( 'editor login: the token redeems once, for its user and post', [ 'user' => 5, 'post' => 21 ] === EL::redeem( $token ) );
+t( 'editor login: a second use is refused', null === EL::redeem( $token ) );
+t( 'editor login: unknown and empty tokens are refused', null === EL::redeem( 'nope' ) && null === EL::redeem( '' ) );
+$old = EL::issue( 5, 21 );
+parse_str( (string) parse_url( $old, PHP_URL_QUERY ), $q2 );
+foreach ( $GLOBALS['rf_transients'] as $k => $v ) { $GLOBALS['rf_transients'][ $k ]['expires'] = time() - 1; }
+t( 'editor login: an expired token is refused even if the transient outlived it', null === EL::redeem( $q2['rf_editor_login'] ) );
 
 echo "ask-claude: $pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

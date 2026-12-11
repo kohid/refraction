@@ -32,8 +32,10 @@ class Job_Queue {
 		] );
 
 		// The builder may also make its own draft pages and add media (MCP server), but never publish or touch
-		// anyone else's pages.
-		$caps = [ 'read' => true, self::CAP => true, 'edit_pages' => true, 'upload_files' => true ];
+		// anyone else's pages. edit_posts is what the editor's own REST endpoints (globals, element defaults, site
+		// navigation) ask for, so without it Edit Mode never finishes loading (MCP open_editor); it adds only the
+		// account's own unpublished posts.
+		$caps = [ 'read' => true, self::CAP => true, 'edit_pages' => true, 'edit_posts' => true, 'upload_files' => true ];
 		$role = get_role( self::ROLE );
 
 		if ( ! $role ) {

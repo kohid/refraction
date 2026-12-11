@@ -15,6 +15,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Mcp_Tools {
 
+	const STUDY_OF = '_refraction_study_of';
+
 	/** @return array[] name => [ description, input schema, callback ]. */
 	public static function all(): array {
 		$string = [ 'type' => 'string' ];
@@ -33,6 +35,7 @@ class Mcp_Tools {
 			'get_page' => [ 'A page\'s Refraction elements (the full tree as saved), title, status and template.', [ 'id' => $int ], 'page', [ 'id' ] ],
 			'save_draft' => [ 'Creates (no id) or replaces (id of a draft made here) a draft page with these elements, checked like every Ask Claude result. Returns the preview link (opens without logging in) and what was left out. Never publishes.', [ 'id' => $int, 'title' => $string, 'elements' => $elements, 'template' => [ 'type' => 'string', 'enum' => [ 'canvas', 'full-width', 'default' ] ], 'page_settings' => [ 'type' => 'object', 'description' => 'Optional page settings (pages side by side rf_hp*, loading screen rf_loader*, page background background_*); the page settings get_format lists.' ] ], 'save_draft', [ 'title', 'elements' ] ],
 			'propose_to_page' => [ 'Offers these elements to an existing page: they appear as a ready request in that page\'s Ask Claude panel (Claude Code; opened from the WordPress admin bar on that page), for whoever edits the page to put on it. mode page replaces the page, section adds them. It replaces this account\'s earlier proposals for the page that were not inserted.', [ 'page_id' => $int, 'elements' => $elements, 'summary' => $string, 'mode' => [ 'type' => 'string', 'enum' => [ 'page', 'section' ] ], 'page_settings' => [ 'type' => 'object', 'description' => 'Optional page settings, with mode page only (see save_draft).' ] ], 'propose', [ 'page_id', 'elements', 'summary' ] ],
+			'open_editor' => [ 'A link that opens a page (or any post this account may edit) in the page builder\'s Edit Mode in a browser: open it once, within two minutes; it signs that browser in as this account. Use it to see how a page is built in the editor and to check a design in Edit Mode. A page this account may not edit opens as a private draft copy (study_copy_of), refreshed from the page each time; the page itself is never changed.', [ 'id' => $int ], 'open_editor', [ 'id' ] ],
 			'list_requests' => [ 'Ask Claude requests waiting for Claude Code (queued, or building for over 30 minutes).', [], 'requests' ],
 			'get_request' => [ 'One request\'s full brief (the person\'s description, the page or element, and everything about the widgets). Marks it "Claude is building".', [ 'id' => $int ], 'request', [ 'id' ] ],
 			'answer_request' => [ 'Sends the result of a request: {"elements": [...], "summary": "..."}, checked before it is stored. Refused (with the reason) when nothing usable is left; fix and send again.', [ 'id' => $int, 'elements' => $elements, 'summary' => $string ], 'answer', [ 'id', 'elements' ] ],
@@ -207,6 +210,68 @@ class Mcp_Tools {
 		$data = json_decode( (string) get_post_meta( $post->ID, '_refraction_data', true ), true );
 
 		return [ 'id' => $post->ID, 'title' => $post->post_title, 'status' => $post->post_status, 'template' => get_page_template_slug( $post->ID ), 'elements' => is_array( $data ) ? $data : [] ];
+	}
+
+	private static function open_editor( array $args ) {
+		$id = (int) $args['id'];
+		$post = get_post( $id );
+
+		if ( ! Editor_Login::enabled() ) {
+			return self::error( 'Editor links are turned off on this site (refraction/ask_claude/editor_login).' );
+		}
+
+		if ( ! $post || ! current_user_can( 'read_post', $id ) ) {
+			return self::error( 'No such post.' );
+		}
+
+		$out = [];
+
+		if ( ! current_user_can( 'edit_post', $id ) ) {
+			$copy = self::study_copy( $post );
+
+			if ( is_wp_error( $copy ) ) {
+				return $copy;
+			}
+
+			$out['study_copy_of'] = $id;
+			$out['note'] = 'This account may not edit the page itself, so the link opens a private draft copy of it, made fresh from the page now. Changes there never reach the page.';
+			$id = $copy;
+		}
+
+		return array_merge( [ 'url' => Editor_Login::issue( get_current_user_id(), $id ), 'expires_in' => Editor_Login::TTL, 'single_use' => true, 'post' => $id, 'editor' => admin_url( 'post.php?post=' . $id . '&action=refraction' ) ], $out );
+	}
+
+	/**
+	 * A draft copy of a Refraction page this account may read but not edit, owned by this account (one per page,
+	 * refreshed from the page each time), so it can be looked at in Edit Mode. Its Refraction data is copied as saved.
+	 *
+	 * @return int|\WP_Error
+	 */
+	private static function study_copy( \WP_Post $post ) {
+		$type = get_post_type_object( $post->post_type );
+
+		if ( 'builder' !== get_post_meta( $post->ID, '_refraction_edit_mode', true ) || ! $type || ! current_user_can( $type->cap->edit_posts ) ) {
+			return self::error( 'This account can not edit this post, and can not make a copy of it to look at.' );
+		}
+
+		$found = get_posts( [ 'post_type' => $post->post_type, 'post_status' => 'draft', 'author' => get_current_user_id(), 'meta_key' => self::STUDY_OF, 'meta_value' => (string) $post->ID, 'fields' => 'ids', 'numberposts' => 1 ] );
+		$copy = $found ? (int) $found[0] : wp_insert_post( [ 'post_type' => $post->post_type, 'post_status' => 'draft', 'post_title' => 'Study copy: ' . $post->post_title ], true );
+
+		if ( is_wp_error( $copy ) ) {
+			return $copy;
+		}
+
+		foreach ( get_post_meta( $post->ID ) as $key => $values ) {
+			if ( ( 0 === strpos( $key, '_refraction_' ) || '_wp_page_template' === $key ) && ! in_array( $key, [ '_refraction_css', Draft_Preview::KEY, Draft_Preview::FLAG ], true ) ) {
+				update_post_meta( $copy, $key, wp_slash( maybe_unserialize( $values[0] ) ) );
+			}
+		}
+
+		delete_post_meta( $copy, '_refraction_css' );
+		update_post_meta( $copy, Draft_Preview::FLAG, 1 );
+		update_post_meta( $copy, self::STUDY_OF, $post->ID );
+
+		return $copy;
 	}
 
 	private static function save_draft( array $args ) {
