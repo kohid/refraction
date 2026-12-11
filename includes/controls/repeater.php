@@ -93,7 +93,14 @@ class Control_Repeater extends Base_Data_Control implements Has_Validation {
 		$value = parent::get_value( $control, $settings );
 
 		if ( ! empty( $value ) ) {
-			foreach ( $value as &$item ) {
+			foreach ( $value as $index => &$item ) {
+				// Items from the control's default, or saved without the editor (Ask Claude, MCP, the REST API, an
+				// imported template), have no _id: give each one by its place, the same every time, so its markup
+				// and its {{CURRENT_ITEM}} CSS rule agree and items do not all share "refraction-repeater-item-".
+				if ( is_array( $item ) && ( ! isset( $item['_id'] ) || '' === (string) $item['_id'] ) ) {
+					$item['_id'] = 'rd' . $index;
+				}
+
 				foreach ( $control['fields'] as $field ) {
 					$control_obj = Plugin::$instance->controls_manager->get_control( $field['type'] );
 

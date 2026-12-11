@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.177.1
+Stable tag: 0.177.2
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,9 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.177.2 =
+* Repeater items that were never opened in the editor (a widget's default items, or a page built by Ask Claude, the MCP server or an import) now each get their own id, so their own styles apply: Phone Showcase's default floating cards no longer pile up past the phone and push the page sideways.
 
 = 0.177.1 =
 * Ask Claude and the MCP server: an image left empty on purpose (such as an image box whose card shows its photo as the background) stays empty instead of turning into the placeholder picture. A gallery keeps only library images.

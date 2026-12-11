@@ -763,6 +763,8 @@ abstract class Widget_Base extends Element_Base {
 		$data['widgetType'] = $this->get_data( 'widgetType' );
 
 		if ( $with_html_content ) {
+			$data['settings'] = $this->with_repeater_item_ids( $data['settings'] );
+
 			ob_start();
 
 			$this->render_content();
@@ -771,6 +773,47 @@ abstract class Widget_Base extends Element_Base {
 		}
 
 		return $data;
+	}
+
+	/**
+	 * Repeater items with the ids the markup and CSS use (Control_Repeater::get_value() gives an item without one
+	 * "rd<index>"), for the editor: its own JS would give default items, or items saved without the editor, random
+	 * ids, and the editor's CSS for each item would then miss the first render's markup.
+	 *
+	 * @param array|mixed $settings Saved settings.
+	 * @return array|mixed
+	 */
+	private function with_repeater_item_ids( $settings ) {
+		if ( ! is_array( $settings ) ) {
+			return $settings;
+		}
+
+		foreach ( $this->get_controls() as $name => $control ) {
+			if ( Controls_Manager::REPEATER !== ( $control['type'] ?? '' ) ) {
+				continue;
+			}
+
+			$items = array_key_exists( $name, $settings ) ? $settings[ $name ] : ( $control['default'] ?? [] );
+
+			if ( ! is_array( $items ) || ! $items ) {
+				continue;
+			}
+
+			$changed = ! array_key_exists( $name, $settings );
+
+			foreach ( $items as $index => $item ) {
+				if ( is_array( $item ) && ( ! isset( $item['_id'] ) || '' === (string) $item['_id'] ) ) {
+					$items[ $index ]['_id'] = 'rd' . $index;
+					$changed = true;
+				}
+			}
+
+			if ( $changed ) {
+				$settings[ $name ] = $items;
+			}
+		}
+
+		return $settings;
 	}
 
 	/**
