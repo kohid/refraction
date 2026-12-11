@@ -526,7 +526,7 @@ export default class FocusStack extends Base {
 		if ( model ) {
 			this.settingsModel = model;
 			this.onModelChange = () => {
-				if ( Object.keys( model.changed || {} ).some( ( key ) => 0 === key.indexOf( 'orientation' ) ) ) {
+				if ( Object.keys( model.changed || {} ).some( ( key ) => this.isStackSetting( key ) ) ) {
 					window.clearTimeout( this.rebuildTimer );
 					this.rebuildTimer = window.setTimeout( () => this.build(), 0 );
 				}
@@ -568,10 +568,15 @@ export default class FocusStack extends Base {
 		super.onDestroy();
 	}
 
+	isStackSetting( name ) {
+		return 0 === name.indexOf( 'orientation' ) || [ 'slides', 'focus_shows', 'direction_v', 'direction_h', 'next_part', 'prev_part', 'visible', 'loop', 'duration', 'easing', 'fade_content', 'click_waiting' ].includes( name );
+	}
+
 	onElementChange( propertyName ) {
-		if ( 0 === propertyName.indexOf( 'orientation' ) || [ 'slides', 'focus_shows', 'direction_v', 'direction_h', 'next_part', 'prev_part', 'visible', 'loop', 'duration', 'easing', 'fade_content', 'click_waiting' ].includes( propertyName ) ) {
+		if ( this.isStackSetting( propertyName ) ) {
 			// After the wrapper got its new classes (orientation).
-			window.setTimeout( () => this.build(), 0 );
+			window.clearTimeout( this.rebuildTimer );
+			this.rebuildTimer = window.setTimeout( () => this.build(), 0 );
 		}
 	}
 
