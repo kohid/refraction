@@ -305,7 +305,10 @@ async function main() {
 		await e.evaluate( ( wid ) => $e.run( 'document/elements/settings', { container: refraction.getContainer( wid ), settings: { layout: 'zigzag', show_heading: 'yes', show_footer: 'yes' } } ), made );
 		await sleep( 1800 );
 		// New parts start empty (0.177.3): give the heading its title, as a person would.
-		await e.evaluate( ( wid ) => $e.run( 'document/elements/create', { container: refraction.getContainer( wid ).children[ 0 ], model: { elType: 'widget', widgetType: 'heading', settings: { title: 'Add your heading here' } }, options: { edit: false } } ), made );
+		// (Nothing returned: the new container cannot be sent back to the check.)
+		await e.evaluate( ( wid ) => {
+			$e.run( 'document/elements/create', { container: refraction.getContainer( wid ).children[ 0 ], model: { elType: 'widget', widgetType: 'heading', settings: { title: 'Add your heading here' } }, options: { edit: false } } );
+		}, made );
 		await sleep( 1500 );
 		const parts = await e.evaluate( ( wid ) => {
 			const c = refraction.getContainer( wid );

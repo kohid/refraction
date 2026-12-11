@@ -236,7 +236,9 @@ async function main() {
 		}, slideId );
 		check( 'nested', 'a Showcase Wheel slide\'s menu offers "Copy Showcase Wheel", which copies the widget, and its own Copy (0.173.0)', 'Copy Showcase Wheel' === menu.title && 'refraction-showcase-wheel' === menu.viaMenu && menu.ownCopy, JSON.stringify( menu ) );
 		await e.evaluate( () => refractionCommon.storage.set( 'clipboard', null ) );
-		await e.locator( '#refraction-panel' ).click( { position: { x: 5, y: 5 } } ).catch( () => {} );
+		// Focus off the text, onto nothing (a click on the panel's corner lands on its dock button, and a focused
+		// button keeps the shortcut out, as it should).
+		await e.evaluate( () => document.body.ownerDocument.activeElement?.blur?.() );
 		await e.evaluate( ( id ) => $e.run( 'document/elements/select', { container: refraction.getContainer( id ) } ), slideId );
 		await e.keyboard.press( 'Control+c' );
 		await sleep( 300 );

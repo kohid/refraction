@@ -132,6 +132,11 @@ async function main() {
 		// The panel: the row's parts follow the Look.
 		await preview.locator( '.refraction-widget-rfb-field-radio' ).click();
 		await page.waitForTimeout( 800 );
+		// Choice details has its own section (0.157.0), closed until opened.
+		if ( ! ( await page.locator( '.refraction-control-option_extras' ).isVisible() ) ) {
+			await page.locator( '.refraction-control-section_choice_details' ).click();
+			await page.waitForTimeout( 500 );
+		}
 		await page.locator( '.refraction-control-option_extras .refraction-repeater-row-item-title' ).first().click();
 		await page.waitForTimeout( 500 );
 		const parts = async () => ( await Promise.all( [ 'image', 'icon', 'text', 'badge' ].map( async ( n ) => ( await page.locator( `.refraction-control-option_extras .refraction-control-${ n }:not(.refraction-hidden-control)` ).count() ) ? n : '' ) ) ).filter( Boolean ).join( ',' );
