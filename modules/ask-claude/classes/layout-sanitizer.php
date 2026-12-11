@@ -353,7 +353,7 @@ class Layout_Sanitizer {
 				return $this->media( $value, (array) ( $control['media_types'] ?? [] ) );
 
 			case 'gallery':
-				return is_array( $value ) ? array_values( array_filter( array_map( [ $this, 'media' ], $value ) ) ) : null;
+				return is_array( $value ) ? array_values( array_filter( array_map( [ $this, 'media' ], $value ), function ( $m ) { return ! empty( $m['id'] ); } ) ) : null;
 
 			case 'icons':
 				return $this->icon( $value );
@@ -538,7 +538,9 @@ class Layout_Sanitizer {
 		$url = $id > 0 ? (string) ( $this->attachment )( $id, $types ?: [ 'image' ] ) : '';
 
 		if ( '' === $url ) {
-			return is_array( $value ) && empty( $value['id'] ) && empty( $value['url'] ) ? null : [ 'id' => '', 'url' => '' ];
+			// Not an image at all: drop it. Left empty (on purpose, or not in the library): keep it empty, since
+			// dropping it would bring back the widget's default placeholder picture.
+			return is_array( $value ) ? [ 'id' => '', 'url' => '' ] : null;
 		}
 
 		return [ 'id' => $id, 'url' => $url, 'alt' => is_array( $value ) && isset( $value['alt'] ) && is_scalar( $value['alt'] ) ? sanitize_text_field( (string) $value['alt'] ) : '', 'source' => 'library' ];

@@ -46,6 +46,7 @@ $controls = [
 		'background_background' => [ 'type' => 'choose', 'options' => [ 'classic' => [], 'gradient' => [] ] ],
 		'background_color' => [ 'type' => 'color' ],
 		'background_image' => [ 'type' => 'media' ],
+		'gallery' => [ 'type' => 'gallery' ],
 		'section_layout' => [ 'type' => 'section' ],
 	],
 	'heading' => [
@@ -105,6 +106,12 @@ t( 'top-level containers are not inner, nested ones are', false === $c['isInner'
 t( 'dimensions are normalised', [ 'unit' => 'px', 'top' => '80', 'right' => '20', 'bottom' => '80', 'left' => '20', 'isLinked' => false ] === $c['settings']['padding'] );
 t( 'a gap number becomes a linked gap', '24' === $c['settings']['flex_gap']['row'] && '24' === $c['settings']['flex_gap']['column'] && $c['settings']['flex_gap']['isLinked'] );
 t( 'media must be a library image; its URL comes from the library', 7 === $c['settings']['background_image']['id'] && 'https://site.test/wp-content/uploads/hero.jpg' === $c['settings']['background_image']['url'] );
+$empty = $new()->settings( [ 'background_image' => [ 'id' => '', 'url' => '', 'alt' => 'Oven' ] ], $controls['container'] );
+t( 'an image left empty on purpose stays empty (not dropped, which would bring back the widget\'s placeholder picture)', [ 'id' => '', 'url' => '' ] === ( $empty['background_image'] ?? null ) );
+$none = $new()->settings( [ 'background_image' => 'nonsense' ], $controls['container'] );
+t( 'an image that is not an object is dropped', ! isset( $none['background_image'] ) );
+$gal = $new()->settings( [ 'gallery' => [ [ 'id' => 7 ], [ 'id' => '', 'url' => '' ], [ 'id' => 99 ], 'x' ] ], $controls['container'] );
+t( 'a gallery keeps only library images', 1 === count( $gal['gallery'] ) && 7 === $gal['gallery'][0]['id'] );
 t( 'unknown widgets and element types are dropped and reported', 1 === count( $c['elements'] ) && in_array( 'widget "html"', $s->dropped, true ) && in_array( 'element type "section"', $s->dropped, true ) );
 t( 'text keeps inline tags, loses scripts with their content', 'Calm <b>rooms</b>' === $h['settings']['title'] );
 t( 'a choice outside the options is dropped', ! isset( $h['settings']['header_size'] ) );
