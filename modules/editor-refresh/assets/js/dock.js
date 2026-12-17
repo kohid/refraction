@@ -1,0 +1,99 @@
+/**
+ * One panel at a time, against the right edge of the screen.
+ *
+ * The settings panel (Elements, an element's settings, Site Settings, History...) and Structure share one place at
+ * the right edge: opening one closes the other. The panel's × only hides it (body.rf-er-panel-off); it no longer
+ * switches the editor to preview mode, which also hid the editing handles. The rail's buttons bring it back, and so
+ * does choosing an element on the page.
+ */
+
+let changed = () => {};
+
+export function onDockChange( fn ) {
+	changed = fn;
+}
+
+export function structureOpen() {
+	return document.body.classList.contains( 'rf-er-structure' );
+}
+
+export function panelHidden() {
+	return document.body.classList.contains( 'rf-er-panel-off' );
+}
+
+export function toggleStructure( open = ! structureOpen() ) {
+	document.body.classList.toggle( 'rf-er-structure', open );
+
+	try {
+		if ( open && ! refraction.navigator?.isOpen?.() ) {
+			$e.run( 'navigator/open' );
+		} else if ( ! open && refraction.navigator?.isOpen?.() ) {
+			$e.run( 'navigator/close' );
+		}
+	} catch ( e ) {}
+
+	changed();
+}
+
+export function hidePanel() {
+	document.body.classList.add( 'rf-er-panel-off' );
+
+	if ( structureOpen() ) {
+		toggleStructure( false );
+	}
+
+	changed();
+}
+
+export function showPanel() {
+	document.body.classList.remove( 'rf-er-panel-off' );
+
+	if ( structureOpen() ) {
+		toggleStructure( false );
+	}
+
+	changed();
+}
+
+export function initDock() {
+	const body = document.body;
+
+	// Docked at the right edge, beside the page (the page makes room), whatever was stored before. The panel region
+	// reads its stored side after this module can start, so it is put right again whenever it lands elsewhere.
+	const right = () => {
+		try {
+			if ( refraction.panel?.setDock && 'right' !== refraction.panel.dockSide ) {
+				refraction.panel.setDock( 'right' );
+			}
+		} catch ( e ) {}
+	};
+
+	right();
+	setTimeout( right, 0 );
+	setTimeout( right, 600 );
+	window.addEventListener( 'refraction/panel/dock', ( event ) => 'right' !== event.detail?.side && setTimeout( right, 0 ) );
+
+	body.classList.add( 'refraction-panel--beside' );
+
+	// Not dragged away by its header (dragging it off the edge would float it).
+	try {
+		refraction.panel?.$el?.draggable?.( 'option', 'disabled', true );
+	} catch ( e ) {}
+
+	// The panel's × hides the panel only. Capture phase: the header's own handler (preview mode) never runs.
+	document.addEventListener( 'click', ( event ) => {
+		if ( event.target.closest?.( '#refraction-panel-header .rf-panel-hide' ) ) {
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			hidePanel();
+		}
+	}, true );
+
+	// Any panel page opening (a rail button, choosing an element, Site Settings...) shows the panel, in place of
+	// Structure.
+	$e.routes.on( 'run:after', ( component, route ) => {
+		if ( 'string' === typeof route && route.startsWith( 'panel/' ) && ( panelHidden() || structureOpen() ) ) {
+			showPanel();
+		}
+	} );
+}

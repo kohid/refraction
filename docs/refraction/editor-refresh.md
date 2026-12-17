@@ -6,17 +6,19 @@ a change to the top bar's screen-size switcher (`packages/.../breakpoints-switch
 published site. Turning the module off (removing `editor-refresh` from `core/modules-manager.php`) brings back the
 old Edit Mode, except the switcher's dots and the "beside" panel default.
 
-Test build version: `0.186.0-ui.1`. `main` is untouched.
+Test build version: `0.186.0-ui.2` (second round; `0.186.0-ui.1` was the first). `main` is untouched.
 
 ## What it adds
 
 | Part | Where | What it does |
 |---|---|---|
 | Screen-size colours | `devices.js` | Every screen size gets a colour from one spectrum (Desktop violet, then blue, teal, green, lime, amber, orange, red down to the smallest phone; Widescreen purple). The colours are CSS variables `--rf-er-c-<device>` on `<html>`; the current one is `--rf-er-dev` on `<body>` with `data-rf-er-device`. |
-| Switcher | top bar (React) | The size being edited shows its icon and width; the others are coloured dots. Still MUI Tabs (role, labels and `aria-selected` as before). |
-| Page frame | `chrome.js drawFrame()` | The canvas wears the current size's colour, with a label naming the widths it covers ("Mobile, 481 to 768 px"). |
+| No top bar | `topbar.js` | The black top bar is hidden (its React app still runs). Its tools live on the rail: the logo opens a menu (Exit to WordPress, View page, Theme Builder, Keyboard shortcuts, Editor preferences); Page settings is a rail button; the screen sizes are a column of coloured dots (the one being edited shows its icon and width); Preview, Publish and the save options (Save draft, Save as template, View page) sit at the foot. Publish presses the hidden top bar's own button and copies its label and whether it can be pressed. |
+| Switcher | top bar (React) | (Hidden with the top bar; kept for when the module is off.) The size being edited shows its icon and width; the others are coloured dots. |
+| Page frame | `chrome.js drawFrame()` | No padding around the page. The frame wears the current size's colour (drawn inside its edge). A bar under the page shows the size and the width the page is laid out at, live while the window or frame is resized ("Desktop · 1392 px", then the widths a change reaches), followed by the breadcrumb. |
+| One panel at a time | `dock.js` | The panel is docked at the right edge, beside the page, whatever was stored. Structure opens in the panel's place (the panel hides); any panel page opening (a rail button, choosing an element, also in Structure) closes Structure. The panel's × only hides the panel (no preview mode); a rail button or choosing an element brings it back, and pressing the lit rail button again hides it. The sliding arrow, the dock buttons, the header's menu and Widgets buttons and the second close button are hidden. Leaving Site Settings from the rail closes it first (its close button is gone). |
 | Desktop canvas that fits | `chrome.js fitCanvas()` | The Desktop canvas must lay out at least at the desktop breakpoint; when the space is narrower (small window, Structure open) it is drawn smaller instead of being cut off on the right. |
-| Rail | `chrome.js drawRail()` | A dark icon rail on the left: Add, Structure, Site Settings, Templates, History, Search, Ask Claude (when present); Shortcuts and Preferences at the foot. Tooltips on hover and focus. |
+| Rail | `chrome.js drawRail()` | A dark icon rail on the left, full height: the logo menu, Add, Structure, Site Settings, Page settings, Templates, History, Search, Ask Claude (when present); the screen sizes; Preview, Publish, save options. Tooltips on hover and focus. |
 | Breadcrumb | `chrome.js drawCrumbs()` | Page › parents › selected element under the canvas; click a step to select it. |
 | Panel skin | `editor.scss` | Segmented Content / Style / Advanced tabs, each with a count of changed settings. |
 | Find a setting | `panel.js drawFinder()` | A search box under the tabs ("/" focuses it). Lists matching settings with their tab and section; Enter opens the tab and section, scrolls to the setting and flashes it. |
@@ -25,9 +27,9 @@ Test build version: `0.186.0-ui.1`. `main` is untouched.
 | Responsive dots | `panel.js drawDots()` | Responsive settings show one dot per size with its own value instead of the device buttons. Click for the sizes popover: every size with its value or "from Desktop", a reset per size; clicking a row switches to that size. When not on Desktop, titles take the size's colour. |
 | Advanced effects | `panel.js drawFxHead()` | On Advanced, unused closed sections wait as two-across chips under "Add an effect", below the sections in use. |
 | One search (Ctrl/Cmd K) | `palette.js` | Add a widget (after the selected one, inside a selected container, or in a new container), jump to a setting of the selected element, or run a command. Also works with focus in the canvas. |
-| Docked Structure | `index.js`, `editor.scss` | Structure opens as a column between the rail and the panel; the panel and canvas move over, so clicking an element shows its settings beside the tree. Any way of opening Structure docks it. |
+| Structure | `dock.js`, `index.js`, `editor.scss` | Structure opens at the right edge in the panel's place, full height. Any way of opening Structure puts it there. |
 | Site Settings menu | `chrome.js drawSiteMenu()` | Global Colors shows the swatches, Global Fonts shows "Aa" samples; group titles in sentence case. |
-| Panel beside | `editor-preferences/model.php` | `panel_position` defaults to "beside" (the canvas starts after the panel). Users who chose "float" keep it. |
+| Panel beside | `editor-preferences/model.php`, `dock.js` | `panel_position` defaults to "beside"; with the module on the panel is always beside the page. |
 
 ## Not built yet
 
@@ -38,4 +40,4 @@ Test build version: `0.186.0-ui.1`. `main` is untouched.
 
 `node scripts/check-editor-refresh.mjs --site DIR --port N [--shots DIR]` makes a page with a container, a heading
 (responsive alignment and size, a margin) and a text block, then checks every part above in the browser at 1440 px
-and 1100 px, writes screenshots 1 to 10, and deletes the page.
+and 1100 px (and 1300 px for the live width), writes screenshots 1 to 10, and deletes the page.

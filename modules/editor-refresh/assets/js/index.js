@@ -5,11 +5,13 @@ import { paint } from './devices';
 import { initPanel, schedule } from './panel';
 import { drawRail, updateRail, drawFrame, drawCrumbs, drawSiteMenu, structureOpen, fitCanvas } from './chrome';
 import { initPalette } from './palette';
+import { initDock, onDockChange } from './dock';
 
 function start() {
 	document.body.classList.add( 'rf-er' );
 
 	paint();
+	initDock();
 	drawRail();
 	drawFrame();
 	fitCanvas();
@@ -32,6 +34,7 @@ function start() {
 		} );
 	};
 
+	onDockChange( refresh );
 	$e.commands.on( 'run:after', refresh );
 	$e.routes.on( 'run:after', refresh );
 

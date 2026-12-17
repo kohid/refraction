@@ -1,85 +1,74 @@
 /**
- * The editor around the panel: the icon rail, the page frame's label, the breadcrumb under the page, Structure
- * docked in a column beside the panel, and the colours and fonts on the Site Settings menu.
+ * The editor around the panel: the icon rail, the bar under the page (the size, its live width, the breadcrumb),
+ * the Desktop canvas that fits, and the colours and fonts on the Site Settings menu.
  */
-import { current, reach, paint } from './devices';
+import { current, reach, paint, shortName } from './devices';
 import { plain } from './values';
 import { openPalette } from './palette';
+import { el } from './dom';
+import { structureOpen, toggleStructure, panelHidden, hidePanel, showPanel } from './dock';
+import { railLogo, railSizes, railFoot, updateSizes, fillLogo } from './topbar';
+
+export { structureOpen };
 
 const { __ } = wp.i18n;
 
-function el( tag, attrs = {}, ...children ) {
-	const node = document.createElement( tag );
-
-	Object.entries( attrs ).forEach( ( [ k, v ] ) => {
-		if ( 'class' === k ) {
-			node.className = v;
-		} else if ( 'text' === k ) {
-			node.textContent = v;
-		} else if ( k.startsWith( 'on' ) ) {
-			node.addEventListener( k.slice( 2 ), v );
-		} else if ( null !== v && undefined !== v ) {
-			node.setAttribute( k, v );
-		}
-	} );
-	children.flat().filter( Boolean ).forEach( ( c ) => node.append( c ) );
-
-	return node;
-}
-
-const routeIs = ( route ) => {
-	try {
-		return $e.routes.is( route );
-	} catch ( e ) {
-		return false;
-	}
-};
-
 const routeStarts = ( prefix ) => ( $e.routes.getCurrent?.( 'panel' ) || '' ).startsWith( prefix );
-
-/* ---------- Structure, docked in its own column beside the panel ---------- */
-
-export function structureOpen() {
-	return document.body.classList.contains( 'rf-er-structure' );
-}
-
-export function toggleStructure( open = ! structureOpen() ) {
-	document.body.classList.toggle( 'rf-er-structure', open );
-
-	try {
-		if ( open && ! refraction.navigator?.isOpen?.() ) {
-			$e.run( 'navigator/open' );
-		} else if ( ! open && refraction.navigator?.isOpen?.() ) {
-			$e.run( 'navigator/close' );
-		}
-	} catch ( e ) {}
-
-	updateRail();
-}
 
 /* ---------- Rail ---------- */
 
+// A rail button that opens a panel page closes the panel when pressed again (its page is already showing).
+const panelItem = ( id, icon, label, open, on ) => ( {
+	id,
+	icon,
+	label,
+	on: () => ! panelHidden() && ! structureOpen() && on(),
+	run: () => {
+		if ( ! panelHidden() && ! structureOpen() && on() ) {
+			hidePanel();
+
+			return;
+		}
+
+		showPanel();
+
+		// Site Settings is a document of its own; its close button is gone, so leaving it for another panel closes it,
+		// and the other panel opens once the page is back (opening it during the switch fails).
+		if ( 'site' !== id && routeStarts( 'panel/global' ) ) {
+			leaveSiteSettings().then( open );
+
+			return;
+		}
+
+		open();
+	},
+} );
+
+function leaveSiteSettings() {
+	try {
+		return Promise.resolve( $e.run( 'panel/global/close' ) ).catch( () => {} );
+	} catch ( e ) {
+		return Promise.resolve();
+	}
+}
+
 const RAIL = () => [
-	{ id: 'add', icon: 'rficon-plus', label: __( 'Add elements', 'refraction' ), run: () => {
-		$e.route( 'panel/elements/categories' );
-	}, on: () => routeStarts( 'panel/elements' ) },
-	{ id: 'structure', icon: 'rficon-navigator', label: __( 'Structure', 'refraction' ), run: () => toggleStructure(), on: structureOpen },
-	{ id: 'site', icon: 'rficon-adjust', label: __( 'Site Settings', 'refraction' ), run: () => {
-		$e.run( 'panel/global/open' );
-	}, on: () => routeStarts( 'panel/global' ) },
+	panelItem( 'add', 'rficon-plus', __( 'Add elements', 'refraction' ), () => $e.route( 'panel/elements/categories' ), () => routeStarts( 'panel/elements' ) ),
+	{ id: 'structure', icon: 'rficon-navigator', label: __( 'Structure', 'refraction' ), run: () => {
+		if ( ! structureOpen() && routeStarts( 'panel/global' ) ) {
+			leaveSiteSettings().then( () => toggleStructure( true ) );
+
+			return;
+		}
+
+		toggleStructure();
+	}, on: structureOpen },
+	panelItem( 'site', 'rficon-adjust', __( 'Site Settings', 'refraction' ), () => $e.run( 'panel/global/open' ), () => routeStarts( 'panel/global' ) ),
+	panelItem( 'page', 'rficon-cog', __( 'Page settings', 'refraction' ), () => $e.route( 'panel/page-settings/settings' ), () => routeStarts( 'panel/page-settings' ) ),
 	{ id: 'templates', icon: 'rficon-folder', label: __( 'Templates', 'refraction' ), run: () => $e.run( 'library/open' ), on: () => false },
-	{ id: 'history', icon: 'rficon-history', label: __( 'History', 'refraction' ), run: () => {
-		$e.route( 'panel/history/actions' );
-	}, on: () => routeStarts( 'panel/history' ) },
+	panelItem( 'history', 'rficon-history', __( 'History', 'refraction' ), () => $e.route( 'panel/history/actions' ), () => routeStarts( 'panel/history' ) ),
 	{ id: 'search', icon: 'rficon-search', label: __( 'Search everything (Ctrl K)', 'refraction' ), run: () => openPalette(), on: () => false },
 	{ id: 'claude', icon: 'rficon-ai', label: __( 'Ask Claude', 'refraction' ), run: askClaude, on: () => false, when: () => !! askClaudeButton() },
-];
-
-const RAIL_FOOT = () => [
-	{ id: 'shortcuts', icon: 'rficon-info-circle-o', label: __( 'Keyboard shortcuts', 'refraction' ), run: () => $e.run( 'shortcuts/open' ), on: () => false },
-	{ id: 'prefs', icon: 'rficon-settings', label: __( 'Editor preferences', 'refraction' ), run: () => {
-		$e.route( 'panel/editor-preferences' );
-	}, on: () => routeIs( 'panel/editor-preferences' ) },
 ];
 
 function askClaudeButton() {
@@ -113,28 +102,13 @@ export function drawRail() {
 		return;
 	}
 
+	// Top to bottom: the logo menu, the panels, the screen sizes, then Preview and Publish at the foot.
 	rail = el( 'nav', { class: 'rf-er-rail', 'aria-label': __( 'Editor', 'refraction' ) },
-		el( 'div', { class: 'rf-er-rail__group' }, RAIL().map( railButton ) ),
-		el( 'div', { class: 'rf-er-rail__group' }, RAIL_FOOT().map( railButton ) ) );
+		el( 'div', { class: 'rf-er-rail__group' }, railLogo(), RAIL().map( railButton ) ),
+		railSizes(),
+		el( 'div', { class: 'rf-er-rail__group rf-er-rail__foot' }, railFoot() ) );
 
 	wrapper.prepend( rail );
-	// Docked Structure starts where the editor does (under the top bar). The top bar is a React app that can render
-	// after this runs, so the value follows it instead of being measured once.
-	const measure = () => document.body.style.setProperty( '--rf-er-top', Math.round( wrapper.getBoundingClientRect().top ) + 'px' );
-	const topBar = document.getElementById( 'refraction-editor-wrapper-v2' ) || wrapper.previousElementSibling;
-
-	measure();
-
-	if ( window.ResizeObserver ) {
-		const watch = new ResizeObserver( measure );
-
-		watch.observe( document.body );
-
-		if ( topBar ) {
-			watch.observe( topBar );
-		}
-	}
-
 	updateRail();
 }
 
@@ -143,7 +117,7 @@ export function updateRail() {
 		return;
 	}
 
-	[ ...RAIL(), ...RAIL_FOOT() ].forEach( ( item ) => {
+	RAIL().forEach( ( item ) => {
 		const b = rail.querySelector( `[data-rail="${ item.id }"]` );
 
 		if ( ! b ) {
@@ -156,9 +130,23 @@ export function updateRail() {
 		b.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
 		b.hidden = item.when ? ! item.when() : false;
 	} );
+	updateSizes();
+	fillLogo();
 }
 
-/* ---------- The page frame's label ---------- */
+/* ---------- The bar under the page: the size being edited, its live width, and where the selection is ---------- */
+
+let pageBar = null;
+let frameObserver = null;
+
+function barOf( preview ) {
+	if ( ! pageBar ) {
+		pageBar = el( 'div', { class: 'rf-er-bar' } );
+		preview.append( pageBar );
+	}
+
+	return pageBar;
+}
 
 export function drawFrame() {
 	const preview = document.getElementById( 'refraction-preview' );
@@ -167,15 +155,34 @@ export function drawFrame() {
 		return;
 	}
 
+	const frame = document.getElementById( 'refraction-preview-responsive-wrapper' );
 	let label = preview.querySelector( '.rf-er-frame-label' );
 
 	if ( ! label ) {
 		label = el( 'div', { class: 'rf-er-frame-label', role: 'status' } );
-		preview.prepend( label );
+		barOf( preview ).prepend( label );
 	}
 
 	paint();
-	label.textContent = reach( current() );
+
+	// The width the page is laid out at right now (the frame's own width, before any scaling to fit).
+	const id = current();
+	const width = frame?.offsetWidth || 0;
+	const name = 'desktop' === id ? shortName( id ) : refraction.config?.responsive?.activeBreakpoints?.[ id ]?.label || shortName( id );
+	const text = width ? `${ name } · ${ width } px` : name;
+
+	if ( label.dataset.text !== text ) {
+		label.dataset.text = text;
+		label.textContent = '';
+		label.append( el( 'i', { class: 'rf-er-frame-label__dot', 'aria-hidden': 'true' } ), el( 'b', { text } ), el( 'span', { text: reach( id ) } ) );
+	}
+
+	label.title = reach( id );
+
+	if ( frame && ! frameObserver && window.ResizeObserver ) {
+		frameObserver = new ResizeObserver( () => drawFrame() );
+		frameObserver.observe( frame );
+	}
 }
 
 /* ---------- Desktop canvas that fits the space ---------- */
@@ -219,7 +226,7 @@ function nameOf( container ) {
 	}
 
 	if ( 'document' === container.type ) {
-		return __( 'Page', 'refraction' );
+		return container.settings?.get?.( 'post_title' ) || __( 'Page', 'refraction' );
 	}
 
 	return container.label || container.model?.get?.( 'widgetType' ) || container.type;
@@ -263,7 +270,7 @@ export function drawCrumbs() {
 
 	if ( ! crumbs ) {
 		crumbs = el( 'nav', { class: 'rf-er-crumbs', 'aria-label': __( 'Where the selection is', 'refraction' ) } );
-		preview.append( crumbs );
+		barOf( preview ).append( crumbs );
 	}
 
 	const selected = refraction.selection?.getElements?.() || [];
