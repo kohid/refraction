@@ -17,6 +17,8 @@
  * applies at once.
  * 0.181.0: the Edge also keeps Absolute widgets inside (site, phone, reduced motion), "Limit On" one side only, and a
  * widget dragged in Edit Mode stops at the Edge (its saved offsets inside too).
+ * 0.184.0: "Limit On" starts at None (nothing kept inside) and is set per screen size (All sides on desktop, None on
+ * phones keeps a widget inside on desktop only), on the site and in Edit Mode.
  *
  * Usage: node scripts/check-floating-motion.mjs [--site /tmp/rf-fl-site] [--port 8966] [--shots /tmp/floating-motion-shots]
  */
@@ -136,14 +138,18 @@ async function main() {
 		const bob30 = { rf_float: 'bob', rf_float_distance: { unit: 'px', size: 30 }, rf_float_duration: { unit: 'px', size: 1.5 }, rf_float_own_speed: '', rf_float_tilt: { unit: 'px', size: 0 } };
 		const edges = page( 'Floating edges', [
 			box( 'fledg00', flatTop, [ w( 'fledg01', 'heading', { title: 'Default edge', ...bob30 } ) ] ),
-			box( 'fledg10', { ...flatTop, rf_float_edge: { unit: 'px', top: '0', right: '0', bottom: '0', left: '0', isLinked: true }, rf_float_edge_mobile: { unit: 'px', top: '5', right: '5', bottom: '5', left: '5', isLinked: true } }, [ w( 'fledg11', 'heading', { title: 'Edge 0 (phone 5)', ...bob30 } ) ] ),
-			box( 'fledg30', { min_height: { unit: 'px', size: 260 } }, [
+			box( 'fledg10', { ...flatTop, rf_float_edge_sides: 'all', rf_float_edge: { unit: 'px', top: '0', right: '0', bottom: '0', left: '0', isLinked: true }, rf_float_edge_mobile: { unit: 'px', top: '5', right: '5', bottom: '5', left: '5', isLinked: true } }, [ w( 'fledg11', 'heading', { title: 'Edge 0 (phone 5)', ...bob30 } ) ] ),
+			box( 'fledg30', { min_height: { unit: 'px', size: 260 }, rf_float_edge_sides: 'all' }, [
 				w( 'flabs01', 'heading', { title: 'Absolute, offset out', _position: 'absolute', _offset_x: { unit: 'px', size: -80 }, _offset_y: { unit: 'px', size: -40 } } ),
 				{ id: 'flabsc1', elType: 'container', isInner: true, settings: { content_width: 'full', position: 'absolute', _offset_orientation_h: 'end', _offset_x_end: { unit: 'px', size: -120 }, _offset_y: { unit: 'px', size: 40 }, width: { unit: 'px', size: 200 } }, elements: [ w( 'flabsc2', 'heading', { title: 'Container out' } ) ] },
 			] ),
 			box( 'fledg40', { min_height: { unit: 'px', size: 260 }, rf_float_edge_sides: 'right' }, [
 				w( 'flabs02', 'heading', { title: 'Out on the left', _position: 'absolute', _offset_x: { unit: 'px', size: -80 } } ),
 				w( 'flabs03', 'heading', { title: 'Out on the right', _position: 'absolute', _offset_orientation_h: 'end', _offset_x_end: { unit: 'px', size: -80 }, _offset_y: { unit: 'px', size: 120 } } ),
+			] ),
+			// 0.184.0: All sides on desktop, None on phones.
+			box( 'fledg50', { min_height: { unit: 'px', size: 200 }, rf_float_edge_sides: 'all', rf_float_edge_sides_mobile: 'none' }, [
+				w( 'flabs05', 'heading', { title: 'Kept on desktop only', _position: 'absolute', _offset_x: { unit: 'px', size: -60 }, _offset_y: { unit: 'px', size: 40 } } ),
 			] ),
 			box( 'fledg20', {}, [ { id: 'fledgin', elType: 'container', isInner: true, settings: {}, elements: [ w( 'fledg21', 'heading', { title: 'Inside an inner container' } ) ] } ] ),
 		] );
@@ -224,13 +230,13 @@ async function main() {
 		const eDef = await samples( p.locator( '.refraction-element-fledg01' ), 12, 130 );
 		const eZero = await samples( p.locator( '.refraction-element-fledg11' ), 12, 130 );
 		const attrs = await p.evaluate( () => [ 'fledg00', 'fledg10' ].map( ( id ) => document.querySelector( `.refraction-element-${ id }` ).getAttribute( 'data-rf-fl-edge' ) ) );
-		check( 'edge', 'Edge 20 (unchanged) with 10px padding: the float never goes above where it rests, but still floats its 30px down', Math.min( ...eDef.map( ( x ) => x.y ) ) > -0.5 && Math.max( ...eDef.map( ( x ) => x.y ) ) > 20, JSON.stringify( eDef.map( ( x ) => x.y ) ) );
+		check( 'edge', 'Limit On None (the default): nothing keeps the float inside, it floats its 30px up past the 10px padding', Math.min( ...eDef.map( ( x ) => x.y ) ) < -20, JSON.stringify( eDef.map( ( x ) => x.y ) ) );
 		check( 'edge', 'Edge 0: it floats up to the container\'s edge (10px), no further', Math.min( ...eZero.map( ( x ) => x.y ) ) < -7 && Math.min( ...eZero.map( ( x ) => x.y ) ) > -10.5, JSON.stringify( eZero.map( ( x ) => x.y ) ) );
-		check( 'edge', 'only a changed Edge is written on the page (data-rf-fl-edge)', null === attrs[ 0 ] && /"":\[0,0,0,0\]/.test( attrs[ 1 ] || '' ) && /_mobile/.test( attrs[ 1 ] || '' ), JSON.stringify( attrs ) );
+		check( 'edge', 'a container with Limit On None writes nothing on the page; a limited one its Edge and Limit On (data-rf-fl-edge)', null === attrs[ 0 ] && /"":\[0,0,0,0\]/.test( attrs[ 1 ] || '' ) && /_mobile/.test( attrs[ 1 ] || '' ) && /"sides":\{"":"all"\}/.test( attrs[ 1 ] || '' ), JSON.stringify( attrs ) );
 		// 0.181.0: Absolute widgets.
 		const absBoxes = ( pg ) => pg.evaluate( () => {
 			const r = ( id ) => document.querySelector( `.refraction-element-${ id }` ).getBoundingClientRect();
-			return { b3: r( 'fledg30' ), a1: r( 'flabs01' ), c1: r( 'flabsc1' ), b4: r( 'fledg40' ), a2: r( 'flabs02' ), a3: r( 'flabs03' ) };
+			return { b3: r( 'fledg30' ), a1: r( 'flabs01' ), c1: r( 'flabsc1' ), b4: r( 'fledg40' ), a2: r( 'flabs02' ), a3: r( 'flabs03' ), b5: r( 'fledg50' ), a5: r( 'flabs05' ) };
 		} );
 		const insideAll = ( b ) => b.a1.left >= b.b3.left + 19 && b.a1.top >= b.b3.top + 19;
 		const sideOnly = ( b ) => b.a2.left < b.b4.left - 40 && b.a3.right <= b.b4.right - 19;
@@ -238,6 +244,7 @@ async function main() {
 		check( 'absolute', 'an Absolute widget offset outside its main container is shown 20px inside it (left and top)', insideAll( ab ), JSON.stringify( ab ) );
 		check( 'absolute', 'a container set to Absolute, offset out on the right, is shown 20px inside too', ab.c1.right <= ab.b3.right - 19 && ab.c1.right > ab.b3.right - 30, JSON.stringify( ab ) );
 		check( 'absolute', 'Limit On: Right only: the one out on the right comes back inside, the one out on the left stays out', sideOnly( ab ), JSON.stringify( ab ) );
+		check( 'absolute', 'Limit On per screen size: All sides on desktop keeps the widget 20px inside', ab.a5.left >= ab.b5.left + 19, JSON.stringify( [ ab.a5.left, ab.b5.left ] ) );
 		await p.screenshot( { path: join( SHOTS, 'edges.png' ), fullPage: true } );
 		await p.goto( demo.url, { waitUntil: 'load' } );
 		await sleep( 600 );
@@ -268,6 +275,7 @@ async function main() {
 		const ePhone = await samples( t.locator( '.refraction-element-fledg11' ), 12, 130 );
 		ab = await absBoxes( t );
 		check( 'phone', 'Absolute widgets are kept inside on a phone too', insideAll( ab ) && ab.a3.right <= ab.b4.right - 19, JSON.stringify( ab ) );
+		check( 'phone', 'Limit On None for phones: the widget kept inside on desktop is out past the left edge on a phone', ab.a5.left < ab.b5.left - 40, JSON.stringify( [ ab.a5.left, ab.b5.left ] ) );
 		check( 'phone', 'the phone\'s own Edge (5px) applies: it floats up 5px, no further', Math.min( ...ePhone.map( ( x ) => x.y ) ) < -3 && Math.min( ...ePhone.map( ( x ) => x.y ) ) > -5.5, JSON.stringify( ePhone.map( ( x ) => x.y ) ) );
 		const overflow = await t.evaluate( () => document.documentElement.scrollWidth - window.innerWidth );
 		check( 'phone', 'nothing is wider than the screen', overflow <= 0, overflow );
@@ -300,6 +308,7 @@ async function main() {
 		await ed.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '#refraction-panel' ), null, { timeout: 120000 } );
 		await sleep( 3000 );
 		const pv = ed.frameLocator( '#refraction-preview-iframe' );
+		const pvFrame0 = () => ed.frame( { name: 'refraction-preview-iframe' } ) || ed.frames().find( ( fr ) => fr.url().includes( 'refraction-preview' ) );
 
 		const edAlways = await samples( pv.locator( '.refraction-element-flalw01' ), 5, 150 );
 		check( 'edit mode', 'a saved float plays in the preview', spread( edAlways, 'y' ) > 6, JSON.stringify( edAlways.map( ( x ) => x.y ) ) );
@@ -355,21 +364,43 @@ async function main() {
 			await ed.locator( '.refraction-control-section_rf_float' ).click();
 			await sleep( 600 );
 			return ed.evaluate( () => {
-				const c = document.querySelector( '.refraction-control-rf_float_edge' );
+				const c = document.querySelector( '.refraction-control-rf_float_edge_sides' );
 				return !! c && null !== c.offsetParent;
 			} );
 		};
 		const onMain = await edgeShown( 'fledg00' );
-		await ed.locator( '.refraction-control-rf_float_edge' ).scrollIntoViewIfNeeded();
+		await ed.locator( '.refraction-control-rf_float_edge_sides' ).first().scrollIntoViewIfNeeded();
 		await sleep( 300 );
 		await ed.screenshot( { path: join( SHOTS, 'editor-edge.png' ) } );
 		const onInner = await edgeShown( 'fledgin' );
 		check( 'edit mode', 'the Edge shows in a main container\'s Floating section, not in an inner container\'s', onMain && ! onInner, JSON.stringify( { onMain, onInner } ) );
 		const edBefore = await samples( pv.locator( '.refraction-element-fledg01' ), 12, 130 );
+		await ed.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'fledg00' ), settings: { rf_float_edge_sides: 'all' } } ) );
+		await sleep( 500 );
+		const edAll = await samples( pv.locator( '.refraction-element-fledg01' ), 12, 130 );
 		await ed.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'fledg00' ), settings: { rf_float_edge: { unit: 'px', top: '0', right: '0', bottom: '0', left: '0', isLinked: true } } } ) );
 		await sleep( 500 );
 		const edAfter = await samples( pv.locator( '.refraction-element-fledg01' ), 12, 130 );
-		check( 'edit mode', 'the preview keeps the Edge (20px), and a new Edge (0) applies at once', Math.min( ...edBefore.map( ( x ) => x.y ) ) > -0.5 && Math.min( ...edAfter.map( ( x ) => x.y ) ) < -7, JSON.stringify( { before: edBefore.map( ( x ) => x.y ), after: edAfter.map( ( x ) => x.y ) } ) );
+		check( 'edit mode', 'Limit On None in the preview lets it float out; All sides keeps it 20px inside at once; a new Edge (0) applies at once', Math.min( ...edBefore.map( ( x ) => x.y ) ) < -20 && Math.min( ...edAll.map( ( x ) => x.y ) ) > -0.5 && Math.min( ...edAfter.map( ( x ) => x.y ) ) < -7 && Math.min( ...edAfter.map( ( x ) => x.y ) ) > -10.5, JSON.stringify( { before: edBefore.map( ( x ) => x.y ), all: edAll.map( ( x ) => x.y ), after: edAfter.map( ( x ) => x.y ) } ) );
+		const sidesCtl = await ed.evaluate( () => {
+			const c = refraction.getContainer( 'fledg00' ).controls || {};
+			return { devices: [ 'rf_float_edge_sides', 'rf_float_edge_sides_tablet', 'rf_float_edge_sides_mobile' ].filter( ( k ) => c[ k ] ).length, options: Object.keys( c.rf_float_edge_sides?.options || {} ).join(), def: c.rf_float_edge_sides?.default };
+		} );
+		check( 'edit mode', 'Limit On has a setting for each screen size, None first and the default', 3 === sidesCtl.devices && /^none,all,/.test( sidesCtl.options ) && 'none' === sidesCtl.def, JSON.stringify( sidesCtl ) );
+		await ed.evaluate( () => $e.run( 'panel/change-device-mode', { device: 'mobile' } ) );
+		await sleep( 2000 );
+		const phoneBoxes = async () => pvFrame0().evaluate( () => {
+			const r = ( id ) => document.querySelector( `.refraction-element-${ id }` ).getBoundingClientRect();
+			return { b5: r( 'fledg50' ).left, a5: r( 'flabs05' ).left };
+		} );
+		const pb1 = await phoneBoxes();
+		await ed.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'fledg50' ), settings: { rf_float_edge_sides_mobile: 'left' } } ) );
+		await sleep( 1200 );
+		const pb2 = await phoneBoxes();
+		check( 'edit mode', 'phone view: Limit On None for phones shows the widget out; changing the phone\'s Limit On to Left only brings it inside at once', pb1.a5 < pb1.b5 - 40 && pb2.a5 >= pb2.b5 + 19, JSON.stringify( { pb1, pb2 } ) );
+		await ed.screenshot( { path: join( SHOTS, 'editor-limit-phone.png' ) } );
+		await ed.evaluate( () => $e.run( 'panel/change-device-mode', { device: 'desktop' } ) );
+		await sleep( 1500 );
 
 		// 0.181.0: dragging an Absolute widget stops at the Edge, and its saved offsets are inside. It starts in view
 		// (the panel lies over the preview's left side) and is dragged up and out past the top right corner.

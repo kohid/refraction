@@ -184,13 +184,16 @@ class Module extends BaseModule {
 			'type' => Controls_Manager::HEADING,
 			'separator' => 'before',
 		] );
-		$element->add_control( self::EDGE . '_sides', [
+		// 0.184.0: None to start (nothing kept inside), and per screen size (a screen size left empty takes the next
+		// larger one's choice). Before, there was one choice for every screen size and it started at All sides ('').
+		$element->add_responsive_control( self::EDGE . '_sides', [
 			'label' => esc_html__( 'Limit On', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
-			'default' => '',
+			'default' => 'none',
 			'render_type' => 'none',
 			'options' => [
-				'' => esc_html__( 'All sides', 'refraction' ),
+				'none' => esc_html__( 'None', 'refraction' ),
+				'all' => esc_html__( 'All sides', 'refraction' ),
 				'left' => esc_html__( 'Left only', 'refraction' ),
 				'top' => esc_html__( 'Top only', 'refraction' ),
 				'right' => esc_html__( 'Right only', 'refraction' ),
@@ -203,7 +206,7 @@ class Module extends BaseModule {
 			'size_units' => [ 'px' ],
 			'render_type' => 'none',
 			'default' => self::edge_default(),
-			'description' => esc_html__( 'Widgets set to Position: Absolute (Advanced tab) and floating widgets inside this container stay this far inside its edges, so none is lost off screen. Dragging one stops here too. 0 at least.', 'refraction' ),
+			'description' => esc_html__( 'With Limit On set, widgets set to Position: Absolute (Advanced tab) and floating widgets inside this container stay this far inside its edges, so none is lost off screen. Dragging one stops here too. 0 at least.', 'refraction' ),
 		] );
 	}
 
@@ -235,36 +238,43 @@ class Module extends BaseModule {
 		$raw = $element->get_data( 'settings' );
 		$edge = [];
 
+		// Limit On per screen size (0.184.0): '' for the desktop, '_tablet', '_mobile', ... A desktop with no choice is
+		// None. With None on every screen size nothing is written, and the script keeps nothing inside.
+		$sides = [];
+
+		foreach ( (array) $raw as $key => $value ) {
+			if ( 0 === strpos( $key, self::EDGE . '_sides' ) && in_array( $value, [ 'none', 'all', 'left', 'top', 'right', 'bottom' ], true ) ) {
+				$sides[ substr( $key, strlen( self::EDGE . '_sides' ) ) ] = $value;
+			}
+		}
+
+		if ( ! array_diff( $sides, [ 'none' ] ) ) {
+			return;
+		}
+
 		foreach ( (array) $raw as $key => $value ) {
 			if ( 0 !== strpos( $key, self::EDGE ) || ! is_array( $value ) ) {
 				continue;
 			}
 
-			$sides = [];
+			$px = [];
 
 			foreach ( [ 'top', 'right', 'bottom', 'left' ] as $side ) {
-				$sides[] = isset( $value[ $side ] ) && '' !== $value[ $side ] && is_numeric( $value[ $side ] ) ? max( 0.0, (float) $value[ $side ] ) : null;
+				$px[] = isset( $value[ $side ] ) && '' !== $value[ $side ] && is_numeric( $value[ $side ] ) ? max( 0.0, (float) $value[ $side ] ) : null;
 			}
 
-			if ( self::EDGE === $key && [ 20.0, 20.0, 20.0, 20.0 ] === $sides ) {
+			if ( self::EDGE === $key && [ 20.0, 20.0, 20.0, 20.0 ] === $px ) {
 				continue;
 			}
 
 			// 0 is a value too (array_filter() would drop it).
-			if ( in_array( true, array_map( 'is_float', $sides ), true ) ) {
-				$edge[ substr( $key, strlen( self::EDGE ) ) ] = $sides;
+			if ( in_array( true, array_map( 'is_float', $px ), true ) ) {
+				$edge[ substr( $key, strlen( self::EDGE ) ) ] = $px;
 			}
 		}
 
-		$sides = (string) ( $raw[ self::EDGE . '_sides' ] ?? '' );
-
-		if ( in_array( $sides, [ 'left', 'top', 'right', 'bottom' ], true ) ) {
-			$edge['sides'] = $sides;
-		}
-
-		if ( $edge ) {
-			$element->add_render_attribute( '_wrapper', 'data-rf-fl-edge', wp_json_encode( $edge ) );
-		}
+		$edge['sides'] = $sides;
+		$element->add_render_attribute( '_wrapper', 'data-rf-fl-edge', wp_json_encode( $edge ) );
 	}
 
 	/** Editor: the Edge shows on main containers only (an inner container's panel hides it). */

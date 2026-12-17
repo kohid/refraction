@@ -15,8 +15,8 @@
 | Out Of Step | `rf_float_out_of_step` | On by default: neighbours start at different points so they don't move in lockstep. |
 | Each At Its Own Speed | `rf_float_own_speed` | 0.180.0, on by default: each float takes 0.82x to 1.18x the time (a fixed spread by its place on the page), as in the Floating Container. |
 | Stop Floating Under The Mouse | `rf_float_pause_hover` | 0.180.0, on by default, for Always and While it is active: the loop pauses while a mouse points at it (not on touch). |
-| Limit On | `rf_float_edge_sides` | 0.181.0, main containers: All sides (default) or Left / Top / Right / Bottom only. |
-| Edge | `rf_float_edge` (+ `_tablet`, `_mobile`, ...) | 0.180.0, containers only, shown on main (outermost) containers: DIMENSIONS in px, 20 on each side by default, 0 at least. |
+| Limit On | `rf_float_edge_sides` (+ `_tablet`, `_mobile`, ...) | 0.181.0, main containers. Since 0.184.0 per screen size: None (`none`, the default: nothing kept inside), All sides (`all`), or Left / Top / Right / Bottom only. A screen size left empty takes the next larger one's choice. Before 0.184.0 it was one setting and '' meant All sides; a saved '' now counts as nothing chosen. |
+| Edge | `rf_float_edge` (+ `_tablet`, `_mobile`, ...) | 0.180.0, containers only, shown on main (outermost) containers (it applies once Limit On is not None): DIMENSIONS in px, 20 on each side by default, 0 at least. |
 
 The labels follow the Floating Container's (0.180.0).
 
@@ -32,9 +32,11 @@ until then), and in Edit Mode when an Edge changes. Rotation and Breathe are not
 - The panel: the Edge control is in a container's Style > Floating; an inline editor script adds `rf-fl-inner-con` to
   `#refraction-panel` when an inner container's panel opens (hook `panel/open_editor/container`), which hides it.
 - Site: `edge_attribute()` (`refraction/frontend/container/before_render`) writes `data-rf-fl-edge` on a main
-  container only when its Edge differs from 20 on every side, as `{"": [t, r, b, l], "_mobile": [...]}`; the script
-  turns it back into settings and reads the screen size's value with `getResponsiveControlValue()` (inheritance like
-  any responsive control). Nothing written: 20 each side. No CSS is printed for it.
+  container only when Limit On is something other than None on some screen size (0.184.0), as
+  `{"": [t, r, b, l], "_mobile": [...], "sides": {"": "all", "_mobile": "none"}}` (an Edge of 20 on every side for
+  the desktop is left out); the script turns it back into settings and reads the screen size's Limit On and Edge
+  with `getResponsiveControlValue()` (inheritance like any responsive control). Nothing written: no limit. In Edit
+  Mode the same comes from the container's live settings (defaults included). No CSS is printed for it.
 - The control is a text-field DIMENSIONS control, which has no minimum: PHP and the script both treat a negative
   value as 0.
 

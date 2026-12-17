@@ -150,7 +150,8 @@ import { animate } from 'animejs/animation';
 			try {
 				const saved = JSON.parse( main.getAttribute( 'data-rf-fl-edge' ) || '{}' ) || {};
 
-				settings[ EDGE + '_sides' ] = saved.sides;
+				// Limit On per screen size: { '': 'all', _mobile: 'none', ... }.
+				Object.keys( saved.sides || {} ).forEach( ( suffix ) => settings[ EDGE + '_sides' + suffix ] = saved.sides[ suffix ] );
 				delete saved.sides;
 
 				Object.keys( saved ).forEach( ( suffix ) => {
@@ -164,13 +165,24 @@ import { animate } from 'animejs/animation';
 			}
 		}
 
-		// 0.181.0 "Limit On": all sides (default) or one of them; the others have no limit (null).
-		const only = SIDES.includes( settings[ EDGE + '_sides' ] ) ? settings[ EDGE + '_sides' ] : '';
+		// "Limit On" for the screen size shown (0.184.0; a size left empty takes the next larger one's): None (the
+		// default: no limit on any side, null), all sides, or one of them (the others have no limit).
+		let limit;
+
+		try {
+			limit = window.refractionFrontend.utils.controls.getResponsiveControlValue( settings, EDGE + '_sides' );
+		} catch ( e ) {
+			limit = settings[ EDGE + '_sides' ];
+		}
+
+		if ( 'all' !== limit && ! SIDES.includes( limit ) ) {
+			return [ null, null, null, null ];
+		}
 
 		return SIDES.map( ( side ) => {
 			let v;
 
-			if ( only && only !== side ) {
+			if ( 'all' !== limit && limit !== side ) {
 				return null;
 			}
 
