@@ -56,10 +56,13 @@ class Part_Controls {
 	 * @param array          $sections [ source section id => [ 'label' => ..., 'id' => target id (optional) ] ], in order.
 	 * @param array          $args     `condition` (for every section), `defaults` [ source id => value ], `labels`
 	 *                                 [ source id => label ], `exclude` [ source ids ], `global_defaults` (false: no
-	 *                                 global color or font to start with).
+	 *                                 global color or font to start with), `root` (0.186.0-ui.3: the core widget's
+	 *                                 root class, such as `refraction-heading-title`, when the host prints that element
+	 *                                 itself with the part's class on it and no wrapper: its selectors then aim at the
+	 *                                 element, see scope_selector()).
 	 */
 	public static function add( $el, string $source, string $prefix, array $sections, array $args = [] ): void {
-		$args += [ 'condition' => [], 'defaults' => [], 'labels' => [], 'exclude' => [], 'global_defaults' => true ];
+		$args += [ 'condition' => [], 'defaults' => [], 'labels' => [], 'exclude' => [], 'global_defaults' => true, 'root' => '' ];
 		$controls = self::source( $source );
 
 		foreach ( $sections as $section_id => $section ) {
@@ -110,14 +113,14 @@ class Part_Controls {
 			$selectors = [];
 
 			foreach ( (array) $control['selectors'] as $selector => $css ) {
-				$selectors[ self::scope_selector( (string) $selector, $prefix ) ] = $css;
+				$selectors[ self::scope_selector( (string) $selector, $prefix, $args['root'] ) ] = $css;
 			}
 
 			$control['selectors'] = $selectors;
 		}
 
 		if ( ! empty( $control['selector'] ) ) {
-			$control['selector'] = self::scope_selector( (string) $control['selector'], $prefix );
+			$control['selector'] = self::scope_selector( (string) $control['selector'], $prefix, $args['root'] );
 		}
 
 		if ( ! empty( $control['condition'] ) ) {
@@ -173,9 +176,21 @@ class Part_Controls {
 		return $control;
 	}
 
-	/** `{{WRAPPER}} .x` -> `{{WRAPPER}} .rf-part-<prefix> .x` (and `{{WRAPPER}}.x` -> the part's wrapper with .x). */
-	public static function scope_selector( string $selector, string $prefix ): string {
-		return str_replace( '{{WRAPPER}}', '{{WRAPPER}} .' . self::scope( $prefix ), $selector );
+	/**
+	 * `{{WRAPPER}} .x` -> `{{WRAPPER}} .rf-part-<prefix> .x` (and `{{WRAPPER}}.x` -> the part's wrapper with .x).
+	 *
+	 * With a root class (a part printed without a wrapper, the element itself carrying the part's class), the root is
+	 * that element: `{{WRAPPER}} .<root> a` -> `{{WRAPPER}} .rf-part-<prefix> a`, and `{{WRAPPER}}` alone (the core
+	 * widget's own box: its alignment, colour) -> the element.
+	 */
+	public static function scope_selector( string $selector, string $prefix, string $root = '' ): string {
+		$scope = '{{WRAPPER}} .' . self::scope( $prefix );
+
+		if ( '' !== $root ) {
+			$selector = (string) preg_replace( '/\{\{WRAPPER\}\}\s+\.' . preg_quote( $root, '/' ) . '(?![\w-])/', '{{PART_ROOT}}', $selector );
+		}
+
+		return str_replace( [ '{{WRAPPER}}', '{{PART_ROOT}}' ], [ $scope, $scope ], $selector );
 	}
 
 	private static function prefix_conditions( array $conditions, string $prefix, array $exclude = [] ): array {

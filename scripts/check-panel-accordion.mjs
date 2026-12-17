@@ -132,7 +132,9 @@ async function main() {
 			await a.evaluate( ( n ) => { const s = document.querySelector( '.refraction-control-' + n ); if ( s && ! s.classList.contains( 'e-open' ) ) { s.querySelector( '.refraction-panel-heading' ).click(); } }, section );
 			await a.waitForTimeout( 800 );
 		};
-		const acc = () => a.evaluate( () => [ ...document.querySelectorAll( '.rf-section-groups.rf-acc' ) ].filter( ( h ) => h.offsetParent ).map( ( h ) => ( { label: h.textContent.trim(), open: h.classList.contains( 'is-open' ) } ) ) );
+		// The panel's place (on the right with the Edit Mode refresh, on the left without it).
+		const panelClip = async () => { const b = await a.locator( '#refraction-panel' ).boundingBox(); return b && b.width > 0 ? { x: b.x, y: 0, width: b.width, height: 1000 } : { x: 0, y: 0, width: 420, height: 1000 }; };
+		const acc = () => a.evaluate( () => [ ...document.querySelectorAll( '.rf-section-groups.rf-acc' ) ].filter( ( h ) => h.offsetParent ).map( ( h ) => ( { label: ( h.querySelector( '.rf-grp__label' ) || h ).textContent.trim(), open: h.classList.contains( 'is-open' ), count: h.querySelector( '.rf-grp__count' )?.textContent.trim() || '' } ) ) );
 
 		await open( 'fs', 'Style', 'section_rf_fs' );
 		let heads = await acc();
@@ -141,14 +143,47 @@ async function main() {
 		await a.waitForTimeout( 600 );
 		heads = await acc();
 		const colourPlace = await a.evaluate( () => {
-			const head = [ ...document.querySelectorAll( '.rf-section-groups.rf-acc' ) ].find( ( h ) => 'Colors' === h.textContent.trim() );
+			const head = [ ...document.querySelectorAll( '.rf-section-groups.rf-acc' ) ].find( ( h ) => 'Colors' === ( h.querySelector( '.rf-grp__label' ) || h ).textContent.trim() );
 			const c1 = document.querySelector( '.refraction-control-rf_fs_color_1' );
 			return { below: !! ( head && c1 && ( head.compareDocumentPosition( c1 ) & Node.DOCUMENT_POSITION_FOLLOWING ) ), visible: !! c1?.offsetParent, globe: !! c1?.querySelector( '.e-global__popover-toggle' ), opacity: !! document.querySelector( '.refraction-control-rf_fs_opacity' )?.offsetParent };
 		} );
 		check( 'panel', 'opening Colors closes General and shows its settings right under its header', heads.filter( ( h ) => h.open ).map( ( h ) => h.label ).join() === 'Colors' && colourPlace.below && colourPlace.visible, JSON.stringify( { heads, colourPlace } ) );
 		check( 'panel', 'Colour 1 has the globe to pick a Global Color, like every other colour', colourPlace.globe, JSON.stringify( colourPlace ) );
+
+		// 0.186.0-ui.3: each group is a framed box, a caret before its name (no chevron at the far right, which read
+		// as a link), a count of its changed settings, and the open group's settings inside its frame.
+		const frame3 = await a.evaluate( () => {
+			const head = [ ...document.querySelectorAll( '.rf-section-groups.rf-grp' ) ].find( ( h ) => 'Colors' === h.querySelector( '.rf-grp__label' )?.textContent.trim() );
+			const btn = head?.querySelector( '.rf-grp__head' );
+			const caret = head?.querySelector( '.rf-grp__caret' )?.getBoundingClientRect();
+			const label = head?.querySelector( '.rf-grp__label' )?.getBoundingClientRect();
+			const hb = btn?.getBoundingClientRect();
+			const inside = [ ...document.querySelectorAll( '.refraction-control.rf-group-in' ) ].filter( ( c ) => c.offsetParent );
+			const ends = inside.filter( ( c ) => c.classList.contains( 'rf-group-end' ) );
+			const c1 = document.querySelector( '.refraction-control-rf_fs_color_1' )?.getBoundingClientRect();
+			const cs = btn ? getComputedStyle( btn ) : null;
+			return {
+				caretFirst: !! ( caret && label && caret.right <= label.left ),
+				framed: !! cs && '0px' !== cs.borderTopWidth && 'none' !== cs.borderTopStyle,
+				noChevron: ! head?.querySelector( '.rf-acc__chevron' ),
+				inFrame: !! ( c1 && hb && c1.left >= hb.left - 1 && c1.right <= hb.right + 1 ),
+				oneEnd: 1 === ends.length && inside[ inside.length - 1 ] === ends[ 0 ],
+				tinted: inside[ 0 ] ? 'rgba(0, 0, 0, 0)' !== getComputedStyle( inside[ 0 ] ).backgroundColor : false,
+				count: head?.querySelector( '.rf-grp__count' )?.textContent.trim() || '',
+			};
+		} );
+		check( 'panel', 'groups: framed box, caret before the name, no far-right chevron', frame3.caretFirst && frame3.framed && frame3.noChevron, JSON.stringify( frame3 ) );
+		check( 'panel', 'groups: the open group\'s settings sit inside its frame on a tint, closed off at the last one', frame3.inFrame && frame3.oneEnd && frame3.tinted, JSON.stringify( frame3 ) );
+		check( 'panel', 'groups: Colors counts its changed settings (the global colour)', /^\d+ set$/.test( frame3.count ), JSON.stringify( frame3 ) );
+		const before3 = parseInt( frame3.count, 10 ) || 0;
+		await a.evaluate( () => { const c = refraction.getContainer( 'fs' ); $e.run( 'document/elements/settings', { container: c, settings: { rf_fs_opacity: { unit: 'px', size: 0.3, sizes: [] } } } ); } );
+		await a.waitForTimeout( 600 );
+		const after3 = ( await acc() ).find( ( h ) => 'Colors' === h.label )?.count || '';
+		check( 'panel', 'groups: the count follows a change made in the group', parseInt( after3, 10 ) === before3 + 1, JSON.stringify( { before3, after3 } ) );
+		await a.evaluate( () => $e.run( 'document/history/undo' ) );
+		await a.waitForTimeout( 400 );
 		await a.locator( '.refraction-control-rf_fs_color_1 .refraction-control-title' ).scrollIntoViewIfNeeded();
-		await a.screenshot( { path: join( SHOTS, 'panel-accordion.png' ), clip: { x: 0, y: 0, width: 420, height: 1000 } } );
+		await a.screenshot( { path: join( SHOTS, 'panel-accordion.png' ), clip: await panelClip() } );
 		await a.locator( '.refraction-control-rf_fs_color_1 .e-global__popover-toggle' ).click();
 		await a.waitForTimeout( 1200 );
 		const pop = await a.evaluate( () => [ ...document.querySelectorAll( '.e-global__popover' ) ].some( ( p ) => p.offsetParent && /Primary/i.test( p.textContent ) ) );
@@ -167,7 +202,7 @@ async function main() {
 		if ( ! ( await boxHead.evaluate( ( b ) => b.closest( '.rf-acc' ).classList.contains( 'is-open' ) ) ) ) { await boxHead.click(); await a.waitForTimeout( 500 ); }
 		const tabs = await a.evaluate( () => [ ...document.querySelectorAll( '.refraction-control-type-tab' ) ].filter( ( t ) => t.offsetParent ).map( ( t ) => t.textContent.trim() ).join( ',' ) );
 		check( 'panel', 'inside the Box group, Normal / Hover are still tabs', 'Normal,Hover' === tabs, tabs );
-		await a.screenshot( { path: join( SHOTS, 'panel-states.png' ), clip: { x: 0, y: 0, width: 420, height: 1000 } } );
+		await a.screenshot( { path: join( SHOTS, 'panel-states.png' ), clip: await panelClip() } );
 
 		// Content / Style tabs inside a floating card stay tabs.
 		await open( 'ps', 'Content', 'section_cards' );
@@ -179,7 +214,7 @@ async function main() {
 		const styleShown = await a.evaluate( () => !! document.querySelector( '.refraction-control-cards .refraction-control-card_bg' )?.offsetParent );
 		check( 'panel', 'a floating card keeps its Content / Style tabs, and Style shows its colours', 'Content,Style' === cardTabs && styleShown, JSON.stringify( { cardTabs, styleShown } ) );
 		await a.locator( '.refraction-control-cards .refraction-control-card_bg' ).first().scrollIntoViewIfNeeded();
-		await a.screenshot( { path: join( SHOTS, 'panel-card-tabs.png' ), clip: { x: 0, y: 0, width: 420, height: 1000 } } );
+		await a.screenshot( { path: join( SHOTS, 'panel-card-tabs.png' ), clip: await panelClip() } );
 
 		check( 'errors', 'no script errors', 0 === errors.length, errors.join( ' | ' ) );
 		const php = logTail( logStart ).split( '\n' ).filter( ( l ) => /PHP (Fatal|Warning|Parse)/.test( l ) );

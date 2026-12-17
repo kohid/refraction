@@ -457,24 +457,25 @@
 	display: none !important;
 }
 
-// Groups of a long section (regions/panel/pages/editor.js groupSection()): an accordion (0.104.0), a header row per
-// group in place, one group open at a time. Tabs are left to the states (Normal / Hover / Active).
-.rf-section-groups.rf-acc {
-	padding: 0 20px;
+// Groups of a long section (regions/panel/pages/editor.js groupSection()). Since 0.186.0-ui.3 each group is a framed
+// box inside the section: a filled caret before its name (as the section headings have; a chevron at the far right read
+// as a link to another page), an "N set" count of its changed settings, and the open group's settings inside the same
+// frame on a tinted ground, so what belongs to the group is plain to see. One group open at a time.
+.rf-section-groups.rf-grp {
+	--rf-grp-line: var(--e-a-border-color-bold, var(--e-a-border-color));
+	--rf-grp-tint: var(--e-a-bg-hover);
+	--rf-grp-accent: var(--rf-er-act, var(--e-a-color-primary-bold, #93003f));
+	margin: 0 12px 6px;
 
-	.refraction-control + &,
-	& + & {
-		border-block-start: var(--e-a-border);
-	}
-
-	.rf-acc__head {
+	.rf-grp__head {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		gap: 8px;
+		gap: 9px;
 		width: 100%;
-		padding: 12px 0;
-		border: 0;
+		min-height: 38px;
+		padding: 8px 10px 8px 9px;
+		border: 1px solid var(--rf-grp-line);
+		border-radius: 6px;
 		background: transparent;
 		color: var(--e-a-color-txt);
 		font-size: 12px;
@@ -482,55 +483,98 @@
 		line-height: 1.3;
 		text-align: start;
 		cursor: pointer;
+		transition: background-color .15s ease, border-color .15s ease;
 
-		&:hover,
-		&:focus-visible {
+		&:hover {
+			background: var(--rf-grp-tint);
 			color: var(--e-a-color-txt-accent);
 		}
 
 		&:focus-visible {
-			outline: 1px solid var(--e-a-border-color-focus, var(--e-a-border-color-bold));
-			outline-offset: 2px;
+			outline: 2px solid var(--rf-grp-accent);
+			outline-offset: 1px;
 		}
 	}
 
-	.rf-acc__label {
+	.rf-grp__label {
+		flex: 1;
 		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
-	// A chevron drawn with borders: pointing right when closed, down when open.
-	.rf-acc__chevron {
+	// A filled triangle: pointing right when closed, down when open.
+	.rf-grp__caret {
 		flex: none;
-		width: 7px;
-		height: 7px;
-		margin-inline-end: 3px;
-		border-block-end: 1.5px solid currentColor;
-		border-inline-end: 1.5px solid currentColor;
-		transform: rotate(-45deg);
-		transition: transform .2s ease;
-		opacity: .7;
+		width: 0;
+		height: 0;
+		border-block: 4px solid transparent;
+		border-inline-start: 5px solid currentColor;
+		opacity: .75;
+		transition: transform .15s ease;
+	}
+
+	.rf-grp__count {
+		flex: none;
+		padding: 1px 7px;
+		border-radius: 9px;
+		background: color-mix(in srgb, var(--rf-grp-accent) 16%, transparent);
+		color: var(--rf-grp-accent);
+		font-size: 10px;
+		font-weight: 600;
+		line-height: 16px;
+		white-space: nowrap;
 	}
 
 	&.is-open {
+		margin-block-end: 0;
 
-		.rf-acc__head {
+		.rf-grp__head {
+			border-color: var(--rf-grp-line);
+			border-end-start-radius: 0;
+			border-end-end-radius: 0;
+			background: var(--rf-grp-tint);
+			box-shadow: inset 3px 0 0 var(--rf-grp-accent);
 			color: var(--e-a-color-txt-accent);
 			font-weight: 600;
 		}
 
-		.rf-acc__chevron {
-			transform: rotate(45deg);
+		.rf-grp__caret {
+			transform: rotate(90deg);
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.rf-acc__chevron {
+		.rf-grp__head,
+		.rf-grp__caret {
 			transition: none;
 		}
 	}
+}
+
+// The open group's settings: inside the frame, under its header.
+.refraction-control.rf-group-in {
+	margin-inline: 12px;
+	padding-inline: 8px;
+	border-inline: 1px solid var(--e-a-border-color-bold, var(--e-a-border-color));
+	background: color-mix(in srgb, var(--e-a-bg-hover) 45%, transparent);
+
+	.rf-section-groups + & {
+		padding-block-start: 12px;
+	}
+
+	&.rf-group-end {
+		margin-block-end: 6px;
+		border-block-end: 1px solid var(--e-a-border-color-bold, var(--e-a-border-color));
+		border-end-start-radius: 6px;
+		border-end-end-radius: 6px;
+	}
+}
+
+// A popover opened from a setting inside a group lines up with the frame.
+.refraction-control.rf-group-in + .refraction-controls-popover {
+	margin-inline: 12px;
 }
 
 .refraction-control.rf-group-off,

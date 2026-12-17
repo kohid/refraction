@@ -139,6 +139,7 @@ class Modules_Manager {
 			'showcase-wheel',
 			'dynamic-container',
 			'floating-container',
+			'content-text',
 			'timeline',
 			'connector',
 			'connector-steps',

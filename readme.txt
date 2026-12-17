@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.186.0-ui.2
+Stable tag: 0.186.0-ui.3
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.186.0-ui.3 =
+* New: Content Text widget: a heading and a description to start, and "Add element" for a Sub Heading, Description, Text Editor or Icon List. The elements are printed straight into the widget, one element each, so a text column is far fewer elements on the page. Their styles are the Heading and Text Editor widgets' own.
+* Editor: the groups inside a long section (General, Play / Pause, Count...) are now framed boxes with a caret before the name and a count of the settings changed in each; the open group's settings sit inside its frame.
 
 = 0.186.0-ui.2 =
 * Edit Mode test build, second round: the black top bar is gone and its tools live on the rail (the logo's menu, Page settings, the screen sizes as coloured dots, Preview, Publish and the save options). One panel at a time, at the right edge of the screen: Structure takes the panel's place. The panel's close button only hides it (editing stays on); the sliding arrow, the dock buttons and the second close button are gone. No padding around the page; a bar under it shows the size being edited and the width the page is laid out at, live while it changes.

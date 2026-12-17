@@ -186,6 +186,52 @@ EditorView = ControlsStack.extend( {
 		} );
 	},
 
+	/**
+	 * A setting differs from its default (or uses a Site Settings global): counted on its group's header.
+	 *
+	 * @param {Backbone.Model} model    The control.
+	 * @param {Backbone.Model} settings The element's settings.
+	 * @return {boolean} Whether it is changed.
+	 */
+	isChangedControl( model, settings ) {
+		const name = model.get( 'name' );
+
+		if ( ! name || [ 'heading', 'raw_html', 'divider', 'button', 'notice', 'alert', 'deprecated_notice', 'tabs', 'tab', 'section', 'hidden' ].includes( model.get( 'type' ) ) ) {
+			return false;
+		}
+
+		const globals = settings.get( '__globals__' ),
+			plainGlobals = globals && globals.toJSON ? globals.toJSON() : globals;
+
+		if ( plainGlobals && plainGlobals[ name ] ) {
+			return true;
+		}
+
+		const canon = ( value ) => {
+			const plain = value && value.toJSON ? value.toJSON() : value;
+
+			if ( ! this.hasValue( plain ) ) {
+				return '';
+			}
+
+			if ( plain && 'object' === typeof plain && ! Array.isArray( plain ) ) {
+				const keep = {};
+
+				Object.keys( plain ).sort().forEach( ( k ) => {
+					if ( 'isLinked' !== k && '' !== plain[ k ] && null !== plain[ k ] ) {
+						keep[ k ] = String( plain[ k ] );
+					}
+				} );
+
+				return JSON.stringify( keep );
+			}
+
+			return JSON.stringify( Array.isArray( plain ) ? plain.length : String( plain ) );
+		};
+
+		return canon( settings.get( name ) ) !== canon( model.get( 'default' ) );
+	},
+
 	hasValue( value ) {
 		const plain = value && value.toJSON ? value.toJSON() : value;
 
@@ -198,8 +244,9 @@ EditorView = ControlsStack.extend( {
 
 	/**
 	 * A long section is split by its headings ("Step Icon", "Progress Bar"...) into groups: General (the settings
-	 * before the first heading) and one per heading. Since 0.104.0 they are an accordion: each group has a header row
-	 * in place, one group is open at a time (clicking the open one closes it), so the only tabs left in the panel are
+	 * before the first heading) and one per heading. Since 0.104.0 they are an accordion; since 0.186.0-ui.3 each group
+	 * is a framed box (a caret before its name, as section headings have, and an "N set" count of its changed settings)
+	 * whose open settings sit inside the frame, one group is open at a time (clicking the open one closes it), so the only tabs left in the panel are
 	 * the state tabs (Normal / Hover / Active...). Only sections with GROUP_MIN_CONTROLS or more top-level settings that
 	 * make at least two groups; headings inside inner tabs or popovers do not split. The group open is kept per element
 	 * type and section.
@@ -208,7 +255,7 @@ EditorView = ControlsStack.extend( {
 		const $container = this.$childViewContainer || this.$el;
 
 		$container.find( '.rf-section-groups' ).remove();
-		$container.find( '.rf-group-off, .rf-group-heading' ).removeClass( 'rf-group-off rf-group-heading' );
+		$container.find( '.rf-group-off, .rf-group-heading, .rf-group-in' ).removeClass( 'rf-group-off rf-group-heading rf-group-in rf-group-end' );
 
 		if ( ! this.activeSection ) {
 			return;
@@ -239,26 +286,54 @@ EditorView = ControlsStack.extend( {
 		const stored = shownGroups.has( key ) ? shownGroups.get( key ) : 0;
 		const active = stored < 0 ? -1 : Math.min( stored, used.length - 1 );
 
-		used.forEach( ( group, index ) => {
-			const open = index === active;
-			const $head = jQuery( '<div>', { class: 'rf-section-groups rf-acc' + ( open ? ' is-open' : '' ) } );
+		const settings = this.model.get( 'settings' );
 
-			jQuery( '<button>', { type: 'button', class: 'rf-section-groups__tab rf-acc__head', 'aria-expanded': open ? 'true' : 'false' } )
+		used.forEach( ( group, index ) => {
+			const open = index === active,
+				inside = group.views.filter( ( view ) => view !== group.heading ),
+				changed = inside.filter( ( view ) => this.isChangedControl( view.model, settings ) ).length,
+				$head = jQuery( '<div>', { class: 'rf-section-groups rf-grp rf-acc' + ( open ? ' is-open' : '' ) } ),
+				$button = jQuery( '<button>', { type: 'button', class: 'rf-section-groups__tab rf-grp__head rf-acc__head', 'aria-expanded': open ? 'true' : 'false' } );
+
+			$button
 				.toggleClass( 'is-active', open )
-				.append( jQuery( '<span>', { class: 'rf-acc__label', text: group.label } ), jQuery( '<i>', { class: 'rf-acc__chevron', 'aria-hidden': 'true' } ) )
+				.append(
+					jQuery( '<i>', { class: 'rf-grp__caret', 'aria-hidden': 'true' } ),
+					jQuery( '<span>', { class: 'rf-grp__label', text: group.label } ),
+				)
 				.on( 'click', () => {
 					shownGroups.set( key, open ? -1 : index );
 					this.groupSection();
-				} )
-				.appendTo( $head );
 
+					if ( ! open ) {
+						// The group just opened stays where it was clicked, its settings under it.
+						this.$el.find( '.rf-grp.is-open' )[ 0 ]?.scrollIntoView( { block: 'nearest' } );
+					}
+				} );
+
+			if ( changed ) {
+				$button.append( jQuery( '<span>', {
+					class: 'rf-grp__count',
+					text: wp.i18n.sprintf( /* Translators: %d: number of settings. */ __( '%d set', 'refraction' ), changed ),
+					title: wp.i18n.sprintf( /* Translators: %d: number of settings. */ wp.i18n._n( '%d setting changed here', '%d settings changed here', changed, 'refraction' ), changed ),
+				} ) );
+			}
+
+			$button.appendTo( $head );
 			group.views[ 0 ].$el.before( $head );
 
 			group.views.forEach( ( view ) => {
 				view.$el.toggleClass( 'rf-group-off', ! open );
 				// The header names the group: its heading is not repeated under it.
 				view.$el.toggleClass( 'rf-group-heading', view === group.heading );
+				// An open group's settings sit inside its frame.
+				view.$el.toggleClass( 'rf-group-in', open && view !== group.heading );
+				view.$el.removeClass( 'rf-group-end' );
 			} );
+
+			if ( open && inside.length ) {
+				inside[ inside.length - 1 ].$el.addClass( 'rf-group-end' );
+			}
 		} );
 
 		refraction.getPanelView().updateScrollbar();
@@ -293,6 +368,8 @@ EditorView = ControlsStack.extend( {
 			this.conditionsFrame = requestAnimationFrame( () => {
 				this.conditionsFrame = 0;
 				this.syncShownControls();
+				// The groups' "N set" counts follow the change.
+				this.groupSection();
 				this.markDeviceControls();
 			} );
 		}

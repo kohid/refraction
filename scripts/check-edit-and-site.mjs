@@ -405,6 +405,24 @@ const PRESETS = {
 			];
 		},
 	},
+	// Content Text (0.186.0-ui.3) beside the core widgets whose styles it shares.
+	text: {
+		type: 'page',
+		elements: () => [
+			widget( 'heading', { title: 'Core heading' }, '.refraction-heading-title', [], [ 'Core heading' ] ),
+			widget( 'content-text', {
+				blocks: [
+					{ _id: id(), type: 'heading', title: 'Airport transfers' },
+					{ _id: id(), type: 'subheading', title: 'Booked in a minute' },
+					{ _id: id(), type: 'description', text: 'Fixed prices and local drivers.' },
+					{ _id: id(), type: 'list', lines: 'Meet and greet\nFlight tracking', icon: { value: 'fas fa-check', library: 'fa-solid' } },
+					{ _id: id(), type: 'text', editor: '<p>Longer text with a <a href="#">link</a>.</p>' },
+				],
+			}, '.rf-ctx-list__icon svg', [], [ 'Airport transfers', 'Booked in a minute', 'Fixed prices', 'Flight tracking', 'Longer text' ] ),
+			widget( 'text-editor', { editor: '<p>Core text editor</p>' }, 'p', [], [ 'Core text editor' ] ),
+			widget( 'icon-list', { icon_list: [ { _id: id(), text: 'Core list item', selected_icon: { value: 'fas fa-check', library: 'fa-solid' } } ] }, '.refraction-icon-list-icon svg', [], [ 'Core list item' ] ),
+		],
+	},
 };
 
 /* ------------------------------------------------------------------ run */

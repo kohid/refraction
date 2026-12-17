@@ -1,0 +1,65 @@
+// Content Text (modules/content-text): the blocks are the widget's own children, one element each, spaced by
+// --rf-ctx-gap (Layout > Space between elements) or a block's own Space above.
+.refraction-widget-content-text {
+	--rf-ctx-gap: 14px;
+
+	> .rf-ctx-b {
+		margin: 0;
+	}
+
+	> .rf-ctx-b + .rf-ctx-b {
+		margin-block-start: var(--rf-ctx-above, var(--rf-ctx-gap));
+	}
+
+	> .rf-ctx-text > :last-child {
+		margin-block-end: 0;
+	}
+
+	// A heading's link wears the heading's colour (as in the Heading widget); links in text keep the site's.
+	:is(.rf-ctx-heading, .rf-ctx-subheading) a {
+		color: inherit;
+	}
+
+	// Icon List: one line per item, the icon in line with the item's first line.
+	.rf-ctx-list {
+		display: flex;
+		flex-direction: column;
+		align-items: var(--rf-ctx-justify, flex-start);
+		gap: var(--rf-ctx-li-space, .5em);
+		padding: 0;
+		list-style: none;
+
+		> li {
+			display: flex;
+			align-items: var(--rf-ctx-icon-align, flex-start);
+			gap: var(--rf-ctx-icon-gap, .6em);
+			max-width: 100%;
+			margin: 0;
+			text-align: start;
+		}
+	}
+
+	.rf-ctx-list__icon {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		min-height: 1lh;
+		color: var(--rf-ctx-icon-color, currentColor);
+
+		svg {
+			width: var(--rf-ctx-icon-size, .9em);
+			height: var(--rf-ctx-icon-size, .9em);
+			fill: currentColor;
+		}
+
+		i {
+			font-size: var(--rf-ctx-icon-size, .9em);
+		}
+	}
+
+	.rf-ctx-list__text {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+}

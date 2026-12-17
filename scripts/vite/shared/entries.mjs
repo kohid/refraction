@@ -46,6 +46,7 @@ export const BASE_ENTRIES = {
 	'showcase-wheel': 'modules/showcase-wheel/assets/js/editor/index.js',
 	'dynamic-container': 'modules/dynamic-container/assets/js/editor/index.js',
 	'floating-container': 'modules/floating-container/assets/js/editor/index.js',
+	'content-text': 'modules/content-text/assets/js/editor.js',
 	timeline: 'modules/timeline/assets/js/editor/index.js',
 	'connector-steps': 'modules/connector-steps/assets/js/editor/index.js',
 	'pin-board': 'modules/pin-board/assets/js/editor/index.js',
