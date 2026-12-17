@@ -83,3 +83,24 @@ Check: `node scripts/check-iconbox-navpanel.mjs --site DIR --port N`.
   the text back only while its split words are still there (`modules/motion-effects/assets/js/reveal.js`).
   Check: `node scripts/check-box-hover.mjs --site DIR --port N`.
 
+
+## 0.179.0: Icon Animation shared with Icon and Icon List
+
+Style > Icon > **Icon Animation**, **Play**, **Duration** and **Delay Between Icons** now come from
+`includes/widgets/traits/icons-motion-trait.php` (`add_icons_motion_controls()`), and the styles from the
+`rf-icons-motion()` mixin in `assets/dev/scss/frontend/partials/_icons-motion.scss`, which Icon Box, Icon and Icon List
+include. Names, classes and compiled CSS weights are the same as before for Icon Box (the widget class is in `:where()`),
+so saved pages are unchanged. Icon and Icon List hide Play, Duration and Delay while the animation is None; Icon Box
+keeps them, as they also play each icon's own animation. "While hovered" means the box (Icon Box), the icon (Icon) or
+the item's row (Icon List). "Once, when it comes into view" uses `handlers/icon-box.js`, registered for all three.
+
+- **Icon**: the widget is exactly its icon's height (`.refraction-icon-wrapper { line-height: 0 }`; the icon is an
+  inline-block that took the page's line-height and left about 7px under it). Its styles are `widget-icon.css`.
+- **Icon List**: Content > Icon List > **Icon View** (Default, Stacked, Framed) and **Shape** (Circle, Rounded, Square),
+  classes `refraction-icon-list--view-*` / `--shape-*`. The shape is drawn on the symbol (svg or i), so the Gap still
+  works. Style > Icon: Stacked has **Icon Color** (white) and **Background Color** (primary); Framed has **Frame Color**
+  (primary) and **Background Color**; Hover has Background and Frame colors; **Space Around The Icon**, **Frame Width**
+  and **Border Radius** (over the Shape). Shaped items get a 0.5em gap that Space Between replaces. Each icon carries
+  `--i` (its index) for the delay between icons.
+
+Check: `node scripts/check-icon-widgets.mjs --site DIR --port N` and `node scripts/check-edit-and-site.mjs --preset icons`.

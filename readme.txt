@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.178.2
+Stable tag: 0.179.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,12 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.179.0 =
+* Highlight Words: words with special characters are highlighted, however the page spells them: apostrophes and quotes (straight or curly), &, accented letters, non-breaking spaces and dashes, on the site and in the editor. A phrase that starts or ends with a symbol (@home, 50%, up!) no longer needs a space beside it.
+* Icon: no more empty space under the icon; the widget is exactly the icon's height.
+* Icon List: Icon View (Default, Stacked, Framed) and Shape, like the Icon widget, with the background, frame color, frame width, space around the icon and corners in Style > Icon.
+* Icon and Icon List: Icon Animation (Pulse, Float, Bounce, Spin, Swing, Shake, Heartbeat, Fade in, Zoom in), played all the time, while hovered or once in view, with duration and a delay between icons, the same as Icon Box's.
 
 = 0.178.2 =
 * Site Settings > Global Colors and Global Fonts: each row shows its colour or font and its name again (since 0.76.0 the rows showed only their move and delete buttons).

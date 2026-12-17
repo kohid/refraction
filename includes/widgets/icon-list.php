@@ -16,6 +16,7 @@ use Refraction\Core\Kits\Documents\Tabs\Global_Typography;
  * @since 1.0.0
  */
 class Widget_Icon_List extends Widget_Base {
+	use \Refraction\Includes\Widgets\Traits\Icons_Motion_Trait;
 
 	/**
 	 * Get widget name.
@@ -219,6 +220,39 @@ class Widget_Icon_List extends Widget_Base {
 				'default' => 'full_width',
 				'separator' => 'before',
 				'prefix_class' => 'refraction-list-item-link-',
+			]
+		);
+
+		$this->add_control(
+			'icon_view',
+			[
+				'label' => esc_html__( 'Icon View', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'options' => [
+					'default' => esc_html__( 'Default', 'refraction' ),
+					'stacked' => esc_html__( 'Stacked', 'refraction' ),
+					'framed' => esc_html__( 'Framed', 'refraction' ),
+				],
+				'default' => 'default',
+				'separator' => 'before',
+				'prefix_class' => 'refraction-icon-list--view-',
+				'description' => esc_html__( 'Stacked puts each icon on a filled shape, Framed inside an outline. Colors and sizes: Style > Icon.', 'refraction' ),
+			]
+		);
+
+		$this->add_control(
+			'icon_shape',
+			[
+				'label' => esc_html__( 'Shape', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'options' => [
+					'circle' => esc_html__( 'Circle', 'refraction' ),
+					'rounded' => esc_html__( 'Rounded', 'refraction' ),
+					'square' => esc_html__( 'Square', 'refraction' ),
+				],
+				'default' => 'circle',
+				'prefix_class' => 'refraction-icon-list--shape-',
+				'condition' => [ 'icon_view!' => 'default' ],
 			]
 		);
 
@@ -444,6 +478,65 @@ class Widget_Icon_List extends Widget_Base {
 				'global' => [
 					'default' => Global_Colors::COLOR_PRIMARY,
 				],
+				'condition' => [ 'icon_view!' => 'stacked' ],
+			]
+		);
+
+		// The Stacked and Framed colors name their view in the selector: a Global Color default is printed even while its
+		// control's condition hides it, so without it the Default view got the primary color behind each icon.
+		$this->add_control(
+			'icon_stacked_color',
+			[
+				'label' => esc_html__( 'Icon Color', 'refraction' ),
+				'type' => Controls_Manager::COLOR,
+				'default' => '#FFFFFF',
+				'selectors' => [
+					'{{WRAPPER}}.refraction-icon-list--view-stacked .refraction-icon-list-icon i' => 'color: {{VALUE}};',
+					'{{WRAPPER}}.refraction-icon-list--view-stacked .refraction-icon-list-icon svg' => 'fill: {{VALUE}};',
+				],
+				'condition' => [ 'icon_view' => 'stacked' ],
+			]
+		);
+
+		$this->add_control(
+			'icon_bg_color',
+			[
+				'label' => esc_html__( 'Background Color', 'refraction' ),
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [
+					'{{WRAPPER}}.refraction-icon-list--view-stacked .refraction-icon-list-icon > :is(i, svg)' => 'background-color: {{VALUE}};',
+				],
+				'global' => [
+					'default' => Global_Colors::COLOR_PRIMARY,
+				],
+				'condition' => [ 'icon_view' => 'stacked' ],
+			]
+		);
+
+		$this->add_control(
+			'icon_frame_color',
+			[
+				'label' => esc_html__( 'Frame Color', 'refraction' ),
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [
+					'{{WRAPPER}}.refraction-icon-list--view-framed .refraction-icon-list-icon > :is(i, svg)' => 'border-color: {{VALUE}};',
+				],
+				'global' => [
+					'default' => Global_Colors::COLOR_PRIMARY,
+				],
+				'condition' => [ 'icon_view' => 'framed' ],
+			]
+		);
+
+		$this->add_control(
+			'icon_frame_bg_color',
+			[
+				'label' => esc_html__( 'Background Color', 'refraction' ),
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [
+					'{{WRAPPER}}.refraction-icon-list--view-framed .refraction-icon-list-icon > :is(i, svg)' => 'background-color: {{VALUE}};',
+				],
+				'condition' => [ 'icon_view' => 'framed' ],
 			]
 		);
 
@@ -470,6 +563,30 @@ class Widget_Icon_List extends Widget_Base {
 		);
 
 		$this->add_control(
+			'icon_bg_color_hover',
+			[
+				'label' => esc_html__( 'Background Color', 'refraction' ),
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [
+					'{{WRAPPER}} .refraction-icon-list-item:hover .refraction-icon-list-icon > :is(i, svg)' => 'background-color: {{VALUE}};',
+				],
+				'condition' => [ 'icon_view!' => 'default' ],
+			]
+		);
+
+		$this->add_control(
+			'icon_frame_color_hover',
+			[
+				'label' => esc_html__( 'Frame Color', 'refraction' ),
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [
+					'{{WRAPPER}} .refraction-icon-list-item:hover .refraction-icon-list-icon > :is(i, svg)' => 'border-color: {{VALUE}};',
+				],
+				'condition' => [ 'icon_view' => 'framed' ],
+			]
+		);
+
+		$this->add_control(
 			'icon_color_hover_transition',
 			[
 				'label' => esc_html__( 'Transition Duration', 'refraction' ),
@@ -480,8 +597,8 @@ class Widget_Icon_List extends Widget_Base {
 					'size' => 0.3,
 				],
 				'selectors' => [
-					'{{WRAPPER}} .refraction-icon-list-icon i' => 'transition: color {{SIZE}}{{UNIT}}',
-					'{{WRAPPER}} .refraction-icon-list-icon svg' => 'transition: fill {{SIZE}}{{UNIT}}',
+					'{{WRAPPER}} .refraction-icon-list-icon i' => 'transition: color {{SIZE}}{{UNIT}}, background-color {{SIZE}}{{UNIT}}, border-color {{SIZE}}{{UNIT}}',
+					'{{WRAPPER}} .refraction-icon-list-icon svg' => 'transition: fill {{SIZE}}{{UNIT}}, background-color {{SIZE}}{{UNIT}}, border-color {{SIZE}}{{UNIT}}',
 				],
 			]
 		);
@@ -514,6 +631,51 @@ class Widget_Icon_List extends Widget_Base {
 				'selectors' => [
 					'{{WRAPPER}}' => '--e-icon-list-icon-size: {{SIZE}}{{UNIT}};',
 				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'icon_view_padding',
+			[
+				'label' => esc_html__( 'Space Around The Icon', 'refraction' ),
+				'type' => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem', 'custom' ],
+				'range' => [
+					'px' => [ 'max' => 40 ],
+					'em' => [ 'min' => 0, 'max' => 3, 'step' => 0.05 ],
+				],
+				'selectors' => [
+					'{{WRAPPER}}' => '--rf-il-icon-pad: {{SIZE}}{{UNIT}};',
+				],
+				'condition' => [ 'icon_view!' => 'default' ],
+			]
+		);
+
+		$this->add_responsive_control(
+			'icon_frame_width',
+			[
+				'label' => esc_html__( 'Frame Width', 'refraction' ),
+				'type' => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'custom' ],
+				'range' => [ 'px' => [ 'max' => 10 ] ],
+				'selectors' => [
+					'{{WRAPPER}}' => '--rf-il-frame-w: {{SIZE}}{{UNIT}};',
+				],
+				'condition' => [ 'icon_view' => 'framed' ],
+			]
+		);
+
+		$this->add_responsive_control(
+			'icon_view_radius',
+			[
+				'label' => esc_html__( 'Border Radius', 'refraction' ),
+				'type' => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', '%', 'em', 'rem', 'custom' ],
+				'selectors' => [
+					'{{WRAPPER}} .refraction-icon-list-icon > :is(i, svg)' => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+				'description' => esc_html__( 'Overrides the Shape.', 'refraction' ),
+				'condition' => [ 'icon_view!' => 'default' ],
 			]
 		);
 
@@ -621,6 +783,8 @@ class Widget_Icon_List extends Widget_Base {
 				],
 			]
 		);
+
+		$this->add_icons_motion_controls( esc_html__( 'While its item is hovered', 'refraction' ) );
 
 		$this->end_controls_section();
 
@@ -774,7 +938,7 @@ class Widget_Icon_List extends Widget_Base {
 					$is_new = ! isset( $item['icon'] ) && $migration_allowed;
 					if ( ! empty( $item['icon'] ) || ( ! empty( $item['selected_icon']['value'] ) && $is_new ) ) :
 						?>
-						<span class="refraction-icon-list-icon">
+						<span class="refraction-icon-list-icon" style="--i: <?php echo (int) $index; ?>">
 							<?php
 							if ( $is_new || $migrated ) {
 								Icons_Manager::render_icon( $item['selected_icon'], [ 'aria-hidden' => 'true' ] );
@@ -857,7 +1021,7 @@ class Widget_Icon_List extends Widget_Base {
 							<a href="{{ refraction.helpers.sanitizeUrl( item.link?.url ) }}">
 						<# } #>
 						<# if ( item.icon || item.selected_icon.value ) { #>
-						<span class="refraction-icon-list-icon">
+						<span class="refraction-icon-list-icon" style="--i: {{ index }}">
 							<#
 								iconsHTML[ index ] = refraction.helpers.renderIcon( view, item.selected_icon, { 'aria-hidden': true }, 'i', 'object' );
 								migrated[ index ] = refraction.helpers.isIconMigrated( item, 'selected_icon' );

@@ -17,6 +17,7 @@ use Refraction\Core\Kits\Documents\Tabs\Global_Typography;
  */
 class Widget_Icon_Box extends Widget_Base {
 	use \Refraction\Includes\Widgets\Traits\Box_Extras_Trait;
+	use \Refraction\Includes\Widgets\Traits\Icons_Motion_Trait;
 
 
 	/**
@@ -654,63 +655,10 @@ class Widget_Icon_Box extends Widget_Base {
 			]
 		);
 
-		$this->add_control(
-			'icons_animation',
-			[
-				'label' => esc_html__( 'Icon Animation', 'refraction' ),
-				'type' => Controls_Manager::SELECT,
-				'default' => 'none',
-				'options' => [
-					'none' => esc_html__( 'None', 'refraction' ),
-					'pulse' => esc_html__( 'Pulse', 'refraction' ),
-					'float' => esc_html__( 'Float', 'refraction' ),
-					'bounce' => esc_html__( 'Bounce', 'refraction' ),
-					'spin' => esc_html__( 'Spin', 'refraction' ),
-					'swing' => esc_html__( 'Swing', 'refraction' ),
-					'shake' => esc_html__( 'Shake', 'refraction' ),
-					'heartbeat' => esc_html__( 'Heartbeat', 'refraction' ),
-					'fade-in' => esc_html__( 'Fade in', 'refraction' ),
-					'zoom-in' => esc_html__( 'Zoom in', 'refraction' ),
-				],
-				'prefix_class' => 'refraction-icons-anim-',
-				'separator' => 'before',
-			]
-		);
-
-		$this->add_control(
-			'icons_animation_trigger',
-			[
-				'label' => esc_html__( 'Play', 'refraction' ),
-				'type' => Controls_Manager::SELECT,
-				'default' => 'loop',
-				'options' => [
-					'loop' => esc_html__( 'All the time', 'refraction' ),
-					'hover' => esc_html__( 'While the box is hovered', 'refraction' ),
-					'view' => esc_html__( 'Once, when it comes into view', 'refraction' ),
-				],
-				'prefix_class' => 'refraction-icons-anim-on-',
-				'description' => esc_html__( 'Also for icons with their own animation. Fade in and Zoom in play once.', 'refraction' ),
-			]
-		);
-
-		$this->add_control(
-			'icons_animation_duration',
-			[
-				'label' => esc_html__( 'Duration', 'refraction' ) . ' (ms)',
-				'type' => Controls_Manager::SLIDER,
-				'range' => [ 'px' => [ 'min' => 100, 'max' => 5000, 'step' => 50 ] ],
-				'selectors' => [ '{{WRAPPER}}' => '--rf-icons-anim-duration: {{SIZE}}ms;' ],
-			]
-		);
-
-		$this->add_control(
-			'icons_animation_stagger',
-			[
-				'label' => esc_html__( 'Delay Between Icons', 'refraction' ) . ' (ms)',
-				'type' => Controls_Manager::SLIDER,
-				'range' => [ 'px' => [ 'min' => 0, 'max' => 2000, 'step' => 25 ] ],
-				'selectors' => [ '{{WRAPPER}}' => '--rf-icons-anim-stagger: {{SIZE}}ms;' ],
-			]
+		$this->add_icons_motion_controls(
+			esc_html__( 'While the box is hovered', 'refraction' ),
+			esc_html__( 'Also for icons with their own animation. Fade in and Zoom in play once.', 'refraction' ),
+			false
 		);
 
 		$this->add_responsive_control(

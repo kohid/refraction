@@ -208,3 +208,43 @@
 .refraction-edit-area .refraction-element ul.refraction-icon-list-items {
 	padding: 0;
 }
+
+// Icon View (Content > Icon List): Stacked puts each icon on a filled shape, Framed inside an outline, like the Icon
+// widget's views. The shape is drawn on the symbol itself (svg or i), so the Gap (padding after the icon's span) keeps
+// working. Colors come from Style > Icon; --rf-il-icon-pad, --rf-il-frame-w and the Shape set the rest. The widget part
+// is in :where() so the panel's Frame Color and Border Radius (one class lighter) still win.
+:where(.refraction-widget-icon-list:is(.refraction-icon-list--view-stacked, .refraction-icon-list--view-framed)) .refraction-icon-list-icon > :is(i, svg) {
+	box-sizing: content-box;
+	flex: none;
+	padding: var(--rf-il-icon-pad, 0.5em);
+	border-radius: var(--rf-il-icon-radius, 50%);
+}
+
+.refraction-widget-icon-list:is(.refraction-icon-list--view-stacked, .refraction-icon-list--view-framed) .refraction-icon-list-icon > i {
+	width: 1em;
+	height: 1em;
+	line-height: 1;
+	text-align: center;
+}
+
+:where(.refraction-widget-icon-list.refraction-icon-list--view-framed) .refraction-icon-list-icon > :is(i, svg) {
+	border: var(--rf-il-frame-w, 2px) solid currentColor;
+}
+
+// Shapes would touch the next item's at the list's default spacing (0): a small gap, which Space Between replaces.
+:where(.refraction-widget-icon-list:is(.refraction-icon-list--view-stacked, .refraction-icon-list--view-framed)) .refraction-icon-list-items:not(.refraction-inline-items) .refraction-icon-list-item:not(:first-child) {
+	margin-block-start: 0.5em;
+}
+
+.refraction-widget-icon-list.refraction-icon-list--shape-rounded {
+	--rf-il-icon-radius: 10%;
+}
+
+.refraction-widget-icon-list.refraction-icon-list--shape-square {
+	--rf-il-icon-radius: 0;
+}
+
+// Icon Animation (Style > Icon), shared with Icon Box and Icon: "While hovered" plays an item's icon while its row is.
+@import "../partials/icons-motion";
+@include rf-icons-motion-keyframes;
+@include rf-icons-motion( '.refraction-widget-icon-list', '.refraction-icon-list-icon', '.refraction-icon-list-item' );

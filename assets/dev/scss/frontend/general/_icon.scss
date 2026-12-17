@@ -17,6 +17,12 @@
 	}
 }
 
+// The Icon widget's box is exactly the icon's height: the icon is an inline-block on a text line, and the
+// page's line-height left room under it for letter tails (about 7px at default sizes).
+.refraction-icon-wrapper {
+	line-height: 0;
+}
+
 // For the all elements with icon options.
 .refraction-icon {
 	display: inline-block;

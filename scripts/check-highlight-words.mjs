@@ -2,7 +2,8 @@
 /**
  * Highlight Words and Pill Labels (modules/highlight-words; SQLite test site, Chromium): many phrases highlighted in a
  * Heading, a Text Editor, an Icon Box and a Call to Action (marks, colors, drawing in), a Heading shown as a pill with
- * a numbered badge, the Phone Showcase's text above the steps as a pill, and the same in the editor's preview.
+ * a numbered badge, the Phone Showcase's text above the steps as a pill, words with special characters (curly quotes,
+ * &, accents, %, dashes), and the same in the editor's preview.
  *
  * Usage: node scripts/check-highlight-words.mjs [--site /tmp/rf-hl-site] [--port 9371] [--shots /tmp/highlight-shots]
  */
@@ -107,6 +108,7 @@ async function main() {
 			[ [ w( 'hl00010', 'refraction-slides', { rf_hl_words: 'Heading' } ), 100 ] ],
 			[ [ w( 'hl00012', 'refraction-phone-showcase', { label: 'Download for free', heading: 'Download our app today', description: 'Book in the SafeKab app.', steps: [ { _id: 'st1', title: 'Download the SafeKab app', text: 'Free on Google Play. Download now.' } ], button_text: 'Google Play', button_small: 'Download on', button2_text: 'App Store', button2_small: 'Download on', button_hover_animation: 'grow', cards: [ { _id: 'cd1', title: 'Download', text: 'Booked' } ], rf_hl_part_heading: 'Download', rf_hl_part_step_text: 'Download', rf_hl_part_buttons: 'App Store', rf_hl_part_description: 'SafeKab' } ), 100 ] ],
 			[ [ w( 'hl00013', 'refraction-phone-showcase', { label: 'Download for free', heading: 'Download our app', description: 'Use SafeKab.', steps: [ { _id: 'st2', title: 'Step', text: 'Text' } ], rf_hl_words: 'Download', rf_hl_desc: 'SafeKab' } ), 100 ] ],
+			[ [ w( 'hl00014', 'heading', { title: 'Inverness’s Bid & Buy café: 50% off, Mon – Fri', header_size: 'h3', rf_hl_words: "Inverness's\nBid & Buy\nCafé\n50%\nMon - Fri" } ), 100 ] ],
 			[ [ w( 'hl00006', 'refraction-phone-showcase', { label: 'How it works', label_icon: { value: 'fas fa-taxi', library: 'fa-solid' }, label_pill: 'yes', steps: [ { title: 'Step one', text: 'One' } ] } ), 100 ] ],
 		] );
 
@@ -131,6 +133,8 @@ async function main() {
 				label: label && { radius: getComputedStyle( label ).borderRadius, bg: getComputedStyle( label ).backgroundColor, badge: !! label.querySelector( '.rf-showcase__label-badge svg, .rf-showcase__label-badge i' ), caps: getComputedStyle( label ).textTransform },
 			};
 		} );
+		const special = await d.evaluate( () => [ ...document.querySelectorAll( '[data-id="hl00014"] .rf-hl' ) ].map( ( s ) => s.textContent ).join() );
+		check( 'special characters', 'words with special characters are highlighted however the page spells them (curly apostrophe for a straight one, &, an accent in another case, %, a dash for a hyphen)', 'Inverness’s,Bid & Buy,café,50%,Mon – Fri' === special, special );
 		check( 'heading', 'many phrases highlighted in a Heading, with a rounded mark that draws in', 'your bank,Not ours' === front.heading.join() && front.mark && front.drawn, JSON.stringify( front ) );
 		check( 'text editor', 'phrases highlighted in a Text Editor wherever they appear (also inside a link), with a gradient fill', 'any hour,airport,airport,the Highlands' === front.text.join() && 'airport' === front.linkKept && front.gradient, JSON.stringify( front.text ) );
 		check( 'cards', 'Icon Box and Call to Action with Title and Description Words: title words only in the title (not "safe" in the description), highlighted with their own style (red underline)', 'Safe,every journey' === front.iconBox.join() && 'rgb(226, 10, 23)' === front.underline && 'today,any time' === front.cta.join(), JSON.stringify( [ front.iconBox, front.underline, front.cta ] ) );
@@ -181,7 +185,9 @@ async function main() {
 			heading: [ ...document.querySelectorAll( '[data-id="hl00001"] .rf-hl' ) ].map( ( s ) => s.textContent ).join(),
 			text: [ ...document.querySelectorAll( '[data-id="hl00003"] .rf-hl' ) ].length,
 			badge: document.querySelector( '[data-id="hl00002"] .rf-pill__badge' )?.textContent,
+			special: [ ...document.querySelectorAll( '[data-id="hl00014"] .rf-hl' ) ].map( ( s ) => s.textContent ).join(),
 		} ) );
+		check( 'editor', 'the preview highlights the words with special characters too', 'Inverness’s,Bid & Buy,café,50%,Mon – Fri' === preview.special, preview.special );
 		check( 'editor', 'the preview shows the highlighted phrases and the pill badge', 'your bank,Not ours' === preview.heading && 4 === preview.text && '3' === preview.badge, JSON.stringify( preview ) );
 		await e.evaluate( () => window.$e.run( 'document/elements/settings', { container: window.refraction.getContainer( 'hl00001' ), settings: { rf_hl_words: 'straight' } } ) );
 		await sleep( 1500 );

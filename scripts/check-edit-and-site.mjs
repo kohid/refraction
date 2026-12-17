@@ -359,6 +359,21 @@ const PRESETS = {
 			];
 		},
 	},
+
+	// 0.179.0: Icon (no space under it, Icon Animation), Icon List (Icon View, Icon Animation), Icon Box beside them.
+	icons: {
+		type: 'page',
+		elements: () => {
+			const items = [ 'Licensed drivers', 'Fixed fares', 'Open every hour' ].map( ( text, i ) => ( { _id: id(), text, selected_icon: { value: [ 'fas fa-check', 'fas fa-plane', 'fas fa-clock' ][ i ], library: 'fa-solid' } } ) );
+			return [
+				widget( 'icon', { icons_animation: 'pulse' }, '.refraction-icon-wrapper .refraction-icon' ),
+				widget( 'icon-list', { icon_list: items }, '.refraction-icon-list-icon svg', [], [ 'Licensed drivers' ] ),
+				widget( 'icon-list', { icon_list: items, icon_view: 'stacked', icons_animation: 'float' }, '.refraction-icon-list-icon svg', [], [ 'Fixed fares' ] ),
+				widget( 'icon-list', { icon_list: items, icon_view: 'framed', icon_shape: 'rounded' }, '.refraction-icon-list-icon svg', [], [ 'Open every hour' ] ),
+				widget( 'icon-box', { title_text: 'Safe transport', icons_animation: 'pulse' }, '.refraction-icon-box-icon .refraction-icon', [], [ 'Safe transport' ] ),
+			];
+		},
+	},
 };
 
 /* ------------------------------------------------------------------ run */

@@ -57,7 +57,35 @@
 		return '';
 	}
 
-	const regex = ( list, flags ) => ( list.length ? new RegExp( `(?<![\\p{L}\\p{N}])(${ list.map( escape ).join( '|' ) })(?![\\p{L}\\p{N}])`, flags ) : null );
+	// Characters a page can show another way (curly quotes, dashes): each finds the others. Same as SAME in PHP.
+	const SAME = [ "'\u2019\u2018\u2032", '"\u201C\u201D\u2033', '-\u2013\u2014\u2010\u2011' ];
+	const WORD = /^[\p{L}\p{N}]$/u;
+
+	/**
+	 * One phrase as a pattern: any run of spaces matches any other, a character of SAME any of its group, and an end
+	 * that is a letter or a number must not touch another letter or number (an end like "@" or "!" may).
+	 */
+	function phrasePattern( phrase ) {
+		const chars = [ ...phrase ];
+		let body = '';
+		let space = false;
+
+		chars.forEach( ( char ) => {
+			if ( /[\s\u00a0]/u.test( char ) ) {
+				body += space ? '' : '[\\s\\u00a0]+';
+				space = true;
+				return;
+			}
+
+			space = false;
+			const group = SAME.find( ( same ) => same.includes( char ) );
+			body += group ? `[${ group.replace( /[-\]\\^]/g, '\\$&' ) }]` : escape( char );
+		} );
+
+		return ( WORD.test( chars[ 0 ] ) ? '(?<![\\p{L}\\p{N}])' : '' ) + body + ( WORD.test( chars[ chars.length - 1 ] ) ? '(?![\\p{L}\\p{N}])' : '' );
+	}
+
+	const regex = ( list, flags ) => ( list.length ? new RegExp( `(${ list.map( phrasePattern ).join( '|' ) })`, flags ) : null );
 
 	/**
 	 * @param {Element}     root      The widget.

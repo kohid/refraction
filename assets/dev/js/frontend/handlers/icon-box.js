@@ -1,6 +1,6 @@
 /**
- * Icon Box: with "Play once, when it comes into view", the icons' animation starts when the box is first seen
- * (the class is-visible, see icon-box.scss).
+ * Icon Box, Icon and Icon List: with Icon Animation's "Once, when it comes into view", the icons' animation starts
+ * when the widget is first seen (the class is-visible, see partials/_icons-motion.scss).
  */
 export default class IconBox extends refractionModules.frontend.handlers.Base {
 	onInit() {

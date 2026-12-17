@@ -20,15 +20,93 @@ class Pure_Highlight {
 		return $list;
 	}
 
-	/** The regular expression that finds the phrases in escaped HTML text, or '' without phrases. */
+	/**
+	 * Characters people type one way that a page can show another way (WordPress turns ' and " into curly quotes and
+	 * " - " into a dash), so each one finds the others.
+	 */
+	const SAME = [
+		[ "'", "\u{2019}", "\u{2018}", "\u{2032}" ],
+		[ '"', "\u{201C}", "\u{201D}", "\u{2033}" ],
+		[ '-', "\u{2013}", "\u{2014}", "\u{2010}", "\u{2011}" ],
+	];
+
+	/**
+	 * The regular expression that finds the phrases in escaped HTML text, or '' without phrases. The text can spell a
+	 * character raw or as an entity (&amp;, &#039;, &eacute;, &nbsp;), so each character of a phrase matches every
+	 * spelling; any run of spaces matches any other. A phrase matches whole words: an end that is a letter or a number
+	 * must not touch another letter or number (an end like "@" or "!" may).
+	 */
 	public static function pattern( array $phrases, bool $match_case ): string {
-		if ( ! $phrases ) {
+		$alternatives = [];
+
+		foreach ( $phrases as $phrase ) {
+			$plain = html_entity_decode( (string) $phrase, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			$chars = preg_split( '//u', $plain, -1, PREG_SPLIT_NO_EMPTY ) ?: [];
+
+			if ( ! $chars ) {
+				continue;
+			}
+
+			$body = '';
+			$space = false;
+
+			foreach ( $chars as $char ) {
+				if ( preg_match( '/^[\s\x{00A0}]$/u', $char ) ) {
+					if ( ! $space ) {
+						$body .= '(?:\s|&nbsp;|&#0*160;|&#[xX]0*[aA]0;|\x{00A0})+';
+					}
+
+					$space = true;
+					continue;
+				}
+
+				$space = false;
+				$body .= self::char_pattern( $char );
+			}
+
+			$word = '/^[\p{L}\p{N}]$/u';
+			$alternatives[] = ( preg_match( $word, $chars[0] ) ? '(?<![\p{L}\p{N}])' : '' ) . $body . ( preg_match( $word, end( $chars ) ) ? '(?![\p{L}\p{N}])' : '' );
+		}
+
+		if ( ! $alternatives ) {
 			return '';
 		}
 
-		$quoted = array_map( static fn( $p ) => preg_quote( htmlspecialchars( $p, ENT_QUOTES | ENT_HTML5, 'UTF-8', false ), '/' ), $phrases );
+		return '/(' . implode( '|', $alternatives ) . ')/u' . ( $match_case ? '' : 'i' );
+	}
 
-		return '/(?<![\p{L}\p{N}])(' . implode( '|', $quoted ) . ')(?![\p{L}\p{N}])/u' . ( $match_case ? '' : 'i' );
+	/** Every spelling of one character in HTML text: the character (or one counted the same) raw or as an entity. */
+	private static function char_pattern( string $char ): string {
+		if ( preg_match( '/^[A-Za-z0-9]$/', $char ) ) {
+			return $char;
+		}
+
+		$group = [ $char ];
+
+		foreach ( self::SAME as $same ) {
+			if ( in_array( $char, $same, true ) ) {
+				$group = $same;
+				break;
+			}
+		}
+
+		$spellings = [];
+
+		foreach ( $group as $c ) {
+			$code = mb_ord( $c, 'UTF-8' );
+			$named = htmlentities( $c, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+
+			if ( $named !== $c && '&' === $named[0] ) {
+				$spellings[] = preg_quote( $named, '/' );
+			}
+
+			$spellings[] = '&#0*' . $code . ';';
+			$spellings[] = '&#[xX]0*(?i:' . dechex( $code ) . ');';
+			// A raw & last, so "&amp;" is read as one character, not as "&" followed by "amp;".
+			$spellings[] = '&' === $c ? '&(?!#|[A-Za-z][A-Za-z0-9]*;)' : preg_quote( $c, '/' );
+		}
+
+		return '(?:' . implode( '|', array_unique( $spellings ) ) . ')';
 	}
 
 	public static function wrap( string $html, string $words, bool $match_case = false ): string {

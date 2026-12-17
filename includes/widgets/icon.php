@@ -15,6 +15,7 @@ use Refraction\Core\Kits\Documents\Tabs\Global_Colors;
  * @since 1.0.0
  */
 class Widget_Icon extends Widget_Base {
+	use \Refraction\Includes\Widgets\Traits\Icons_Motion_Trait;
 
 	/**
 	 * Get widget name.
@@ -421,7 +422,16 @@ class Widget_Icon extends Widget_Base {
 			]
 		);
 
+		$this->add_icons_motion_controls( esc_html__( 'While the icon is hovered', 'refraction' ) );
+
 		$this->end_controls_section();
+	}
+
+	/**
+	 * The Icon Animation styles (and the box that fits the icon exactly).
+	 */
+	public function get_style_depends(): array {
+		return [ 'widget-icon' ];
 	}
 
 	/**

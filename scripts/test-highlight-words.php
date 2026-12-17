@@ -55,5 +55,34 @@ check( 'parts by class: a class must match whole, not as a prefix', H::wrap_clas
 check( 'parts by class: the innermost listed part decides', H::wrap_classes( '<div class="outer">Safe <p class="inner">Safe</p></div>', [ 'outer' => 'Safe', 'inner' => '' ] ), "<div class=\"outer\">{$s}Safe</span> <p class=\"inner\">Safe</p></div>" );
 check( 'parts by class: no words anywhere leaves it alone', H::wrap_classes( '<p class="a">x</p>', [ 'a' => ' ' ] ), '<p class="a">x</p>' );
 
+// Words with special characters: the page can spell a character in many ways (raw, an entity, WordPress's curly quotes).
+foreach ( [
+	[ "Inverness's best", "Inverness's", "{$s}Inverness's</span> best" ],
+	[ 'Inverness&#039;s best', "Inverness's", "{$s}Inverness&#039;s</span> best" ],
+	[ 'Inverness&#8217;s best', "Inverness's", "{$s}Inverness&#8217;s</span> best" ],
+	[ 'Inverness’s best', "Inverness's", "{$s}Inverness’s</span> best" ],
+	[ "Inverness's best", 'Inverness’s', "{$s}Inverness's</span> best" ],
+	[ 'Bid &amp; Buy now', 'Bid & Buy', "{$s}Bid &amp; Buy</span> now" ],
+	[ 'Bid & Buy now', 'Bid & Buy', "{$s}Bid & Buy</span> now" ],
+	[ 'Bid &amp; Buy now', 'Bid &amp; Buy', "{$s}Bid &amp; Buy</span> now" ],
+	[ 'Café open', 'Café', "{$s}Café</span> open" ],
+	[ 'Caf&eacute; open', 'Café', "{$s}Caf&eacute;</span> open" ],
+	[ 'Caf&#233; open', 'café', "{$s}Caf&#233;</span> open" ],
+	[ 'Top&nbsp;deals', 'Top deals', "{$s}Top&nbsp;deals</span>" ],
+	[ 'Top  deals', 'Top deals', "{$s}Top  deals</span>" ],
+	[ 'Say "hi" now', '"hi"', "Say {$s}\"hi\"</span> now" ],
+	[ 'Say &#8220;hi&#8221; now', '"hi"', "Say {$s}&#8220;hi&#8221;</span> now" ],
+	[ 'Mon &#8211; Fri', 'Mon - Fri', "{$s}Mon &#8211; Fri</span>" ],
+	[ 'Call us@home', '@home', "Call us{$s}@home</span>" ],
+	[ 'Save 50% today', '50%', "Save {$s}50%</span> today" ],
+	[ 'C++ guide', 'C++', "{$s}C++</span> guide" ],
+	[ 'Pay £20 now', '£20', "Pay {$s}£20</span> now" ],
+	[ 'Sign up!', 'up!', "Sign {$s}up!</span>" ],
+	[ 'Ask (free) now', '(free)', "Ask {$s}(free)</span> now" ],
+	[ 'bank1 and bank', 'bank', "bank1 and {$s}bank</span>" ],
+] as [ $html, $word, $want ] ) {
+	check( "special characters: [$word] in [$html]", H::wrap( $html, $word ), $want );
+}
+
 echo "highlight-words: $pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

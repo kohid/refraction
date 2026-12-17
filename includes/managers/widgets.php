@@ -604,6 +604,7 @@ class Widgets_Manager {
 			'divider',
 			'google_maps',
 			'heading',
+			'icon',
 			'image',
 			'image-carousel',
 			'menu-anchor',

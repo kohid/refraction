@@ -1,0 +1,88 @@
+// Icon Animation (Style > Icon): played all the time, while hovered, or once when the widget comes into view (its
+// handler adds .is-visible). Shared by Icon Box, Icon and Icon List, whose settings are the same:
+// icons_animation (class refraction-icons-anim-NAME), icons_animation_trigger (refraction-icons-anim-on-loop|hover|view),
+// --rf-icons-anim-duration and --rf-icons-anim-stagger. Each icon starts --i times the delay after the one before it.
+// An icon given its own animation sets --rf-ib-anim, --rf-ib-count and --rf-ib-wait (Icon Box), which win.
+
+$rf-ib-loops: pulse, float, bounce, spin, swing, shake, heartbeat;
+$rf-ib-once: fade-in, zoom-in;
+
+@mixin rf-icons-motion-keyframes {
+	@keyframes rf-ib-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+	@keyframes rf-ib-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+	@keyframes rf-ib-bounce { 0%, 20%, 53%, 100% { transform: translateY(0); } 40% { transform: translateY(-14px); } 70% { transform: translateY(-7px); } 90% { transform: translateY(-2px); } }
+	@keyframes rf-ib-spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+	@keyframes rf-ib-swing { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(15deg); } 40% { transform: rotate(-10deg); } 60% { transform: rotate(5deg); } 80% { transform: rotate(-5deg); } }
+	@keyframes rf-ib-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+	@keyframes rf-ib-heartbeat { 0%, 28%, 70%, 100% { transform: scale(1); } 14%, 42% { transform: scale(1.18); } }
+	@keyframes rf-ib-fade-in { from { opacity: 0; transform: translateY(12px); } to { opacity: var(--rf-ib-opacity, 1); transform: none; } }
+	@keyframes rf-ib-zoom-in { from { opacity: 0; transform: scale(0.4); } to { opacity: var(--rf-ib-opacity, 1); transform: none; } }
+}
+
+// $widget-class: the widget's class (.refraction-widget-icon-box); $icon: each animated icon inside it; $hovered: what is
+// hovered to play with "While hovered" ('' for the widget itself, 'self' for the icon, or a part such as a list item).
+// The widget class goes in :where() so these rules weigh what Icon Box's always did, and an icon's own settings still
+// win over them.
+@mixin rf-icons-motion( $widget-class, $icon, $hovered: '' ) {
+	$widget: ':where(#{$widget-class})';
+	$hover: '#{$widget}.refraction-icons-anim-on-hover #{$hovered}:hover #{$icon}';
+
+	@if $hovered == '' {
+		$hover: '#{$widget}.refraction-icons-anim-on-hover:hover #{$icon}';
+	} @else if $hovered == 'self' {
+		$hover: '#{$widget}.refraction-icons-anim-on-hover #{$icon}:hover';
+	}
+
+	#{$widget}[class*="refraction-icons-anim-"] #{$icon} {
+		animation-duration: var(--rf-icons-anim-duration, 1200ms);
+		animation-delay: calc(var(--i, 0) * var(--rf-icons-anim-stagger, 150ms));
+		animation-timing-function: ease-in-out;
+		animation-fill-mode: both;
+	}
+
+	@each $name in $rf-ib-loops {
+		#{$widget}.refraction-icons-anim-#{$name} #{$icon} {
+			--rf-ib-box-anim: rf-ib-#{$name};
+			--rf-ib-box-count: infinite;
+		}
+	}
+
+	@each $name in $rf-ib-once {
+		#{$widget}.refraction-icons-anim-#{$name} #{$icon} {
+			--rf-ib-box-anim: rf-ib-#{$name};
+			--rf-ib-box-count: 1;
+			--rf-ib-box-wait: 0;
+		}
+	}
+
+	#{$widget}.refraction-icons-anim-on-loop #{$icon},
+	#{$hover} {
+		animation-name: var(--rf-ib-anim, var(--rf-ib-box-anim, none));
+		animation-iteration-count: var(--rf-ib-count, var(--rf-ib-box-count, 1));
+	}
+
+	#{$widget}.refraction-icons-anim-on-view.is-visible #{$icon} {
+		animation-name: var(--rf-ib-anim, var(--rf-ib-box-anim, none));
+		animation-iteration-count: 1;
+	}
+
+	// Waiting to come into view: an icon that fades or zooms in is hidden until then (over its own opacity: the last
+	// part of $icon is repeated for weight).
+	$last: nth( nth( selector-parse( $icon ), 1 ), -1 );
+
+	#{$widget-class}.refraction-icons-anim-on-view:not(.is-visible) #{$icon}#{$last} {
+		opacity: var(--rf-ib-wait, var(--rf-ib-box-wait, 1));
+	}
+
+	#{$widget}.refraction-icons-anim-spin #{$icon} {
+		animation-timing-function: linear;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+
+		#{$widget}[class*="refraction-icons-anim-"] #{$icon} {
+			animation: none !important;
+			opacity: 1 !important;
+		}
+	}
+}

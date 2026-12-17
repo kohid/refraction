@@ -13,6 +13,9 @@ module.exports = function( $ ) {
 		'alert.default': () => import( /* webpackChunkName: 'alert' */ './handlers/alert' ),
 		'counter.default': () => import( /* webpackChunkName: 'counter' */ './handlers/counter' ),
 		'icon-box.default': () => import( /* webpackChunkName: 'icon-box' */ './handlers/icon-box' ),
+		// Icon and Icon List share Icon Box's Icon Animation, and its handler for "Once, when it comes into view".
+		'icon.default': () => import( /* webpackChunkName: 'icon-box' */ './handlers/icon-box' ),
+		'icon-list.default': () => import( /* webpackChunkName: 'icon-box' */ './handlers/icon-box' ),
 		'progress.default': () => import( /* webpackChunkName: 'progress' */ './handlers/progress' ),
 		'tabs.default': () => import( /* webpackChunkName: 'tabs' */ './handlers/tabs' ),
 		'toggle.default': () => import( /* webpackChunkName: 'toggle' */ './handlers/toggle' ),
