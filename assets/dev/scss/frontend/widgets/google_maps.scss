@@ -17,3 +17,75 @@
 		height: 300px;
 	}
 }
+
+// Markers (0.182.0): a layer over the map, drawn like the Hotspot widget's markers (its stylesheet is loaded too).
+// The layer covers the map, so the map is not moved and the markers keep to their places.
+.rf-gmap {
+	position: relative;
+
+	.rf-gmap__layer {
+		position: absolute;
+		inset: 0;
+		width: auto;
+		line-height: 1.45;
+		pointer-events: none;
+
+		// The shield that keeps the map still, open over Google's "Open in Maps" button (top left).
+		&::before {
+			position: absolute;
+			inset: 0;
+			content: "";
+			clip-path: polygon(170px 0, 100% 0, 100% 100%, 0 100%, 0 60px, 170px 60px);
+			pointer-events: auto;
+		}
+	}
+
+	.refraction-hotspot__point {
+		pointer-events: auto;
+	}
+
+	.refraction-hotspot__point.is-unplaced,
+	.refraction-hotspot__point.is-outside {
+		display: none;
+	}
+
+	// Edit Mode: a marker whose address was not found waits at the bottom middle, to be dragged to its place.
+	.refraction-hotspot--editing .refraction-hotspot__point.is-unplaced {
+		display: block;
+		opacity: 0.75;
+	}
+
+	.refraction-hotspot--editing .refraction-hotspot__point.is-unplaced .refraction-hotspot__marker {
+		border-style: dashed;
+	}
+}
+
+.rf-gmap__name {
+	font-weight: 700;
+}
+
+.rf-gmap__address {
+	opacity: 0.85;
+}
+
+.rf-gmap__status {
+	position: absolute;
+	top: 8px;
+	left: 50%;
+	z-index: 5;
+	width: max-content;
+	max-width: calc(100% - 16px);
+	transform: translateX(-50%);
+	box-sizing: border-box;
+	padding: 6px 10px;
+	border-radius: 4px;
+	background: #fff;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+	color: #111827;
+	font-size: 12px;
+	line-height: 1.4;
+
+	&[hidden] {
+		display: none;
+	}
+}

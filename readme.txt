@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.181.0
+Stable tag: 0.182.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -40,11 +40,17 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 
 * Facebook widgets (Button, Comments, Embed, Page): a lazy-loaded iframe to https://www.facebook.com/plugins/. Sent: the address you entered and what a browser sends with any request (IP address, cookies Facebook already has). Terms: https://www.facebook.com/terms. Privacy: https://www.facebook.com/privacy/policy.
 * Video Playlist and the Media Carousel's video slides: YouTube (the privacy-enhanced youtube-nocookie.com address) or Vimeo (do-not-track mode) are contacted only after a visitor presses play. Video files from your own site make no external request. YouTube terms: https://www.youtube.com/t/terms. Vimeo terms: https://vimeo.com/terms.
+* Google Maps markers (0.182.0): when you type a marker's address (or the map's Location) in the editor, your server asks OpenStreetMap's Nominatim (https://nominatim.openstreetmap.org) and, if it finds nothing, Photon (https://photon.komoot.io) where that address is. Sent: the address you typed, the map's Location and your site's address in the User-Agent. The point found is saved with the page, so visitors never cause a lookup. Answers are kept 30 days. Nominatim policy: https://operations.osmfoundation.org/policies/nominatim/. OpenStreetMap privacy: https://osmfoundation.org/wiki/Privacy_Policy.
 * Lottie, when you choose "External URL": the visitor's browser fetches the animation JSON from the address you entered when the animation comes near the screen. Files from your Media Library stay on your site. The Lottie player itself (lottie-web, MIT license) is bundled in the plugin.
 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.182.0 =
+* Hotspot: drag a marker on the image in the editor to put it where it should point; its place is saved for the screen size you are editing.
+* Hotspot: each item has "Container Instead Of Text". The tooltip then shows the marker's own container: add any widgets and style it like any Container. Click a marker in the editor to open it.
+* Google Maps: Markers, each at a real address. Type the address in the editor and it is found on the map (OpenStreetMap), then saved with the page. Markers look and open like Hotspot markers (name, address, more text, link). The map shows all the markers, or the Location at the Zoom, on every screen size. Drag a marker in the editor to move it.
 
 = 0.181.0 =
 * Page Settings: Overflow (Default, Hidden, Auto). Hidden stops anything wider than the screen from making the page scroll sideways; sticky elements still stick.

@@ -360,6 +360,29 @@ const PRESETS = {
 		},
 	},
 
+	// 0.182.0: Hotspot (saved before it had containers; a container tooltip, always shown) and Google Maps markers.
+	markers: {
+		type: 'page',
+		elements: () => {
+			const image = { url: `${ BASE }/wp-content/plugins/refraction/assets/images/placeholder.png`, id: '' };
+			const spot = ( label, x, y, extra = {} ) => ( { _id: id(), label, marker_text: label.slice( -1 ), tooltip: `${ label } words`, x: { unit: '%', size: x }, y: { unit: '%', size: y }, ...extra } );
+			return [
+				widget( 'refraction-hotspot', { image, hotspots: [ spot( 'Spot 1', 30, 40 ), spot( 'Spot 2', 65, 60 ) ] }, '.refraction-hotspot__marker' ),
+				widget( 'refraction-hotspot', { image, trigger: 'always', hotspots: [ spot( 'Text 1', 25, 40 ), spot( 'Box 2', 60, 50, { tip_container: 'yes' } ) ] }, '.refraction-hotspot__tip--box .e-con', [
+					{ id: id(), elType: 'container', isInner: true, settings: { _title: 'Hotspot #1', content_width: 'full' }, elements: [] },
+					{ id: id(), elType: 'container', isInner: true, settings: { _title: 'Hotspot #2', content_width: 'full', background_background: 'classic', background_color: '#FFFFFF', padding: { unit: 'px', top: '16', right: '16', bottom: '16', left: '16', isLinked: true } }, elements: [
+						{ id: id(), elType: 'widget', widgetType: 'heading', settings: { title: 'Inside the box', header_size: 'h4' }, elements: [] },
+					] },
+				], [ 'Inside the box', 'Text 1 words' ] ),
+				widget( 'google_maps', { address: 'Inverness', height: { unit: 'px', size: 420 }, markers_trigger: 'always', markers: [
+					{ _id: id(), label: 'Café 1668', address: '86 Church Street', geo: '57.4799672, -4.2278145', geo_for: '86 Church Street' },
+					{ _id: id(), label: 'Smithton Free Church', address: 'Murray Road, Smithton', geo: '57.4792355, -4.1473871', geo_for: 'Murray Road, Smithton' },
+				] }, '.rf-gmap .refraction-hotspot__point .refraction-hotspot__marker', [], [ 'Café 1668', 'Murray Road, Smithton' ] ),
+				widget( 'refraction-pin-board', {}, '' ),
+			];
+		},
+	},
+
 	// 0.179.0: Icon (no space under it, Icon Animation), Icon List (Icon View, Icon Animation), Icon Box beside them.
 	icons: {
 		type: 'page',

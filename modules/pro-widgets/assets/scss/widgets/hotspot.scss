@@ -99,6 +99,35 @@
 	}
 }
 
+// A tooltip that holds the marker's container (0.182.0): the container draws the box.
+.refraction-hotspot__tip--box {
+	padding: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+}
+
+// Every item has a slot for its container (the editor places it there); a text tooltip does not show it.
+.refraction-hotspot__tip:not(.refraction-hotspot__tip--box) > .refraction-hotspot__slot {
+	display: none;
+}
+
+// Edit Mode: a marker is dragged into place (0.182.0).
+.refraction-hotspot--editing .refraction-hotspot__marker {
+	cursor: grab;
+	touch-action: none;
+}
+
+.refraction-hotspot__point.is-dragging {
+	z-index: 4;
+
+	.refraction-hotspot__marker {
+		cursor: grabbing;
+		box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.7), 0 6px 18px rgba(0, 0, 0, 0.4);
+	}
+}
+
 .refraction-hotspot__tip-link {
 	display: inline-block;
 	margin-top: 8px;
@@ -109,12 +138,14 @@
 
 .refraction-hotspot__point--top .refraction-hotspot__tip {
 	bottom: 26px;
-	left: -110px;
+	left: 0;
+	translate: -50% 0;
 }
 
 .refraction-hotspot__point--bottom .refraction-hotspot__tip {
 	top: 26px;
-	left: -110px;
+	left: 0;
+	translate: -50% 0;
 }
 
 .refraction-hotspot__point--left .refraction-hotspot__tip {

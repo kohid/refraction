@@ -86,6 +86,13 @@ class Module extends BaseModule {
 		add_action( 'refraction/elements/categories_registered', [ $this, 'register_category' ] );
 		add_action( 'refraction/frontend/after_register_styles', [ $this, 'register_styles' ] );
 
+		// Hotspot is a nested widget (0.182.0): its editor element type pairs each marker with a container.
+		add_action( 'refraction/editor/before_enqueue_scripts', function () {
+			wp_enqueue_script( 'refraction-hotspot-editor', $this->get_js_assets_url( 'hotspot-editor' ), [
+				'nested-elements',
+			], REFRACTION_VERSION, true );
+		} );
+
 		// Lottie animations are JSON files; WordPress refuses them unless they pass this check.
 		add_filter( 'upload_mimes', [ $this, 'allow_json_uploads' ] );
 		add_filter( 'wp_check_filetype_and_ext', [ $this, 'check_lottie_upload' ], 10, 4 );

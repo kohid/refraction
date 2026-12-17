@@ -3,7 +3,9 @@ namespace Refraction\Modules\ProWidgets\Widgets;
 
 use Refraction\Controls_Manager;
 use Refraction\Group_Control_Image_Size;
-use Refraction\Modules\ProWidgets\Base\Pro_Widget;
+use Refraction\Group_Control_Typography;
+use Refraction\Modules\NestedElements\Base\Widget_Nested_Base;
+use Refraction\Modules\ProWidgets\Module as ProWidgets;
 use Refraction\Repeater;
 use Refraction\Utils;
 
@@ -13,8 +15,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * An image with markers at chosen positions; each marker opens a tooltip (click, hover or always shown).
+ *
+ * 0.182.0: a nested widget. Each marker has its own container (a Container with all its settings), shown in its
+ * tooltip instead of the text when the item's "Container Instead Of Text" is on (`tip_container`). Every item keeps
+ * a slot (`.refraction-hotspot__slot`) in the tooltip so the editor can place its container; a text tooltip hides it.
+ * Markers are dragged into place in Edit Mode (assets/js/frontend/handlers/hotspot.js saves Horizontal / Vertical
+ * Position for the screen size shown). Hotspots saved before 0.182.0 have no containers: the constructor adds an
+ * empty one for each item, so the items and containers stay one to one.
  */
-class Hotspot extends Pro_Widget {
+class Hotspot extends Widget_Nested_Base {
+
+	/** How many items the widget starts with (the repeater's default). */
+	const DEFAULT_ITEMS = 2;
 
 	public function get_name() {
 		return 'refraction-hotspot';
@@ -34,6 +46,98 @@ class Hotspot extends Pro_Widget {
 
 	public function get_style_depends(): array {
 		return [ 'widget-hotspot' ];
+	}
+
+	public function get_categories() {
+		return [ ProWidgets::CATEGORY ];
+	}
+
+	public function has_widget_inner_wrapper(): bool {
+		return false;
+	}
+
+	protected function is_dynamic_content(): bool {
+		return false;
+	}
+
+	/**
+	 * A Hotspot saved before it held containers gets an empty one for each item that has none (its id made up, kept
+	 * once the page is saved again), so the editor pairs every item with its container.
+	 *
+	 * @param array      $data Element data.
+	 * @param array|null $args Element default arguments.
+	 */
+	public function __construct( $data = [], $args = null ) {
+		if ( ! empty( $data ) && is_array( $data ) ) {
+			$items = isset( $data['settings']['hotspots'] ) && is_array( $data['settings']['hotspots'] ) ? count( $data['settings']['hotspots'] ) : self::DEFAULT_ITEMS;
+			$data['elements'] = isset( $data['elements'] ) && is_array( $data['elements'] ) ? array_values( $data['elements'] ) : [];
+
+			for ( $index = count( $data['elements'] ); $index < $items; $index++ ) {
+				$data['elements'][] = array_merge( self::tip_container( $index + 1 ), [
+					'id' => Utils::generate_random_string(),
+					'isLocked' => true,
+				] );
+			}
+		}
+
+		parent::__construct( $data, $args );
+	}
+
+	/** A marker's container: a white card, empty, ready for widgets. */
+	private static function tip_container( int $index ): array {
+		return [
+			'elType' => 'container',
+			'settings' => [
+				/* translators: %d: Hotspot index. */
+				'_title' => sprintf( __( 'Hotspot #%d', 'refraction' ), $index ),
+				'content_width' => 'full',
+				'flex_gap' => [ 'unit' => 'px', 'size' => 8, 'column' => '8', 'row' => '8', 'isLinked' => true ],
+				'padding' => [ 'unit' => 'px', 'top' => '16', 'right' => '16', 'bottom' => '16', 'left' => '16', 'isLinked' => true ],
+				'background_background' => 'classic',
+				'background_color' => '#FFFFFF',
+				'border_radius' => [ 'unit' => 'px', 'top' => '8', 'right' => '8', 'bottom' => '8', 'left' => '8', 'isLinked' => true ],
+				'box_shadow_box_shadow_type' => 'yes',
+				'box_shadow_box_shadow' => [ 'horizontal' => 0, 'vertical' => 6, 'blur' => 24, 'spread' => 0, 'color' => 'rgba(17,24,39,0.22)' ],
+			],
+			'elements' => [],
+		];
+	}
+
+	protected function get_default_children_elements() {
+		return array_map( [ self::class, 'tip_container' ], range( 1, self::DEFAULT_ITEMS ) );
+	}
+
+	protected function get_default_repeater_title_setting_key() {
+		return 'label';
+	}
+
+	protected function get_default_children_title() {
+		/* translators: %d: Hotspot index. */
+		return esc_html__( 'Hotspot #%d', 'refraction' );
+	}
+
+	/** Each item's container goes into its tooltip's slot. */
+	protected function get_default_children_container_placeholder_selector() {
+		return '.refraction-hotspot__slot';
+	}
+
+	/** A new marker's container starts as the same white card. */
+	protected function new_items_like_defaults(): bool {
+		return true;
+	}
+
+	/* ------------------------------------------------- helpers (as Pro_Widget) */
+
+	private function content_section( string $id, string $label ): void {
+		$this->start_controls_section( $id, [ 'label' => $label, 'tab' => Controls_Manager::TAB_CONTENT ] );
+	}
+
+	private function style_section( string $id, string $label ): void {
+		$this->start_controls_section( $id, [ 'label' => $label, 'tab' => Controls_Manager::TAB_STYLE ] );
+	}
+
+	private function end_section(): void {
+		$this->end_controls_section();
 	}
 
 	protected function register_controls() {
@@ -111,6 +215,16 @@ class Hotspot extends Pro_Widget {
 		);
 
 		$repeater->add_control(
+			'tip_container',
+			[
+				'label' => esc_html__( 'Container Instead Of Text', 'refraction' ),
+				'type' => Controls_Manager::SWITCHER,
+				'return_value' => 'yes',
+				'description' => esc_html__( 'The tooltip shows this marker\'s own container: add any widgets to it and style it like a Container (click the marker in Edit Mode to open it).', 'refraction' ),
+			]
+		);
+
+		$repeater->add_control(
 			'tooltip',
 			[
 				'label' => esc_html__( 'Tooltip Text', 'refraction' ),
@@ -118,6 +232,7 @@ class Hotspot extends Pro_Widget {
 				'default' => esc_html__( 'Describe this part of the image.', 'refraction' ),
 				'rows' => 4,
 				'dynamic' => [ 'active' => true ],
+				'condition' => [ 'tip_container!' => 'yes' ],
 			]
 		);
 
@@ -127,6 +242,7 @@ class Hotspot extends Pro_Widget {
 				'label' => esc_html__( 'Link', 'refraction' ),
 				'type' => Controls_Manager::URL,
 				'dynamic' => [ 'active' => true ],
+				'condition' => [ 'tip_container!' => 'yes' ],
 			]
 		);
 
@@ -136,7 +252,10 @@ class Hotspot extends Pro_Widget {
 				'label' => esc_html__( 'Link Text', 'refraction' ),
 				'type' => Controls_Manager::TEXT,
 				'default' => esc_html__( 'Learn more', 'refraction' ),
-				'condition' => [ 'link[url]!' => '' ],
+				'condition' => [
+					'link[url]!' => '',
+					'tip_container!' => 'yes',
+				],
 			]
 		);
 
@@ -159,6 +278,7 @@ class Hotspot extends Pro_Widget {
 			'x',
 			[
 				'label' => esc_html__( 'Horizontal Position (%)', 'refraction' ),
+				'description' => esc_html__( 'Or drag the marker on the image in Edit Mode.', 'refraction' ),
 				'type' => Controls_Manager::SLIDER,
 				'size_units' => [ '%' ],
 				'range' => [ '%' => [ 'min' => 0, 'max' => 100, 'step' => 0.5 ] ],
@@ -236,19 +356,37 @@ class Hotspot extends Pro_Widget {
 			[
 				'label' => esc_html__( 'Width', 'refraction' ),
 				'type' => Controls_Manager::SLIDER,
-				'range' => [ 'px' => [ 'min' => 100, 'max' => 400 ] ],
+				'range' => [ 'px' => [ 'min' => 100, 'max' => 600 ] ],
 				'default' => [ 'size' => 220, 'unit' => 'px' ],
 				'selectors' => [ '{{WRAPPER}} .refraction-hotspot__tip' => 'width: {{SIZE}}{{UNIT}};' ],
 			]
 		);
 
-		$this->text_style( 'tip_text', '{{WRAPPER}} .refraction-hotspot__tip' );
+		$text_tip = '{{WRAPPER}} .refraction-hotspot__tip:not(.refraction-hotspot__tip--box)';
+
+		$this->add_control(
+			'tip_text_color',
+			[
+				'label' => esc_html__( 'Color', 'refraction' ),
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [ $text_tip => 'color: {{VALUE}};' ],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name' => 'tip_text_typography',
+				'selector' => $text_tip,
+			]
+		);
+
 		$this->add_control(
 			'tip_bg',
 			[
 				'label' => esc_html__( 'Background', 'refraction' ),
 				'type' => Controls_Manager::COLOR,
-				'selectors' => [ '{{WRAPPER}} .refraction-hotspot__tip' => 'background-color: {{VALUE}};' ],
+				'selectors' => [ $text_tip => 'background-color: {{VALUE}};' ],
 			]
 		);
 		$this->add_responsive_control(
@@ -257,19 +395,28 @@ class Hotspot extends Pro_Widget {
 				'label' => esc_html__( 'Padding', 'refraction' ),
 				'type' => Controls_Manager::DIMENSIONS,
 				'size_units' => [ 'px', 'em' ],
-				'selectors' => [ '{{WRAPPER}} .refraction-hotspot__tip' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
+				'description' => esc_html__( 'Color, typography, background and padding are for text tooltips: a container tooltip has its own (Advanced and Style of its container).', 'refraction' ),
+				'selectors' => [ $text_tip => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
 			]
 		);
 
 		$this->end_section();
 	}
 
+	/** Whether the item shows its container instead of the text. */
+	private static function uses_container( array $spot ): bool {
+		return 'yes' === ( $spot['tip_container'] ?? '' );
+	}
+
 	protected function render() {
 		$settings = $this->get_settings_for_display();
-		$hotspots = $settings['hotspots'] ?? [];
+		$hotspots = array_values( (array) ( $settings['hotspots'] ?? [] ) );
+		$children = $this->get_children();
 
 		if ( empty( $settings['image']['url'] ) && empty( $settings['image']['id'] ) ) {
-			$this->render_editor_hint( esc_html__( 'Choose an image.', 'refraction' ) );
+			if ( \Refraction\Plugin::$instance->editor->is_edit_mode() ) {
+				echo '<div class="refraction-pro-hint">' . esc_html__( 'Choose an image.', 'refraction' ) . '</div>';
+			}
 			return;
 		}
 
@@ -285,28 +432,85 @@ class Hotspot extends Pro_Widget {
 				<?php
 				$tip_id = 'refraction-hs-' . $this->get_id() . '-' . $index;
 				$key = 'spot_' . $index;
-				$side = in_array( $spot['side'], [ 'top', 'bottom', 'left', 'right' ], true ) ? $spot['side'] : 'top';
-				$this->add_render_attribute( $key, 'class', [ 'refraction-hotspot__point', 'refraction-hotspot__point--' . $side, 'refraction-repeater-item-' . $spot['_id'] ], true );
+				$side = in_array( $spot['side'] ?? '', [ 'top', 'bottom', 'left', 'right' ], true ) ? $spot['side'] : 'top';
+				$boxed = self::uses_container( $spot );
+				$this->add_render_attribute( $key, 'class', [ 'refraction-hotspot__point', 'refraction-hotspot__point--' . $side, 'refraction-repeater-item-' . ( $spot['_id'] ?? $index ) ], true );
 				$link_key = 'spot_link_' . $index;
-				if ( ! empty( $spot['link']['url'] ) ) {
+				if ( ! $boxed && ! empty( $spot['link']['url'] ) ) {
 					$this->add_link_attributes( $link_key, $spot['link'] );
 				}
 				?>
 				<div <?php $this->print_render_attribute_string( $key ); ?>>
-					<button type="button" class="refraction-hotspot__marker" aria-label="<?php echo esc_attr( $spot['label'] ); ?>" aria-expanded="<?php echo 'always' === $trigger ? 'true' : 'false'; ?>" aria-controls="<?php echo esc_attr( $tip_id ); ?>">
-						<span class="refraction-hotspot__marker-text" aria-hidden="true"><?php echo esc_html( $spot['marker_text'] ); ?></span>
+					<button type="button" class="refraction-hotspot__marker" aria-label="<?php echo esc_attr( $spot['label'] ?? '' ); ?>" aria-expanded="<?php echo 'always' === $trigger ? 'true' : 'false'; ?>" aria-controls="<?php echo esc_attr( $tip_id ); ?>">
+						<span class="refraction-hotspot__marker-text" aria-hidden="true"><?php echo esc_html( $spot['marker_text'] ?? '' ); ?></span>
 					</button>
-					<div class="refraction-hotspot__tip" id="<?php echo esc_attr( $tip_id ); ?>" role="tooltip"<?php echo 'always' === $trigger ? '' : ' hidden'; ?>>
-						<?php if ( ! Utils::is_empty( $spot['tooltip'] ) ) : ?>
-							<div class="refraction-hotspot__tip-text"><?php echo wp_kses_post( nl2br( esc_html( $spot['tooltip'] ) ) ); ?></div>
-						<?php endif; ?>
-						<?php if ( ! empty( $spot['link']['url'] ) && ! Utils::is_empty( $spot['link_text'] ) ) : ?>
-							<a class="refraction-hotspot__tip-link" <?php $this->print_render_attribute_string( $link_key ); ?>><?php echo esc_html( $spot['link_text'] ); ?></a>
+					<div class="refraction-hotspot__tip<?php echo $boxed ? ' refraction-hotspot__tip--box' : ''; ?>" id="<?php echo esc_attr( $tip_id ); ?>" role="<?php echo $boxed ? 'dialog' : 'tooltip'; ?>"<?php echo 'always' === $trigger ? '' : ' hidden'; ?>>
+						<?php if ( $boxed ) : ?>
+							<div class="refraction-hotspot__slot"><?php
+							if ( ! empty( $children[ $index ] ) ) {
+								$children[ $index ]->print_element();
+							}
+							?></div>
+						<?php else : ?>
+							<?php if ( ! Utils::is_empty( $spot['tooltip'] ?? '' ) ) : ?>
+								<div class="refraction-hotspot__tip-text"><?php echo wp_kses_post( nl2br( esc_html( $spot['tooltip'] ) ) ); ?></div>
+							<?php endif; ?>
+							<?php if ( ! empty( $spot['link']['url'] ) && ! Utils::is_empty( $spot['link_text'] ?? '' ) ) : ?>
+								<a class="refraction-hotspot__tip-link" <?php $this->print_render_attribute_string( $link_key ); ?>><?php echo esc_html( $spot['link_text'] ); ?></a>
+							<?php endif; ?>
 						<?php endif; ?>
 					</div>
 				</div>
 			<?php endforeach; ?>
 		</div>
+		<?php
+	}
+
+	/**
+	 * The editor's preview: the same markup, every item with a slot for its container (hidden in a text tooltip).
+	 */
+	protected function content_template() {
+		?>
+		<#
+		if ( ! settings.image || ( ! settings.image.url && ! settings.image.id ) ) { #>
+			<div class="refraction-pro-hint"><?php echo esc_html__( 'Choose an image.', 'refraction' ); ?></div>
+		<# } else {
+		const imageUrl = refraction.imagesManager.getImageUrl( {
+			id: settings.image.id,
+			url: settings.image.url,
+			size: settings.image_size,
+			dimension: settings.image_custom_dimension,
+			model: view.getEditModel(),
+		} ) || settings.image.url;
+		const trigger = [ 'click', 'hover', 'always' ].includes( settings.trigger ) ? settings.trigger : 'click';
+		const pulse = 'yes' === settings.pulse ? ' refraction-hotspot--pulse' : '';
+		const esc = ( text ) => _.escape( text || '' );
+		#>
+		<div class="refraction-hotspot refraction-hotspot--{{ trigger }}{{ pulse }}" data-trigger="{{ trigger }}">
+			<div class="refraction-hotspot__image"><img src="{{ imageUrl }}" alt=""></div>
+			<# _.each( settings.hotspots || [], ( spot, index ) => {
+				const side = [ 'top', 'bottom', 'left', 'right' ].includes( spot.side ) ? spot.side : 'top';
+				const boxed = 'yes' === spot.tip_container;
+				const tipId = 'refraction-hs-' + view.getID() + '-' + index;
+				const url = spot.link && spot.link.url ? spot.link.url : '';
+			#>
+				<div class="refraction-hotspot__point refraction-hotspot__point--{{ side }} refraction-repeater-item-{{ spot._id }}">
+					<button type="button" class="refraction-hotspot__marker" aria-label="{{ spot.label }}" aria-expanded="{{ 'always' === trigger ? 'true' : 'false' }}" aria-controls="{{ tipId }}">
+						<span class="refraction-hotspot__marker-text" aria-hidden="true">{{ spot.marker_text }}</span>
+					</button>
+					<div class="refraction-hotspot__tip{{ boxed ? ' refraction-hotspot__tip--box' : '' }}" id="{{ tipId }}" role="{{ boxed ? 'dialog' : 'tooltip' }}" {{ 'always' === trigger ? '' : 'hidden' }}>
+						<# if ( ! boxed && spot.tooltip ) { #>
+							<div class="refraction-hotspot__tip-text">{{{ esc( spot.tooltip ).replace( /\n/g, '<br>' ) }}}</div>
+						<# } #>
+						<# if ( ! boxed && url && spot.link_text ) { #>
+							<a class="refraction-hotspot__tip-link" href="{{ url }}">{{ spot.link_text }}</a>
+						<# } #>
+						<div class="refraction-hotspot__slot"></div>
+					</div>
+				</div>
+			<# } ); #>
+		</div>
+		<# } #>
 		<?php
 	}
 }

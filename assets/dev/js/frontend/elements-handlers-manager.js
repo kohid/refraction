@@ -87,6 +87,7 @@ module.exports = function( $ ) {
 	this.elementsHandlers[ 'refraction-testimonial-carousel.default' ] = () => import( /* webpackChunkName: 'pro-carousel' */ 'refraction/modules/pro-widgets/assets/js/frontend/handlers/pro-carousel' );
 	this.elementsHandlers[ 'refraction-reviews.default' ] = () => import( /* webpackChunkName: 'pro-carousel' */ 'refraction/modules/pro-widgets/assets/js/frontend/handlers/pro-carousel' );
 	this.elementsHandlers[ 'refraction-hotspot.default' ] = () => import( /* webpackChunkName: 'pro-hotspot' */ 'refraction/modules/pro-widgets/assets/js/frontend/handlers/hotspot' );
+	this.elementsHandlers[ 'google_maps.default' ] = () => import( /* webpackChunkName: 'map-markers' */ 'refraction/modules/map-markers/assets/js/frontend/map-markers' );
 	this.elementsHandlers[ 'refraction-code-highlight.default' ] = () => import( /* webpackChunkName: 'pro-code-highlight' */ 'refraction/modules/pro-widgets/assets/js/frontend/handlers/code-highlight' );
 	this.elementsHandlers[ 'refraction-lottie.default' ] = () => import( /* webpackChunkName: 'pro-lottie' */ 'refraction/modules/pro-widgets/assets/js/frontend/handlers/lottie' );
 	this.elementsHandlers[ 'refraction-video-playlist.default' ] = () => import( /* webpackChunkName: 'pro-video-playlist' */ 'refraction/modules/pro-widgets/assets/js/frontend/handlers/video-playlist' );
