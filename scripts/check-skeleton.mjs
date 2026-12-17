@@ -288,6 +288,50 @@ async function main() {
 		await sleep( 200 );
 		const arrived = await p.evaluate( ( sel ) => [ ...document.querySelectorAll( `${ sel } img` ) ].some( ( i ) => i.classList.contains( 'rf-sk-wait' ) ), NUM );
 		check( 'pictures', 'the shimmer goes once the picture has arrived', ! arrived );
+
+		// Videos, embeds and Lottie animations: a shimmer in their space until they have arrived.
+		const media = page( 'Skeleton media', [
+			box( 'skb0003', [
+				w( 'skhtml1', 'html', { html: `<iframe class="sk-frame" src="${ BASE }/?sk-embed=1" width="400" height="225" title="Embed"></iframe><video class="sk-video" src="${ BASE }/sk-clip.mp4" preload="auto" width="400" height="225" muted></video>` } ),
+				w( 'sklott1', 'refraction-lottie', { source: 'url', url: '/sk-anim.json', width: { unit: 'px', size: 200 } } ),
+			] ),
+		] );
+		made.push( media.id );
+		const gates = {};
+		const gate = ( name ) => new Promise( ( r ) => ( gates[ name ] = r ) );
+		const embedHeld = gate( 'embed' );
+		const videoHeld = gate( 'video' );
+		const lottieHeld = gate( 'lottie' );
+		await p.route( ( u ) => u.search.includes( 'sk-embed=1' ), async ( route ) => {
+			await embedHeld;
+			await route.fulfill( { contentType: 'text/html', body: '<!doctype html><p>Embedded</p>' } ).catch( () => {} );
+		} );
+		await p.route( ( u ) => u.pathname.endsWith( '/sk-clip.mp4' ), async ( route ) => {
+			await videoHeld;
+			await route.abort().catch( () => {} );
+		} );
+		await p.route( ( u ) => u.pathname.endsWith( '/sk-anim.json' ), async ( route ) => {
+			await lottieHeld;
+			await route.fulfill( { contentType: 'application/json', body: JSON.stringify( { v: '5.7.4', fr: 30, ip: 0, op: 30, w: 100, h: 100, nm: 'sk', ddd: 0, assets: [], layers: [ { ddd: 0, ind: 1, ty: 4, nm: 'dot', sr: 1, ks: { o: { a: 0, k: 100 }, r: { a: 0, k: 0 }, p: { a: 0, k: [ 50, 50, 0 ] }, a: { a: 0, k: [ 0, 0, 0 ] }, s: { a: 0, k: [ 100, 100, 100 ] } }, ao: 0, shapes: [ { ty: 'el', p: { a: 0, k: [ 0, 0 ] }, s: { a: 0, k: [ 40, 40 ] }, nm: 'e' }, { ty: 'fl', c: { a: 0, k: [ 0.2, 0.4, 0.8, 1 ] }, o: { a: 0, k: 100 }, nm: 'f' } ], ip: 0, op: 30, st: 0, bm: 0 } ] } ) } ).catch( () => {} );
+		} );
+		await p.goto( media.url, { waitUntil: 'domcontentloaded' } );
+		await p.waitForSelector( '.sk-frame' );
+		await sleep( 700 );
+		const mediaState = () => p.evaluate( () => {
+			const look = ( el ) => el && { wait: el.classList.contains( 'rf-sk-wait' ), bg: getComputedStyle( el ).backgroundImage.slice( 0, 15 ), h: Math.round( el.getBoundingClientRect().height ), state: el.dataset.state || '' };
+			return { frame: look( document.querySelector( '.sk-frame' ) ), video: look( document.querySelector( '.sk-video' ) ), lottie: look( document.querySelector( '.refraction-lottie' ) ) };
+		} );
+		const holding = await mediaState();
+		check( 'media', 'an embed still loading shimmers in its space', holding.frame.wait && /gradient/.test( holding.frame.bg ), JSON.stringify( holding.frame ) );
+		check( 'media', 'a video still loading shimmers in its space', holding.video.wait && /gradient/.test( holding.video.bg ), JSON.stringify( holding.video ) );
+		check( 'media', 'a Lottie animation not ready yet: a shimmering square where it will play', /gradient/.test( holding.lottie.bg ) && holding.lottie.h >= 190 && ! holding.lottie.state, JSON.stringify( holding.lottie ) );
+		gates.embed();
+		gates.video();
+		gates.lottie();
+		await p.waitForFunction( () => document.querySelector( '.refraction-lottie' )?.dataset.state, null, { timeout: 15000 } );
+		await sleep( 500 );
+		const done = await mediaState();
+		check( 'media', 'each shimmer goes once it has arrived (or failed)', ! done.frame.wait && ! done.video.wait && ! /gradient/.test( done.lottie.bg ) && 'ready' === done.lottie.state, JSON.stringify( done ) );
 		await ctx.close();
 
 		// ---------------------------------------------------------------- reduced motion

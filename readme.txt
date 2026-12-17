@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.185.0
+Stable tag: 0.185.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,9 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.185.1 =
+* Skeleton loading now also covers videos, embeds (Video, Google Maps, iframes in HTML) and Lottie animations: each shimmers in its space until it has arrived. A Lottie animation waits in a square space, so the page moves less when it appears. Site Settings > Skeleton Loading > While Pictures Load switches all of these.
 
 = 0.185.0 =
 * New: Skeleton loading. While a list or table loads new results (Loop Grid, Posts and Portfolio filters, page numbers and Load More; Records Table; Record Details; record fields; Event Calendar), what is shown turns into a soft outline of the page instead of fading: a bar for each line of text, blocks for pictures, icons and buttons, all where they already are, so nothing moves when the results arrive. Load More keeps the shown cards and adds outline cards after them.

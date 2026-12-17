@@ -29,6 +29,14 @@ Module `modules/skeleton`. Site Settings > **Skeleton Loading** (`Kit_Tab`, id `
   the skeleton script if the request fails).
 - **Pictures**: every `.refraction img` not loaded yet gets `rf-sk-wait` (a shimmer behind it, in its space) until
   `load` or `error`. Pictures added later (new loop cards) are watched too.
+- **Videos, embeds and Lottie** (0.185.1, same switch as pictures): `.refraction iframe` and `.refraction video` get
+  `rf-sk-wait` until `load` / `loadeddata` or `error`. An iframe gives no sign it has already loaded, so only iframes
+  present while the page is still loading, lazy ones, and ones added later wait; the rest clear on `window` load. A
+  video with `preload="none"` waits for nothing. Lottie boxes (`.refraction-lottie[data-src]` without `data-state`,
+  which the Lottie handler sets to `ready` or `error`) shimmer in a square space (`body.rf-sk-media`).
+- **Not covered, on purpose**: widgets that are complete when the page arrives (headings, text, buttons, sliders...)
+  have nothing to wait for; form submissions, cart updates and address lookups are actions, not content loading (a
+  skeleton there would misread as content); Build Scene shows its own poster and progress bar.
 - **Editor preview**: "Show It In The Editor Preview" (`rf_sk_preview`, render_type none) is read live from the
   editor's unsaved kit settings and puts `rf-sk-preview` on the preview body: every list and picture shows as a
   skeleton while the look is set. It never shows on the site.

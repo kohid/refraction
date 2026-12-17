@@ -119,23 +119,40 @@
 		} );
 	};
 
-	// Pictures that have not arrived yet shimmer in their space.
+	// Pictures, videos and embeds (Video, Google Maps, iframes) that have not arrived yet shimmer in their space.
 	const settle = ( event ) => event.target.classList.remove( 'rf-sk-wait' );
+	const MEDIA = '.refraction img, img.refraction-image, .refraction iframe, .refraction video';
+
+	const waiting = ( el ) => {
+		if ( 'IMG' === el.tagName ) {
+			return ! el.complete;
+		}
+
+		if ( 'VIDEO' === el.tagName ) {
+			// A video set not to load until played has nothing to wait for.
+			return el.readyState < 2 && 'none' !== el.preload && !! ( el.currentSrc || el.src || el.querySelector( 'source' ) );
+		}
+
+		// An iframe gives no sign it has loaded: wait only while the page itself is still loading, or when it is new.
+		return !! el.getAttribute( 'src' ) && ( 'complete' !== doc.readyState || 'lazy' === el.loading || el.dataset.rfSkNew );
+	};
 
 	const watchImages = ( scope ) => {
 		if ( ! config.images ) {
 			return;
 		}
 
-		scope.querySelectorAll( '.refraction img, img.refraction-image' ).forEach( ( img ) => {
-			if ( img.complete || img.dataset.rfSk ) {
+		const list = scope.matches?.( MEDIA ) ? [ scope ] : [];
+
+		list.concat( Array.from( scope.querySelectorAll( MEDIA ) ) ).forEach( ( el ) => {
+			if ( el.dataset.rfSk || el.closest( '.rf-sk-ghost' ) || ! waiting( el ) ) {
 				return;
 			}
 
-			img.dataset.rfSk = '1';
-			img.classList.add( 'rf-sk-wait' );
-			img.addEventListener( 'load', settle, { once: true } );
-			img.addEventListener( 'error', settle, { once: true } );
+			el.dataset.rfSk = '1';
+			el.classList.add( 'rf-sk-wait' );
+			el.addEventListener( 'VIDEO' === el.tagName ? 'loadeddata' : 'load', settle, { once: true } );
+			el.addEventListener( 'error', settle, { once: true } );
 		} );
 	};
 
@@ -143,7 +160,15 @@
 		const observer = new MutationObserver( ( records ) => {
 			records.forEach( ( record ) => {
 				if ( 'childList' === record.type ) {
-					record.addedNodes.forEach( ( node ) => node.querySelectorAll && watchImages( node ) );
+					record.addedNodes.forEach( ( node ) => {
+						if ( node.querySelectorAll ) {
+							node.querySelectorAll( 'iframe' ).forEach( ( frame ) => ( frame.dataset.rfSkNew = '1' ) );
+							if ( 'IFRAME' === node.tagName ) {
+								node.dataset.rfSkNew = '1';
+							}
+							watchImages( node );
+						}
+					} );
 
 					return;
 				}
@@ -206,7 +231,11 @@
 	};
 
 	const init = () => {
+		// Lottie animations wait in a square space with a shimmer until they are ready (the stylesheet, by data-state).
+		doc.body.classList.toggle( 'rf-sk-media', !! config.images );
 		watchImages( doc );
+		// Iframes on the page are loaded once the page is: clear those still waiting (a lazy one clears on its own load).
+		window.addEventListener( 'load', () => doc.querySelectorAll( 'iframe.rf-sk-wait:not([loading="lazy"])' ).forEach( ( frame ) => frame.classList.remove( 'rf-sk-wait' ) ), { once: true } );
 		observe();
 		followEditor();
 	};

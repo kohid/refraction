@@ -36,7 +36,7 @@ $icons: "svg, i[class], .refraction-icon";
 // The colour: Site Settings' own, or the part's text colour (written as a value by the script, as --rf-sk-tone, when
 // the skeleton starts: inside the skeleton the text itself is transparent, so currentColor would be too).
 #{$sk},
-img.rf-sk-wait,
+.rf-sk-wait,
 body.rf-sk-preview .refraction img {
 	--rf-sk-base: var(--rf-sk-color, color-mix(in srgb, var(--rf-sk-tone, currentColor) 13%, transparent));
 	--rf-sk-shine: var(--rf-sk-shine-color, color-mix(in srgb, var(--rf-sk-tone, currentColor) 24%, transparent));
@@ -138,9 +138,22 @@ body.rf-sk-preview .refraction img {
 	}
 }
 
-// A picture still arriving: the shimmer shows in its space, behind the picture as it draws.
-img.rf-sk-wait {
+// A picture, video or embed still arriving: the shimmer shows in its space, behind it as it draws.
+:is(img, iframe, video).rf-sk-wait {
 	@include sk-fill;
+
+	border-radius: var(--rf-sk-radius);
+}
+
+// A Lottie animation not ready yet: a shimmering square where it will play.
+body.rf-sk-media .refraction-lottie[data-src]:not([data-state]) {
+	@include sk-fill;
+
+	--rf-sk-base: var(--rf-sk-color, color-mix(in srgb, currentColor 13%, transparent));
+	--rf-sk-shine: var(--rf-sk-shine-color, color-mix(in srgb, currentColor 24%, transparent));
+
+	aspect-ratio: 1;
+	border-radius: var(--rf-sk-radius);
 }
 
 // Editor preview: loaded pictures shown as blocks too, so the look can be set.
@@ -154,7 +167,8 @@ body.rf-sk-preview .refraction img {
 // Less motion asked for: a still skeleton.
 @media (prefers-reduced-motion: reduce) {
 	#{$sk},
-	img.rf-sk-wait,
+	.rf-sk-wait,
+	body.rf-sk-media .refraction-lottie,
 	body.rf-sk-preview .refraction img {
 		&,
 		* {
