@@ -1,0 +1,165 @@
+// Skeleton loading (0.185.0): see modules/skeleton/module.php. The content already on the page becomes its own
+// skeleton (text into one bar per line, pictures, icons and buttons into blocks), so its shape is exact and nothing
+// moves when the new content arrives. Colours come from the text colour unless Site Settings sets them, so a
+// skeleton suits light and dark sections alike. Site Settings > Skeleton Loading sets the --rf-sk-* variables.
+
+@keyframes rf-sk-shine {
+	from { background-position: 100% 0; }
+	to { background-position: 0 0; }
+}
+
+@keyframes rf-sk-pulse {
+	50% { opacity: 0.45; }
+}
+
+$zones: ".refraction-loop-items, .rf-rt__scroll, .rf-rdt__inner, .rf-rf__inner, .rf-cal-month, .rf-cal-agenda";
+// A part loading now, a Load More card on its way, and the editor preview's "Show it" switch.
+$sk: ".rf-sk-on, .rf-sk-ghost, body.rf-sk-preview :is(#{$zones})";
+$text-blocks: "h1, h2, h3, h4, h5, h6, p, li, dt, dd, td, th, figcaption, label, blockquote, .refraction-heading-title";
+$inline: "span, a, strong, em, b, i:not([class]), small, time, abbr, code, mark";
+$boxes: "button, .refraction-button, input, select, textarea, [role='button']";
+$media: "img, picture, video, iframe, canvas";
+$icons: "svg, i[class], .refraction-icon";
+
+@mixin sk-fill {
+	background-color: var(--rf-sk-base);
+	background-image: linear-gradient(90deg, var(--rf-sk-base) 0 40%, var(--rf-sk-shine) 50%, var(--rf-sk-base) 60% 100%);
+	background-size: 300% 100%;
+	background-repeat: no-repeat;
+	animation: var(--rf-sk-anim, rf-sk-shine) var(--rf-sk-speed, 1.4s) linear infinite;
+}
+
+:root {
+	--rf-sk-radius: 6px;
+}
+
+// The colour: Site Settings' own, or the part's text colour (written as a value by the script, as --rf-sk-tone, when
+// the skeleton starts: inside the skeleton the text itself is transparent, so currentColor would be too).
+#{$sk},
+img.rf-sk-wait,
+body.rf-sk-preview .refraction img {
+	--rf-sk-base: var(--rf-sk-color, color-mix(in srgb, var(--rf-sk-tone, currentColor) 13%, transparent));
+	--rf-sk-shine: var(--rf-sk-shine-color, color-mix(in srgb, var(--rf-sk-tone, currentColor) 24%, transparent));
+}
+
+// The widget's own "loading" fade and spinner give way to the skeleton.
+.rf-sk-root,
+.rf-sk-on {
+	opacity: 1 !important;
+	filter: none !important;
+}
+
+.rf-sk-root .rf-cal-loader {
+	display: none !important;
+}
+
+.rf-sk-on,
+.rf-sk-ghost {
+	cursor: progress;
+	user-select: none;
+}
+
+// Text: transparent letters, and one bar per line in their place.
+:is(#{$sk}) :is(#{$text-blocks}):not(:has(:is(#{$text-blocks}))),
+:is(#{$sk}) div:not(:has(*)):not(:empty) {
+	@include sk-fill;
+
+	color: transparent !important;
+	-webkit-text-fill-color: transparent !important;
+	text-shadow: none !important;
+	background-clip: content-box !important;
+	-webkit-mask: linear-gradient(to bottom, transparent 0 16%, #000 16% 80%, transparent 80% 100%) 0 0 / 100% 1lh repeat-y content-box;
+	mask: linear-gradient(to bottom, transparent 0 16%, #000 16% 80%, transparent 80% 100%) 0 0 / 100% 1lh repeat-y content-box;
+
+	* {
+		color: transparent !important;
+		-webkit-text-fill-color: transparent !important;
+		text-shadow: none !important;
+		background: none !important;
+		border-color: transparent !important;
+	}
+}
+
+// Text outside those blocks (a label in a <span>, a day number): a bar as long as the words.
+:is(#{$sk}) :is(#{$inline}):not(:has(:not(br, .screen-reader-text))):not(:is(#{$text-blocks}) *):not(:empty) {
+	@include sk-fill;
+
+	color: transparent !important;
+	-webkit-text-fill-color: transparent !important;
+	text-shadow: none !important;
+	border-radius: calc(var(--rf-sk-radius) / 2);
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+
+// Buttons and fields: a plain block of the same size.
+:is(#{$sk}) :is(#{$boxes}) {
+	@include sk-fill;
+
+	color: transparent !important;
+	-webkit-text-fill-color: transparent !important;
+	border-color: transparent !important;
+	box-shadow: none !important;
+	border-radius: var(--rf-sk-radius) !important;
+
+	* {
+		color: transparent !important;
+		-webkit-text-fill-color: transparent !important;
+		background: none !important;
+		fill: transparent !important;
+		stroke: transparent !important;
+		animation: none !important;
+	}
+}
+
+// Pictures and video: a block where they are.
+:is(#{$sk}) :is(#{$media}) {
+	@include sk-fill;
+
+	object-position: -99999px 0 !important;
+	border-radius: var(--rf-sk-radius);
+}
+
+:is(#{$sk}) :is(#{$media}) :is(img, source) {
+	visibility: hidden;
+}
+
+// Icons: a small block.
+:is(#{$sk}) :is(#{$icons}):not(:is(#{$boxes}) *) {
+	@include sk-fill;
+
+	color: transparent !important;
+	border-radius: calc(var(--rf-sk-radius) / 2);
+
+	&,
+	* {
+		fill: transparent !important;
+		stroke: transparent !important;
+	}
+}
+
+// A picture still arriving: the shimmer shows in its space, behind the picture as it draws.
+img.rf-sk-wait {
+	@include sk-fill;
+}
+
+// Editor preview: loaded pictures shown as blocks too, so the look can be set.
+body.rf-sk-preview .refraction img {
+	@include sk-fill;
+
+	object-position: -99999px 0 !important;
+	border-radius: var(--rf-sk-radius);
+}
+
+// Less motion asked for: a still skeleton.
+@media (prefers-reduced-motion: reduce) {
+	#{$sk},
+	img.rf-sk-wait,
+	body.rf-sk-preview .refraction img {
+		&,
+		* {
+			animation-duration: 0s !important;
+			animation-iteration-count: 1 !important;
+		}
+	}
+}

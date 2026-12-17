@@ -22,6 +22,8 @@ const ALLOWED = [ /^refraction-/, /^e-/, /^rf-part/, /^rf-rec-/, /^rficon/, /^sw
 const SHARED = [
 	{ re: /^rf-tco/, files: [ 'card-motion', 'timed-slides' ] },
 	{ re: /^rf-wgrain/, files: [ 'organic-fx', 'interactions', 'showcase-wheel' ] },
+	// Skeleton loading draws the loading part of these widgets as a skeleton (modules/skeleton).
+	{ re: /^rf-(cal-(month|agenda|loader)|rt__scroll|rdt__inner|rf__inner)$/, files: [ 'events', 'records-dashboard', 'skeleton' ] },
 ];
 
 const owners = new Map();

@@ -153,6 +153,7 @@ class Modules_Manager {
 			'hover-motion',
 			'floating-motion',
 			'map-markers',
+			'skeleton',
 			'woocommerce',
 			'form-builder',
 			'records-dashboard',

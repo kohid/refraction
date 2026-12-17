@@ -35,6 +35,7 @@ const SASS_TARGETS = [
 	{ cwd: 'modules/theme-builder/assets/scss', src: '*.scss', dest: 'assets/css/modules/theme-builder' },
 	{ cwd: 'modules/woocommerce/assets/scss', src: '*.scss', dest: 'assets/css/modules/woocommerce' },
 	{ cwd: 'modules/loop-builder/assets/scss', src: '*.scss', dest: 'assets/css/modules/loop-builder' },
+	{ cwd: 'modules/skeleton/assets/scss', src: '*.scss', dest: 'assets/css/modules/skeleton' },
 	{ cwd: 'modules/custom-code/assets/scss', src: '*.scss', dest: 'assets/css/modules/custom-code' },
 	{ cwd: 'modules/form-builder/assets/scss', src: '*.scss', dest: 'assets/css/modules/form-builder' },
 	{ cwd: 'modules/display-conditions/assets/scss', src: '*.scss', dest: 'assets/css/modules/display-conditions' },

@@ -162,6 +162,9 @@
 		const empty = loop.querySelector( '.refraction-loop-empty' );
 		const nodes = toNodes( result.items );
 
+		// Skeleton loading's Load More cards (modules/skeleton) go before the real ones arrive.
+		itemsBox.querySelectorAll( ':scope > .rf-sk-ghost' ).forEach( ( ghost ) => ghost.remove() );
+
 		if ( ! append ) {
 			itemsBox.replaceChildren();
 		}
@@ -191,6 +194,8 @@
 		}
 
 		current.busy = true;
+		// Load More / infinite scroll keep the cards shown: Skeleton loading adds cards after them, not over them.
+		loop.classList.toggle( 'is-appending', !! append );
 		loop.classList.add( 'is-loading' );
 		loop.setAttribute( 'aria-busy', 'true' );
 
@@ -205,7 +210,7 @@
 			} )
 			.finally( () => {
 				current.busy = false;
-				loop.classList.remove( 'is-loading' );
+				loop.classList.remove( 'is-loading', 'is-appending' );
 				loop.removeAttribute( 'aria-busy' );
 			} );
 	};

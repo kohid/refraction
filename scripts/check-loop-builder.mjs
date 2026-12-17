@@ -341,7 +341,7 @@ async function main() {
 			const visitor = await browser.newContext( { viewport: { width: 1280, height: 900 } } );
 			const vp = await visitor.newPage();
 			watch( vp, `visitor-${ theme }` );
-			const itemTitles = async () => vp.$$eval( '.refraction-loop-items h3.refraction-heading-title a', ( els ) => els.map( ( e ) => e.textContent ) );
+			const itemTitles = async () => vp.$$eval( '.refraction-loop-items > :not(.rf-sk-ghost) h3.refraction-heading-title a', ( els ) => els.map( ( e ) => e.textContent ) );
 
 			await vp.goto( BASE + url( 'grid' ) );
 			await vp.waitForSelector( '.refraction-loop--grid' );
@@ -360,21 +360,21 @@ async function main() {
 
 			await vp.goto( BASE + url( 'grid_more' ) );
 			await vp.waitForSelector( '.refraction-loop-more' );
-			let n = await vp.$$eval( '.refraction-loop-item', ( e ) => e.length );
+			let n = await vp.$$eval( '.refraction-loop-item:not(.rf-sk-ghost)', ( e ) => e.length );
 			await vp.click( '.refraction-loop-more' );
-			await vp.waitForFunction( ( was ) => document.querySelectorAll( '.refraction-loop-item' ).length > was, n, { timeout: 15000 } );
-			check( A, 'browser: load more appends the next 5 and keeps the first', ( await vp.$$eval( '.refraction-loop-item', ( e ) => e.length ) ) === 10 && ( await itemTitles() )[ 0 ] === 'Loop Post 01', '' );
+			await vp.waitForFunction( ( was ) => document.querySelectorAll( '.refraction-loop-item:not(.rf-sk-ghost)' ).length > was, n, { timeout: 15000 } );
+			check( A, 'browser: load more appends the next 5 and keeps the first', ( await vp.$$eval( '.refraction-loop-item:not(.rf-sk-ghost)', ( e ) => e.length ) ) === 10 && ( await itemTitles() )[ 0 ] === 'Loop Post 01', '' );
 			await vp.click( '.refraction-loop-more' );
-			await vp.waitForFunction( () => document.querySelectorAll( '.refraction-loop-item' ).length === 14, null, { timeout: 15000 } );
+			await vp.waitForFunction( () => document.querySelectorAll( '.refraction-loop-item:not(.rf-sk-ghost)' ).length === 14, null, { timeout: 15000 } );
 			check( A, 'browser: the last load more removes the button', ( await vp.$$( '.refraction-loop-more' ) ).length === 0 && ( await itemTitles() ).length === 14, '' );
 
 			await vp.goto( BASE + url( 'grid_infinite' ) );
 			await vp.waitForSelector( '.refraction-loop-more' );
-			for ( let i = 0; i < 6 && ( await vp.$$eval( '.refraction-loop-item', ( e ) => e.length ) ) < 14; i++ ) {
+			for ( let i = 0; i < 6 && ( await vp.$$eval( '.refraction-loop-item:not(.rf-sk-ghost)', ( e ) => e.length ) ) < 14; i++ ) {
 				await vp.evaluate( () => document.querySelector( '.refraction-loop-more' ) && document.querySelector( '.refraction-loop-more' ).scrollIntoView() );
 				await vp.waitForTimeout( 900 );
 			}
-			check( A, 'browser: infinite load fetches pages while scrolling until everything is shown', ( await vp.$$eval( '.refraction-loop-item', ( e ) => e.length ) ) === 14, String( await vp.$$eval( '.refraction-loop-item', ( e ) => e.length ) ) );
+			check( A, 'browser: infinite load fetches pages while scrolling until everything is shown', ( await vp.$$eval( '.refraction-loop-item:not(.rf-sk-ghost)', ( e ) => e.length ) ) === 14, String( await vp.$$eval( '.refraction-loop-item:not(.rf-sk-ghost)', ( e ) => e.length ) ) );
 
 			await vp.goto( BASE + url( 'grid_filter' ) );
 			await vp.waitForSelector( '.refraction-taxonomy-filter__item' );
@@ -513,8 +513,8 @@ async function main() {
 		check( E, 'Loop Grid: template list holds the published Loop Items', tmplOptions.includes( 'LB Card' ) && tmplOptions[ 0 ] === 'Choose a template', tmplOptions.join( '|' ) );
 		check( E, 'Loop Grid: edit and create template buttons', await ap.locator( '.refraction-control-edit_template button' ).count() === 1 && await ap.locator( '.refraction-control-create_template button' ).count() === 1, '' );
 		const frame = ap.frameLocator( '#refraction-preview-iframe' );
-		await frame.locator( '.refraction-loop-item' ).first().waitFor( { timeout: 30000 } );
-		check( E, 'Loop Grid: the preview prints the items with dynamic content', ( await frame.locator( '.refraction-loop-item' ).count() ) === 4 && ( await frame.locator( '.refraction-loop-items' ).innerText() ).includes( 'Sub: Subtitle 01' ), '' );
+		await frame.locator( '.refraction-loop-item:not(.rf-sk-ghost)' ).first().waitFor( { timeout: 30000 } );
+		check( E, 'Loop Grid: the preview prints the items with dynamic content', ( await frame.locator( '.refraction-loop-item:not(.rf-sk-ghost)' ).count() ) === 4 && ( await frame.locator( '.refraction-loop-items' ).innerText() ).includes( 'Sub: Subtitle 01' ), '' );
 		const [ editTab ] = await Promise.all( [ admin.ctx.waitForEvent( 'page', { timeout: 15000 } ), ap.locator( '.refraction-control-edit_template button' ).click() ] );
 		check( E, 'Loop Grid: Edit the template opens the Loop Item editor', /post=\d+&action=refraction/.test( editTab.url() ) || /action=refraction/.test( editTab.url() ), editTab.url() );
 		await editTab.close();

@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.184.0
+Stable tag: 0.185.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,12 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.185.0 =
+* New: Skeleton loading. While a list or table loads new results (Loop Grid, Posts and Portfolio filters, page numbers and Load More; Records Table; Record Details; record fields; Event Calendar), what is shown turns into a soft outline of the page instead of fading: a bar for each line of text, blocks for pictures, icons and buttons, all where they already are, so nothing moves when the results arrive. Load More keeps the shown cards and adds outline cards after them.
+* Pictures that are still arriving shimmer in their space until they appear.
+* Site Settings > Skeleton Loading: switch it on or off for lists and tables and for pictures, choose its color (from the text color by default, so it suits light and dark sections, or your own), the animation (a sweeping shine, a pulse or still), its speed and roundness, and how long to wait before it shows (200 ms by default, so a quick answer never flickers). "Show it in the editor preview" shows the skeleton in the editor while you set it.
+* Visitors who ask for less motion see a still skeleton; while it shows, the part is marked busy for screen readers and cannot be clicked.
 
 = 0.184.0 =
 * Container: Keep Inside This Container > Limit On starts at None, so nothing is kept inside until you choose All sides or one side. Limit On can now differ per screen size: choose it for desktop, tablet, phone and every other size you use. The Edge applies once Limit On is set.
