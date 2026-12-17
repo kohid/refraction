@@ -168,6 +168,11 @@ class Importer {
 			self::import_kit();
 		}
 
+		// Their Settings page choices (Disable Default Colors / Fonts, unfiltered uploads, ...), 0.178.2.
+		if ( ! get_option( Site_Options::DONE_OPTION ) ) {
+			Site_Options::copy();
+		}
+
 		self::import_templates();
 	}
 

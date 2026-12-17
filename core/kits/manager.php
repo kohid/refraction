@@ -374,8 +374,13 @@ class Manager {
 		$controls_manager->register( new Repeater() );
 	}
 
+	/**
+	 * Whether widgets with no colour of their own take a default Global Color. Off when Default Colors are disabled
+	 * (Settings) or when Site Settings > Typography is "Use as the default" (0.178.2: its Body Text Color, heading and
+	 * link colours then reach the widgets, as its fonts already did).
+	 */
 	public function is_custom_colors_enabled() {
-		return ! get_option( 'refraction_disable_color_schemes' );
+		return ! get_option( 'refraction_disable_color_schemes' ) && ! $this->is_theme_typography_default();
 	}
 
 	public function is_custom_typography_enabled() {

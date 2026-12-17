@@ -1,3 +1,4 @@
+import whenEditorReady from 'refraction-editor-utils/when-editor-ready';
 /**
  * Records Table, Record Details (0.147.0) and the Record field widgets (0.168.0): once a collection is chosen, every field setting (Sort by, a column's
  * Field, Second line, From / Stops / To, the details title) lists only that collection's fields, by their own label.
@@ -67,7 +68,7 @@ const narrow = ( root ) => {
 
 const panelRoot = () => document.getElementById( 'refraction-panel' );
 
-window.addEventListener( 'refraction/init', () => {
+whenEditorReady( () => {
 	window.refraction.hooks.addAction( 'panel/open_editor/widget', ( panel, model ) => {
 		current = isFieldsWidget( model.get( 'widgetType' ) ) ? model : null;
 

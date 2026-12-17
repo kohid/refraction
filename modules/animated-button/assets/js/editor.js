@@ -1,4 +1,5 @@
 import { __, sprintf } from '@wordpress/i18n';
+import whenEditorReady from 'refraction-editor-utils/when-editor-ready';
 
 /**
  * Animated Button in the editor (0.164.0): "Controls", which Steps widget a button acting as Back, Next or Submit
@@ -186,7 +187,7 @@ function pick( button ) {
 	toast( __( 'Click the Steps widget this button drives. Esc cancels.', 'refraction' ) );
 }
 
-window.addEventListener( 'refraction/init', () => {
+whenEditorReady( () => {
 	const r = window.refraction;
 
 	r.hooks.addAction( `panel/open_editor/widget/${ WIDGET }`, ( panel, model ) => {

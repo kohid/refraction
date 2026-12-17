@@ -1,4 +1,5 @@
 import { __ } from '@wordpress/i18n';
+import whenEditorReady from 'refraction-editor-utils/when-editor-ready';
 
 /**
  * Connector in the editor (0.141.0): "Pick on the page" for either end, and "Swap start and end".
@@ -160,7 +161,7 @@ function swap( connector ) {
 	toast( __( 'The arrow now runs the other way.', 'refraction' ) );
 }
 
-window.addEventListener( 'refraction/init', () => {
+whenEditorReady( () => {
 	const ch = window.refraction.channels.editor;
 
 	ch.on( 'refraction:connectorPick:from', ( view ) => pick( containerOf( view ), 'from' ) );

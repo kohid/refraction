@@ -1,6 +1,7 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { detectMotion, proposeStages, readGlbJson } from './glb-outline';
 import { nameMatcher } from './timeline';
+import whenEditorReady from 'refraction-editor-utils/when-editor-ready';
 
 // Editor: "Fill stages from the model" (3D Build Scene, Build section). Reads the chosen .glb's outline and replaces the
 // Stages list with one stage per named group (or per material), bottom to top, as one undoable step.
@@ -298,7 +299,7 @@ function addAllParts( container ) {
 
 window.refractionBuildScenePick = pickPart;
 
-window.addEventListener( 'refraction/init', () => {
+whenEditorReady( () => {
 	window.refraction.channels.editor.on( 'refraction:build-scene:parts', ( view ) => addAllParts( view.container ) );
 	window.refraction.channels.editor.on( 'refraction:build-scene:fill', ( view ) => onFill( view ) );
 	window.refraction.channels.editor.on( 'refraction:build-scene:detect', ( view ) => detect( view.container, false ) );

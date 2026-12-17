@@ -1,3 +1,4 @@
+import whenEditorReady from 'refraction-editor-utils/when-editor-ready';
 /**
  * Sidebar Panel (0.169.0): its Header and Footer are children 1 and 2 (the Body is child 0). A panel made before
  * 0.169.0 has only the Body, so turning on Header container or Footer container adds the missing containers (both, so
@@ -18,7 +19,7 @@ const ensureParts = ( container ) => {
 	}
 };
 
-window.addEventListener( 'refraction/init', () => {
+whenEditorReady( () => {
 	// Any change of the two switches (the panel, undo, a script) goes through this command.
 	window.$e.commands.on( 'run:after', ( _component, command, args ) => {
 		const changed = args && args.settings ? args.settings : {};

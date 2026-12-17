@@ -207,8 +207,21 @@ class Uploads_Manager extends Base_Object {
 	 * @return mixed
 	 */
 	public function handle_refraction_wp_media_upload( $file ) {
-		// If it isn't a file uploaded by Refraction, we do not intervene.
+		// If it isn't a file uploaded by Refraction, we do not intervene; except an SVG, which is sanitised wherever it
+		// is uploaded (support_unfiltered_refraction_file_uploads() lets the Media Library take it, 0.178.2).
 		if ( ! $this->is_refraction_upload() ) {
+			$name = isset( $file['name'] ) ? (string) $file['name'] : '';
+
+			if ( 'svg' === strtolower( pathinfo( $name, PATHINFO_EXTENSION ) ) && empty( $file['error'] ) && isset( $this->file_type_handlers['svg'] ) ) {
+				$result = self::are_unfiltered_uploads_enabled()
+					? $this->file_type_handlers['svg']->validate_file( $file )
+					: new \WP_Error( Exceptions::FORBIDDEN, esc_html__( 'This file is not allowed for security reasons.', 'refraction' ) );
+
+				if ( is_wp_error( $result ) ) {
+					$file['error'] = $result->get_error_message();
+				}
+			}
+
 			return $file;
 		}
 
@@ -493,10 +506,18 @@ class Uploads_Manager extends Base_Object {
 	 * @return array allowed mime types
 	 */
 	final public function support_unfiltered_refraction_file_uploads( $allowed_mimes ) {
-		if ( $this->is_refraction_upload() && $this->are_unfiltered_uploads_enabled() ) {
+		if ( ! $this->are_unfiltered_uploads_enabled() ) {
+			return $allowed_mimes;
+		}
+
+		if ( $this->is_refraction_upload() ) {
 			foreach ( $this->file_type_handlers as $file_type_handler ) {
 				$allowed_mimes[ $file_type_handler->get_file_extension() ] = $file_type_handler->get_mime_type();
 			}
+		} elseif ( isset( $this->file_type_handlers['svg'] ) ) {
+			// 0.178.2: SVG also from the Media Library (Add New, drag and drop), sanitised like an editor upload
+			// (handle_refraction_wp_media_upload()). Only SVG: other unfiltered types stay editor-only.
+			$allowed_mimes['svg'] = $this->file_type_handlers['svg']->get_mime_type();
 		}
 
 		return $allowed_mimes;

@@ -46,6 +46,8 @@ class Module extends BaseModule {
 		add_shortcode( 'refraction-template', [ $this, 'shortcode' ] );
 
 		if ( is_admin() ) {
+			// A site converted before 0.178.2 gets the other builder's Settings page choices once.
+			add_action( 'admin_init', [ Classes\Site_Options::class, 'maybe_copy_once' ] );
 			$this->get_admin();
 			add_action( 'refraction/editor-one/menu/register', [ $this, 'register_menu' ] );
 		}

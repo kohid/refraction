@@ -211,6 +211,18 @@ export default class GlobalControlSelect extends Marionette.Behavior {
 		this.$el.addClass( this.getClassNames().controlGlobal );
 	}
 
+	/**
+	 * The list sits on the page body: it goes with its control (0.178.2). It stayed on screen when the panel changed
+	 * (another element, Site Settings), still showing the colours or fonts it was opened with.
+	 */
+	onDestroy() {
+		if ( this.popover ) {
+			this.popover.hide();
+			this.popover.getElements( 'widget' )?.remove();
+			this.popover = null;
+		}
+	}
+
 	toggleGlobalPopover() {
 		if ( this.popover.isVisible() ) {
 			this.popover.hide();
@@ -223,6 +235,10 @@ export default class GlobalControlSelect extends Marionette.Behavior {
 			this.view.getGlobalsList()
 				.then(
 					( globalsList ) => {
+						if ( ! this.popover ) {
+							return; // The control went while the list was loading.
+						}
+
 						// We just deleted the existing list of global preview items, so we need to rebuild it
 						// with the updated list of globals, register the elements and re-add the on click listeners.
 						this.addGlobalsListToPopover( globalsList );

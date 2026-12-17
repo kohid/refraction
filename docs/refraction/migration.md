@@ -23,6 +23,12 @@ Elementor, Elementor Pro and its add-ons.
    Header, footer, single, archive, search results, 404 and popup templates keep their display conditions
    (`Conditions_Store::save_rules`); popups keep their page load, scroll (down/up/to an element), inactivity and exit
    triggers as `rp_*` settings. Templates added to Elementor later are picked up by the next conversion.
+   The **Settings page choices** too (`Classes\Site_Options`, 0.178.2): Disable Default Colors and Fonts, Enable
+   Unfiltered File Uploads (SVG), CSS print method, Google Fonts and font display, post types, Google Maps key and the
+   performance switches (`Site_Options::NAMES`) are copied to their `refraction_*` twins when Refraction has no value
+   for them. Sites converted earlier get them once on the next admin request (`maybe_copy_once()`, option
+   `refraction_migration_site_options`). Before, a converted site lost them: Theme Style's Body Text Color did nothing
+   (default colours back on) and SVG uploads were refused.
 2. The page's elements and page settings go through `Classes\Converter` and are written as `_refraction_data`,
    `_refraction_page_settings`, `_refraction_edit_mode`, `_refraction_template_type`; `_wp_page_template`
    `elementor_canvas` / `elementor_header_footer` / `elementor_theme` become `refraction_canvas` /
@@ -57,7 +63,9 @@ The Elementor names are assembled from parts in `Classes\Upstream` (and in the c
 
 ## Checks
 
-`php scripts/test-migration.php`; `node scripts/check-migration.mjs --site DIR --port N` installs Elementor and
+`php wpcli.phar ... eval-file scripts/test-converted-site.php` (the Settings page choices) and
+`node scripts/check-converted-site.mjs --site DIR --port N` (Site Settings rows, Body Text Color, SVG uploads, the
+Organic FX library button with a late-loaded script, the globe list); `php scripts/test-migration.php`; `node scripts/check-migration.mjs --site DIR --port N` installs Elementor and
 Essential Addons from wordpress.org on the test site, builds pages, a section, a header and a popup with them, then
 converts one page from Pages (and checks it, its editor and "Back to"), converts everything from the Move page and
 checks the pages with Elementor and the add-on deactivated.

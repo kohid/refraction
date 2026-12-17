@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.178.1
+Stable tag: 0.178.2
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,14 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.178.2 =
+* Site Settings > Global Colors and Global Fonts: each row shows its colour or font and its name again (since 0.76.0 the rows showed only their move and delete buttons).
+* A widget colour's Global Colors list closes when its panel is left; it stayed on screen over Site Settings or another element, still showing the colours it was opened with.
+* Site Settings > Typography "Use as the default" now covers colours as well as fonts: the Body Text Color, heading and link colours reach widgets that have no colour of their own. Widgets that took a default Global Color (for example a button's Accent background) then follow Site Settings (Buttons, Typography) as well.
+* SVG uploads: with "Enable Unfiltered File Uploads" on, administrators can add SVG files from Media > Add New and drag and drop, not only from the page editor. Every SVG is cleaned (scripts removed) wherever it is uploaded.
+* Sites moved from Elementor: its Settings page choices (Disable Default Colors and Fonts, Enable Unfiltered File Uploads, CSS print method, font loading, post types, Google Maps key and the performance options) now come over on conversion, and once on update for sites converted earlier. A choice already made in Refraction is kept.
+* Shape Mask, Deco Blob and Grain "Upload or manage", and the editor buttons of Connector, Build Scene, Animated Button, Dynamic Container and the Records widgets, now work when the editor's scripts load late (optimisation plugins); an account without upload rights is told why instead of the button doing nothing.
 
 = 0.178.1 =
 * Lighter pages: Refraction's own widgets no longer draw an extra wrapper div inside each element (their Advanced padding, background and border now sit on the element itself; saved pages get fresh CSS with the update). A page with every widget went from 5,160 to 4,390 nodes.

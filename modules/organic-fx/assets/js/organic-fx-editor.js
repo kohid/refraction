@@ -1,4 +1,5 @@
 import { __, sprintf } from '@wordpress/i18n';
+import whenEditorReady from 'refraction-editor-utils/when-editor-ready';
 
 /**
  * Organic FX library in the editor: upload, rename and delete My Shapes and grain textures without leaving the page.
@@ -572,15 +573,18 @@ function containerOf( view ) {
 	return ( view && ( view.container || ( view.options && view.options.container ) ) ) || ( window.refraction.selection && window.refraction.selection.getElements()[ 0 ] ) || null;
 }
 
-window.addEventListener( 'refraction/init', () => {
+whenEditorReady( () => {
 	const ch = window.refraction.channels.editor;
+	// Without upload rights the buttons say so, instead of doing nothing (0.178.2).
+	const openOr = ( kind, view, name ) => ( cfg.can ? open( kind, containerOf( view ), name ) : toast( __( 'Your account cannot upload files, so it cannot add shapes or textures. Ask an administrator.', 'refraction' ) ) );
+
+	SHAPE_CONTROLS.forEach( ( name ) => ch.on( 'refraction:organicLibrary:' + name, ( view ) => openOr( 'shapes', view, name ) ) );
+	ch.on( 'refraction:organicTextures', ( view ) => openOr( 'textures', view, 'rf_grain_texture' ) );
+	TEXTURE_CONTROLS.forEach( ( name ) => ch.on( 'refraction:organicTextures:' + name, ( view ) => openOr( 'textures', view, name ) ) );
 
 	if ( ! cfg.can ) {
 		return;
 	}
 
-	SHAPE_CONTROLS.forEach( ( name ) => ch.on( 'refraction:organicLibrary:' + name, ( view ) => open( 'shapes', containerOf( view ), name ) ) );
-	ch.on( 'refraction:organicTextures', ( view ) => open( 'textures', containerOf( view ), 'rf_grain_texture' ) );
-	TEXTURE_CONTROLS.forEach( ( name ) => ch.on( 'refraction:organicTextures:' + name, ( view ) => open( 'textures', containerOf( view ), name ) ) );
 	window.refractionOrganicLibrary = { open: ( kind ) => open( kind, containerOf( null ), 'shapes' === kind ? 'rf_mask_mine' : 'rf_grain_texture' ) };
 } );

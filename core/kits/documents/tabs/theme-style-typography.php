@@ -44,7 +44,7 @@ class Theme_Style_Typography extends Tab_Base {
 			[
 				'label' => esc_html__( 'Use as the default', 'refraction' ),
 				'type' => Controls_Manager::SWITCHER,
-				'description' => esc_html__( 'On: widgets\' headings, text and links follow the styles below instead of the Global Fonts (a widget given its own font keeps it). Off: widgets use the Global Fonts. Applies once saved.', 'refraction' ),
+				'description' => esc_html__( 'On: widgets\' headings, text and links follow the colours and fonts below instead of the default Global Colors and Fonts (a widget given its own colour or font keeps it). Off: widgets use the Global Colors and Fonts. Applies once saved.', 'refraction' ),
 				'render_type' => 'none',
 			]
 		);

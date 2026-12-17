@@ -13,6 +13,19 @@ export default class extends RepeaterRow {
 		return '#tmpl-refraction-global-style-repeater-row';
 	}
 
+	/**
+	 * A Global Colors / Fonts row has no title to open: it is always open, so its fields (the colour or the font, and
+	 * its name) are built with it. The editor's list rows build theirs only when opened (0.76.0); without this the
+	 * Site Settings rows showed only their move and delete buttons.
+	 *
+	 * @return {boolean} Always true.
+	 */
+	filter() {
+		this.fieldsBuilt = true;
+
+		return true;
+	}
+
 	events() {
 		return {
 			'click @ui.removeButton': 'onRemoveButtonClick',

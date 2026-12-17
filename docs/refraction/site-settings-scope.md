@@ -7,9 +7,11 @@
 - **Images** (`theme-style-images.php`): `{{WRAPPER}} :where(.refraction-widget-image) img` instead of every `img` (logos, icons,
   galleries, carousels).
 - **Typography > Use as the default** (kit setting `theme_typography_default`, `Kits\Manager::is_theme_typography_default()`):
-  on, `is_custom_typography_enabled()` is false, so widgets' typography controls no longer get the Global Fonts as
-  their default CSS (the same as Settings > Disable Default Fonts, but per kit and from Site Settings) and their text
-  follows Typography's body, link and H1–H6 styles. A widget's own typography (or a Global Font chosen on it) still
+  on, `is_custom_typography_enabled()` and (since 0.178.2) `is_custom_colors_enabled()` are false, so widgets' typography
+  and colour controls no longer get the Global Fonts and Global Colors as their default CSS (the same as Settings >
+  Disable Default Colors and Fonts, but per kit and from Site Settings) and their text follows Typography's body
+  colour and font, link and H1–H6 styles. Before 0.178.2 only the fonts stepped aside, so the Body Text Color never
+  reached a Heading or Text Editor (each kept its default Global Color). Buttons then follow Site Settings > Buttons. A widget's own typography (or a Global Font chosen on it) still
   wins. Read from the saved kit meta (the kit's controls ask while they are being made). Saving the kit clears the CSS
   files, so pages pick it up.
 - **Floating panel** (`assets/dev/scss/editor/panel/panel.scss`, `_wrapper.scss`, `_devices.scss`): `#refraction-panel` is

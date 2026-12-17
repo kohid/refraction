@@ -1,3 +1,4 @@
+import whenEditorReady from 'refraction-editor-utils/when-editor-ready';
 /**
  * Dynamic Container (0.174.0): each item holds a Header, a Body and a Footer container, marked by their CSS classes
  * (`rf-dc-head`, `rf-dc-body`, `rf-dc-foot`, as the widget's PHP makes them). Items made before 0.174.0 have none, so
@@ -39,7 +40,7 @@ export const ensureParts = ( widget, key ) => {
 	} );
 };
 
-window.addEventListener( 'refraction/init', () => {
+whenEditorReady( () => {
 	// Any change of the two switches (the panel, undo, a script) goes through this command.
 	window.$e.commands.on( 'run:after', ( _component, command, args ) => {
 		const changed = args && args.settings ? args.settings : {};
