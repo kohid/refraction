@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.180.0
+Stable tag: 0.181.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,11 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.181.0 =
+* Page Settings: Overflow (Default, Hidden, Auto). Hidden stops anything wider than the screen from making the page scroll sideways; sticky elements still stick.
+* Main containers: the Edge (Style > Floating > Keep Inside This Container) now also keeps widgets set to Position: Absolute inside the container, on every screen size, and a widget dragged in the editor stops at it. New "Limit On": all sides, or only the left, top, right or bottom.
+* Dynamic Container: Layout > Overflow (Default, Visible, Hidden). Visible shows what sticks out above or below the items (a badge, a shadow) instead of cutting it, with Room Above And Below; Hidden cuts everything at the box.
 
 = 0.180.0 =
 * Dynamic Container: a new item is an empty container, as tall as what you put in it: no Header, Body and Footer containers inside and no minimum height. The Header / Footer switches are gone from the panel; pages saved with them look the same.

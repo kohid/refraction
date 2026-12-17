@@ -15,6 +15,8 @@
  * main container's Edge (20px each side unless changed, per screen size: site, phone and data-rf-fl-edge only when
  * changed) keeps the float that far inside it; in Edit Mode the Edge shows on main containers only and a change to it
  * applies at once.
+ * 0.181.0: the Edge also keeps Absolute widgets inside (site, phone, reduced motion), "Limit On" one side only, and a
+ * widget dragged in Edit Mode stops at the Edge (its saved offsets inside too).
  *
  * Usage: node scripts/check-floating-motion.mjs [--site /tmp/rf-fl-site] [--port 8966] [--shots /tmp/floating-motion-shots]
  */
@@ -135,6 +137,14 @@ async function main() {
 		const edges = page( 'Floating edges', [
 			box( 'fledg00', flatTop, [ w( 'fledg01', 'heading', { title: 'Default edge', ...bob30 } ) ] ),
 			box( 'fledg10', { ...flatTop, rf_float_edge: { unit: 'px', top: '0', right: '0', bottom: '0', left: '0', isLinked: true }, rf_float_edge_mobile: { unit: 'px', top: '5', right: '5', bottom: '5', left: '5', isLinked: true } }, [ w( 'fledg11', 'heading', { title: 'Edge 0 (phone 5)', ...bob30 } ) ] ),
+			box( 'fledg30', { min_height: { unit: 'px', size: 260 } }, [
+				w( 'flabs01', 'heading', { title: 'Absolute, offset out', _position: 'absolute', _offset_x: { unit: 'px', size: -80 }, _offset_y: { unit: 'px', size: -40 } } ),
+				{ id: 'flabsc1', elType: 'container', isInner: true, settings: { content_width: 'full', position: 'absolute', _offset_orientation_h: 'end', _offset_x_end: { unit: 'px', size: -120 }, _offset_y: { unit: 'px', size: 40 }, width: { unit: 'px', size: 200 } }, elements: [ w( 'flabsc2', 'heading', { title: 'Container out' } ) ] },
+			] ),
+			box( 'fledg40', { min_height: { unit: 'px', size: 260 }, rf_float_edge_sides: 'right' }, [
+				w( 'flabs02', 'heading', { title: 'Out on the left', _position: 'absolute', _offset_x: { unit: 'px', size: -80 } } ),
+				w( 'flabs03', 'heading', { title: 'Out on the right', _position: 'absolute', _offset_orientation_h: 'end', _offset_x_end: { unit: 'px', size: -80 }, _offset_y: { unit: 'px', size: 120 } } ),
+			] ),
 			box( 'fledg20', {}, [ { id: 'fledgin', elType: 'container', isInner: true, settings: {}, elements: [ w( 'fledg21', 'heading', { title: 'Inside an inner container' } ) ] } ] ),
 		] );
 		const entrances = page( 'Entrances off', [ box( 'fle0001', {}, [ w( 'fle0002', 'heading', { title: 'Entrances' } ) ] ) ] );
@@ -217,7 +227,18 @@ async function main() {
 		check( 'edge', 'Edge 20 (unchanged) with 10px padding: the float never goes above where it rests, but still floats its 30px down', Math.min( ...eDef.map( ( x ) => x.y ) ) > -0.5 && Math.max( ...eDef.map( ( x ) => x.y ) ) > 20, JSON.stringify( eDef.map( ( x ) => x.y ) ) );
 		check( 'edge', 'Edge 0: it floats up to the container\'s edge (10px), no further', Math.min( ...eZero.map( ( x ) => x.y ) ) < -7 && Math.min( ...eZero.map( ( x ) => x.y ) ) > -10.5, JSON.stringify( eZero.map( ( x ) => x.y ) ) );
 		check( 'edge', 'only a changed Edge is written on the page (data-rf-fl-edge)', null === attrs[ 0 ] && /"":\[0,0,0,0\]/.test( attrs[ 1 ] || '' ) && /_mobile/.test( attrs[ 1 ] || '' ), JSON.stringify( attrs ) );
-		await p.screenshot( { path: join( SHOTS, 'edges.png' ) } );
+		// 0.181.0: Absolute widgets.
+		const absBoxes = ( pg ) => pg.evaluate( () => {
+			const r = ( id ) => document.querySelector( `.refraction-element-${ id }` ).getBoundingClientRect();
+			return { b3: r( 'fledg30' ), a1: r( 'flabs01' ), c1: r( 'flabsc1' ), b4: r( 'fledg40' ), a2: r( 'flabs02' ), a3: r( 'flabs03' ) };
+		} );
+		const insideAll = ( b ) => b.a1.left >= b.b3.left + 19 && b.a1.top >= b.b3.top + 19;
+		const sideOnly = ( b ) => b.a2.left < b.b4.left - 40 && b.a3.right <= b.b4.right - 19;
+		let ab = await absBoxes( p );
+		check( 'absolute', 'an Absolute widget offset outside its main container is shown 20px inside it (left and top)', insideAll( ab ), JSON.stringify( ab ) );
+		check( 'absolute', 'a container set to Absolute, offset out on the right, is shown 20px inside too', ab.c1.right <= ab.b3.right - 19 && ab.c1.right > ab.b3.right - 30, JSON.stringify( ab ) );
+		check( 'absolute', 'Limit On: Right only: the one out on the right comes back inside, the one out on the left stays out', sideOnly( ab ), JSON.stringify( ab ) );
+		await p.screenshot( { path: join( SHOTS, 'edges.png' ), fullPage: true } );
 		await p.goto( demo.url, { waitUntil: 'load' } );
 		await sleep( 600 );
 
@@ -245,6 +266,8 @@ async function main() {
 		await t.goto( edges.url, { waitUntil: 'load' } );
 		await sleep( 700 );
 		const ePhone = await samples( t.locator( '.refraction-element-fledg11' ), 12, 130 );
+		ab = await absBoxes( t );
+		check( 'phone', 'Absolute widgets are kept inside on a phone too', insideAll( ab ) && ab.a3.right <= ab.b4.right - 19, JSON.stringify( ab ) );
 		check( 'phone', 'the phone\'s own Edge (5px) applies: it floats up 5px, no further', Math.min( ...ePhone.map( ( x ) => x.y ) ) < -3 && Math.min( ...ePhone.map( ( x ) => x.y ) ) > -5.5, JSON.stringify( ePhone.map( ( x ) => x.y ) ) );
 		const overflow = await t.evaluate( () => document.documentElement.scrollWidth - window.innerWidth );
 		check( 'phone', 'nothing is wider than the screen', overflow <= 0, overflow );
@@ -260,6 +283,10 @@ async function main() {
 		await sleep( 700 );
 		const still = await samples( q.locator( '.refraction-element-flalw01' ), 3, 150 );
 		check( 'reduced motion', 'nothing floats for visitors who ask for less motion', ! still[ 0 ].cls && 0 === spread( still, 'y' ), JSON.stringify( still ) );
+		await q.goto( edges.url, { waitUntil: 'load' } );
+		await sleep( 600 );
+		ab = await absBoxes( q );
+		check( 'reduced motion', 'Absolute widgets are still kept inside', insideAll( ab ), JSON.stringify( ab ) );
 		await calm.close();
 
 		// ---------------------------------------------------------------- Edit Mode
@@ -343,6 +370,38 @@ async function main() {
 		await sleep( 500 );
 		const edAfter = await samples( pv.locator( '.refraction-element-fledg01' ), 12, 130 );
 		check( 'edit mode', 'the preview keeps the Edge (20px), and a new Edge (0) applies at once', Math.min( ...edBefore.map( ( x ) => x.y ) ) > -0.5 && Math.min( ...edAfter.map( ( x ) => x.y ) ) < -7, JSON.stringify( { before: edBefore.map( ( x ) => x.y ), after: edAfter.map( ( x ) => x.y ) } ) );
+
+		// 0.181.0: dragging an Absolute widget stops at the Edge, and its saved offsets are inside. It starts in view
+		// (the panel lies over the preview's left side) and is dragged up and out past the top right corner.
+		await ed.evaluate( () => {
+			const c = refraction.getContainer( 'flabs01' );
+			$e.run( 'document/elements/settings', { container: c, settings: { _offset_x: { unit: 'px', size: 600 }, _offset_y: { unit: 'px', size: 60 } } } );
+			$e.run( 'panel/editor/open', { model: c.model, view: c.view } );
+		} );
+		await sleep( 1000 );
+		const pvFrame = ed.frame( { name: 'refraction-preview-iframe' } ) || ed.frames().find( ( fr ) => fr.url().includes( 'refraction-preview' ) );
+		await pvFrame.evaluate( () => document.querySelector( '.refraction-element-fledg30' ).scrollIntoView( { block: 'center' } ) );
+		await sleep( 600 );
+		const target = await pv.locator( '.refraction-element-flabs01' ).boundingBox();
+		await ed.mouse.move( target.x + 40, target.y + 12 );
+		await ed.mouse.down();
+		for ( let i = 1; i <= 20; i++ ) {
+			await ed.mouse.move( target.x + 40 + ( i * 40 ), target.y + 12 - ( i * 8 ) );
+			await sleep( 30 );
+		}
+		await ed.mouse.up();
+		await sleep( 1500 );
+		const dropped = await pvFrame.evaluate( () => {
+			const host = document.querySelector( '.refraction-element-fledg30' ).getBoundingClientRect();
+			const el = document.querySelector( '.refraction-element-flabs01' ).getBoundingClientRect();
+			return { dt: Math.round( el.top - host.top ), dr: Math.round( host.right - el.right ), moved: el.left > 700 };
+		} );
+		const saved = await ed.evaluate( () => {
+			const st = refraction.getContainer( 'flabs01' ).settings;
+			return { x: st.get( '_offset_x' ).size, y: st.get( '_offset_y' ).size };
+		} );
+		check( 'edit mode', 'an Absolute widget dragged out past the top right stops 20px inside, and the offsets saved are inside', dropped.moved && dropped.dt >= 19 && dropped.dt <= 22 && dropped.dr >= 19 && dropped.dr <= 22 && saved.y >= 0 && saved.x > 600, JSON.stringify( { dropped, saved } ) );
+		await ed.screenshot( { path: join( SHOTS, 'editor-drag.png' ) } );
 
 		// Every widget has Style > Floating.
 		const all = JSON.parse( wp( [ 'eval', '$w = \\Refraction\\Plugin::$instance->widgets_manager->get_widget_types(); $miss = []; foreach ( $w as $n => $o ) { if ( 0 !== strpos( $n, "common" ) && ! isset( $o->get_controls()["rf_float"], $o->get_controls()["rf_float_pause_hover"] ) ) { $miss[] = $n; } } echo wp_json_encode( [ "n" => count( $w ), "miss" => $miss ] );' ] ) );

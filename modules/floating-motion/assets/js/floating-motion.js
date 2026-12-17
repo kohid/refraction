@@ -23,10 +23,8 @@ import { animate } from 'animejs/animation';
 
 ( function() {
 	const reduced = window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' );
-
-	if ( reduced && reduced.matches ) {
-		return;
-	}
+	// Nothing floats for visitors who ask for less motion; the Edge still keeps positioned elements inside.
+	const still = !! ( reduced && reduced.matches );
 
 	const editing = /[?&]refraction-preview=/.test( window.location.search );
 
@@ -59,7 +57,8 @@ import { animate } from 'animejs/animation';
 
 		const style = document.createElement( 'style' );
 		style.id = 'rf-fl-style';
-		style.textContent = '.rf-fl{translate:var(--rf-fl-x,0px) var(--rf-fl-y,0px);rotate:var(--rf-fl-r,0deg);scale:var(--rf-fl-s,1)}';
+		style.textContent = '.rf-edge{translate:var(--rf-edge-x,0px) var(--rf-edge-y,0px)}' +
+			'.rf-fl{translate:calc(var(--rf-fl-x,0px) + var(--rf-edge-x,0px)) calc(var(--rf-fl-y,0px) + var(--rf-edge-y,0px));rotate:var(--rf-fl-r,0deg);scale:var(--rf-fl-s,1)}';
 		document.head.appendChild( style );
 	}
 
@@ -151,6 +150,9 @@ import { animate } from 'animejs/animation';
 			try {
 				const saved = JSON.parse( main.getAttribute( 'data-rf-fl-edge' ) || '{}' ) || {};
 
+				settings[ EDGE + '_sides' ] = saved.sides;
+				delete saved.sides;
+
 				Object.keys( saved ).forEach( ( suffix ) => {
 					settings[ EDGE + suffix ] = {};
 					SIDES.forEach( ( side, i ) => settings[ EDGE + suffix ][ side ] = null === saved[ suffix ][ i ] ? '' : saved[ suffix ][ i ] );
@@ -162,8 +164,15 @@ import { animate } from 'animejs/animation';
 			}
 		}
 
+		// 0.181.0 "Limit On": all sides (default) or one of them; the others have no limit (null).
+		const only = SIDES.includes( settings[ EDGE + '_sides' ] ) ? settings[ EDGE + '_sides' ] : '';
+
 		return SIDES.map( ( side ) => {
 			let v;
+
+			if ( only && only !== side ) {
+				return null;
+			}
 
 			try {
 				v = window.refractionFrontend.utils.controls.getResponsiveControlValue( settings, EDGE, side );
@@ -202,13 +211,135 @@ import { animate } from 'animejs/animation';
 		const box = main.getBoundingClientRect();
 		const x = f.cur ? f.cur.x : 0;
 		const y = f.cur ? f.cur.y : 0;
+		const room = ( edge, gap ) => ( null === edge ? Infinity : Math.max( 0, gap - edge ) );
 
 		f.room = {
-			left: Math.max( 0, r.left - x - ( box.left + left ) ),
-			right: Math.max( 0, box.right - right - ( r.right - x ) ),
-			top: Math.max( 0, r.top - y - ( box.top + top ) ),
-			bottom: Math.max( 0, box.bottom - bottom - ( r.bottom - y ) ),
+			left: room( left, r.left - x - box.left ),
+			right: room( right, box.right - ( r.right - x ) ),
+			top: room( top, r.top - y - box.top ),
+			bottom: room( bottom, box.bottom - ( r.bottom - y ) ),
 		};
+	}
+
+	// ---------------------------------------------------------------- positioned elements (0.181.0)
+
+	/**
+	 * How far a box must move to sit inside its main container's Edge, on the limited sides: { dx, dy }. A box wider
+	 * (or taller) than the room keeps its left (top) edge inside.
+	 * @param {HTMLElement} main The main container.
+	 * @param {Object}      r    The box (left, top, right, bottom) where it would be.
+	 */
+	function correction( main, r ) {
+		const [ top, right, bottom, left ] = edgeOf( main );
+		const box = main.getBoundingClientRect();
+		const axis = ( lo, hi, min, max ) => {
+			if ( null !== min && lo < min ) {
+				return min - lo;
+			}
+
+			if ( null !== max && hi > max ) {
+				const d = max - hi;
+
+				return null !== min ? Math.max( d, min - lo ) : d;
+			}
+
+			return 0;
+		};
+
+		return {
+			dx: axis( r.left, r.right, null === left ? null : box.left + left, null === right ? null : box.right - right ),
+			dy: axis( r.top, r.bottom, null === top ? null : box.top + top, null === bottom ? null : box.bottom - bottom ),
+		};
+	}
+
+	const held = new Set();
+
+	/**
+	 * Keeps every Absolute element inside its main container's Edge: an offset typed in, saved before, or one that a
+	 * smaller screen pushes out. The move is a `translate` (--rf-edge-x / -y), so its own offsets stay as saved.
+	 */
+	function keepInside() {
+		// Widgets carry the class; a container set to Absolute only its `position` (through --position).
+		const inner = Array.from( document.querySelectorAll( '.e-con.e-child' ) ).filter( ( el ) => 'absolute' === getComputedStyle( el ).position );
+
+		Array.from( document.querySelectorAll( '.refraction-element.refraction-absolute' ) ).concat( inner ).forEach( ( el ) => {
+			// Floating Container items have their own canvas and "Past The Edges".
+			const own = el.parentElement && el.parentElement.classList.contains( 'rf-fc' );
+			const main = held.has( el ) || own ? null : mainOf( el );
+			const old = { x: parseFloat( el.style.getPropertyValue( '--rf-edge-x' ) ) || 0, y: parseFloat( el.style.getPropertyValue( '--rf-edge-y' ) ) || 0 };
+			let move = { dx: 0, dy: 0 };
+
+			if ( main ) {
+				const r = el.getBoundingClientRect();
+				const f = floats.get( el );
+				const fx = ( f && f.cur ? f.cur.x : 0 ) + old.x;
+				const fy = ( f && f.cur ? f.cur.y : 0 ) + old.y;
+
+				if ( r.width || r.height ) {
+					move = correction( main, { left: r.left - fx, right: r.right - fx, top: r.top - fy, bottom: r.bottom - fy } );
+				}
+			}
+
+			if ( Math.abs( move.dx - old.x ) < 0.5 && Math.abs( move.dy - old.y ) < 0.5 ) {
+				return;
+			}
+
+			if ( move.dx || move.dy ) {
+				injectStyle();
+				el.style.setProperty( '--rf-edge-x', move.dx.toFixed( 1 ) + 'px' );
+				el.style.setProperty( '--rf-edge-y', move.dy.toFixed( 1 ) + 'px' );
+				el.classList.add( 'rf-edge' );
+			} else {
+				el.style.removeProperty( '--rf-edge-x' );
+				el.style.removeProperty( '--rf-edge-y' );
+				el.classList.remove( 'rf-edge' );
+			}
+
+			if ( floats.has( el ) ) {
+				measure( floats.get( el ) );
+			}
+		} );
+	}
+
+	/**
+	 * Editor: a dragged Absolute element stops at its main container's Edge (the position jQuery UI is about to set
+	 * is moved back inside), so the offsets saved at the drop are inside too.
+	 * @param {HTMLElement} el       The dragged element.
+	 * @param {Object}      position { left, top }, changed in place.
+	 */
+	function limitDrag( el, position ) {
+		const main = mainOf( el );
+
+		if ( ! main ) {
+			return;
+		}
+
+		const cs = getComputedStyle( el );
+		const r = el.getBoundingClientRect();
+		const dx = position.left - ( parseFloat( el.style.left || cs.left ) || 0 );
+		const dy = position.top - ( parseFloat( el.style.top || cs.top ) || 0 );
+		const f = floats.get( el );
+		const fx = f && f.cur ? f.cur.x : 0;
+		const fy = f && f.cur ? f.cur.y : 0;
+		const move = correction( main, { left: r.left - fx + dx, right: r.right - fx + dx, top: r.top - fy + dy, bottom: r.bottom - fy + dy } );
+
+		position.left += move.dx;
+		position.top += move.dy;
+	}
+
+	/**
+	 * While dragged, the element shows where the pointer puts it (no correction of its own).
+	 * @param {HTMLElement} el The element.
+	 * @param {boolean}     on Dragged now.
+	 */
+	function dragging( el, on ) {
+		if ( on ) {
+			held.add( el );
+		} else {
+			held.delete( el );
+		}
+
+		keepInside();
 	}
 
 	/**
@@ -337,7 +468,7 @@ import { animate } from 'animejs/animation';
 
 		stop( el );
 
-		const cfg = config( el );
+		const cfg = still ? null : config( el );
 
 		if ( ! cfg ) {
 			return;
@@ -522,6 +653,7 @@ import { animate } from 'animejs/animation';
 
 			// Elements removed from the page stop.
 			floats.forEach( ( f, node ) => ! node.isConnected && stop( node ) );
+			soon();
 
 			if ( editing ) {
 				watchEditor( el );
@@ -571,6 +703,7 @@ import { animate } from 'animejs/animation';
 
 	/** The room again, after the layout changed (a resize, a phone view, pictures loaded, an Edge changed). */
 	function remeasure() {
+		keepInside();
 		floats.forEach( ( f ) => {
 			measure( f );
 			draw( f );
@@ -578,12 +711,32 @@ import { animate } from 'animejs/animation';
 	}
 
 	let resizeTimer = 0;
+	let keepFrame = 0;
+
+	/** Runs keepInside() once, after the elements drawn in this frame. */
+	function soon() {
+		if ( ! keepFrame ) {
+			keepFrame = window.requestAnimationFrame( () => {
+				keepFrame = 0;
+				keepInside();
+			} );
+		}
+	}
 
 	window.addEventListener( 'resize', () => {
 		window.clearTimeout( resizeTimer );
 		resizeTimer = window.setTimeout( remeasure, 150 );
 	} );
 	window.addEventListener( 'load', remeasure );
+
+	if ( document.fonts && document.fonts.ready ) {
+		document.fonts.ready.then( remeasure );
+	}
+
+	// Edit Mode: offsets, sizes and the Edge change without a new render; looked at again a few times a second.
+	if ( editing ) {
+		window.setInterval( keepInside, 400 );
+	}
 
 	const start = () => {
 		if ( editing ) {
@@ -595,6 +748,7 @@ import { animate } from 'animejs/animation';
 			scan();
 		}
 
+		keepInside();
 		onReady();
 	};
 
@@ -604,5 +758,5 @@ import { animate } from 'animejs/animation';
 		start();
 	}
 
-	window.refractionFloating = { setup, scan, remeasure };
+	window.refractionFloating = { setup, scan, remeasure, keepInside, limitDrag, dragging };
 }() );

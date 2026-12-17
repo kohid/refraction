@@ -120,3 +120,11 @@ container in each item (CSS classes `rf-dc-head`, `rf-dc-body`, `rf-dc-foot`) wi
 `use_footer` and `footer_bottom`. 0.180.0 removed those from new items and the switches from the panel (and
 `assets/js/editor/parts.js`); the three settings stay as HIDDEN controls with their selectors, and `frontend.scss`
 still hides Header / Footer by default, so a page saved with them looks the same.
+
+## Overflow (0.181.0)
+
+Content > Layout > Overflow (`list_overflow`): the scrolling row scrolls sideways, so it also cuts what sticks out
+of the items above and below (a badge placed above an item, a shadow). Visible writes `--rf-dc-ot` (Room Above And
+Below, `list_overflow_room`, default 40px, per screen size): the row gets that much padding above and below, taken back
+by an equal negative margin, so the items do not move and what sticks out shows. Hidden: `clip-path: inset(0)` cuts at
+the box in either layout. Check: `scripts/check-overflow.mjs`.

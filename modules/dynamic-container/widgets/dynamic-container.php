@@ -301,6 +301,35 @@ class Dynamic_Container extends Widget_Nested_Base {
 			'selectors' => [ $list => '--rf-dc-bleed: {{VALUE}};' ],
 		] );
 
+		// 0.181.0: what sticks out of an item (a badge above it, a shadow) is cut at the row, which scrolls sideways and so
+		// cuts above and below too. Visible gives the row room above and below (padding taken back by a negative margin,
+		// so nothing moves); Hidden cuts everything at the box, in the grid as well.
+		$this->add_control( 'list_overflow', [
+			'label' => esc_html__( 'Overflow', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'separator' => 'before',
+			'options' => [
+				'' => esc_html__( 'Default', 'refraction' ),
+				'visible' => esc_html__( 'Visible', 'refraction' ),
+				'hidden' => esc_html__( 'Hidden', 'refraction' ),
+			],
+			'description' => esc_html__( 'Visible: what sticks out of the items above or below them (a badge, a shadow) shows instead of being cut. Hidden: everything past the box is cut.', 'refraction' ),
+			'selectors_dictionary' => [ 'hidden' => 'clip-path: inset(0);' ],
+			'selectors' => [ $list => '{{VALUE}}' ],
+		] );
+
+		$this->add_responsive_control( 'list_overflow_room', [
+			'label' => esc_html__( 'Room Above And Below (px)', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px' ],
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 200 ] ],
+			'default' => [ 'unit' => 'px', 'size' => 40 ],
+			'description' => esc_html__( 'How far things may stick out above and below the items and still show.', 'refraction' ),
+			'selectors' => [ $list => '--rf-dc-ot: {{SIZE}}px;' ],
+			'condition' => [ 'list_overflow' => 'visible' ],
+		] );
+
 		$this->add_responsive_control( 'edge', [
 			'type' => Controls_Manager::HIDDEN,
 			'selectors' => [ $list => '--rf-dc-edge: {{SIZE}}{{UNIT}};' ],

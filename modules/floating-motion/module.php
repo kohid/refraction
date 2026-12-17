@@ -85,7 +85,14 @@ class Module extends BaseModule {
 				'scripts' => [
 					[
 						'name' => self::SCRIPT,
-						'conditions' => [ 'terms' => [ [ 'name' => 'rf_float', 'operator' => 'in', 'value' => array_values( array_filter( array_keys( self::motions() ) ) ) ] ] ],
+						// 0.181.0: also for an Absolute element, which its main container's Edge keeps inside.
+						'conditions' => [
+							'relation' => 'or',
+							'terms' => [
+								[ 'name' => 'rf_float', 'operator' => 'in', 'value' => array_values( array_filter( array_keys( self::motions() ) ) ) ],
+								[ 'name' => self::position_key( $element ), 'operator' => '===', 'value' => 'absolute' ],
+							],
+						],
 					],
 				],
 			],
@@ -172,15 +179,41 @@ class Module extends BaseModule {
 	 * @param \Refraction\Controls_Stack $element The container.
 	 */
 	private function register_edge_control( $element ) {
+		$element->add_control( self::EDGE . '_heading', [
+			'label' => esc_html__( 'Keep Inside This Container', 'refraction' ),
+			'type' => Controls_Manager::HEADING,
+			'separator' => 'before',
+		] );
+		$element->add_control( self::EDGE . '_sides', [
+			'label' => esc_html__( 'Limit On', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'render_type' => 'none',
+			'options' => [
+				'' => esc_html__( 'All sides', 'refraction' ),
+				'left' => esc_html__( 'Left only', 'refraction' ),
+				'top' => esc_html__( 'Top only', 'refraction' ),
+				'right' => esc_html__( 'Right only', 'refraction' ),
+				'bottom' => esc_html__( 'Bottom only', 'refraction' ),
+			],
+		] );
 		$element->add_responsive_control( self::EDGE, [
 			'label' => esc_html__( 'Edge', 'refraction' ),
 			'type' => Controls_Manager::DIMENSIONS,
 			'size_units' => [ 'px' ],
-			'separator' => 'before',
 			'render_type' => 'none',
 			'default' => self::edge_default(),
-			'description' => esc_html__( 'Main container: what floats inside it never goes nearer its edges than this (left, top, right and bottom). 0 at least.', 'refraction' ),
+			'description' => esc_html__( 'Widgets set to Position: Absolute (Advanced tab) and floating widgets inside this container stay this far inside its edges, so none is lost off screen. Dragging one stops here too. 0 at least.', 'refraction' ),
 		] );
+	}
+
+	/**
+	 * The Position setting's name: `position` on a container, `_position` on a widget (Advanced tab).
+	 *
+	 * @param \Refraction\Controls_Stack $element The element.
+	 */
+	private static function position_key( $element ): string {
+		return 'container' === $element->get_name() ? 'position' : '_position';
 	}
 
 	/** The Edge to start with: 20px on each side. */
@@ -223,6 +256,12 @@ class Module extends BaseModule {
 			}
 		}
 
+		$sides = (string) ( $raw[ self::EDGE . '_sides' ] ?? '' );
+
+		if ( in_array( $sides, [ 'left', 'top', 'right', 'bottom' ], true ) ) {
+			$edge['sides'] = $sides;
+		}
+
 		if ( $edge ) {
 			$element->add_render_attribute( '_wrapper', 'data-rf-fl-edge', wp_json_encode( $edge ) );
 		}
@@ -230,7 +269,7 @@ class Module extends BaseModule {
 
 	/** Editor: the Edge shows on main containers only (an inner container's panel hides it). */
 	public function editor_assets() {
-		$css = '.rf-fl-inner-con .refraction-control-' . self::EDGE . '{display:none!important}';
+		$css = '.rf-fl-inner-con [class*="refraction-control-' . self::EDGE . '"]{display:none!important}';
 		wp_add_inline_script( 'refraction-editor', "window.addEventListener('refraction/init',function(){var st=document.createElement('style');st.textContent=" . wp_json_encode( $css ) . ";document.head.appendChild(st);refraction.hooks.addAction('panel/open_editor/container',function(panel,model){var el=document.getElementById('refraction-panel');if(el){el.classList.toggle('rf-fl-inner-con',!!model.get('isInner'));}});});" );
 	}
 
@@ -253,7 +292,7 @@ class Module extends BaseModule {
 	public function maybe_enqueue( $element ) {
 		$motion = (string) ( $element->get_settings( 'rf_float' ) ?? '' );
 
-		if ( '' !== $motion && isset( self::motions()[ $motion ] ) ) {
+		if ( ( '' !== $motion && isset( self::motions()[ $motion ] ) ) || 'absolute' === $element->get_settings( self::position_key( $element ) ) ) {
 			$this->register_assets();
 			wp_enqueue_script( self::SCRIPT );
 		}

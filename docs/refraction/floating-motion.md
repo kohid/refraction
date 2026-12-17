@@ -15,6 +15,7 @@
 | Out Of Step | `rf_float_out_of_step` | On by default: neighbours start at different points so they don't move in lockstep. |
 | Each At Its Own Speed | `rf_float_own_speed` | 0.180.0, on by default: each float takes 0.82x to 1.18x the time (a fixed spread by its place on the page), as in the Floating Container. |
 | Stop Floating Under The Mouse | `rf_float_pause_hover` | 0.180.0, on by default, for Always and While it is active: the loop pauses while a mouse points at it (not on touch). |
+| Limit On | `rf_float_edge_sides` | 0.181.0, main containers: All sides (default) or Left / Top / Right / Bottom only. |
 | Edge | `rf_float_edge` (+ `_tablet`, `_mobile`, ...) | 0.180.0, containers only, shown on main (outermost) containers: DIMENSIONS in px, 20 on each side by default, 0 at least. |
 
 The labels follow the Floating Container's (0.180.0).
@@ -54,3 +55,24 @@ Since 0.178.0 no widget plays its own entrance by default (`settings-tabs.md`): 
 ## Check
 
 `node scripts/check-floating-motion.mjs --site DIR --port N`: script loading only where used; Always, hover (and tap on a phone), selected and active; out of step; scrolling effects adding up; reduced motion; no overflow at 390 px; Edit Mode (a saved float plays, the panel's Floating section after Hover animation, a float chosen in the panel plays at once, None and Undo); widgets' entrances off by default; 0.180.0: every widget has the full Floating set, Stop Floating Under The Mouse, the Edge (default, 0, the phone's own, `data-rf-fl-edge` only when changed, Edit Mode: on main containers only, applied at once); screenshots in `/tmp/floating-motion-shots`.
+
+## Absolute widgets kept inside (0.181.0)
+
+The main container's Edge (heading *Keep Inside This Container*: Limit On + Edge) also applies to every element with
+Position: Absolute (`.refraction-absolute`) inside it, except Floating Container items (their canvas has Past The
+Edges):
+
+- Site and preview: `keepInside()` measures each one (its box less its float and its current correction) and moves it
+  back inside with `--rf-edge-x / -y`, drawn by the class `rf-edge` as `translate` (and added into `.rf-fl`'s
+  translate for one that also floats). Its saved offsets stay as they are. Run on start, `load`, fonts ready, resize,
+  `element_ready`, and in Edit Mode every 400 ms (offsets and sizes change there without a new render). Reduced motion
+  turns the floats off, not this.
+- Editor drag (`assets/dev/js/editor/elements/views/behaviors/widget-draggable.js`): on `drag` and `dragstop` the
+  position jQuery UI is about to set goes through the preview's `refractionFloating.limitDrag()`, so the widget stops
+  at the Edge and the offsets written at the drop are inside. While dragged (`dragging()`), no correction is drawn.
+- `Limit On` other than All sides is written in `data-rf-fl-edge` as `"sides"`; the sides not limited have no limit
+  for floats or for Absolute widgets.
+- The script loads on pages with an Absolute element too (`rf_float_assets` conditions, `maybe_enqueue()`).
+
+Check: `check-floating-motion.mjs` (Absolute out at top left shown 20px inside; Right only; phone; reduced motion; a
+drag past the top left stops inside and saves inside offsets).

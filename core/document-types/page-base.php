@@ -86,6 +86,30 @@ abstract class PageBase extends Document {
 			]
 		);
 
+		// 0.181.0: nothing wider than the screen makes the page scroll sideways (Hidden). `clip` keeps sticky elements
+		// working; `hidden` first for browsers without it.
+		$document->add_control(
+			'rf_page_overflow_x',
+			[
+				'label' => esc_html__( 'Overflow', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'Default', 'refraction' ),
+					'hidden' => esc_html__( 'Hidden', 'refraction' ),
+					'auto' => esc_html__( 'Auto', 'refraction' ),
+				],
+				'description' => esc_html__( 'Sideways. Hidden: anything wider than the screen is cut off, so the page never scrolls sideways.', 'refraction' ),
+				'selectors_dictionary' => [
+					'hidden' => 'overflow-x: hidden; overflow-x: clip;',
+					'auto' => 'overflow-x: auto;',
+				],
+				'selectors' => [
+					'html:has(> {{WRAPPER}}), {{WRAPPER}}' => '{{VALUE}}',
+				],
+			]
+		);
+
 		$document->end_injection();
 	}
 

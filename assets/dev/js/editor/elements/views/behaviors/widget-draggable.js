@@ -2,6 +2,7 @@ export default class extends Marionette.Behavior {
 	events() {
 		return {
 			dragstart: 'onDragStart',
+			drag: 'onDrag',
 			dragstop: 'onDragStop',
 		};
 	}
@@ -53,14 +54,33 @@ export default class extends Marionette.Behavior {
 		this.deactivate();
 	}
 
+	/**
+	 * The preview's Floating script (0.181.0), which keeps an element inside its main container's Edge.
+	 */
+	edgeLimiter() {
+		const win = this.$el[ 0 ]?.ownerDocument?.defaultView;
+
+		return win && win.refractionFloating && win.refractionFloating.limitDrag ? win.refractionFloating : null;
+	}
+
 	onDragStart( event ) {
 		event.stopPropagation();
+
+		this.edgeLimiter()?.dragging( this.$el[ 0 ], true );
 
 		this.view.model.trigger( 'request:edit' );
 	}
 
+	// 0.181.0: the main container's Edge holds the dragged element inside it, so the saved offsets stay inside too.
+	onDrag( event, ui ) {
+		this.edgeLimiter()?.limitDrag( this.$el[ 0 ], ui.position );
+	}
+
 	onDragStop( event, ui ) {
 		event.stopPropagation();
+
+		this.edgeLimiter()?.limitDrag( this.$el[ 0 ], ui.position );
+		setTimeout( () => this.edgeLimiter()?.dragging( this.$el[ 0 ], false ), 300 );
 
 		const currentDeviceMode = refractionFrontend.getCurrentDeviceMode(),
 			deviceSuffix = 'desktop' === currentDeviceMode ? '' : '_' + currentDeviceMode,

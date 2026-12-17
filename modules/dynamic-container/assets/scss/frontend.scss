@@ -13,8 +13,12 @@
 
 	margin-left: calc(-1 * var(--rf-dc-xl));
 	margin-right: calc(-1 * var(--rf-dc-xr));
+	// Overflow: Visible (0.181.0): room above and below (--rf-dc-ot) for what sticks out of the items, taken back by a
+	// negative margin so the items stay where they were.
+	margin-top: calc(-1 * var(--rf-dc-ot, 0px));
+	margin-bottom: calc(-1 * var(--rf-dc-ot, 0px));
 	// Padding (0.121.0); 0.120.0's "Room at the row's ends" (--rf-dc-edge) where it was set and Padding is not.
-	padding: var(--rf-dc-pt, 0px) calc(var(--rf-dc-pr, var(--rf-dc-edge, 0px)) + var(--rf-dc-xr)) var(--rf-dc-pb, 0px) calc(var(--rf-dc-pl, var(--rf-dc-edge, 0px)) + var(--rf-dc-xl));
+	padding: calc(var(--rf-dc-pt, 0px) + var(--rf-dc-ot, 0px)) calc(var(--rf-dc-pr, var(--rf-dc-edge, 0px)) + var(--rf-dc-xr)) calc(var(--rf-dc-pb, 0px) + var(--rf-dc-ot, 0px)) calc(var(--rf-dc-pl, var(--rf-dc-edge, 0px)) + var(--rf-dc-xl));
 	scroll-padding-inline: calc(var(--rf-dc-pl, var(--rf-dc-edge, 0px)) + var(--rf-dc-xl)) calc(var(--rf-dc-pr, var(--rf-dc-edge, 0px)) + var(--rf-dc-xr));
 	// The scrolling row: no scrollbar shown (it still scrolls with a swipe, the trackpad or the keyboard).
 	overscroll-behavior-x: contain;
