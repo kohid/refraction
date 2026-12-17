@@ -112,11 +112,11 @@ and there is more to see (hidden in the grid).
   typography and color, current number color and weight, a box (background, padding, border, corners, shadow).
   The default hover look is only for devices that hover (a tapped button keeps `:hover` on touch screens).
 
-## Header, Body and Footer in each item (0.174.0)
+## Items are plain containers (0.180.0)
 
-A new item holds three containers marked by CSS class: `rf-dc-head`, `rf-dc-body`, `rf-dc-foot` (`item_part()`).
-Header and Footer are hidden (`frontend.scss`) until Content > Items > Header container / Footer container
-(`use_header`, `use_footer`) write `display: var(--display, flex)` for them; Footers line up at the bottom
-(`footer_bottom`, default on) gives the footer `margin-top: auto`, so items stretched to the tallest share the footer
-line. Turned off, their content stays (hidden). `assets/js/editor/parts.js`: turning a switch on adds the missing part
-to every item that has none (items made before 0.174.0, or one deleted): the Header first, the Footer last.
+A new item (`item_container()`) is an empty container with padding 20, a 1px #D5D8DC outline and 12px corners, and
+no minimum height: it is as tall as what is put in it. 0.174.0 to 0.179.0 put a Header, a Body and a Footer
+container in each item (CSS classes `rf-dc-head`, `rf-dc-body`, `rf-dc-foot`) with switches `use_header`,
+`use_footer` and `footer_bottom`. 0.180.0 removed those from new items and the switches from the panel (and
+`assets/js/editor/parts.js`); the three settings stay as HIDDEN controls with their selectors, and `frontend.scss`
+still hides Header / Footer by default, so a page saved with them looks the same.

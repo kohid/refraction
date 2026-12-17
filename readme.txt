@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.179.0
+Stable tag: 0.180.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -45,6 +45,11 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.180.0 =
+* Dynamic Container: a new item is an empty container, as tall as what you put in it: no Header, Body and Footer containers inside and no minimum height. The Header / Footer switches are gone from the panel; pages saved with them look the same.
+* Floating (Style > Floating, on every widget and container): the same settings as the Floating Container: Motion, Distance, Rock, Time For One Float, Out Of Step, and new Each At Its Own Speed and Stop Floating Under The Mouse.
+* Floating: a main (outermost) container keeps what floats inside it 20px inside its left, top, right and bottom edges. Change it in the container's Style > Floating > Edge (per screen size, 0 at least).
 
 = 0.179.0 =
 * Highlight Words: words with special characters are highlighted, however the page spells them: apostrophes and quotes (straight or curly), &, accented letters, non-breaking spaces and dashes, on the site and in the editor. A phrase that starts or ends with a symbol (@home, 50%, up!) no longer needs a space beside it.

@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Dynamic_Container extends Widget_Nested_Base {
 
-	/** The CSS classes that mark an item's Header, Body and Footer containers (0.174.0). */
+	/** The CSS classes that marked an item's Header, Body and Footer containers (0.174.0 to 0.179.0, saved pages). */
 	const PARTS = [
 		'head' => 'rf-dc-head',
 		'body' => 'rf-dc-body',
@@ -81,23 +81,9 @@ class Dynamic_Container extends Widget_Nested_Base {
 
 	// ---------------------------------------------------------------- the items
 
-	/** An item's Header, Body or Footer (0.174.0): a container marked by its CSS class, with no room of its own. */
-	private function item_part( string $part, string $title ): array {
-		return [
-			'elType' => 'container',
-			'settings' => [
-				'_title' => $title,
-				'content_width' => 'full',
-				'css_classes' => self::PARTS[ $part ],
-				'padding' => [ 'unit' => 'px', 'top' => '0', 'right' => '0', 'bottom' => '0', 'left' => '0', 'isLinked' => true ],
-			],
-			'elements' => [],
-		];
-	}
-
 	/**
-	 * An item: a container like any other, with a little room and a soft outline to start from. Inside (0.174.0): a
-	 * Header, a Body and a Footer container; the Header and the Footer show when the widget's switches are on.
+	 * An item: a container like any other, with a little room and a soft outline to start from. Empty, and as tall as
+	 * what is put in it (0.180.0: no Header, Body and Footer containers inside, no minimum height).
 	 */
 	private function item_container( int $index ): array {
 		return [
@@ -106,18 +92,13 @@ class Dynamic_Container extends Widget_Nested_Base {
 				/* translators: %d: Item index. */
 				'_title' => sprintf( __( 'Item #%d', 'refraction' ), $index ),
 				'content_width' => 'full',
-				'min_height' => [ 'unit' => 'px', 'size' => 240 ],
 				'padding' => [ 'unit' => 'px', 'top' => '20', 'right' => '20', 'bottom' => '20', 'left' => '20', 'isLinked' => true ],
 				'border_border' => 'solid',
 				'border_width' => [ 'unit' => 'px', 'top' => '1', 'right' => '1', 'bottom' => '1', 'left' => '1', 'isLinked' => true ],
 				'border_color' => '#D5D8DC',
 				'border_radius' => [ 'unit' => 'px', 'top' => '12', 'right' => '12', 'bottom' => '12', 'left' => '12', 'isLinked' => true ],
 			],
-			'elements' => [
-				$this->item_part( 'head', __( 'Header', 'refraction' ) ),
-				$this->item_part( 'body', __( 'Body', 'refraction' ) ),
-				$this->item_part( 'foot', __( 'Footer', 'refraction' ) ),
-			],
+			'elements' => [],
 		];
 	}
 
@@ -170,29 +151,23 @@ class Dynamic_Container extends Widget_Nested_Base {
 			'button_text' => esc_html__( 'Add Item', 'refraction' ),
 		] );
 
-		// 0.174.0: each item holds a Header, a Body and a Footer container; the Header and the Footer show when on.
+		// 0.174.0 to 0.179.0 items held a Header, a Body and a Footer container, shown by these switches. 0.180.0 takes
+		// them out of the panel; they stay as hidden settings so pages saved with them look the same.
 		$parts = '{{WRAPPER}} .rf-dc > .e-con > .%1$s, {{WRAPPER}} .rf-dc > .e-con > .e-con-inner > .%1$s';
 
 		$this->add_control( 'use_header', [
-			'label' => esc_html__( 'Header container', 'refraction' ),
-			'type' => Controls_Manager::SWITCHER,
-			'separator' => 'before',
-			'description' => esc_html__( 'A container at the top of every item, for a picture, a badge or a title. Items made before have one added.', 'refraction' ),
+			'type' => Controls_Manager::HIDDEN,
 			'selectors' => [ sprintf( $parts, self::PARTS['head'] ) => 'display: var(--display, flex);' ],
 		] );
 
 		$this->add_control( 'use_footer', [
-			'label' => esc_html__( 'Footer container', 'refraction' ),
-			'type' => Controls_Manager::SWITCHER,
-			'description' => esc_html__( 'A container at the bottom of every item, for a button or a link.', 'refraction' ),
+			'type' => Controls_Manager::HIDDEN,
 			'selectors' => [ sprintf( $parts, self::PARTS['foot'] ) => 'display: var(--display, flex);' ],
 		] );
 
 		$this->add_control( 'footer_bottom', [
-			'label' => esc_html__( 'Footers line up at the bottom', 'refraction' ),
-			'type' => Controls_Manager::SWITCHER,
+			'type' => Controls_Manager::HIDDEN,
 			'default' => 'yes',
-			'description' => esc_html__( 'Items of different lengths: their footers still sit at the same height, at the bottom of each item.', 'refraction' ),
 			'selectors' => [ sprintf( $parts, self::PARTS['foot'] ) => 'margin-top: auto;' ],
 			'condition' => [ 'use_footer' => 'yes' ],
 		] );

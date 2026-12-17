@@ -11,6 +11,10 @@
  * - nothing floats with reduced motion;
  * - Edit Mode: Style > Floating comes after Hover animation; a float chosen in the panel shows at once, None stops it;
  *   the widgets' own entrances (Image Stack, Ring Diagram, Chart, Stat Card) are off until chosen.
+ * 0.180.0: every widget has Style > Floating; an Always float holds still under the mouse and floats again after; the
+ * main container's Edge (20px each side unless changed, per screen size: site, phone and data-rf-fl-edge only when
+ * changed) keeps the float that far inside it; in Edit Mode the Edge shows on main containers only and a change to it
+ * applies at once.
  *
  * Usage: node scripts/check-floating-motion.mjs [--site /tmp/rf-fl-site] [--port 8966] [--shots /tmp/floating-motion-shots]
  */
@@ -126,6 +130,13 @@ async function main() {
 			box( 'flb0006', { min_height: { unit: 'px', size: 900 } }, [ w( 'flplain', 'heading', { title: 'Still' } ) ] ),
 		] );
 		const plain = page( 'Not floating', [ box( 'flp0001', {}, [ w( 'flp0002', 'heading', { title: 'Plain' } ) ] ) ] );
+		const flatTop = { flex_align_items: 'flex-start', min_height: { unit: 'px', size: 300 }, padding: { unit: 'px', top: '10', right: '10', bottom: '10', left: '10', isLinked: true } };
+		const bob30 = { rf_float: 'bob', rf_float_distance: { unit: 'px', size: 30 }, rf_float_duration: { unit: 'px', size: 1.5 }, rf_float_own_speed: '', rf_float_tilt: { unit: 'px', size: 0 } };
+		const edges = page( 'Floating edges', [
+			box( 'fledg00', flatTop, [ w( 'fledg01', 'heading', { title: 'Default edge', ...bob30 } ) ] ),
+			box( 'fledg10', { ...flatTop, rf_float_edge: { unit: 'px', top: '0', right: '0', bottom: '0', left: '0', isLinked: true }, rf_float_edge_mobile: { unit: 'px', top: '5', right: '5', bottom: '5', left: '5', isLinked: true } }, [ w( 'fledg11', 'heading', { title: 'Edge 0 (phone 5)', ...bob30 } ) ] ),
+			box( 'fledg20', {}, [ { id: 'fledgin', elType: 'container', isInner: true, settings: {}, elements: [ w( 'fledg21', 'heading', { title: 'Inside an inner container' } ) ] } ] ),
+		] );
 		const entrances = page( 'Entrances off', [ box( 'fle0001', {}, [ w( 'fle0002', 'heading', { title: 'Entrances' } ) ] ) ] );
 
 		const ctx = await browser.newContext( { viewport: { width: 1200, height: 900 } } );
@@ -146,6 +157,15 @@ async function main() {
 		check( 'always', 'a heading set to float always moves up and down (and only up and down)', s1[ 0 ].cls && s1[ 0 ].on && spread( s1, 'y' ) > 6 && spread( s1, 'x' ) < 0.01 && /px/.test( s1[ 0 ].translate ), JSON.stringify( s1.map( ( x ) => [ x.y, x.translate ] ) ) );
 		const both = await Promise.all( [ fl( a1 ), fl( a2 ) ] );
 		check( 'always', 'two neighbours float out of step', Math.abs( both[ 0 ].y - both[ 1 ].y ) > 1, JSON.stringify( both.map( ( x ) => x.y ) ) );
+
+		// 0.180.0: an Always float holds still under the mouse, and floats again after.
+		await a1.hover( { force: true } );
+		await sleep( 300 );
+		const held = await samples( a1, 4, 150 );
+		await p.mouse.move( 5, 5 );
+		await sleep( 500 );
+		const freed = await samples( a1, 5, 150 );
+		check( 'under the mouse', 'an Always float holds still while pointed at, and floats again after', spread( held, 'y' ) < 0.01 && spread( freed, 'y' ) > 4, JSON.stringify( { held: held.map( ( x ) => x.y ), freed: freed.map( ( x ) => x.y ) } ) );
 
 		// Hover.
 		const hov = p.locator( '.refraction-element-flhov01' );
@@ -188,6 +208,19 @@ async function main() {
 		const scrS = await samples( scr, 5, 150 );
 		check( 'scrolling effects', 'an element that also moves with the scroll keeps floating: both add up in its translate', /var\(--rf-fl-y/.test( inline ) && spread( scrS, 'y' ) > 4, JSON.stringify( { inline, y: scrS.map( ( x ) => x.y ) } ) );
 
+		// 0.180.0: the main container's Edge.
+		await p.goto( edges.url, { waitUntil: 'load' } );
+		await sleep( 700 );
+		const eDef = await samples( p.locator( '.refraction-element-fledg01' ), 12, 130 );
+		const eZero = await samples( p.locator( '.refraction-element-fledg11' ), 12, 130 );
+		const attrs = await p.evaluate( () => [ 'fledg00', 'fledg10' ].map( ( id ) => document.querySelector( `.refraction-element-${ id }` ).getAttribute( 'data-rf-fl-edge' ) ) );
+		check( 'edge', 'Edge 20 (unchanged) with 10px padding: the float never goes above where it rests, but still floats its 30px down', Math.min( ...eDef.map( ( x ) => x.y ) ) > -0.5 && Math.max( ...eDef.map( ( x ) => x.y ) ) > 20, JSON.stringify( eDef.map( ( x ) => x.y ) ) );
+		check( 'edge', 'Edge 0: it floats up to the container\'s edge (10px), no further', Math.min( ...eZero.map( ( x ) => x.y ) ) < -7 && Math.min( ...eZero.map( ( x ) => x.y ) ) > -10.5, JSON.stringify( eZero.map( ( x ) => x.y ) ) );
+		check( 'edge', 'only a changed Edge is written on the page (data-rf-fl-edge)', null === attrs[ 0 ] && /"":\[0,0,0,0\]/.test( attrs[ 1 ] || '' ) && /_mobile/.test( attrs[ 1 ] || '' ), JSON.stringify( attrs ) );
+		await p.screenshot( { path: join( SHOTS, 'edges.png' ) } );
+		await p.goto( demo.url, { waitUntil: 'load' } );
+		await sleep( 600 );
+
 		check( 'plain', 'an element without a float does not move', ! ( await fl( p.locator( '.refraction-element-flplain' ) ) ).cls );
 		await p.evaluate( () => window.scrollTo( 0, 0 ) );
 		await sleep( 300 );
@@ -209,6 +242,10 @@ async function main() {
 		await sleep( 1100 );
 		const tapOff = await fl( th );
 		check( 'phone', 'a tap starts a hover float, a tap elsewhere stops it', tapOn[ 0 ].on && spread( tapOn, 'x' ) > 6 && ! tapOff.on, JSON.stringify( { on: tapOn.map( ( x ) => x.x ), off: tapOff } ) );
+		await t.goto( edges.url, { waitUntil: 'load' } );
+		await sleep( 700 );
+		const ePhone = await samples( t.locator( '.refraction-element-fledg11' ), 12, 130 );
+		check( 'phone', 'the phone\'s own Edge (5px) applies: it floats up 5px, no further', Math.min( ...ePhone.map( ( x ) => x.y ) ) < -3 && Math.min( ...ePhone.map( ( x ) => x.y ) ) > -5.5, JSON.stringify( ePhone.map( ( x ) => x.y ) ) );
 		const overflow = await t.evaluate( () => document.documentElement.scrollWidth - window.innerWidth );
 		check( 'phone', 'nothing is wider than the screen', overflow <= 0, overflow );
 		await t.evaluate( () => window.scrollTo( 0, 0 ) );
@@ -275,6 +312,41 @@ async function main() {
 		await ed.evaluate( () => $e.run( 'document/history/undo' ) );
 		await sleep( 900 );
 		check( 'edit mode', 'Undo brings the float back', ( await fl( pv.locator( '.refraction-element-flplain' ) ) ).cls );
+
+		// 0.180.0: the Edge in the panel, on main containers only, and applied at once.
+		await ed.goto( `${ BASE }/wp-admin/post.php?post=${ edges.id }&action=refraction`, { timeout: 120000 } );
+		await ed.waitForFunction( () => window.refraction?.documents?.getCurrent?.()?.container?.children?.length > 0 && document.querySelector( '#refraction-panel' ), null, { timeout: 120000 } );
+		await sleep( 2500 );
+		const edgeShown = async ( id ) => {
+			await ed.evaluate( ( cid ) => {
+				const c = refraction.getContainer( cid );
+				$e.run( 'panel/editor/open', { model: c.model, view: c.view } );
+			}, id );
+			await sleep( 1000 );
+			await ed.locator( '.refraction-tab-control-style a, .refraction-tab-control-style' ).first().click();
+			await sleep( 600 );
+			await ed.locator( '.refraction-control-section_rf_float' ).click();
+			await sleep( 600 );
+			return ed.evaluate( () => {
+				const c = document.querySelector( '.refraction-control-rf_float_edge' );
+				return !! c && null !== c.offsetParent;
+			} );
+		};
+		const onMain = await edgeShown( 'fledg00' );
+		await ed.locator( '.refraction-control-rf_float_edge' ).scrollIntoViewIfNeeded();
+		await sleep( 300 );
+		await ed.screenshot( { path: join( SHOTS, 'editor-edge.png' ) } );
+		const onInner = await edgeShown( 'fledgin' );
+		check( 'edit mode', 'the Edge shows in a main container\'s Floating section, not in an inner container\'s', onMain && ! onInner, JSON.stringify( { onMain, onInner } ) );
+		const edBefore = await samples( pv.locator( '.refraction-element-fledg01' ), 12, 130 );
+		await ed.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'fledg00' ), settings: { rf_float_edge: { unit: 'px', top: '0', right: '0', bottom: '0', left: '0', isLinked: true } } } ) );
+		await sleep( 500 );
+		const edAfter = await samples( pv.locator( '.refraction-element-fledg01' ), 12, 130 );
+		check( 'edit mode', 'the preview keeps the Edge (20px), and a new Edge (0) applies at once', Math.min( ...edBefore.map( ( x ) => x.y ) ) > -0.5 && Math.min( ...edAfter.map( ( x ) => x.y ) ) < -7, JSON.stringify( { before: edBefore.map( ( x ) => x.y ), after: edAfter.map( ( x ) => x.y ) } ) );
+
+		// Every widget has Style > Floating.
+		const all = JSON.parse( wp( [ 'eval', '$w = \\Refraction\\Plugin::$instance->widgets_manager->get_widget_types(); $miss = []; foreach ( $w as $n => $o ) { if ( 0 !== strpos( $n, "common" ) && ! isset( $o->get_controls()["rf_float"], $o->get_controls()["rf_float_pause_hover"] ) ) { $miss[] = $n; } } echo wp_json_encode( [ "n" => count( $w ), "miss" => $miss ] );' ] ) );
+		check( 'all widgets', 'every widget has Style > Floating with the full set', all.n > 100 && ! all.miss.length, JSON.stringify( all ) );
 
 		// Entrances are off until chosen.
 		await ed.goto( `${ BASE }/wp-admin/post.php?post=${ entrances.id }&action=refraction`, { timeout: 120000 } );

@@ -15,8 +15,8 @@
  * Mode an item can be copied (menu and Ctrl+C), pasted on an item as a new item after it, and its style pasted.
  * 0.174.0: Slide controls (Previous, Play / Pause, Next, a count): inside at one of nine places or outside below or
  * above, Next / Previous / looping, Play and Pause, playing when the page opens, own icons, hidden in the grid, phones;
- * each item's Header, Body and Footer containers (Header and Footer shown by their switches, footers lined up; turned
- * on in Edit Mode, an item without one gets one).
+ * pages saved with an item's Header, Body and Footer containers (0.174.0 to 0.179.0) still show them. 0.180.0: a new
+ * item is an empty container with no minimum height, and the panel has no Header / Footer switches.
  *
  * Usage: node scripts/check-dynamic-container.mjs [--site /tmp/rf-dc-site] [--port 8964] [--shots /tmp/dc-shots]
  */
@@ -356,7 +356,7 @@ async function main() {
 		await pg.screenshot( { path: join( SHOTS, 'controls-phone.png' ) } );
 		await ctx.close();
 
-		// ------------------------------------------------------------ 0.174.0: Header, Body and Footer
+		// ------------------------------------------------------------ pages saved with Header, Body and Footer (0.174.0 to 0.179.0)
 		const partState = ( pg ) => pg.evaluate( () => [ ...document.querySelector( '.rf-dc' ).children ].map( ( item ) => {
 			const show = ( css ) => {
 				const el = item.querySelector( `.${ css }` );
@@ -506,10 +506,10 @@ async function main() {
 			$e.run( 'document/repeater/insert', { container: el, name: 'items', model: { item_title: 'Item #4' } } );
 			await new Promise( ( r ) => setTimeout( r, 1500 ) );
 			const last = el.children[ el.children.length - 1 ];
-			return { count: el.children.length, border: last.model.get( 'settings' ).get( 'border_border' ), minHeight: ( last.model.get( 'settings' ).get( 'min_height' ) || {} ).size };
+			return { count: el.children.length, border: last.model.get( 'settings' ).get( 'border_border' ), minHeight: ( last.model.get( 'settings' ).get( 'min_height' ) || {} ).size || 0, inside: last.children.length };
 		} );
 		ed = await edLayout();
-		check( 'editor', 'Add Item gives a fourth container like the others (outline, height) and the preview shows it', 4 === added.count && 'solid' === added.border && 240 === added.minHeight && 4 === ed.items, JSON.stringify( { added, ed } ) );
+		check( 'editor', 'Add Item gives a fourth container like the others (outline), empty and with no minimum height, and the preview shows it', 4 === added.count && 'solid' === added.border && 0 === added.minHeight && 0 === added.inside && 4 === ed.items, JSON.stringify( { added, ed } ) );
 
 		// As a person would: the widget's panel open on Entrance, a choice in its Animation list.
 		await p.evaluate( async () => {
@@ -629,24 +629,20 @@ async function main() {
 			check( 'editor', 'in the preview the row is dragged with the mouse too', sl > 150, JSON.stringify( { sl, box } ) );
 		}
 
-		// 0.174.0: a new item holds a Header, a Body and a Footer; the switches show them; an item without one gets one.
-		const edParts = await p.evaluate( async () => {
+		// 0.180.0: a new item is an empty container, as tall as what is in it; no Header / Footer switches in the panel.
+		const edParts = await p.evaluate( () => {
 			const el = refraction.getContainer( window.__dc );
-			const css = ( item ) => item.children.map( ( c ) => c.settings.get( 'css_classes' ) ).join( ',' );
-			const fresh = css( el.children[ 1 ] );
-			const headOf = ( item ) => item.children.find( ( c ) => /rf-dc-head/.test( c.settings.get( 'css_classes' ) || '' ) );
-			const shown = ( item ) => {
-				const head = headOf( item );
-				return head ? 'none' !== getComputedStyle( head.view.el ).display : null;
+			const fresh = el.children[ 1 ];
+			const controls = el.model.get( 'settings' ).controls || {};
+			return {
+				inside: fresh.children.length,
+				minHeight: ( fresh.settings.get( 'min_height' ) || {} ).size || 0,
+				// The editor's own "drop a widget here" area fills an empty item; the item itself has no minimum.
+				cssMin: getComputedStyle( fresh.view.el ).minHeight,
+				switches: [ 'use_header', 'use_footer', 'footer_bottom' ].filter( ( k ) => controls[ k ] && 'hidden' !== controls[ k ].type ),
 			};
-			const before = shown( el.children[ 1 ] );
-			$e.run( 'document/elements/delete', { container: headOf( el.children[ 0 ] ) } );
-			$e.run( 'document/elements/settings', { container: el, settings: { use_header: 'yes' } } );
-			await new Promise( ( r ) => setTimeout( r, 800 ) );
-			return { fresh, before, after: shown( el.children[ 1 ] ), readded: !! headOf( el.children[ 0 ] ) && 0 === el.children[ 0 ].children.indexOf( headOf( el.children[ 0 ] ) ), every: el.children.every( ( item ) => !! headOf( item ) ) };
 		} );
-		check( 'editor', 'a new item holds a Header, a Body and a Footer container; the Header is hidden until switched on, then shows at once', 'rf-dc-head,rf-dc-body,rf-dc-foot' === edParts.fresh && false === edParts.before && true === edParts.after, JSON.stringify( edParts ) );
-		check( 'editor', 'switching Header on adds one, first, to an item that has none', edParts.readded && edParts.every, JSON.stringify( edParts ) );
+		check( 'editor', 'a new item is an empty container with no minimum height, and the panel has no Header / Footer switches', 0 === edParts.inside && 0 === edParts.minHeight && [ 'auto', '0px' ].includes( edParts.cssMin ) && 0 === edParts.switches.length, JSON.stringify( edParts ) );
 
 		// 0.174.0: slide controls in the preview, shown as soon as they are switched on, and working.
 		await p.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( window.__dc ), settings: { sc_show: 'yes' } } ) );

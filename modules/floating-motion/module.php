@@ -24,6 +24,9 @@ class Module extends BaseModule {
 
 	const SCRIPT = 'refraction-floating-motion';
 
+	/** The main container's Edge (0.180.0), responsive: rf_float_edge, rf_float_edge_tablet, ... */
+	const EDGE = 'rf_float_edge';
+
 	public function get_name() {
 		return 'floating-motion';
 	}
@@ -38,6 +41,8 @@ class Module extends BaseModule {
 		add_action( 'refraction/frontend/after_register_scripts', [ $this, 'register_assets' ] );
 		add_action( 'refraction/preview/enqueue_scripts', [ $this, 'enqueue_for_preview' ] );
 		add_action( 'refraction/frontend/before_render', [ $this, 'maybe_enqueue' ] );
+		add_action( 'refraction/frontend/container/before_render', [ $this, 'edge_attribute' ] );
+		add_action( 'refraction/editor/after_enqueue_scripts', [ $this, 'editor_assets' ] );
 	}
 
 	/** The motions, by what they look like. */
@@ -86,15 +91,16 @@ class Module extends BaseModule {
 			],
 		] );
 		$element->add_control( 'rf_float', $js + [
-			'label' => esc_html__( 'Float', 'refraction' ),
+			// Not "Motion": Floating Container's own item float and Deco Blob already use that label.
+			'label' => esc_html__( 'Floating Motion', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
 			'default' => '',
 			'options' => self::motions(),
-			'description' => esc_html__( 'A gentle, endless motion. It plays in the editor too; visitors who ask for less motion see it still.', 'refraction' ),
+			'description' => esc_html__( 'Plays in the editor too. Visitors who ask for less motion see it still.', 'refraction' ),
 		] );
 		$on = [ 'rf_float!' => '' ];
 		$element->add_control( 'rf_float_when', $js + [
-			'label' => esc_html__( 'Floats', 'refraction' ),
+			'label' => esc_html__( 'When It Floats', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
 			'default' => 'always',
 			'options' => self::states(),
@@ -108,7 +114,7 @@ class Module extends BaseModule {
 			'condition' => [ 'rf_float' => $moves ],
 		] );
 		$element->add_control( 'rf_float_grow', $js + [
-			'label' => esc_html__( 'Grows by (%)', 'refraction' ),
+			'label' => esc_html__( 'Grows By (%)', 'refraction' ),
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 1, 'max' => 25, 'step' => 0.5 ] ],
 			'default' => [ 'unit' => 'px', 'size' => 4 ],
@@ -119,24 +125,113 @@ class Module extends BaseModule {
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 0, 'max' => 20, 'step' => 0.5 ] ],
 			'default' => [ 'unit' => 'px', 'size' => 0 ],
-			'description' => esc_html__( 'A turn back and forth while floating. 0: none (Rock turns 4° then).', 'refraction' ),
+			'description' => esc_html__( 'A little turn back and forth while floating. 0: none (Rock turns 4° then).', 'refraction' ),
 			'condition' => [ 'rf_float!' => [ '', 'breathe' ] ],
 		] );
 		$element->add_control( 'rf_float_duration', $js + [
-			'label' => esc_html__( 'Time for one float (s)', 'refraction' ),
+			'label' => esc_html__( 'Time For One Float (s)', 'refraction' ),
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 0.5, 'max' => 20, 'step' => 0.5 ] ],
 			'default' => [ 'unit' => 'px', 'size' => 4 ],
 			'condition' => $on,
 		] );
 		$element->add_control( 'rf_float_out_of_step', $js + [
-			'label' => esc_html__( 'Out of step with the others', 'refraction' ),
+			'label' => esc_html__( 'Out Of Step', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
 			'default' => 'yes',
-			'description' => esc_html__( 'Floating elements next to each other start at different points of their float, so they never move together.', 'refraction' ),
+			'description' => esc_html__( 'Each element at a different point of its float, so they never move together.', 'refraction' ),
 			'condition' => $on,
 		] );
+		// 0.180.0: the rest of the Floating Container's set.
+		$element->add_control( 'rf_float_own_speed', $js + [
+			'label' => esc_html__( 'Each At Its Own Speed', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'description' => esc_html__( 'Each float takes a little more or less time than the others.', 'refraction' ),
+			'condition' => $on,
+		] );
+		$element->add_control( 'rf_float_pause_hover', $js + [
+			'label' => esc_html__( 'Stop Floating Under The Mouse', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'description' => esc_html__( 'It holds still while pointed at, so its links are easy to click.', 'refraction' ),
+			'condition' => [ 'rf_float!' => '', 'rf_float_when' => [ 'always', 'active' ] ],
+		] );
+
+		if ( 'container' === $element->get_name() ) {
+			$this->register_edge_control( $element );
+		}
+
 		$element->end_controls_section();
+	}
+
+	/**
+	 * 0.180.0: a main (outermost) container keeps what floats inside it this far inside its edges. Shown on main
+	 * containers only (the editor hides it on inner ones, see editor_assets()). 20px on each side to start, 0 at least.
+	 *
+	 * @param \Refraction\Controls_Stack $element The container.
+	 */
+	private function register_edge_control( $element ) {
+		$element->add_responsive_control( self::EDGE, [
+			'label' => esc_html__( 'Edge', 'refraction' ),
+			'type' => Controls_Manager::DIMENSIONS,
+			'size_units' => [ 'px' ],
+			'separator' => 'before',
+			'render_type' => 'none',
+			'default' => self::edge_default(),
+			'description' => esc_html__( 'Main container: what floats inside it never goes nearer its edges than this (left, top, right and bottom). 0 at least.', 'refraction' ),
+		] );
+	}
+
+	/** The Edge to start with: 20px on each side. */
+	public static function edge_default(): array {
+		return [ 'unit' => 'px', 'top' => '20', 'right' => '20', 'bottom' => '20', 'left' => '20', 'isLinked' => true ];
+	}
+
+	/**
+	 * Site: a main container whose Edge was changed carries it (every screen size) in data-rf-fl-edge, for the script;
+	 * one left at 20px on every side carries nothing (the script's own default).
+	 *
+	 * @param \Refraction\Controls_Stack $element The container.
+	 */
+	public function edge_attribute( $element ) {
+		if ( $element->get_data( 'isInner' ) ) {
+			return;
+		}
+
+		$raw = $element->get_data( 'settings' );
+		$edge = [];
+
+		foreach ( (array) $raw as $key => $value ) {
+			if ( 0 !== strpos( $key, self::EDGE ) || ! is_array( $value ) ) {
+				continue;
+			}
+
+			$sides = [];
+
+			foreach ( [ 'top', 'right', 'bottom', 'left' ] as $side ) {
+				$sides[] = isset( $value[ $side ] ) && '' !== $value[ $side ] && is_numeric( $value[ $side ] ) ? max( 0.0, (float) $value[ $side ] ) : null;
+			}
+
+			if ( self::EDGE === $key && [ 20.0, 20.0, 20.0, 20.0 ] === $sides ) {
+				continue;
+			}
+
+			// 0 is a value too (array_filter() would drop it).
+			if ( in_array( true, array_map( 'is_float', $sides ), true ) ) {
+				$edge[ substr( $key, strlen( self::EDGE ) ) ] = $sides;
+			}
+		}
+
+		if ( $edge ) {
+			$element->add_render_attribute( '_wrapper', 'data-rf-fl-edge', wp_json_encode( $edge ) );
+		}
+	}
+
+	/** Editor: the Edge shows on main containers only (an inner container's panel hides it). */
+	public function editor_assets() {
+		$css = '.rf-fl-inner-con .refraction-control-' . self::EDGE . '{display:none!important}';
+		wp_add_inline_script( 'refraction-editor', "window.addEventListener('refraction/init',function(){var st=document.createElement('style');st.textContent=" . wp_json_encode( $css ) . ";document.head.appendChild(st);refraction.hooks.addAction('panel/open_editor/container',function(panel,model){var el=document.getElementById('refraction-panel');if(el){el.classList.toggle('rf-fl-inner-con',!!model.get('isInner'));}});});" );
 	}
 
 	public function register_assets() {

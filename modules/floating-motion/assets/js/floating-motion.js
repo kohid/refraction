@@ -13,6 +13,11 @@
  *
  * On the site the settings come from the element's data-settings; in the editor's preview from its live settings, and
  * a change starts it again at once.
+ *
+ * 0.180.0: Each At Its Own Speed (each float takes 0.82x to 1.18x the time), Stop Floating Under The Mouse (it holds
+ * still while pointed at), and the main container's Edge: an element never floats nearer the edges of the outermost
+ * container it sits in than its Edge (20px on each side unless changed, per screen size). The float's reach towards an
+ * edge is scaled down to the room left there, so it stays smooth.
  */
 import { animate } from 'animejs/animation';
 
@@ -102,8 +107,118 @@ import { animate } from 'animejs/animation';
 			tilt: 'rock' === s.rf_float && ! tilt ? 4 : tilt,
 			duration: num( s.rf_float_duration, 4, 0.5, 60 ) * 1000,
 			outOfStep: 'yes' === ( s.rf_float_out_of_step ?? 'yes' ),
+			ownSpeed: 'yes' === ( s.rf_float_own_speed ?? 'yes' ),
+			// Not for "while the pointer is on it" or "once clicked": those start under the mouse.
+			pauseHover: [ 'always', 'active' ].includes( s.rf_float_when || 'always' ) && 'yes' === ( s.rf_float_pause_hover ?? 'yes' ),
 		};
 	}
+
+	// ---------------------------------------------------------------- the main container's Edge
+
+	const SIDES = [ 'top', 'right', 'bottom', 'left' ];
+	const EDGE = 'rf_float_edge';
+
+	/**
+	 * The outermost container the element sits in (none for a main container itself).
+	 * @param {HTMLElement} el The element.
+	 */
+	function mainOf( el ) {
+		let main = null;
+		let node = el.parentElement;
+
+		while ( node ) {
+			node = node.closest( '.e-con, .refraction-section' );
+
+			if ( node ) {
+				main = node;
+				node = node.parentElement;
+			}
+		}
+
+		return main;
+	}
+
+	/**
+	 * The main container's Edge for the screen size shown, in px: [ top, right, bottom, left ], 20 each unless changed.
+	 * @param {HTMLElement} main The main container.
+	 */
+	function edgeOf( main ) {
+		let settings = {};
+
+		if ( editing ) {
+			settings = settingsOf( main );
+		} else {
+			try {
+				const saved = JSON.parse( main.getAttribute( 'data-rf-fl-edge' ) || '{}' ) || {};
+
+				Object.keys( saved ).forEach( ( suffix ) => {
+					settings[ EDGE + suffix ] = {};
+					SIDES.forEach( ( side, i ) => settings[ EDGE + suffix ][ side ] = null === saved[ suffix ][ i ] ? '' : saved[ suffix ][ i ] );
+				} );
+			} catch ( e ) {}
+
+			if ( ! settings[ EDGE ] ) {
+				settings[ EDGE ] = { top: 20, right: 20, bottom: 20, left: 20 };
+			}
+		}
+
+		return SIDES.map( ( side ) => {
+			let v;
+
+			try {
+				v = window.refractionFrontend.utils.controls.getResponsiveControlValue( settings, EDGE, side );
+			} catch ( e ) {
+				v = settings[ EDGE ] ? settings[ EDGE ][ side ] : '';
+			}
+
+			const n = parseFloat( v );
+
+			return Number.isFinite( n ) ? Math.max( 0, n ) : 20;
+		} );
+	}
+
+	/**
+	 * The room the element has to float towards each edge: the main container's box less its Edge, around where the
+	 * element rests (its box less the float drawn now).
+	 * @param {Object} f The floating element.
+	 */
+	function measure( f ) {
+		const main = mainOf( f.el );
+
+		if ( ! main ) {
+			f.room = null;
+			return;
+		}
+
+		const r = f.el.getBoundingClientRect();
+
+		// Hidden for now (a closed tab, a popup): measured again when it comes into view.
+		if ( ! r.width && ! r.height ) {
+			f.room = null;
+			return;
+		}
+
+		const [ top, right, bottom, left ] = edgeOf( main );
+		const box = main.getBoundingClientRect();
+		const x = f.cur ? f.cur.x : 0;
+		const y = f.cur ? f.cur.y : 0;
+
+		f.room = {
+			left: Math.max( 0, r.left - x - ( box.left + left ) ),
+			right: Math.max( 0, box.right - right - ( r.right - x ) ),
+			top: Math.max( 0, r.top - y - ( box.top + top ) ),
+			bottom: Math.max( 0, box.bottom - bottom - ( r.bottom - y ) ),
+		};
+	}
+
+	/**
+	 * The float's reach on one axis, scaled down on the side where there is less room than the distance.
+	 * @param {number} v    The offset, from -distance to distance.
+	 * @param {number} d    The distance.
+	 * @param {number} less The room on the negative side.
+	 * @param {number} more The room on the positive side.
+	 */
+	const reach = ( v, d, less, more ) => v * Math.min( 1, ( v > 0 ? more : less ) / ( d || 1 ) );
 
 	function draw( f ) {
 		const { cfg, el } = f;
@@ -111,9 +226,17 @@ import { animate } from 'animejs/animation';
 		const [ x, y ] = PATHS[ cfg.motion ]( a );
 		const k = f.amp.k;
 		const turn = 'rock' === cfg.motion ? Math.sin( a ) : Math.cos( a );
+		let dx = x * cfg.distance * k;
+		let dy = y * cfg.distance * k;
 
-		el.style.setProperty( '--rf-fl-x', ( x * cfg.distance * k ).toFixed( 2 ) + 'px' );
-		el.style.setProperty( '--rf-fl-y', ( y * cfg.distance * k ).toFixed( 2 ) + 'px' );
+		if ( f.room ) {
+			dx = reach( dx, cfg.distance, f.room.left, f.room.right );
+			dy = reach( dy, cfg.distance, f.room.top, f.room.bottom );
+		}
+
+		f.cur = { x: dx, y: dy };
+		el.style.setProperty( '--rf-fl-x', dx.toFixed( 2 ) + 'px' );
+		el.style.setProperty( '--rf-fl-y', dy.toFixed( 2 ) + 'px' );
 		el.style.setProperty( '--rf-fl-r', ( turn * cfg.tilt * k ).toFixed( 3 ) + 'deg' );
 		el.style.setProperty( '--rf-fl-s', 'breathe' === cfg.motion ? ( 1 + ( ( 0.5 - ( 0.5 * Math.cos( a ) ) ) * cfg.grow * k ) ).toFixed( 4 ) : '1' );
 	}
@@ -135,7 +258,7 @@ import { animate } from 'animejs/animation';
 			f.ease.pause();
 		}
 
-		if ( on && ! f.offScreen ) {
+		if ( on && canRun( f ) ) {
 			f.loop.play();
 		}
 
@@ -151,6 +274,9 @@ import { animate } from 'animejs/animation';
 			},
 		} );
 	}
+
+	// Off screen or held under the mouse, the loop waits.
+	const canRun = ( f ) => ! f.offScreen && ! f.paused;
 
 	function isActive( el ) {
 		try {
@@ -188,7 +314,12 @@ import { animate } from 'animejs/animation';
 
 				if ( f.offScreen ) {
 					f.loop.pause();
-				} else if ( f.on ) {
+					return;
+				}
+
+				measure( f );
+
+				if ( f.on && canRun( f ) ) {
 					f.loop.play();
 				}
 			}
@@ -218,9 +349,12 @@ import { animate } from 'animejs/animation';
 		const state = { t: 0 };
 		const f = { el, cfg, state, amp: { k: 0 }, on: false, offScreen: false, phase: cfg.outOfStep ? spread( index, 0.381966 ) : 0 };
 
-		f.loop = animate( state, { t: 1, duration: cfg.duration, ease: 'linear', loop: true, autoplay: false, onUpdate: () => draw( f ) } );
+		const duration = cfg.ownSpeed ? cfg.duration * ( 0.82 + ( 0.36 * spread( index, 0.618034 ) ) ) : cfg.duration;
+
+		f.loop = animate( state, { t: 1, duration, ease: 'linear', loop: true, autoplay: false, onUpdate: () => draw( f ) } );
 		floats.set( el, f );
 		el.classList.add( 'rf-fl' );
+		measure( f );
 		draw( f );
 		viewport.observe( el );
 		refresh( f );
@@ -277,9 +411,16 @@ import { animate } from 'animejs/animation';
 		}
 
 		floatingAround( event.target ).forEach( ( f ) => {
-			if ( 'hover' === f.cfg.when && ( ! event.relatedTarget || ! f.el.contains( event.relatedTarget ) ) ) {
+			if ( event.relatedTarget && f.el.contains( event.relatedTarget ) ) {
+				return;
+			}
+
+			if ( 'hover' === f.cfg.when ) {
 				f.hovered = true;
 				refresh( f );
+			} else if ( f.cfg.pauseHover && 'mouse' === event.pointerType ) {
+				f.paused = true;
+				f.loop.pause();
 			}
 		} );
 	} );
@@ -290,9 +431,19 @@ import { animate } from 'animejs/animation';
 		}
 
 		floatingAround( event.target ).forEach( ( f ) => {
-			if ( 'hover' === f.cfg.when && ( ! event.relatedTarget || ! f.el.contains( event.relatedTarget ) ) ) {
+			if ( event.relatedTarget && f.el.contains( event.relatedTarget ) ) {
+				return;
+			}
+
+			if ( 'hover' === f.cfg.when ) {
 				f.hovered = false;
 				refresh( f );
+			} else if ( f.paused ) {
+				f.paused = false;
+
+				if ( f.on && canRun( f ) ) {
+					f.loop.play();
+				}
 			}
 		} );
 	} );
@@ -395,7 +546,17 @@ import { animate } from 'animejs/animation';
 
 			container.settings.rfFloatWatched = true;
 			container.settings.on( 'change', ( model ) => {
-				if ( ! Object.keys( model.changed || {} ).some( ( key ) => 0 === key.indexOf( 'rf_float' ) ) ) {
+				const keys = Object.keys( model.changed || {} );
+
+				if ( ! keys.some( ( key ) => 0 === key.indexOf( 'rf_float' ) ) ) {
+					return;
+				}
+
+				if ( keys.some( ( key ) => 0 === key.indexOf( EDGE ) ) ) {
+					remeasure();
+				}
+
+				if ( ! keys.some( ( key ) => 0 === key.indexOf( 'rf_float' ) && 0 !== key.indexOf( EDGE ) ) ) {
 					return;
 				}
 
@@ -407,6 +568,22 @@ import { animate } from 'animejs/animation';
 			} );
 		} catch ( e ) {}
 	}
+
+	/** The room again, after the layout changed (a resize, a phone view, pictures loaded, an Edge changed). */
+	function remeasure() {
+		floats.forEach( ( f ) => {
+			measure( f );
+			draw( f );
+		} );
+	}
+
+	let resizeTimer = 0;
+
+	window.addEventListener( 'resize', () => {
+		window.clearTimeout( resizeTimer );
+		resizeTimer = window.setTimeout( remeasure, 150 );
+	} );
+	window.addEventListener( 'load', remeasure );
 
 	const start = () => {
 		if ( editing ) {
@@ -427,5 +604,5 @@ import { animate } from 'animejs/animation';
 		start();
 	}
 
-	window.refractionFloating = { setup, scan };
+	window.refractionFloating = { setup, scan, remeasure };
 }() );
