@@ -6,6 +6,10 @@ empty Container (all a container's settings) to fill with any widgets. Module `m
 
 ## Placing the items
 
+- A new item (0.183.0) has no Width and no Min Height: it is the size of what it holds (the stylesheet gives items
+  `--width: auto`, which the item's own Width setting overrides). In the editor an empty item keeps 240px of room so it
+  can be seen and filled; on the site an empty item is only its padding.
+
 - Each item is placed by its **own** Advanced > Position (Absolute, Horizontal / Vertical Orientation and Offset, per
   screen size), in % of the canvas to start. Nothing is duplicated in the widget's panel.
 - In the editor's preview each free item has a round **grip** at its top left (a layer next to the canvas, built by the
@@ -31,8 +35,10 @@ restarts when the items change there.
 ## Hover (Style > Hover)
 
 CSS only, under `@media (hover: hover)` (a tap on a phone leaves nothing behind): Lift, Grow, Turn, Comes to the front,
-The others fade to, Speed. The values are registered custom properties (`@property`) so they ease. The item's colors and
-shadow on hover are its own (Style > Background / Border > Hover); a new item starts with a deeper hover shadow.
+The others fade to, Speed. The values are registered custom properties (`@property`) so they ease. Since 0.183.0 nothing
+moves until the person sets it (Lift 0, Grow 100%), and new items have no hover shadow: the hover, the entrance and the
+reveal are the person's choice, here or on each item (Advanced > Motion Effects: Entrance animation, Reveal, Hover
+animation; Style > Background / Border > Hover for its colours and shadow).
 
 ## Check
 

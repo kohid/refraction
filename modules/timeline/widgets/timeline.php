@@ -149,6 +149,14 @@ class Timeline extends Widget_Nested_Base {
 			'placeholder' => esc_html__( 'March 2026', 'refraction' ),
 			'description' => esc_html__( 'When the line is in the middle (not in the Zigzag, where the entry before is there): a date or a few words across the line from the entry.', 'refraction' ),
 		] );
+		// 0.183.0: an entry with its own background needs its own pointer colour. A variable on the entry's row, so it
+		// wins over the widget's Style > Pointer > Color (set on the whole timeline) for this entry only.
+		$repeater->add_control( 'item_pointer_color', [
+			'label' => esc_html__( 'Pointer Color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'description' => esc_html__( 'For an entry with its own background: give its pointer the same colour. Empty: Style > Pointer > Color.', 'refraction' ),
+			'selectors' => [ '{{WRAPPER}} {{CURRENT_ITEM}}' => '--rf-tl-ptr-color: {{VALUE}};' ],
+		] );
 
 		$this->add_control( 'items', [
 			'label' => esc_html__( 'Entries', 'refraction' ),
@@ -273,7 +281,7 @@ class Timeline extends Widget_Nested_Base {
 			'label' => esc_html__( 'Pointer To The Line', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
 			'default' => 'yes',
-			'description' => esc_html__( 'A small arrow from each entry towards its marker. Give it the entry\'s background colour in Style > Pointer.', 'refraction' ),
+			'description' => esc_html__( 'A small arrow from each entry towards its marker. Give it the entries\' background colour in Style > Pointer, or one entry\'s own in that entry\'s Pointer Color.', 'refraction' ),
 			'selectors_dictionary' => [ '' => 'none', 'yes' => 'block' ],
 			'selectors' => [ $root => '--rf-tl-ptr-display: {{VALUE}};' ],
 		] );
@@ -468,7 +476,7 @@ class Timeline extends Widget_Nested_Base {
 			'label' => esc_html__( 'Color', 'refraction' ),
 			'type' => Controls_Manager::COLOR,
 			'default' => '#FFFFFF',
-			'description' => esc_html__( 'The entries\' background colour, so the arrow looks part of them.', 'refraction' ),
+			'description' => esc_html__( 'The entries\' background colour, so the arrow looks part of them. An entry with another background: Content > Entries > that entry > Pointer Color.', 'refraction' ),
 			'selectors' => [ $root => '--rf-tl-ptr-color: {{VALUE}};' ],
 		] );
 		$this->add_responsive_control( 'pointer_size', [

@@ -356,6 +356,14 @@ const PRESETS = {
 				widget( 'refraction-floating-container', { items: items( 3 ) }, '.rf-fc > .e-con', [ [ 4, 8 ], [ 60, 4 ], [ 30, 56 ] ].map( ( [ x, y ], i ) => ( { id: id(), elType: 'container', isInner: true, settings: { _title: `Floating #${ i + 1 }`, content_width: 'full', width: { unit: '%', size: 34 }, min_height: { unit: 'px', size: 120 }, padding: { unit: 'px', top: '20', right: '20', bottom: '20', left: '20', isLinked: true }, background_background: 'classic', background_color: '#FFFFFF', position: 'absolute', _offset_x: { unit: '%', size: x }, _offset_y: { unit: '%', size: y } }, elements: [
 					{ id: id(), elType: 'widget', widgetType: 'heading', settings: { title: `Float ${ i + 1 }`, header_size: 'h3' }, elements: [] },
 				] } ) ), [ 'Float 1', 'Float 3' ] ),
+				// 0.183.0: items as new ones are saved (no Width, no Min Height): each the size of its heading.
+				widget( 'refraction-floating-container', { items: items( 2 ) }, '.rf-fc > .e-con', [ [ 6, 10 ], [ 55, 30 ] ].map( ( [ x, y ], i ) => ( { id: id(), elType: 'container', isInner: true, settings: { _title: `Floating #${ i + 1 }`, content_width: 'full', padding: { unit: 'px', top: '20', right: '20', bottom: '20', left: '20', isLinked: true }, background_background: 'classic', background_color: '#FFFFFF', position: 'absolute', _offset_x: { unit: '%', size: x }, _offset_y: { unit: '%', size: y } }, elements: [
+					{ id: id(), elType: 'widget', widgetType: 'heading', settings: { title: `Sized ${ i + 1 }`, header_size: 'h3' }, elements: [] },
+				] } ) ), [ 'Sized 1', 'Sized 2' ] ),
+				// 0.183.0: Timeline, the second entry pink with its own Pointer Color.
+				widget( 'refraction-timeline', { items: [ 1, 2, 3 ].map( ( n ) => ( { _id: id(), item_title: `Entry #${ n }`, ...( 2 === n ? { item_pointer_color: '#FCE7F3' } : {} ) } ) ) }, '.rf-tl__item > .e-con', [ 1, 2, 3 ].map( ( n ) => ( { id: id(), elType: 'container', isInner: true, settings: { _title: `Entry #${ n }`, content_width: 'full', padding: { unit: 'px', top: '20', right: '20', bottom: '20', left: '20', isLinked: true }, background_background: 'classic', background_color: 2 === n ? '#FCE7F3' : '#FFFFFF' }, elements: [
+					{ id: id(), elType: 'widget', widgetType: 'heading', settings: { title: `Step ${ n }`, header_size: 'h3' }, elements: [] },
+				] } ) ), [ 'Step 1', 'Step 2' ] ),
 			];
 		},
 	},

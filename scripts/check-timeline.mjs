@@ -140,7 +140,7 @@ async function main() {
 				conL: Math.round( con.left ), conR: Math.round( con.right ), conW: Math.round( con.width ), conTop: Math.round( con.top ), conBottom: Math.round( con.bottom ), conH: Math.round( con.height ), conMid: Math.round( con.top + ( con.height / 2 ) ),
 				markX: Math.round( m.left + ( m.width / 2 ) ), markY: Math.round( m.top + ( m.height / 2 ) ), markW: Math.round( m.width ),
 				text: mk.textContent.trim(), icon: !! mk.querySelector( 'svg, i' ),
-				ptr: 'none' !== getComputedStyle( ptr ).display ? { l: Math.round( pr.left ), r: Math.round( pr.right ), y: Math.round( pr.top + ( pr.height / 2 ) ) } : null,
+				ptr: 'none' !== getComputedStyle( ptr ).display ? { l: Math.round( pr.left ), r: Math.round( pr.right ), y: Math.round( pr.top + ( pr.height / 2 ) ), color: getComputedStyle( ptr ).backgroundColor } : null,
 				aside: ar ? { l: Math.round( ar.left ), r: Math.round( ar.right ), text: aside.textContent.trim() } : null,
 				reached: item.classList.contains( 'is-reached' ),
 			};
@@ -153,6 +153,13 @@ async function main() {
 			// Room above the first timeline, so the scroll fill can be seen filling.
 			{ id: id(), elType: 'container', settings: { min_height: { unit: 'px', size: 700 } }, elements: [] },
 			section( [ timeline( 'tla0001', { marker: 'text', progress: 'yes' } ) ] ),
+			// The second entry has its own background and its own pointer colour (0.183.0).
+			section( [ ( () => {
+				const t = timeline( 'tle0001', {} );
+				t.settings.items[ 1 ].item_pointer_color = '#FCE7F3';
+				t.elements[ 1 ].settings.background_color = '#FCE7F3';
+				return t;
+			} )() ] ),
 			section( [ timeline( 'tlb0001', { marker: 'icon', layout: 'right', layout_mobile: 'right' } ) ] ),
 			section( [ timeline( 'tlc0001', { marker: 'number', number_format: '01', marker_align: 'center', pointer: '' } ) ] ),
 			section( [ timeline( 'tld0001', { layout: 'zigzag', zigzag_start: { size: 50 } }, 4 ) ] ),
@@ -175,6 +182,9 @@ async function main() {
 		check( 'desktop', 'the line fills down to the middle of the screen; the first two markers are reached, the third not', g.fill > 20 && Math.abs( g.lineTop + g.fill - 450 ) <= 3 && '1,1,0' === g.items.map( ( i ) => ( i.reached ? 1 : 0 ) ).join(), JSON.stringify( [ g.fill, g.lineTop, g.items.map( ( i ) => i.reached ) ] ) );
 		await d.evaluate( () => window.scrollTo( { top: 0, behavior: 'instant' } ) );
 		await d.screenshot( { path: join( SHOTS, 'timeline-1300.png' ), fullPage: true } );
+		const ge0 = await geometry( d, 'tle0001' );
+		check( 'desktop', 'an entry\'s own Pointer Color: the second entry\'s pointer is pink like its background, the others keep the widget\'s white', 'rgb(255, 255, 255)' === ge0.items[ 0 ].ptr?.color && 'rgb(252, 231, 243)' === ge0.items[ 1 ].ptr?.color && 'rgb(255, 255, 255)' === ge0.items[ 2 ].ptr?.color, JSON.stringify( ge0.items.map( ( i ) => i.ptr?.color ) ) );
+		await d.locator( '[data-id="tle0001"]' ).screenshot( { path: join( SHOTS, 'timeline-pointer-colors.png' ) } );
 		const gb = await geometry( d, 'tlb0001' );
 		check( 'desktop', 'line on the right: every entry left of it, Icon markers', gb.items.every( ( i ) => 'left' === i.side && i.icon ) && gb.items.every( ( i ) => Math.abs( i.markX - gb.lineX ) <= 1 ), JSON.stringify( gb ) );
 		const gc = await geometry( d, 'tlc0001' );
@@ -242,6 +252,10 @@ async function main() {
 		const f = e.frame( { name: 'refraction-preview-iframe' } );
 		let ge = await geometry( f, 'tla0001' );
 		check( 'editor', 'Edit Mode draws the timeline: entries alternating, markers on the line, each container in its entry', 'left,right,left' === ge.items.map( ( i ) => i.side ).join() && ge.items.every( ( i ) => Math.abs( i.markX - ge.lineX ) <= 1 ), JSON.stringify( ge ) );
+		await e.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'tle0001' ).repeaters.items.children[ 0 ], settings: { item_pointer_color: '#0EA5E9' } } ) );
+		await sleep( 1200 );
+		const gp = await geometry( f, 'tle0001' );
+		check( 'editor', 'an entry\'s Pointer Color shows in Edit Mode at once (first entry blue, second still pink)', 'rgb(14, 165, 233)' === gp.items[ 0 ].ptr?.color && 'rgb(252, 231, 243)' === gp.items[ 1 ].ptr?.color, JSON.stringify( gp.items.map( ( i ) => i.ptr?.color ) ) );
 		await e.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'tla0001' ), settings: { layout: 'right' } } ) );
 		await sleep( 1200 );
 		ge = await geometry( f, 'tla0001' );

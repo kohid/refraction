@@ -7,7 +7,8 @@ middle, a text across the line.
 ## Settings
 
 - **Content > Entries**: Title (panel and Structure), Marker Text (Text markers; empty: the number), Marker Icon (Icon
-  markers), Side (middle layout: alternate, left or right of the line), Text On The Other Side (middle layout).
+  markers), Side (middle layout: alternate, left or right of the line), Text On The Other Side (middle layout), Pointer
+  Color (0.183.0: for an entry with its own background; a `--rf-tl-ptr-color` on the entry's row, over Style > Pointer).
 - **Content > Line And Markers**: Layout per screen size (line on the left, in the middle with alternate sides, on the
   right; default middle, phones left), Markers (dot, icon, number, text), Numbers (1 or 01), Marker Beside The Entry
   (at the top with a distance, or in the middle; per screen size), Line Fills As The Page Scrolls, Pointer To The Line.

@@ -64,19 +64,21 @@ class Floating_Container extends Widget_Nested_Base {
 
 	// ---------------------------------------------------------------- the items
 
-	/** Where the first items sit: left and top in % of the canvas, and their width in %. */
+	/** Where the first items sit: left and top in % of the canvas. */
 	const STARTS = [
-		[ 4, 8, 34 ],
-		[ 60, 4, 34 ],
-		[ 30, 56, 36 ],
+		[ 4, 8 ],
+		[ 60, 4 ],
+		[ 30, 56 ],
 	];
 
 	/**
 	 * An item: a Container placed absolutely (its own Advanced > Position), looking like a floating card to start:
-	 * white, rounded, with a soft shadow, a deeper one on hover.
+	 * white, rounded, with a soft shadow. No Width or Min Height (0.183.0): it is the size of what it holds until the
+	 * person sets one; no hover look either, which the person sets (Style > Hover, or the item's Advanced > Motion
+	 * Effects: Entrance, Reveal, Hover animation).
 	 */
 	private function item_container( int $index ): array {
-		[ $x, $y, $w ] = self::STARTS[ ( $index - 1 ) % count( self::STARTS ) ];
+		[ $x, $y ] = self::STARTS[ ( $index - 1 ) % count( self::STARTS ) ];
 		$px = function ( $n ) {
 			return [ 'unit' => 'px', 'top' => (string) $n, 'right' => (string) $n, 'bottom' => (string) $n, 'left' => (string) $n, 'isLinked' => true ];
 		};
@@ -87,16 +89,12 @@ class Floating_Container extends Widget_Nested_Base {
 				/* translators: %d: Item index. */
 				'_title' => sprintf( __( 'Floating #%d', 'refraction' ), $index ),
 				'content_width' => 'full',
-				'width' => [ 'unit' => '%', 'size' => $w ],
-				'min_height' => [ 'unit' => 'px', 'size' => 140 ],
 				'padding' => $px( 24 ),
 				'background_background' => 'classic',
 				'background_color' => '#FFFFFF',
 				'border_radius' => $px( 18 ),
 				'box_shadow_box_shadow_type' => 'yes',
 				'box_shadow_box_shadow' => [ 'horizontal' => 0, 'vertical' => 20, 'blur' => 44, 'spread' => -14, 'color' => 'rgba(15,23,42,0.22)' ],
-				'box_shadow_hover_box_shadow_type' => 'yes',
-				'box_shadow_hover_box_shadow' => [ 'horizontal' => 0, 'vertical' => 30, 'blur' => 60, 'spread' => -16, 'color' => 'rgba(15,23,42,0.32)' ],
 				'position' => 'absolute',
 				'_offset_x' => [ 'unit' => '%', 'size' => $x ],
 				'_offset_y' => [ 'unit' => '%', 'size' => $y ],
@@ -328,7 +326,7 @@ class Floating_Container extends Widget_Nested_Base {
 
 		$this->add_control( 'hover_tip', [
 			'type' => Controls_Manager::RAW_HTML,
-			'raw' => esc_html__( 'How an item moves when pointed at (with a mouse; touch screens keep it still). Its colors and shadow on hover are the item\'s own: select it, Style > Background or Border > Hover.', 'refraction' ),
+			'raw' => esc_html__( 'Nothing moves on hover until you set it here: how an item moves when pointed at (with a mouse; touch screens keep it still). Each item also has its own Entrance animation, Reveal and Hover animation (select it, Advanced > Motion Effects), and its own hover colours and shadow (Style > Background or Border > Hover).', 'refraction' ),
 			'content_classes' => 'refraction-descriptor',
 		] );
 
@@ -336,7 +334,7 @@ class Floating_Container extends Widget_Nested_Base {
 			'label' => esc_html__( 'Lift (px)', 'refraction' ),
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 0, 'max' => 40 ] ],
-			'default' => [ 'unit' => 'px', 'size' => 8 ],
+			'default' => [ 'unit' => 'px', 'size' => 0 ],
 			'selectors' => [ '{{WRAPPER}} .rf-fc' => '--rf-fc-lift: {{SIZE}}px;' ],
 		] );
 
@@ -344,7 +342,7 @@ class Floating_Container extends Widget_Nested_Base {
 			'label' => esc_html__( 'Grow (%)', 'refraction' ),
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 90, 'max' => 125 ] ],
-			'default' => [ 'unit' => 'px', 'size' => 103 ],
+			'default' => [ 'unit' => 'px', 'size' => 100 ],
 			'selectors' => [ '{{WRAPPER}} .rf-fc' => '--rf-fc-grow: calc({{SIZE}} / 100);' ],
 		] );
 

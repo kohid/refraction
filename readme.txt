@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.182.0
+Stable tag: 0.183.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,11 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.183.0 =
+* Timeline: each entry has its own Pointer Color, for entries with their own background. Empty keeps Style > Pointer > Color.
+* Floating Container: new items have no Width or Min Height; each is the size of what it holds until you set one. In the editor an empty item keeps enough room to drop widgets on.
+* Floating Container: nothing moves on hover until you set it. Lift and Grow start at none, and new items have no hover shadow. Set the hover in Style > Hover, or each item's Entrance animation, Reveal and Hover animation in its Advanced > Motion Effects.
 
 = 0.182.0 =
 * Hotspot: drag a marker on the image in the editor to put it where it should point; its place is saved for the screen size you are editing.

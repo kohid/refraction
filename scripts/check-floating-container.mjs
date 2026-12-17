@@ -5,7 +5,9 @@
  *   height, an item can sit past the canvas's edge (shown, or cut off with Past The Edges);
  * - the floating: each item moves (animejs writes --rf-fc-x/y/r), out of step with the others; Side to side moves
  *   across only; None and reduced motion keep them still;
- * - hover: the item lifts and grows, holds still under the mouse, comes to the front; the others fade when asked;
+ * - hover: nothing moves until Style > Hover asks (0.183.0); then the item lifts and grows; it holds still under the
+ *   mouse and comes to the front; the others fade when asked;
+ * - an item with no Width or Min Height (as new items start, 0.183.0) is the size of what it holds;
  * - tablet: still free; phone (390 px): one under another, the canvas's full width, in order, still floating, nothing
  *   wider than the screen.
  * In Edit Mode: a new widget starts with three placed containers (Floating #1 to #3) floating in the preview; each
@@ -80,7 +82,7 @@ const state = ( p ) => p.evaluate( () => {
 			const cs = getComputedStyle( el );
 			const r = el.getBoundingClientRect();
 			return {
-				pos: cs.position, left: el.offsetLeft, top: el.offsetTop, w: el.offsetWidth,
+				pos: cs.position, left: el.offsetLeft, top: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight,
 				x: el.style.getPropertyValue( '--rf-fc-x' ), y: el.style.getPropertyValue( '--rf-fc-y' ), r: el.style.getPropertyValue( '--rf-fc-r' ),
 				translate: cs.translate, scale: cs.scale, opacity: cs.opacity, z: cs.zIndex,
 				vLeft: Math.round( r.left - cr.left ), vTop: Math.round( r.top - cr.top ),
@@ -102,7 +104,15 @@ async function main() {
 	const clipped = page( 'Floating container clipped', canvas( { overflow: 'clip' }, [ item( 1, { _offset_x: { unit: '%', size: -12 } } ), item( 2 ), item( 3 ) ] ) );
 	const sway = page( 'Floating container sway', canvas( { float: 'sway', float_tilt: { unit: 'px', size: 0 } } ) );
 	const still = page( 'Floating container still', canvas( { float: '' } ) );
-	const dim = page( 'Floating container dim', canvas( { hover_dim: { unit: 'px', size: 40 }, float_pause_hover: 'yes' } ) );
+	const dim = page( 'Floating container dim', canvas( { hover_dim: { unit: 'px', size: 40 }, float_pause_hover: 'yes', hover_lift: { unit: 'px', size: 8 }, hover_grow: { unit: 'px', size: 103 } } ) );
+	// As a new item starts (0.183.0): no Width, no Min Height.
+	const unsized = ( n ) => {
+		const it = item( n );
+		delete it.settings.width;
+		delete it.settings.min_height;
+		return it;
+	};
+	const bare = page( 'Floating container sized by content', canvas( {}, [ unsized( 1 ), unsized( 2 ), unsized( 3 ) ] ) );
 
 	const browser = await chromium.launch( existsSync( '/opt/pw-browsers/chromium' ) ? { executablePath: '/opt/pw-browsers/chromium', args: [ '--no-sandbox' ] } : {} );
 	const errors = [];
@@ -138,7 +148,7 @@ async function main() {
 		await pg.waitForTimeout( 500 );
 		const h2 = await state( pg );
 		const lift = parseFloat( h1.items[ 0 ].translate.split( ' ' )[ 1 ] ) - parseFloat( h1.items[ 0 ].y );
-		check( 'hover', 'the item under the mouse lifts 8px and grows to 103%', near( lift, -8, 0.6 ) && near( parseFloat( h1.items[ 0 ].scale ), 1.03, 0.005 ), JSON.stringify( h1.items[ 0 ] ) );
+		check( 'hover', 'with no Hover settings the item under the mouse neither lifts nor grows (set it in Style > Hover or the item\'s Advanced)', near( lift, 0, 0.6 ) && '1' === h1.items[ 0 ].scale.split( ' ' )[ 0 ], JSON.stringify( h1.items[ 0 ] ) );
 		check( 'hover', 'and holds still while pointed at, in front of the others', h1.items[ 0 ].y === h2.items[ 0 ].y && '20' === h1.items[ 0 ].z && h1.items[ 1 ].y !== h2.items[ 1 ].y, JSON.stringify( [ h1.items[ 0 ], h2.items[ 0 ].y ] ) );
 		check( 'hover', 'the others stay as they are (fade 100%)', '1' === h1.items[ 1 ].opacity, h1.items[ 1 ].opacity );
 		await pg.locator( '.rf-fc' ).screenshot( { path: join( SHOTS, 'hover.png' ) } );
@@ -203,6 +213,14 @@ async function main() {
 		await pg.waitForTimeout( 700 );
 		s = await state( pg );
 		check( 'hover', 'The Others Fade To 40%: the other items fade', near( parseFloat( s.items[ 0 ].opacity ), 0.4, 0.02 ) && '1' === s.items[ 1 ].opacity, JSON.stringify( s.items.map( ( i ) => i.opacity ) ) );
+		const dlift = parseFloat( s.items[ 1 ].translate.split( ' ' )[ 1 ] ) - parseFloat( s.items[ 1 ].y || '0' );
+		check( 'hover', 'Lift 8px and Grow 103% set: the item under the mouse lifts 8px and grows to 103%', near( dlift, -8, 0.6 ) && near( parseFloat( s.items[ 1 ].scale ), 1.03, 0.005 ), JSON.stringify( s.items[ 1 ] ) );
+		await ctx.close();
+
+		( { pg, ctx } = await at( bare.url, 1280 ) );
+		s = await state( pg );
+		check( 'size', 'items with no Width or Min Height are the size of what they hold (narrower than a third, shorter than 140px)', s.items.every( ( i ) => i.w > 60 && i.w < s.canvas.w * 0.3 && i.h < 140 && i.h > 48 ), JSON.stringify( s.items.map( ( i ) => [ i.w, i.h ] ) ) );
+		await pg.locator( '.rf-fc' ).screenshot( { path: join( SHOTS, 'sized-by-content.png' ) } );
 		await ctx.close();
 
 		// ------------------------------------------------------------ Edit Mode
@@ -225,8 +243,10 @@ async function main() {
 			const el = $e.run( 'document/elements/create', { container: holder, model: { elType: 'widget', widgetType: 'refraction-floating-container' } } );
 			await new Promise( ( r ) => setTimeout( r, 1500 ) );
 			window.__fc = el.id;
-			return { count: el.children.length, titles: el.children.map( ( c ) => c.model.get( 'settings' ).get( '_title' ) ).join( '/' ), pos: el.children.map( ( c ) => c.model.get( 'settings' ).get( 'position' ) ).join( '/' ) };
+			const preset = el.children.filter( ( c ) => c.model.get( 'settings' ).get( 'width' )?.size || c.model.get( 'settings' ).get( 'min_height' )?.size || c.model.get( 'settings' ).get( 'box_shadow_hover_box_shadow_type' ) ).length;
+			return { count: el.children.length, preset, titles: el.children.map( ( c ) => c.model.get( 'settings' ).get( '_title' ) ).join( '/' ), pos: el.children.map( ( c ) => c.model.get( 'settings' ).get( 'position' ) ).join( '/' ) };
 		} );
+		check( 'editor', 'its containers start with no Width, no Min Height and no hover shadow (0.183.0)', 0 === made.preset, JSON.stringify( made ) );
 		check( 'editor', 'a new Floating Container starts with three placed containers (Floating #1 to #3)', 3 === made.count && 'absolute/absolute/absolute' === made.pos && /Floating #1/.test( made.titles ), JSON.stringify( made ) );
 		await p.waitForTimeout( 800 );
 		const ed = () => frame.evaluate( () => {
@@ -236,6 +256,7 @@ async function main() {
 			return {
 				pos: items.map( ( el ) => getComputedStyle( el ).position ),
 				left: items.map( ( el ) => el.offsetLeft ), top: items.map( ( el ) => el.offsetTop ), w: c.offsetWidth, h: c.offsetHeight,
+				iw: items.map( ( el ) => el.offsetWidth ), ih: items.map( ( el ) => el.offsetHeight ),
 				y: items.map( ( el ) => el.style.getPropertyValue( '--rf-fc-y' ) ), x: items.map( ( el ) => el.style.getPropertyValue( '--rf-fc-x' ) ),
 				grips: grips.length, gripsShown: grips.filter( ( g ) => ! g.hidden ).length,
 			};
@@ -244,6 +265,7 @@ async function main() {
 		await p.waitForTimeout( 500 );
 		let e2 = await ed();
 		check( 'editor', 'the preview shows them placed and floating, each with a grip', e1.pos.every( ( v ) => 'absolute' === v ) && e1.y[ 0 ] && e1.y[ 0 ] !== e2.y[ 0 ] && 3 === e2.gripsShown, JSON.stringify( { e1, e2 } ) );
+		check( 'editor', 'the empty new items are still big enough to see and drop widgets on (Edit Mode only)', e1.iw.every( ( w ) => w >= 150 ) && e1.ih.every( ( h ) => h >= 80 ), JSON.stringify( [ e1.iw, e1.ih ] ) );
 		await frame.locator( '.rf-fc' ).screenshot( { path: join( SHOTS, 'editor.png' ) } );
 
 		// Drag the first item's grip 120px right and 80px down.

@@ -26,8 +26,9 @@
 }
 
 .rf-fc {
-	--rf-fc-lift: 8px;
-	--rf-fc-grow: 1.03;
+	// No hover movement until Style > Hover sets one (0.183.0).
+	--rf-fc-lift: 0px;
+	--rf-fc-grow: 1;
 	--rf-fc-turn: 0deg;
 	--rf-fc-dim: 1;
 	--rf-fc-speed: 350ms;
@@ -43,6 +44,9 @@
 	width: 100%;
 
 	> .e-con {
+		// An item with no Width of its own is the size of what it holds (0.183.0): the Container's base 100% would
+		// make a placed item the canvas's whole width. Its own Width setting (a more specific rule) still wins.
+		--width: auto;
 		--position: var(--rf-fc-pos, absolute);
 		position: var(--rf-fc-pos, absolute);
 		width: var(--rf-fc-sw, var(--width));
@@ -92,6 +96,12 @@
 .refraction-element-edit-mode .rf-fc {
 	outline: 1px dashed rgba(127, 127, 127, 0.35);
 	outline-offset: -1px;
+}
+
+// An empty item sized by its content would be a dot: in the editor it keeps room to see it and drop widgets on it.
+// Not on the site, and not once it holds something.
+.refraction-element-edit-mode .rf-fc > .e-con:has(> .refraction-empty-view) {
+	min-width: min(240px, 100%);
 }
 
 .rf-fc-grips {
