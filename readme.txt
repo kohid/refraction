@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.185.1
+Stable tag: 0.186.0-ui.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,9 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.186.0-ui.1 =
+* Test build of the Edit Mode refresh (branch claude/editor-ui-refresh). Every screen size has its own colour: the top bar shows the size being edited by name and the others as coloured dots, and the page frame wears the colour with a label saying which widths a change reaches. An icon rail on the left (Add, Structure, Site Settings, Templates, History, Search, Ask Claude). The panel sits beside the page by default. Tabs count the settings changed on them, Find a setting jumps to any setting, closed sections say what is set in them, and per-screen settings show a dot for every size with its own value (a click lists every size, with reset per size). Advanced lists the effects in use first and the rest under Add an effect. Structure docks where the panel is, a breadcrumb under the page selects any parent, Ctrl K searches widgets, settings and commands, and the Site Settings menu shows the colours and fonts.
 
 = 0.185.1 =
 * Skeleton loading now also covers videos, embeds (Video, Google Maps, iframes in HTML) and Lottie animations: each shimmers in its space until it has arrived. A Lottie animation waits in a square space, so the page moves less when it appears. Site Settings > Skeleton Loading > While Pictures Load switches all of these.

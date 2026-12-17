@@ -45,23 +45,29 @@ export default function BreakpointsSwitcher() {
 		activateBreakpoint( value );
 	};
 
+	const colour = colourMap( breakpoints.map( ( b ) => b.id ) );
+
 	return (
 		<Tabs
 			textColor="inherit"
-			indicatorColor="secondary"
 			value={ activeBreakpoint }
 			onChange={ onChange }
 			aria-label={ __( 'Switch Device', 'refraction' ) }
 			sx={ {
-				'& .MuiTabs-indicator': {
-					backgroundColor: 'text.primary',
-				},
+				minHeight: 0,
+				p: '4px',
+				borderRadius: '10px',
+				backgroundColor: 'rgba(0, 0, 0, 0.18)',
+				'& .MuiTabs-indicator': { display: 'none' },
+				'& .MuiTabs-flexContainer': { gap: '2px', alignItems: 'center' },
 			} }
 		>
 			{ breakpoints.map( ( { id, label, type, width } ) => {
 				const Icon = iconsMap[ id ] || MobilePortraitIcon;
-				// Several views share an icon: the max-width ones show their width under it.
-				const caption = 'max-width' === type && width ? String( width ) : '';
+				const isActive = id === activeBreakpoint;
+				const c = `var(--rf-er-c-${ id }, ${ colour[ id ] })`;
+				// The size being edited says its name (Desktop) or its width (393); the others are coloured dots.
+				const caption = 'max-width' === type && width ? String( width ) : label;
 
 				const title = labelsMap[ type || 'default' ]
 					.replace( '%s', label )
@@ -72,25 +78,86 @@ export default function BreakpointsSwitcher() {
 						value={ id }
 						key={ id }
 						aria-label={ title }
+						disableRipple
 						icon={
 							<Tooltip title={ title }>
-								<span style={ { display: 'inline-flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 } }>
-									<Icon />
-									{ caption && (
-										<span style={ { fontSize: 10, marginTop: 2, fontVariantNumeric: 'tabular-nums' } }>
+								{ isActive ? (
+									<span
+										style={ {
+											display: 'inline-flex',
+											alignItems: 'center',
+											gap: 7,
+											lineHeight: 1,
+										} }
+									>
+										<span
+											aria-hidden="true"
+											style={ {
+												width: 8,
+												height: 8,
+												borderRadius: '50%',
+												background: c,
+												boxShadow: `0 0 0 3px color-mix(in srgb, ${ c } 30%, transparent)`,
+											} }
+										/>
+										<Icon fontSize="small" />
+										<span
+											style={ {
+												fontSize: 13,
+												fontWeight: 600,
+												fontVariantNumeric: 'tabular-nums',
+											} }
+										>
 											{ caption }
 										</span>
-									) }
-								</span>
+									</span>
+								) : (
+									<span
+										aria-hidden="true"
+										style={ {
+											display: 'block',
+											width: 8,
+											height: 8,
+											borderRadius: '50%',
+											background: c,
+										} }
+									/>
+								) }
 							</Tooltip>
 						}
-						sx={ { minWidth: 'auto', px: 1.25 } }
+						sx={ {
+							minWidth: 'auto',
+							minHeight: 32,
+							height: 32,
+							px: isActive ? 1.25 : 1,
+							borderRadius: '7px',
+							opacity: 1,
+							color: isActive ? 'common.white' : 'inherit',
+							backgroundColor: isActive ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+							'&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.08)' },
+						} }
 						data-testid={ `switch-device-to-${ id }` }
 					/>
 				);
 			} ) }
 		</Tabs>
 	);
+}
+
+// The same spectrum as modules/editor-refresh/assets/js/devices.js, for when its colours are not written yet.
+const SPECTRUM = [ '#6D5BF5', '#3D7BF7', '#12A3C9', '#18A86B', '#8DB31A', '#E6B312', '#F07B22', '#E5484D' ];
+
+function colourMap( ids: string[] ): Record< string, string > {
+	const sizes = ids.filter( ( id ) => 'widescreen' !== id );
+	const map: Record< string, string > = { widescreen: '#9B4DDB' };
+
+	sizes.forEach( ( id, i ) => {
+		const at =
+			sizes.length <= SPECTRUM.length ? i : Math.round( ( i * ( SPECTRUM.length - 1 ) ) / ( sizes.length - 1 ) );
+		map[ id ] = SPECTRUM[ Math.min( at, SPECTRUM.length - 1 ) ];
+	} );
+
+	return map;
 }
 
 function Tooltip( props: TooltipProps ) {

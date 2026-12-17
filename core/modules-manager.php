@@ -154,6 +154,7 @@ class Modules_Manager {
 			'floating-motion',
 			'map-markers',
 			'skeleton',
+			'editor-refresh',
 			'woocommerce',
 			'form-builder',
 			'records-dashboard',

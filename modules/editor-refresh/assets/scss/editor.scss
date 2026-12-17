@@ -1,0 +1,969 @@
+//
+// Edit Mode refresh: see modules/editor-refresh/module.php.
+//
+// Colours come from the editor's own variables (so the dark theme keeps working); the screen-size colours are
+// `--rf-er-c-<device>` (assets/js/devices.js) and `--rf-er-dev` is the size being edited.
+//
+
+$rail: 48px;
+
+body.rf-er {
+	--rf-er-rail: #{$rail};
+	--rf-er-chrome: #1e2230;
+	--rf-er-chrome-ink: #c9cdd8;
+	--rf-er-act: #b8287f;
+	--rf-er-sel: #3d7bf7;
+	--rf-er-canvas: #eceef3;
+	--rf-er-radius: 8px;
+	--rf-er-dev: var(--rf-er-c-desktop, #6d5bf5);
+
+	// The old "Desktop: changes here show..." strip: the page frame says it now.
+	.rf-device-strip {
+		display: none;
+	}
+
+	// The eight device buttons on every per-screen setting: the coloured dots stand in for them.
+	.refraction-control-responsive-switchers {
+		display: none !important;
+	}
+
+	.rf-device-mark {
+		display: none;
+	}
+}
+
+[data-refraction-theme="dark"] body.rf-er {
+	--rf-er-canvas: #15171d;
+	--rf-er-act: #e76bb5;
+}
+
+// ---------- Rail ----------
+
+.rf-er-rail {
+	flex: 0 0 $rail;
+	width: $rail;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	padding: 8px 0;
+	background: var(--rf-er-chrome);
+	z-index: 5;
+	position: relative;
+
+	&__group {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 4px;
+	}
+
+	&__btn {
+		position: relative;
+		width: 36px;
+		height: 36px;
+		display: grid;
+		place-items: center;
+		border: 0;
+		border-radius: 8px;
+		background: transparent;
+		color: var(--rf-er-chrome-ink);
+		font-size: 17px;
+		cursor: pointer;
+
+		&:hover,
+		&:focus-visible {
+			background: rgba(255, 255, 255, 0.08);
+			color: #fff;
+			outline: none;
+		}
+
+		&:focus-visible {
+			box-shadow: 0 0 0 2px var(--rf-er-sel);
+		}
+
+		&.is-on {
+			background: rgba(255, 255, 255, 0.12);
+			color: #fff;
+
+			&::before {
+				content: "";
+				position: absolute;
+				inset-inline-start: -6px;
+				inset-block: 8px;
+				width: 3px;
+				border-radius: 0 3px 3px 0;
+				background: var(--rf-er-act);
+			}
+		}
+
+		&::after {
+			content: attr(data-tip);
+			position: absolute;
+			inset-inline-start: calc(100% + 10px);
+			top: 50%;
+			transform: translateY(-50%);
+			padding: 5px 8px;
+			border-radius: 6px;
+			background: var(--rf-er-chrome);
+			color: #fff;
+			font-size: 12px;
+			white-space: nowrap;
+			pointer-events: none;
+			opacity: 0;
+			transition: opacity 0.12s;
+			z-index: 30;
+		}
+
+		&:hover::after,
+		&:focus-visible::after {
+			opacity: 1;
+			transition-delay: 0.35s;
+		}
+	}
+}
+
+// Beside the page the panel keeps its width (Structure docks over it at the same width).
+body.rf-er.refraction-panel--beside .refraction-panel {
+	flex-shrink: 0;
+}
+
+// A floating panel sits right of the rail.
+body.rf-er:not(.refraction-panel--beside) .refraction-panel {
+	inset-inline-start: $rail;
+}
+
+// ---------- The page frame ----------
+
+body.rf-er {
+
+	#refraction-preview {
+		background: var(--rf-er-canvas);
+		padding: 30px 18px 46px;
+		box-sizing: border-box;
+	}
+
+	#refraction-preview-responsive-wrapper {
+		outline: 2px solid var(--rf-er-dev);
+		outline-offset: 0;
+		border-radius: 3px;
+		transition: outline-color 0.2s;
+	}
+
+	&.refraction-editor-preview {
+
+		#refraction-preview {
+			padding: 0;
+		}
+
+		#refraction-preview-responsive-wrapper {
+			outline: 0;
+		}
+
+		.rf-er-frame-label,
+		.rf-er-crumbs,
+		.rf-er-rail {
+			display: none;
+		}
+	}
+}
+
+// Desktop canvas narrower than the desktop breakpoint: drawn smaller instead of cut off (see fitCanvas()).
+body.rf-er.rf-er-fit.refraction-device-desktop #refraction-preview-responsive-wrapper {
+	min-width: 0;
+	width: var(--rf-er-fit-w);
+	height: calc(100% / var(--rf-er-fit));
+	flex: none;
+	align-self: flex-start;
+	transform: scale(var(--rf-er-fit));
+	transform-origin: top left;
+	outline-width: calc(2px / var(--rf-er-fit));
+}
+
+.rf-er-frame-label {
+	position: absolute;
+	top: 7px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 3;
+	padding: 3px 10px;
+	border-radius: 5px;
+	background: var(--rf-er-dev);
+	color: #fff;
+	font-size: 12px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.4;
+	white-space: nowrap;
+	transition: background-color 0.2s;
+}
+
+// ---------- Breadcrumb ----------
+
+.rf-er-crumbs {
+	position: absolute;
+	inset-inline-start: 18px;
+	bottom: 8px;
+	z-index: 3;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	max-width: calc(100% - 36px);
+	overflow-x: auto;
+	scrollbar-width: none;
+
+	&[hidden] {
+		display: none;
+	}
+
+	&__sep {
+		font-size: 9px;
+		color: var(--e-a-color-txt-muted);
+	}
+
+	&__item {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		height: 26px;
+		padding: 0 9px;
+		border: 1px solid var(--e-a-border-color);
+		border-radius: 6px;
+		background: var(--e-a-bg-default);
+		color: var(--e-a-color-txt);
+		font: 500 12px/1 var(--e-a-font-family);
+		white-space: nowrap;
+		cursor: pointer;
+
+		i {
+			font-size: 13px;
+			color: var(--e-a-color-txt-muted);
+		}
+
+		&:hover,
+		&:focus-visible {
+			border-color: var(--rf-er-sel);
+			outline: none;
+		}
+
+		&.is-current {
+			border-color: var(--rf-er-sel);
+			color: var(--rf-er-sel);
+			cursor: default;
+
+			i {
+				color: inherit;
+			}
+		}
+	}
+}
+
+// ---------- Panel: tabs, find, sections, changed marks ----------
+
+body.rf-er #refraction-panel-page-editor {
+
+	.refraction-panel-navigation {
+		margin: 10px 14px 0;
+		padding: 3px;
+		border-radius: 8px;
+		background: var(--e-a-bg-hover);
+		border: 0;
+		gap: 2px;
+	}
+
+	.refraction-panel-navigation-tab {
+		border-radius: 6px;
+		border: 0;
+		padding: 7px 4px;
+		gap: 5px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+
+		// Words only: the icons above the names go.
+		span {
+			display: inline;
+			padding: 0;
+			font-size: 13px;
+			font-weight: 500;
+
+			&::before {
+				display: none;
+			}
+		}
+
+		&.refraction-active {
+			background: var(--e-a-bg-default);
+			box-shadow: 0 1px 2px rgba(20, 24, 36, 0.12);
+		}
+	}
+}
+
+.rf-er-count {
+	font-style: normal;
+	min-width: 16px;
+	height: 16px;
+	padding: 0 4px;
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--rf-er-act) 14%, transparent);
+	color: var(--rf-er-act);
+	font-size: 10px;
+	font-weight: 700;
+	line-height: 16px;
+	font-variant-numeric: tabular-nums;
+}
+
+.rf-er-find {
+	position: relative;
+	margin: 10px 14px 6px;
+	display: flex;
+	align-items: center;
+	height: 34px;
+	padding: 0 10px;
+	gap: 8px;
+	border: 1px solid var(--e-a-border-color);
+	border-radius: 8px;
+	background: var(--e-a-bg-default);
+	color: var(--e-a-color-txt-muted);
+
+	&:focus-within {
+		border-color: var(--rf-er-sel);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--rf-er-sel) 18%, transparent);
+	}
+
+	&__input {
+		flex: 1;
+		min-width: 0;
+		border: 0 !important;
+		background: transparent !important;
+		box-shadow: none !important;
+		padding: 0 !important;
+		font-size: 13px;
+		color: var(--e-a-color-txt);
+		outline: none;
+	}
+
+	kbd {
+		padding: 1px 6px;
+		border: 1px solid var(--e-a-border-color);
+		border-radius: 4px;
+		font: 11px/1.4 var(--e-a-font-family);
+		color: var(--e-a-color-txt-muted);
+	}
+
+	&__list {
+		position: absolute;
+		top: calc(100% + 4px);
+		inset-inline: 0;
+		z-index: 20;
+		padding: 4px;
+		border: 1px solid var(--e-a-border-color);
+		border-radius: 8px;
+		background: var(--e-a-bg-default);
+		box-shadow: 0 12px 32px rgba(20, 24, 36, 0.18);
+	}
+
+	&__item {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 2px;
+		width: 100%;
+		padding: 7px 9px;
+		border: 0;
+		border-radius: 6px;
+		background: transparent;
+		color: var(--e-a-color-txt);
+		text-align: start;
+		cursor: pointer;
+
+		&.is-active,
+		&:hover {
+			background: var(--e-a-bg-hover);
+		}
+	}
+
+	&__label {
+		font-size: 13px;
+		font-weight: 500;
+	}
+
+	&__where,
+	&__empty {
+		font-size: 11.5px;
+		color: var(--e-a-color-txt-muted);
+	}
+
+	&__empty {
+		padding: 8px 9px;
+	}
+}
+
+body.rf-er .refraction-control-type-section {
+
+	.refraction-panel-heading {
+		align-items: center;
+	}
+
+	.rf-er-sum {
+		margin-inline-start: auto;
+		padding-inline-start: 10px;
+		max-width: 55%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 12px;
+		font-weight: 400;
+		color: var(--e-a-color-txt-muted);
+		font-variant-numeric: tabular-nums;
+	}
+
+	&.e-open .rf-er-sum {
+		display: none;
+	}
+
+	&.rf-er-has-changes .refraction-section-title::after {
+		content: "";
+		display: inline-block;
+		width: 6px;
+		height: 6px;
+		margin-inline-start: 7px;
+		border-radius: 50%;
+		background: var(--rf-er-act);
+		vertical-align: 2px;
+	}
+}
+
+// A changed setting: a mark after its name.
+body.rf-er .rf-er-changed > .refraction-control-content .refraction-control-title::after {
+	content: "";
+	display: inline-block;
+	width: 5px;
+	height: 5px;
+	margin-inline-start: 6px;
+	border-radius: 50%;
+	background: var(--rf-er-act);
+	vertical-align: 2px;
+}
+
+// On any size but Desktop, per-screen settings wear the size's colour: it is clear which size is being changed.
+body.rf-er:not([data-rf-er-device="desktop"]) [class*="refraction-control-responsive-"] .refraction-control-title {
+	color: var(--rf-er-dev);
+}
+
+.rf-er-flash {
+	animation: rf-er-flash 1.2s ease-out;
+}
+
+@keyframes rf-er-flash {
+
+	0%,
+	30% {
+		background: color-mix(in srgb, var(--rf-er-sel) 16%, transparent);
+	}
+
+	100% {
+		background: transparent;
+	}
+}
+
+// ---------- Per-screen dots and the sizes popover ----------
+
+.rf-er-dots {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	margin-inline-start: 6px;
+	padding: 3px 4px;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	cursor: pointer;
+	vertical-align: middle;
+
+	&:hover,
+	&:focus-visible {
+		background: var(--e-a-bg-hover);
+		outline: none;
+	}
+
+	&.is-empty .rf-er-dot {
+		background: transparent;
+		box-shadow: inset 0 0 0 1.5px var(--e-a-color-txt-muted);
+		opacity: 0.55;
+	}
+}
+
+.rf-er-dot {
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	flex: 0 0 6px;
+	border-radius: 50%;
+	background: var(--c, var(--e-a-color-txt-muted));
+}
+
+.rf-er-sizes {
+	position: fixed;
+	z-index: 10010;
+	width: 290px;
+	padding: 12px 6px 6px;
+	border: 1px solid var(--e-a-border-color);
+	border-radius: 10px;
+	background: var(--e-a-bg-default);
+	color: var(--e-a-color-txt);
+	box-shadow: 0 16px 40px rgba(20, 24, 36, 0.22);
+	font-family: var(--e-a-font-family);
+
+	&__title {
+		padding: 0 10px;
+		font-size: 13px;
+		font-weight: 600;
+	}
+
+	&__hint {
+		padding: 3px 10px 8px;
+		font-size: 11.5px;
+		line-height: 1.45;
+		color: var(--e-a-color-txt-muted);
+	}
+
+	&__row {
+		display: grid;
+		grid-template-columns: 6px auto 1fr auto 22px;
+		align-items: center;
+		gap: 8px;
+		padding: 6px 10px;
+		border-radius: 6px;
+		font-size: 12.5px;
+		cursor: pointer;
+		font-variant-numeric: tabular-nums;
+
+		&:hover,
+		&:focus-visible {
+			background: var(--e-a-bg-hover);
+			outline: none;
+		}
+
+		&.is-current {
+			background: color-mix(in srgb, var(--rf-er-dev) 10%, transparent);
+		}
+
+		&.is-own .rf-er-sizes__value {
+			font-weight: 700;
+		}
+	}
+
+	&__from {
+		color: var(--e-a-color-txt-muted);
+		font-size: 11.5px;
+	}
+
+	&__value {
+		grid-column: 4;
+		text-align: end;
+		white-space: nowrap;
+	}
+
+	&__name + &__value {
+		grid-column: 4;
+	}
+
+	&__reset {
+		grid-column: 5;
+		width: 22px;
+		height: 22px;
+		display: grid;
+		place-items: center;
+		border: 0;
+		border-radius: 4px;
+		background: transparent;
+		color: var(--e-a-color-txt-muted);
+		cursor: pointer;
+
+		&:hover {
+			background: var(--e-a-bg-default);
+			color: var(--rf-er-act);
+		}
+	}
+}
+
+// ---------- Advanced: effects in use first, the rest as chips ----------
+
+body.rf-er #refraction-controls.rf-er-fx-grid {
+	display: flex;
+	flex-wrap: wrap;
+	align-content: flex-start;
+	gap: 0 8px;
+	padding-inline: 14px;
+
+	// Everything but the chips keeps the panel's full width.
+	> * {
+		flex: 0 0 calc(100% + 28px);
+		max-width: none;
+		margin-inline: -14px;
+		box-sizing: border-box;
+	}
+
+	> .rf-er-fx-head {
+		order: 1;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 18px 20px 10px;
+		margin-top: 8px;
+		border-top: 1px solid var(--e-a-border-color);
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--e-a-color-txt);
+	}
+
+	> .rf-er-fx-idle {
+		order: 2;
+		flex: 0 0 calc(50% - 4px);
+		margin: 0 0 8px !important;
+		padding: 0 !important;
+		border: 1px solid var(--e-a-border-color);
+		border-radius: 8px;
+
+		.refraction-control-content {
+			margin: 0;
+		}
+
+		.refraction-panel-heading {
+			height: 100%;
+			justify-content: flex-start;
+			text-align: start;
+			padding: 10px 11px;
+			min-height: 0;
+			font-size: 12px;
+		}
+
+		.refraction-panel-heading-toggle,
+		.rf-er-sum {
+			display: none;
+		}
+
+		&:hover {
+			border-color: var(--e-a-border-color-bold);
+			background: var(--e-a-bg-hover);
+		}
+	}
+}
+
+// ---------- Add panel: smaller tiles, three across ----------
+
+body.rf-er #refraction-panel {
+
+	.refraction-responsive-panel {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 8px;
+		padding: 0 14px;
+	}
+
+	.refraction-element {
+		min-height: 74px;
+		border-radius: var(--rf-er-radius);
+		border: 1px solid var(--e-a-border-color);
+
+		.icon {
+			font-size: 22px;
+			padding-top: 12px;
+		}
+
+		.title-wrapper {
+			height: auto;
+			padding: 6px 4px 10px;
+		}
+
+		.title {
+			font-size: 11.5px;
+			line-height: 1.25;
+		}
+
+		&:hover,
+		&:focus-visible {
+			border-color: var(--rf-er-act);
+			box-shadow: 0 0 0 3px color-mix(in srgb, var(--rf-er-act) 14%, transparent);
+		}
+	}
+
+	.refraction-panel-category-title {
+		font-weight: 600;
+	}
+}
+
+// ---------- Site Settings menu ----------
+
+body.rf-er {
+
+	.refraction-panel-menu-group-title {
+		text-transform: none;
+		font-size: 12px;
+		font-weight: 600;
+		letter-spacing: 0;
+	}
+
+	.refraction-panel-menu-items {
+		border-radius: var(--rf-er-radius);
+	}
+
+	.refraction-panel-menu-item-global-colors,
+	.refraction-panel-menu-item-global-typography {
+		flex-wrap: wrap;
+		height: auto;
+		min-height: 40px;
+		padding-block: 10px;
+	}
+}
+
+.rf-er-swatches {
+	flex: 0 0 100%;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 8px;
+	padding-inline-start: 32px;
+
+	i {
+		width: 26px;
+		height: 26px;
+		border-radius: 6px;
+		box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+	}
+
+	span {
+		font-size: 11px;
+		color: var(--e-a-color-txt-muted);
+	}
+}
+
+.rf-er-fonts {
+	flex: 0 0 100%;
+	display: flex;
+	gap: 8px;
+	margin-top: 8px;
+	padding-inline-start: 32px;
+
+	&__sample {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+		padding: 7px 9px;
+		border: 1px solid var(--e-a-border-color);
+		border-radius: 6px;
+
+		b {
+			font-size: 18px;
+			font-weight: 500;
+			line-height: 1;
+		}
+
+		small {
+			font-family: var(--e-a-font-family);
+			font-size: 10.5px;
+			color: var(--e-a-color-txt-muted);
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+	}
+}
+
+// ---------- Structure, docked in its own column between the rail and the panel ----------
+//
+// The panel moves over by the column's width, so clicking an element in Structure shows its settings beside it.
+
+body.rf-er {
+	--rf-er-nav-w: 250px;
+}
+
+body.rf-er.rf-er-structure {
+
+	&.refraction-panel--beside .refraction-panel {
+		margin-inline-start: var(--rf-er-nav-w);
+	}
+
+	&:not(.refraction-panel--beside) .refraction-panel {
+		inset-inline-start: calc(#{$rail} + var(--rf-er-nav-w));
+	}
+
+	#refraction-navigator {
+		position: fixed !important;
+		inset-inline-start: $rail !important;
+		inset-inline-end: auto !important;
+		top: var(--rf-er-top, 60px) !important;
+		bottom: 0 !important;
+		width: var(--rf-er-nav-w) !important;
+		height: auto !important;
+		max-height: none !important;
+		border-radius: 0;
+		box-shadow: none;
+		border-inline-end: 1px solid var(--e-a-border-color);
+		z-index: 4;
+
+		.ui-resizable-handle {
+			display: none !important;
+		}
+
+		#refraction-navigator__header {
+			cursor: default;
+		}
+	}
+}
+
+// ---------- One search for everything ----------
+
+.rf-er-pal {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	display: flex;
+	justify-content: center;
+	align-items: flex-start;
+	padding-top: 12vh;
+	background: rgba(20, 24, 36, 0.38);
+	font-family: var(--e-a-font-family);
+
+	&__box {
+		width: min(640px, calc(100vw - 32px));
+		max-height: 70vh;
+		display: flex;
+		flex-direction: column;
+		border-radius: 14px;
+		background: var(--e-a-bg-default);
+		color: var(--e-a-color-txt);
+		box-shadow: 0 30px 80px rgba(10, 12, 20, 0.35);
+		overflow: hidden;
+	}
+
+	&__head {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 0 18px;
+		height: 56px;
+		border-bottom: 1px solid var(--e-a-border-color);
+		color: var(--e-a-color-txt-muted);
+		font-size: 17px;
+	}
+
+	&__input {
+		flex: 1;
+		border: 0 !important;
+		box-shadow: none !important;
+		background: transparent !important;
+		font-size: 17px !important;
+		color: var(--e-a-color-txt);
+		outline: none;
+		padding: 0 !important;
+	}
+
+	kbd {
+		padding: 2px 7px;
+		border: 1px solid var(--e-a-border-color);
+		border-radius: 5px;
+		font: 11px/1.4 var(--e-a-font-family);
+		color: var(--e-a-color-txt-muted);
+	}
+
+	&__list {
+		overflow-y: auto;
+		padding: 6px 0;
+	}
+
+	&__group {
+		padding: 10px 18px 4px;
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--e-a-color-txt-muted);
+	}
+
+	&__item {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 8px 18px;
+		cursor: pointer;
+		border-inline-start: 3px solid transparent;
+
+		&.is-active {
+			background: var(--e-a-bg-hover);
+			border-inline-start-color: var(--rf-er-act);
+
+			.rf-er-pal__enter {
+				visibility: visible;
+			}
+		}
+	}
+
+	&__icon {
+		width: 32px;
+		height: 32px;
+		flex: 0 0 32px;
+		display: grid;
+		place-items: center;
+		border: 1px solid var(--e-a-border-color);
+		border-radius: 8px;
+		font-size: 15px;
+		color: var(--e-a-color-txt-muted);
+	}
+
+	&__text {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	&__title {
+		font-size: 14px;
+
+		mark {
+			background: none;
+			color: var(--rf-er-act);
+			font-weight: 700;
+		}
+	}
+
+	&__sub {
+		font-size: 12px;
+		color: var(--e-a-color-txt-muted);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	&__enter {
+		visibility: hidden;
+	}
+
+	&__empty {
+		padding: 22px 18px;
+		font-size: 13px;
+		color: var(--e-a-color-txt-muted);
+	}
+
+	&__foot {
+		display: flex;
+		gap: 18px;
+		padding: 9px 18px;
+		border-top: 1px solid var(--e-a-border-color);
+		font-size: 12px;
+		color: var(--e-a-color-txt-muted);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.rf-er-flash {
+		animation: none;
+	}
+
+	.rf-er-frame-label,
+	#refraction-preview-responsive-wrapper {
+		transition: none !important;
+	}
+}
