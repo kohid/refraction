@@ -218,7 +218,7 @@ async function main() {
 		await p.click( '[data-rail="menu"]' );
 		await sleep( 200 );
 		const menu = await p.$$eval( '.rf-er-menu__item', ( n ) => n.map( ( x ) => x.textContent.trim() ) );
-		check( 'chrome', 'the logo opens the top bar\'s menu: Site Settings, Theme Builder, User Preferences, Keyboard Shortcuts, Help Center, Exit to WordPress', 'Site Settings|Theme Builder|User Preferences|Keyboard Shortcuts|Help Center|Exit to WordPress' === menu.join( '|' ), JSON.stringify( menu ) );
+		check( 'chrome', 'the logo opens a short menu: User Preferences, Keyboard Shortcuts, Exit to WordPress (Site Settings stays a rail button, not repeated)', 'User Preferences|Keyboard Shortcuts|Exit to WordPress' === menu.join( '|' ), JSON.stringify( menu ) );
 		await p.click( '.rf-er-menu__item:has-text("Keyboard Shortcuts")' );
 		await sleep( 700 );
 		check( 'chrome', 'Keyboard Shortcuts opens the shortcuts window', await p.evaluate( () => !! document.querySelector( '#refraction-hotkeys__modal' )?.getClientRects().length ) );

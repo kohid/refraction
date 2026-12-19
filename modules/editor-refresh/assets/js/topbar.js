@@ -1,8 +1,8 @@
 /**
  * The black top bar is gone (hidden, its React app still runs): what it held lives on the rail.
  *
- * - The logo opens the top bar's own menu: Site Settings, Theme Builder, User Preferences, Keyboard Shortcuts, then
- *   Help Center and Exit to WordPress.
+ * - The logo opens a short menu: User Preferences, Keyboard Shortcuts, then Exit to WordPress. Site Settings and
+ *   the rest have their own rail buttons, so they are not repeated here.
  * - The screen size being edited is one button (its icon, colour and width); pressing it opens every size in a row
  *   beside the rail, each with its icon (0.186.0-ui.4).
  * - Preview, Publish and the save options (Save draft, Save as template, View page) sit at the rail's foot. Publish
@@ -15,13 +15,6 @@ import { devices, current, reach } from './devices';
 const { __ } = wp.i18n;
 
 const bar = () => document.getElementById( 'refraction-editor-wrapper-v2' );
-
-// `$e.commands.getAll()` is a list of command names.
-const commandExists = ( name ) => {
-	const all = $e.commands?.getAll?.() || [];
-
-	return Array.isArray( all ) ? all.includes( name ) : !! all[ name ];
-};
 
 const doc = () => refraction.documents?.getCurrent?.();
 
@@ -144,12 +137,9 @@ export function railLogo() {
 		'data-tip': __( 'Menu', 'refraction' ),
 		'aria-haspopup': 'menu',
 		onclick: () => showMenu( button, [
-			{ icon: 'rficon-adjust', label: __( 'Site Settings', 'refraction' ), run: () => $e.run( 'panel/global/open' ) },
-			{ icon: 'rficon-theme-builder', label: __( 'Theme Builder', 'refraction' ), run: () => $e.run( 'app/open' ), when: () => commandExists( 'app/open' ) },
 			{ icon: 'rficon-preferences', label: __( 'User Preferences', 'refraction' ), run: () => $e.route( 'panel/editor-preferences' ) },
 			{ icon: 'rf-er-icon-keyboard', label: __( 'Keyboard Shortcuts', 'refraction' ), run: () => $e.run( 'shortcuts/open' ) },
 			{ sep: true },
-			{ icon: 'rficon-help-o', label: __( 'Help Center', 'refraction' ), href: 'https://github.com/kohid/refraction', target: '_blank' },
 			{ icon: 'rficon-wordpress', label: __( 'Exit to WordPress', 'refraction' ), href: doc()?.config?.urls?.exit_to_dashboard },
 		] ),
 	} );
