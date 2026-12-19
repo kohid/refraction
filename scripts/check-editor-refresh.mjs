@@ -126,6 +126,13 @@ async function main() {
 		const structureAtStart = await p.evaluate( () => ( refraction.navigator.isOpen() ? document.body.classList.contains( 'rf-er-structure' ) && ! document.querySelector( '#refraction-panel' ).offsetParent : null ) );
 		await p.evaluate( () => refraction.navigator.isOpen() && $e.run( 'navigator/close' ) );
 		await sleep( 500 );
+		// The label follows the width after the panel settles; on a cold start that takes longer than half a second.
+		await p.waitForFunction( () => {
+			const label = document.querySelector( '.rf-er-frame-label' )?.textContent || '';
+			const wrap = document.querySelector( '#refraction-preview-responsive-wrapper' );
+
+			return wrap && label.includes( `· ${ wrap.offsetWidth } px` );
+		}, null, { timeout: 5000 } ).catch( () => {} );
 
 		// ---------------------------------------------------------------- chrome
 		const chrome = await p.evaluate( () => {
@@ -218,7 +225,7 @@ async function main() {
 		await p.click( '[data-rail="menu"]' );
 		await sleep( 200 );
 		const menu = await p.$$eval( '.rf-er-menu__item', ( n ) => n.map( ( x ) => x.textContent.trim() ) );
-		check( 'chrome', 'the logo opens a short menu: User Preferences, Keyboard Shortcuts, Exit to WordPress (Site Settings stays a rail button, not repeated)', 'User Preferences|Keyboard Shortcuts|Exit to WordPress' === menu.join( '|' ), JSON.stringify( menu ) );
+		check( 'chrome', 'the logo opens the top bar\'s menu without Site Settings (a rail button): Theme Builder, User Preferences, Keyboard Shortcuts, Help Center, Exit to WordPress', 'Theme Builder|User Preferences|Keyboard Shortcuts|Help Center|Exit to WordPress' === menu.join( '|' ), JSON.stringify( menu ) );
 		await p.click( '.rf-er-menu__item:has-text("Keyboard Shortcuts")' );
 		await sleep( 700 );
 		check( 'chrome', 'Keyboard Shortcuts opens the shortcuts window', await p.evaluate( () => !! document.querySelector( '#refraction-hotkeys__modal' )?.getClientRects().length ) );
