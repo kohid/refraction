@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.186.0
+Stable tag: 0.187.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,11 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.187.0 =
+* New: Device Showcase widget: a laptop, a tablet or a phone showing your screenshot, with floating cards around it. Like Phone Showcase without the steps, text and buttons. Device: choose Laptop, Tablet or Phone, then the model (three laptops, five tablets upright or sideways, every phone of Phone Showcase), its colour, the screen picture and how it fits.
+* Each floating card is an empty container: put any widgets in it. The cards float gently, and in the editor you drag a card by its handle to place it around the device (saved per screen size). On phones they stack under the device.
+* Layout: Device On The Left, Center or Right, per screen size, and the device's width.
 
 = 0.186.0 =
 * Edit Mode refresh. The black top bar is gone; its tools live on a dark icon rail on the left: the logo's menu (Theme Builder, User Preferences, Keyboard Shortcuts, Help Center, Exit to WordPress), Add, Structure, Site Settings, Page settings, Templates, History, Search and Ask Claude, then Preview, Publish and the save options (Save draft, Save as template, View page).

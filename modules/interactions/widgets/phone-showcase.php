@@ -1562,12 +1562,22 @@ class Phone_Showcase extends Widget_Base {
 	}
 
 	private function status_bar( array $s ): string {
-		if ( ! in_array( $s['status_bar'] ?? '', [ 'dark', 'light' ], true ) ) {
+		return self::status_bar_html( (string) ( $s['status_bar'] ?? '' ), (string) ( $s['status_time'] ?? '9:41' ) );
+	}
+
+	/**
+	 * A phone's status bar (time, signal, Wi-Fi, battery), also drawn by Device Showcase.
+	 *
+	 * @param string $look 'dark' or 'light'; anything else: none.
+	 * @param string $time The time shown.
+	 */
+	public static function status_bar_html( string $look, string $time ): string {
+		if ( ! in_array( $look, [ 'dark', 'light' ], true ) ) {
 			return '';
 		}
 
-		return '<div class="rf-phone__status rf-phone__status--' . esc_attr( $s['status_bar'] ) . '" aria-hidden="true">'
-			. '<span class="rf-phone__time">' . esc_html( (string) ( $s['status_time'] ?? '9:41' ) ) . '</span>'
+		return '<div class="rf-phone__status rf-phone__status--' . esc_attr( $look ) . '" aria-hidden="true">'
+			. '<span class="rf-phone__time">' . esc_html( $time ) . '</span>'
 			. '<span class="rf-phone__icons"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>'
 			. '<svg viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0zM2.9 6.3a7.2 7.2 0 0 1 10.2 0l-1.4 1.4a5.2 5.2 0 0 0-7.4 0zM.2 3.6a11 11 0 0 1 15.6 0l-1.4 1.4a9 9 0 0 0-12.8 0z"/></svg>'
 			. '<svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="23" height="11" rx="3" fill="none" stroke="currentColor"/><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="24.5" y="4" width="2" height="4" rx="1"/></svg></span></div>';

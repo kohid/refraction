@@ -18,7 +18,7 @@ class Module extends BaseModule {
 	}
 
 	protected function get_widgets() {
-		return [ 'Floating_Container' ];
+		return [ 'Floating_Container', 'Device_Showcase' ];
 	}
 
 	public function __construct() {

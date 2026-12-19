@@ -168,3 +168,228 @@
 		transition-duration: 0.01ms;
 	}
 }
+
+// ---------------------------------------------------------------- Device Showcase (0.187.0)
+//
+// A device (Phone Showcase's phone and tablet frames, or the laptop drawn below) with Floating Container's cards
+// around it. The stage is as wide as the device; the cards' canvas (.rf-fc) lies over it, so a card's place is in %
+// of the device. The device sits on the Left, in the Center or on the Right (--rf-ds-ml / --rf-ds-mr, per screen
+// size). One under another (phones): the canvas follows the device and the cards stack in it.
+
+.rf-ds {
+	--rf-ds-w-def: 300px;
+
+	display: block;
+	width: 100%;
+
+	&--tablet {
+		--rf-ds-w-def: 420px;
+	}
+
+	&--wide {
+		--rf-ds-w-def: 600px;
+	}
+
+	&--laptop {
+		--rf-ds-w-def: 680px;
+	}
+}
+
+.rf-ds__stage {
+	position: relative;
+	// Width plus max-width, not min(width, 100%): inside a column flex container the min() percentage
+	// resolves against nothing while the section is measured, so the section came out too short on phones.
+	width: var(--rf-ds-w, var(--rf-ds-w-def));
+	max-width: 100%;
+	margin-left: var(--rf-ds-ml, auto);
+	margin-right: var(--rf-ds-mr, auto);
+}
+
+.rf-ds__device {
+	position: relative;
+	isolation: isolate;
+
+	// Style > Device > Glow.
+	&::before {
+		content: "";
+		position: absolute;
+		inset: calc(-1 * var(--rf-ds-glow-size, 25%)) calc(-1.4 * var(--rf-ds-glow-size, 25%));
+		z-index: -1;
+		background: radial-gradient(closest-side, var(--rf-ds-glow, transparent), transparent);
+		pointer-events: none;
+	}
+}
+
+.rf-ds .rf-fc {
+	position: var(--rf-ds-fc-pos, absolute);
+	inset: 0;
+	min-height: 0;
+	margin-top: var(--rf-ds-fc-mt, 0px);
+	pointer-events: none;
+
+	> .e-con {
+		pointer-events: auto;
+	}
+}
+
+// The screen picture.
+.rf-ds__screen {
+	overflow: hidden;
+}
+
+.rf-ds__img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: top center;
+}
+
+.rf-ds--fit-contain .rf-ds__img {
+	object-fit: contain;
+	object-position: center;
+}
+
+.rf-ds--fit-scroll {
+	.rf-ds__screen {
+		overflow-y: auto;
+		scrollbar-width: none;
+
+		&::-webkit-scrollbar {
+			display: none;
+		}
+	}
+
+	.rf-ds__img {
+		height: auto;
+	}
+}
+
+// No picture yet: a quiet sketch of a page (a bar, a block, lines), so the device never looks broken.
+.rf-ds__blank {
+	position: absolute;
+	inset: 0;
+	background:
+		linear-gradient(#e7eaf0, #e7eaf0) 8% 16% / 52% 5% no-repeat,
+		linear-gradient(#eef1f5, #eef1f5) 8% 30% / 84% 26% no-repeat,
+		linear-gradient(#e7eaf0, #e7eaf0) 8% 66% / 70% 3.5% no-repeat,
+		linear-gradient(#e7eaf0, #e7eaf0) 8% 74% / 58% 3.5% no-repeat,
+		linear-gradient(160deg, #f8fafc, #eef2f7);
+}
+
+// The laptop: every size is a share of its width (container query units), so it scales as one piece. The base is
+// the whole width; the lid sits on it, a little narrower.
+.rf-laptop {
+	--rf-phone-color: #d9dbdf;
+	--rf-laptop-bezel: #0d0e10;
+
+	position: relative;
+	width: 100%;
+	container-type: inline-size;
+}
+
+.rf-laptop__lid {
+	position: relative;
+	box-sizing: border-box;
+	width: 84%;
+	margin: 0 auto;
+	aspect-ratio: 1.56;
+	padding: 1.5cqw 1.5cqw 2cqw;
+	border-radius: 2.6cqw 2.6cqw 0.4cqw 0.4cqw;
+	background: var(--rf-laptop-bezel);
+	box-shadow: 0 0 0 0.45cqw var(--rf-phone-color), inset 0 0 0 0.2cqw color-mix(in srgb, var(--rf-laptop-bezel) 70%, #fff), 0 30px 60px -30px rgba(0, 0, 0, 0.5);
+}
+
+.rf-laptop__screen {
+	position: relative;
+	height: 100%;
+	border-radius: 0.6cqw;
+	background-color: #fff;
+}
+
+.rf-laptop__cam {
+	position: absolute;
+	top: 0.5cqw;
+	left: 50%;
+	width: 0.6cqw;
+	height: 0.6cqw;
+	border-radius: 50%;
+	background: #2a2d33;
+	box-shadow: inset 0 0 0 0.15cqw #3d424b;
+	translate: -50% 0;
+}
+
+// Camera notch: thin bezels, the camera in a notch hanging into the screen.
+.rf-laptop--notch {
+	.rf-laptop__lid {
+		padding: 1cqw 1cqw 1.4cqw;
+	}
+
+	.rf-laptop__cam {
+		top: 1cqw;
+		width: 8cqw;
+		height: 1.5cqw;
+		border-radius: 0 0 0.9cqw 0.9cqw;
+		background: var(--rf-laptop-bezel);
+		box-shadow: none;
+	}
+}
+
+// Wide bezels and a chin in the frame's colour.
+.rf-laptop--classic .rf-laptop__lid {
+	padding: 2.4cqw 2.6cqw 5cqw;
+	background: linear-gradient(to top, color-mix(in srgb, var(--rf-phone-color) 88%, #000) 0 3cqw, var(--rf-laptop-bezel) 3cqw);
+}
+
+.rf-laptop--classic .rf-laptop__cam {
+	top: 0.9cqw;
+}
+
+.rf-laptop__base {
+	position: relative;
+	height: 2.4cqw;
+	border-radius: 0 0 2cqw 2cqw / 0 0 1.6cqw 1.6cqw;
+	background: linear-gradient(to bottom, color-mix(in srgb, var(--rf-phone-color) 70%, #fff) 0, var(--rf-phone-color) 40%, color-mix(in srgb, var(--rf-phone-color) 72%, #000) 100%);
+	box-shadow: 0 24px 40px -22px rgba(0, 0, 0, 0.45);
+
+	// The groove to open the lid.
+	&::before {
+		content: "";
+		position: absolute;
+		top: 0;
+		left: 50%;
+		width: 13cqw;
+		height: 0.9cqw;
+		border-radius: 0 0 1cqw 1cqw;
+		background: color-mix(in srgb, var(--rf-phone-color) 78%, #000);
+		translate: -50% 0;
+	}
+}
+
+// Style > Device > Device Floats Gently.
+.rf-ds-float-yes .rf-ds__device {
+	animation: rf-ds-bob 7s ease-in-out infinite;
+}
+
+@keyframes rf-ds-bob {
+	0%, 100% {
+		translate: 0 0;
+	}
+
+	50% {
+		translate: 0 -8px;
+	}
+}
+
+// A phone screen never scrolls sideways: cards placed past the device's edges are cut at the widget's sides there.
+@media (max-width: 767px) {
+	.rf-ds {
+		overflow-x: clip;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rf-ds-float-yes .rf-ds__device {
+		animation: none;
+	}
+}

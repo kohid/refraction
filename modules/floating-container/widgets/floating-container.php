@@ -77,8 +77,8 @@ class Floating_Container extends Widget_Nested_Base {
 	 * person sets one; no hover look either, which the person sets (Style > Hover, or the item's Advanced > Motion
 	 * Effects: Entrance, Reveal, Hover animation).
 	 */
-	private function item_container( int $index ): array {
-		[ $x, $y ] = self::STARTS[ ( $index - 1 ) % count( self::STARTS ) ];
+	protected function item_container( int $index ): array {
+		[ $x, $y ] = static::STARTS[ ( $index - 1 ) % count( static::STARTS ) ];
 		$px = function ( $n ) {
 			return [ 'unit' => 'px', 'top' => (string) $n, 'right' => (string) $n, 'bottom' => (string) $n, 'left' => (string) $n, 'isLinked' => true ];
 		};
@@ -86,8 +86,7 @@ class Floating_Container extends Widget_Nested_Base {
 		return [
 			'elType' => 'container',
 			'settings' => [
-				/* translators: %d: Item index. */
-				'_title' => sprintf( __( 'Floating #%d', 'refraction' ), $index ),
+				'_title' => sprintf( $this->get_default_children_title(), $index ),
 				'content_width' => 'full',
 				'padding' => $px( 24 ),
 				'background_background' => 'classic',
@@ -134,8 +133,13 @@ class Floating_Container extends Widget_Nested_Base {
 		$this->register_hover_controls();
 	}
 
-	private function register_items_controls() {
-		$this->start_controls_section( 'section_items', [ 'label' => esc_html__( 'Floating Containers', 'refraction' ) ] );
+	/** The Content section that lists the items. */
+	protected function items_section_label(): string {
+		return esc_html__( 'Floating Containers', 'refraction' );
+	}
+
+	protected function register_items_controls() {
+		$this->start_controls_section( 'section_items', [ 'label' => $this->items_section_label() ] );
 
 		$repeater = new Repeater();
 		$repeater->add_control( 'item_title', [
@@ -150,11 +154,10 @@ class Floating_Container extends Widget_Nested_Base {
 			'label' => esc_html__( 'Items', 'refraction' ),
 			'type' => Control_Nested_Repeater::CONTROL_TYPE,
 			'fields' => $repeater->get_controls(),
-			'default' => [
-				[ 'item_title' => esc_html__( 'Floating #1', 'refraction' ) ],
-				[ 'item_title' => esc_html__( 'Floating #2', 'refraction' ) ],
-				[ 'item_title' => esc_html__( 'Floating #3', 'refraction' ) ],
-			],
+			// The rows' names follow get_default_children_title(), so new rows are numbered on from them.
+			'default' => array_map( function ( $n ) {
+				return [ 'item_title' => sprintf( $this->get_default_children_title(), $n ) ];
+			}, [ 1, 2, 3 ] ),
 			'title_field' => '{{{ item_title }}}',
 			'button_text' => esc_html__( 'Add Item', 'refraction' ),
 		] );
@@ -168,7 +171,7 @@ class Floating_Container extends Widget_Nested_Base {
 		$this->end_controls_section();
 	}
 
-	private function register_canvas_controls() {
+	protected function register_canvas_controls() {
 		$this->start_controls_section( 'section_canvas', [ 'label' => esc_html__( 'Canvas', 'refraction' ) ] );
 
 		$this->add_responsive_control( 'layout', [
@@ -246,7 +249,7 @@ class Floating_Container extends Widget_Nested_Base {
 		$this->end_controls_section();
 	}
 
-	private function register_float_controls() {
+	protected function register_float_controls() {
 		$this->start_controls_section( 'section_float', [ 'label' => esc_html__( 'Floating', 'refraction' ) ] );
 
 		// Read by the front-end script only: no CSS, no new render.
@@ -318,7 +321,7 @@ class Floating_Container extends Widget_Nested_Base {
 		$this->end_controls_section();
 	}
 
-	private function register_hover_controls() {
+	protected function register_hover_controls() {
 		$this->start_controls_section( 'section_style_hover', [
 			'label' => esc_html__( 'Hover', 'refraction' ),
 			'tab' => Controls_Manager::TAB_STYLE,
@@ -385,7 +388,7 @@ class Floating_Container extends Widget_Nested_Base {
 	// ---------------------------------------------------------------- output
 
 	/** The editor's grips' name, for screen readers (%d: the item's number). */
-	private function move_label(): string {
+	protected function move_label(): string {
 		/* translators: %d: The item's number. */
 		return __( 'Move floating item %d (arrow keys move it too)', 'refraction' );
 	}
