@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.186.0-ui.6
+Stable tag: 0.186.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -47,25 +47,13 @@ Other things you may notice that are not Refraction's own services: the editor l
 
 == Changelog ==
 
-= 0.186.0-ui.6 =
-* Editor: back to ui.4's logo menu, without Site Settings (it is a rail button already): Theme Builder, User Preferences, Keyboard Shortcuts, Help Center, Exit to WordPress.
-
-= 0.186.0-ui.5 =
-* Editor: the logo menu holds only what has no rail button: User Preferences, Keyboard Shortcuts and Exit to WordPress. Site Settings, Theme Builder and Help Center, added in ui.4, are gone again (Site Settings is already on the rail).
-
-= 0.186.0-ui.4 =
-* Editor: the rail's screen size is one button with its icon (and width); pressing it opens every screen size in a row beside the rail, each with its icon, the current one filled with its colour. Arrow keys move along the row, Esc closes it.
-* Editor: the logo menu is the old top bar's menu again: Site Settings, Theme Builder, User Preferences, Keyboard Shortcuts, Help Center and Exit to WordPress. Theme Builder was always left out by mistake.
-
-= 0.186.0-ui.3 =
-* New: Content Text widget: a heading and a description to start, and "Add element" for a Sub Heading, Description, Text Editor or Icon List. The elements are printed straight into the widget, one element each, so a text column is far fewer elements on the page. Their styles are the Heading and Text Editor widgets' own.
-* Editor: the groups inside a long section (General, Play / Pause, Count...) are now framed boxes with a caret before the name and a count of the settings changed in each; the open group's settings sit inside its frame.
-
-= 0.186.0-ui.2 =
-* Edit Mode test build, second round: the black top bar is gone and its tools live on the rail (the logo's menu, Page settings, the screen sizes as coloured dots, Preview, Publish and the save options). One panel at a time, at the right edge of the screen: Structure takes the panel's place. The panel's close button only hides it (editing stays on); the sliding arrow, the dock buttons and the second close button are gone. No padding around the page; a bar under it shows the size being edited and the width the page is laid out at, live while it changes.
-
-= 0.186.0-ui.1 =
-* Test build of the Edit Mode refresh (branch claude/editor-ui-refresh). Every screen size has its own colour: the top bar shows the size being edited by name and the others as coloured dots, and the page frame wears the colour with a label saying which widths a change reaches. An icon rail on the left (Add, Structure, Site Settings, Templates, History, Search, Ask Claude). The panel sits beside the page by default. Tabs count the settings changed on them, Find a setting jumps to any setting, closed sections say what is set in them, and per-screen settings show a dot for every size with its own value (a click lists every size, with reset per size). Advanced lists the effects in use first and the rest under Add an effect. Structure docks where the panel is, a breadcrumb under the page selects any parent, Ctrl K searches widgets, settings and commands, and the Site Settings menu shows the colours and fonts.
+= 0.186.0 =
+* Edit Mode refresh. The black top bar is gone; its tools live on a dark icon rail on the left: the logo's menu (Theme Builder, User Preferences, Keyboard Shortcuts, Help Center, Exit to WordPress), Add, Structure, Site Settings, Page settings, Templates, History, Search and Ask Claude, then Preview, Publish and the save options (Save draft, Save as template, View page).
+* Every screen size has its own colour. The rail's size button shows the size being edited; pressing it opens every size in a row, each with its icon and width (arrow keys move, Esc closes). The page frame wears the colour, with no padding around the page and a bar under it giving the size and the width the page is laid out at, live while it changes.
+* One panel at a time, at the right edge: Structure takes the panel's place. The panel's close button only hides it (editing stays on); a rail button brings it back.
+* The panel: tabs count the settings changed on them, Find a setting jumps to any setting, closed sections say what is set in them, groups inside a section are framed boxes with a count of what changed, and per-screen settings show a dot for every size with its own value (a click lists every size, with a reset for each). Advanced lists the effects in use first and the rest under "Add an effect". A breadcrumb under the page selects any parent, Ctrl K searches widgets, settings and commands, and the Site Settings menu shows the colours and fonts.
+* New: Content Text widget: a heading and a description to start, and "Add element" for a Sub Heading, Description, Text Editor or Icon List, printed straight into the widget so a text column is far fewer elements on the page. Their styles are the Heading and Text Editor widgets' own.
+* Fixed: the menu's Theme Builder entry was always left out.
 
 = 0.185.1 =
 * Skeleton loading now also covers videos, embeds (Video, Google Maps, iframes in HTML) and Lottie animations: each shimmers in its space until it has arrived. A Lottie animation waits in a square space, so the page moves less when it appears. Site Settings > Skeleton Loading > While Pictures Load switches all of these.

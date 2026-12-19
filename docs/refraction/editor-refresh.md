@@ -1,4 +1,4 @@
-# Edit Mode refresh (test build, branch `claude/editor-ui-refresh`)
+# Edit Mode refresh (0.186.0)
 
 A new look and new tools for Edit Mode, built on top of the existing editor without changing how pages are saved.
 It lives in one editor-only module, `modules/editor-refresh` (vanilla JS over the editor API, one stylesheet), plus
@@ -6,7 +6,7 @@ a change to the top bar's screen-size switcher (`packages/.../breakpoints-switch
 published site. Turning the module off (removing `editor-refresh` from `core/modules-manager.php`) brings back the
 old Edit Mode, except the switcher's dots and the "beside" panel default.
 
-Test build version: `0.186.0-ui.2` (second round; `0.186.0-ui.1` was the first). `main` is untouched.
+Released in `0.186.0` on `main`, after six test builds on the branch `claude/editor-ui-refresh` (`0.186.0-ui.1` to `ui.6`).
 
 ## What it adds
 
