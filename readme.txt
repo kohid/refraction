@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.186.0-ui.3
+Stable tag: 0.186.0-ui.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.186.0-ui.4 =
+* Editor: the rail's screen size is one button with its icon (and width); pressing it opens every screen size in a row beside the rail, each with its icon, the current one filled with its colour. Arrow keys move along the row, Esc closes it.
+* Editor: the logo menu is the old top bar's menu again: Site Settings, Theme Builder, User Preferences, Keyboard Shortcuts, Help Center and Exit to WordPress. Theme Builder was always left out by mistake.
 
 = 0.186.0-ui.3 =
 * New: Content Text widget: a heading and a description to start, and "Add element" for a Sub Heading, Description, Text Editor or Icon List. The elements are printed straight into the widget, one element each, so a text column is far fewer elements on the page. Their styles are the Heading and Text Editor widgets' own.

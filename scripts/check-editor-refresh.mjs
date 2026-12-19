@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Edit Mode refresh (branch claude/editor-ui-refresh), SQLite test site, Chromium, in the editor:
- * - the black top bar gone, its tools on the rail (logo menu, sizes as dots, Preview, Publish, save options); the
+ * - the black top bar gone, its tools on the rail (logo menu, a size button opening every size in a row, Preview,
+ *   Publish, save options); the
  *   panel at the right edge beside the page; the page frame wearing the size's colour, no padding around it, and
  *   a label with the width the page is laid out at, live while it changes;
  * - with a Heading selected: the breadcrumb, tab counts, Find a setting (jumps and flashes), section summaries, the
@@ -168,7 +169,42 @@ async function main() {
 		check( 'chrome', 'the frame label says Desktop and the width the page is laid out at', chrome.label?.startsWith( `Desktop · ${ chrome.frameWidth } px` ) && /1025 px and wider/.test( chrome.label ), chrome.label );
 		check( 'chrome', 'the frame wears the Desktop colour', 'rgb(109, 91, 245)' === chrome.outline && '#6D5BF5' === chrome.desktopColour, chrome.outline + ' ' + chrome.desktopColour );
 		const active = chrome.sizes.find( ( t ) => t.on );
-		check( 'chrome', 'the rail\'s sizes: Desktop shown as the one being edited, the others as dots without text', 'desktop' === active?.id && chrome.sizes.filter( ( t ) => ! t.on ).every( ( t ) => '' === t.text ) && chrome.sizes.length >= 4, JSON.stringify( chrome.sizes ) );
+		check( 'chrome', 'the rail shows one size button: Desktop, the size being edited, with its icon', 'desktop' === active?.id && 1 === chrome.sizes.length && !! ( await p.$( '.rf-er-size.is-on i.rficon-device-desktop' ) ), JSON.stringify( chrome.sizes ) );
+
+		// 0.186.0-ui.4: the size button opens every size in a row beside the rail, each with its icon.
+		await p.click( '.rf-er-size' );
+		await sleep( 250 );
+		const row = await p.evaluate( () => {
+			const bar = document.querySelector( '.rf-er-sizebar' );
+			const items = bar ? [ ...bar.querySelectorAll( '.rf-er-sizebar__item' ) ] : [];
+			const rail = document.querySelector( '.rf-er-rail' ).getBoundingClientRect();
+			const tops = items.map( ( i ) => Math.round( i.getBoundingClientRect().top ) );
+			return {
+				ids: items.map( ( i ) => i.dataset.device ),
+				icons: items.filter( ( i ) => i.querySelector( 'i[class*="rficon-device"]' ) ).length,
+				oneLine: tops.length > 1 && tops.every( ( t ) => t === tops[ 0 ] ),
+				beside: bar ? bar.getBoundingClientRect().left >= rail.right : false,
+				on: items.find( ( i ) => i.classList.contains( 'is-on' ) )?.dataset.device,
+				focus: document.querySelector( ':focus' )?.dataset?.device,
+				expanded: document.querySelector( '.rf-er-size' ).getAttribute( 'aria-expanded' ),
+			};
+		} );
+		check( 'chrome', 'the size button opens every size in one row beside the rail, each with its icon, Desktop marked', row.ids.length >= 4 && row.icons === row.ids.length && row.oneLine && row.beside && 'desktop' === row.on && 'true' === row.expanded, JSON.stringify( row ) );
+		await p.screenshot( { path: join( SHOTS, '0-sizebar.png' ), clip: { x: 0, y: 300, width: 700, height: 360 } } );
+		await p.keyboard.press( 'ArrowRight' );
+		const moved = await p.evaluate( () => document.querySelector( ':focus' )?.dataset?.device );
+		check( 'chrome', 'arrow keys move along the row', moved && moved !== row.focus, JSON.stringify( { from: row.focus, moved } ) );
+		await p.keyboard.press( 'Escape' );
+		await sleep( 150 );
+		check( 'chrome', 'Esc closes the row', ! ( await p.$( '.rf-er-sizebar' ) ) );
+		await p.click( '.rf-er-size' );
+		await sleep( 200 );
+		await p.click( '.rf-er-sizebar__item[data-device="tablet"]' );
+		await sleep( 900 );
+		const picked = await p.evaluate( () => ( { mode: refraction.channels.deviceMode.request( 'currentMode' ), rail: document.querySelector( '.rf-er-size' )?.dataset.device, bar: !! document.querySelector( '.rf-er-sizebar' ) } ) );
+		check( 'chrome', 'choosing Tablet in the row switches to Tablet, closes the row, and the rail button shows Tablet', 'tablet' === picked.mode && 'tablet' === picked.rail && ! picked.bar, JSON.stringify( picked ) );
+		await p.evaluate( () => refraction.changeDeviceMode( 'desktop' ) );
+		await sleep( 900 );
 
 		// The label follows the width live (a smaller window).
 		await p.setViewportSize( { width: 1300, height: 900 } );
@@ -182,7 +218,21 @@ async function main() {
 		await p.click( '[data-rail="menu"]' );
 		await sleep( 200 );
 		const menu = await p.$$eval( '.rf-er-menu__item', ( n ) => n.map( ( x ) => x.textContent.trim() ) );
-		check( 'chrome', 'the logo opens a menu: Exit to WordPress, View page, Keyboard shortcuts, Editor preferences', [ 'Exit to WordPress', 'View page', 'Keyboard shortcuts', 'Editor preferences' ].every( ( t ) => menu.includes( t ) ), JSON.stringify( menu ) );
+		check( 'chrome', 'the logo opens the top bar\'s menu: Site Settings, Theme Builder, User Preferences, Keyboard Shortcuts, Help Center, Exit to WordPress', 'Site Settings|Theme Builder|User Preferences|Keyboard Shortcuts|Help Center|Exit to WordPress' === menu.join( '|' ), JSON.stringify( menu ) );
+		await p.click( '.rf-er-menu__item:has-text("Keyboard Shortcuts")' );
+		await sleep( 700 );
+		check( 'chrome', 'Keyboard Shortcuts opens the shortcuts window', await p.evaluate( () => !! document.querySelector( '#refraction-hotkeys__modal' )?.getClientRects().length ) );
+		await p.keyboard.press( 'Escape' );
+		await sleep( 300 );
+		await p.click( '[data-rail="menu"]' );
+		await sleep( 200 );
+		await p.click( '.rf-er-menu__item:has-text("User Preferences")' );
+		await sleep( 900 );
+		check( 'chrome', 'User Preferences opens the preferences panel', await p.evaluate( () => $e.routes.isPartOf( 'panel/editor-preferences' ) ) );
+		await p.evaluate( () => $e.route( 'panel/elements/categories' ) );
+		await sleep( 500 );
+		await p.click( '[data-rail="menu"]' );
+		await sleep( 200 );
 		await p.keyboard.press( 'Escape' );
 		await sleep( 150 );
 		check( 'chrome', 'Esc closes the menu', ! ( await p.$( '.rf-er-menu' ) ) );
