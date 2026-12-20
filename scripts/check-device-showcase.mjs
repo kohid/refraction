@@ -98,6 +98,31 @@ async function main() {
 	const laptop = page( 'Device showcase laptop', showcase( { device_type: 'laptop', laptop_model: 'notch', device_side: 'left', color: 'graphite' } ) );
 	const tablet = page( 'Device showcase tablet', showcase( { device_type: 'tablet', tablet_model: 'tablet-wide', device_side: 'right' } ) );
 
+	// 0.188.0: a slideshow. A real picture (a screenshot made here, imported to the Media Library) for slide 1, so
+	// Image Resolution can be checked; slide 2 a picture by URL with Screen > Position / Repeat / Display Size set.
+	const picFile = join( SHOTS, 'ds-picture.png' );
+	{
+		const b = await chromium.launch( existsSync( '/opt/pw-browsers/chromium' ) ? { executablePath: '/opt/pw-browsers/chromium', args: [ '--no-sandbox' ] } : {} );
+		const pg = await b.newPage( { viewport: { width: 600, height: 1200 } } );
+		await pg.setContent( '<body style="margin:0;background:linear-gradient(#5b6cff,#ff7ab6)"><h1 style="font:700 64px sans-serif;color:#fff;padding:40px">Slide one</h1></body>' );
+		await pg.screenshot( { path: picFile } );
+		await b.close();
+	}
+	const picId = wp( [ 'media', 'import', picFile, '--porcelain' ] ).trim().split( /\s+/ ).pop();
+	const picUrl = wp( [ 'eval', `echo wp_get_attachment_url( ${ picId } );` ] ).trim();
+	const slideRows = [
+		{ _id: 'sl00001', slide_title: 'Welcome', slide_screen: { id: Number( picId ), url: picUrl } },
+		{ _id: 'sl00002', slide_title: 'Dashboard', slide_screen: { url: picUrl }, slide_bg: '#FDE68A' },
+		{ _id: 'sl00003', slide_title: 'Settings', slide_bg: '#BFDBFE' },
+	];
+	const slideshowSettings = { slides: slideRows, arrows: 'yes', autoplay: '', screen_image_size: 'thumbnail', screen_position: 'bottom right', screen_repeat: 'repeat-x', screen_size: 'contain' };
+	const slideshowEls = showcase( slideshowSettings );
+	slideshowEls[ 0 ].elements[ 0 ].settings.items = [ 0, 2, 3 ].map( ( n, i ) => ( { _id: id(), item_title: `Floating Card #${ i + 1 }`, item_slide: n } ) );
+	const slideshow = page( 'Device showcase slides', slideshowEls );
+	const playing = page( 'Device showcase playing', showcase( { slides: slideRows, interval: { size: 1 } } ) );
+	const tall = page( 'Device showcase tall', showcase( { ds_height: { unit: 'px', size: 900 }, dots: '' } ) );
+	const low = page( 'Device showcase low', showcase( { ds_height: { unit: 'px', size: 900 }, ds_valign: 'end', dots: '' } ) );
+
 	const browser = await chromium.launch( existsSync( '/opt/pw-browsers/chromium' ) ? { executablePath: '/opt/pw-browsers/chromium', args: [ '--no-sandbox' ] } : {} );
 	const errors = [];
 
@@ -136,6 +161,100 @@ async function main() {
 		check( 'site', 'Tablet sideways: 600px wide, on the Right', /rf-phone--tablet-wide/.test( s.phone ) && /rf-ds--wide/.test( s.cls ) && 600 === s.stage.w && near( s.stage.r, s.root.r, 1 ) && s.device.w > s.device.h, JSON.stringify( { phone: s.phone, stage: s.stage, root: s.root } ) );
 		await shot( pg, 'site-tablet-desktop.png' );
 		await ctx.close();
+
+		// ------------------------------------------------------------ the site, the slideshow (0.188.0)
+		const slideState = ( tab ) => tab.evaluate( () => {
+			const root = document.querySelector( '.rf-ds' );
+			const cards = [ ...root.querySelector( '.rf-fc' ).children ].filter( ( el ) => el.classList.contains( 'e-con' ) );
+			return {
+				shots: [ ...root.querySelectorAll( '.rf-ds__shot' ) ].map( ( el ) => ( el.classList.contains( 'is-active' ) ? 'A' : '' ) + ( el.classList.contains( 'is-past' ) ? 'P' : '' ) || '-' ).join( ' ' ),
+				dots: [ ...root.querySelectorAll( '.rf-ds__dot' ) ].map( ( el ) => ( el.classList.contains( 'is-active' ) ? 'A' : '-' ) ).join( '' ),
+				cards: cards.map( ( el ) => ( el.classList.contains( 'rf-ds-off' ) ? 'off' : 'on' ) ).join( ' ' ),
+				opacity: cards.map( ( el ) => Number( getComputedStyle( el ).opacity ).toFixed( 1 ) ).join( ' ' ),
+				arrows: root.querySelectorAll( '.rf-ds__arrow' ).length,
+				bg: [ ...root.querySelectorAll( '.rf-ds__shot' ) ].map( ( el ) => {
+					const c = getComputedStyle( el );
+					return { img: c.backgroundImage, pos: c.backgroundPosition, rep: c.backgroundRepeat, size: c.backgroundSize, color: c.backgroundColor };
+				} ),
+			};
+		} );
+
+		( { pg, ctx } = await at( slideshow.url, 1280 ) );
+		await pg.waitForTimeout( 500 );
+		let sl = await slideState( pg );
+		check( 'slides', 'three slides: the first shown, three dots, two arrows', 'A - -' === sl.shots && 'A--' === sl.dots && 2 === sl.arrows, JSON.stringify( sl ) );
+		check( 'slides', 'a card for every slide shows; the cards of slides 2 and 3 wait, unseen', 'on off off' === sl.cards && '1.0 0.0 0.0' === sl.opacity, JSON.stringify( sl ) );
+		check( 'slides', 'Image Resolution: slide 1 shows the chosen size (Thumbnail) of its picture', /-150x150\./.test( sl.bg[ 0 ].img ), sl.bg[ 0 ].img );
+		check( 'slides', 'Screen > Position, Repeat, Display Size reach the picture', '100% 100%' === sl.bg[ 1 ].pos && 'repeat-x' === sl.bg[ 1 ].rep && 'contain' === sl.bg[ 1 ].size, JSON.stringify( sl.bg[ 1 ] ) );
+		check( 'slides', 'a slide\'s own Screen Background', 'rgb(191, 219, 254)' === sl.bg[ 2 ].color, sl.bg[ 2 ].color );
+		await pg.click( '.rf-ds__dot >> nth=1' );
+		await pg.waitForTimeout( 700 );
+		sl = await slideState( pg );
+		check( 'slides', 'a dot shows its slide (the one before slides out), and that slide\'s card pops in', 'P A -' === sl.shots && '-A-' === sl.dots && 'on on off' === sl.cards && '1.0 1.0 0.0' === sl.opacity, JSON.stringify( sl ) );
+		await shot( pg, 'site-slides-2.png' );
+		await pg.click( '.rf-ds__arrow--next' );
+		await pg.waitForTimeout( 300 );
+		sl = await slideState( pg );
+		check( 'slides', 'the next arrow shows slide 3', 'P P A' === sl.shots && 'on off on' === sl.cards, JSON.stringify( sl ) );
+		await pg.click( '.rf-ds__screen' );
+		await pg.waitForTimeout( 300 );
+		sl = await slideState( pg );
+		check( 'slides', 'a tap on the screen shows the next slide, after the last the first', 'A - -' === sl.shots, JSON.stringify( sl ) );
+		await pg.click( '.rf-ds__arrow--prev' );
+		await pg.waitForTimeout( 300 );
+		sl = await slideState( pg );
+		check( 'slides', 'the previous arrow from the first goes to the last', 'P P A' === sl.shots, JSON.stringify( sl ) );
+		await ctx.close();
+
+		( { pg, ctx } = await at( playing.url, 1280 ) );
+		await pg.mouse.move( 1, 1 );
+		await pg.waitForTimeout( 1700 );
+		sl = await slideState( pg );
+		check( 'slides', 'Play By Itself moves on (1s per slide)', 'A - -' !== sl.shots, JSON.stringify( sl ) );
+		await ctx.close();
+
+		( { pg, ctx } = await at( slideshow.url, 390, { hasTouch: true, isMobile: true } ) );
+		const sb = await pg.locator( '.rf-ds__screen' ).boundingBox();
+		const swipe = async ( from, to ) => {
+			const y = sb.y + ( sb.height / 2 );
+			await pg.evaluate( ( [ a, b, yy ] ) => {
+				const el = document.querySelector( '.rf-ds__screen' );
+				const ev = ( type, x ) => el.dispatchEvent( new PointerEvent( type, { clientX: x, clientY: yy, bubbles: true, pointerType: 'touch', isPrimary: true } ) );
+				ev( 'pointerdown', a );
+				ev( 'pointerup', b );
+				el.dispatchEvent( new MouseEvent( 'click', { clientX: b, clientY: yy, bubbles: true } ) );
+			}, [ from, to, y ] );
+			await pg.waitForTimeout( 300 );
+			return slideState( pg );
+		};
+		sl = await swipe( sb.x + sb.width - 20, sb.x + 20 );
+		check( 'phone', 'swiping left across the screen shows the next slide (and the tap after it does not skip one)', '-A-' === sl.dots, JSON.stringify( sl ) );
+		sl = await swipe( sb.x + 20, sb.x + sb.width - 20 );
+		check( 'phone', 'swiping right goes back', 'A--' === sl.dots, JSON.stringify( sl ) );
+		const dotBox = await pg.locator( '.rf-ds__dot >> nth=2' ).boundingBox();
+		await pg.touchscreen.tap( dotBox.x + ( dotBox.width / 2 ), dotBox.y + ( dotBox.height / 2 ) );
+		await pg.waitForTimeout( 300 );
+		sl = await slideState( pg );
+		check( 'phone', 'tapping a dot works on a touch screen', '--A' === sl.dots, JSON.stringify( sl ) );
+		const gaps = await pg.evaluate( () => {
+			const cards = [ ...document.querySelectorAll( '.rf-ds .rf-fc > .e-con' ) ].filter( ( el ) => ! el.classList.contains( 'rf-ds-off' ) );
+			return cards.map( ( el ) => el.offsetTop );
+		} );
+		check( 'phone', 'stacked under the device, the shown cards close up (no gap where a hidden card would be)', 2 === gaps.length && gaps[ 1 ] - gaps[ 0 ] < 120, JSON.stringify( gaps ) );
+		await shot( pg, 'site-slides-phone.png' );
+		await ctx.close();
+
+		// Layout > Main Container Height, the device in the middle (default) or at the bottom.
+		for ( const [ name, url, where ] of [ [ 'middle', tall.url, 'center' ], [ 'bottom', low.url, 'end' ] ] ) {
+			( { pg, ctx } = await at( url, 1280 ) );
+			s = await state( pg );
+			const fits = 'center' === where ? near( s.stage.t - s.root.t, s.root.b - s.stage.b, 2 ) : near( s.stage.b, s.root.b, 2 );
+			check( 'site', `Main Container Height 900px, the device at the ${ name }`, near( s.root.h, 900, 1 ) && fits, JSON.stringify( { root: s.root, stage: s.stage } ) );
+			if ( 'middle' === name ) {
+				await shot( pg, 'site-tall-desktop.png' );
+			}
+			await ctx.close();
+		}
 
 		// ------------------------------------------------------------ the site, phone
 		for ( const [ name, url ] of [ [ 'phone', phone.url ], [ 'laptop', laptop.url ] ] ) {
@@ -233,6 +352,64 @@ async function main() {
 		const dragged = await p.evaluate( () => refraction.getContainer( window.__ds ).children[ 0 ].settings.get( '_offset_x' ) );
 		e = await ed();
 		check( 'editor', 'dragging a card\'s grip writes its offset in % of the device, and it stays there', '%' === dragged?.unit && near( e.left[ 0 ], before.left[ 0 ] + 60, 4 ) && near( dragged.size, Math.round( ( before.left[ 0 ] + 60 ) / e.stageW * 1000 ) / 10, 1.5 ), JSON.stringify( { dragged, before: before.left[ 0 ], after: e.left[ 0 ] } ) );
+
+		// 0.188.0: the slideshow in the editor.
+		const edSlides = () => frame.evaluate( () => {
+			const root = document.querySelector( '.rf-ds' );
+			const cards = [ ...root.querySelector( '.rf-fc' ).children ].filter( ( el ) => el.classList.contains( 'e-con' ) );
+			return {
+				cls: root.className,
+				shots: [ ...root.querySelectorAll( '.rf-ds__shot' ) ].map( ( el ) => ( el.classList.contains( 'is-active' ) ? 'A' : '-' ) ).join( '' ),
+				dots: root.querySelectorAll( '.rf-ds__dot' ).length,
+				arrows: root.querySelectorAll( '.rf-ds__arrow' ).length,
+				numbers: [ ...root.querySelectorAll( '.rf-ds__blank-n' ) ].map( ( el ) => el.textContent ).join( '' ),
+				cards: cards.map( ( el ) => ( el.classList.contains( 'rf-ds-off' ) ? 'off' : 'on' ) ).join( ' ' ),
+				grips: [ ...document.querySelectorAll( '.rf-fc-grip' ) ].filter( ( gr ) => ! gr.hidden ).length,
+				height: Math.round( root.getBoundingClientRect().height ),
+				pos: getComputedStyle( root.querySelector( '.rf-ds__shot' ) ).backgroundPosition,
+			};
+		} );
+		let es = await edSlides();
+		check( 'editor', 'a new Device Showcase is a slideshow: three numbered plain screens and three dots', 3 === es.dots && 3 === es.shots.length && '123' === es.numbers, JSON.stringify( es ) );
+		await set( { autoplay: '', arrows: 'yes', change: 'fade' } );
+		es = await edSlides();
+		check( 'editor', 'Arrows and Screen Change show at once', 2 === es.arrows && /rf-ds--change-fade/.test( es.cls ), JSON.stringify( es ) );
+		await p.evaluate( () => {
+			const items = refraction.getContainer( window.__ds ).repeaters.items.children;
+			$e.run( 'document/elements/settings', { container: items[ 1 ], settings: { item_slide: 2 } } );
+		} );
+		await p.waitForTimeout( 1200 );
+		es = await edSlides();
+		check( 'editor', 'a card set to Shown On Slide 2 hides on slide 1, and its grip with it', 'on off on' === es.cards && 2 === es.grips && 'A--' === es.shots, JSON.stringify( es ) );
+		await frame.click( '.rf-ds__dot >> nth=1' );
+		await p.waitForTimeout( 600 );
+		es = await edSlides();
+		check( 'editor', 'a dot in the editor shows slide 2 and its card', '-A-' === es.shots && 'on on on' === es.cards && 3 === es.grips, JSON.stringify( es ) );
+		await frame.click( '.rf-ds__dot >> nth=0' );
+		await p.waitForTimeout( 400 );
+		// Opening a slide's row in the panel shows that slide.
+		await p.evaluate( () => {
+			const view = refraction.getPanelView().getCurrentPageView();
+			view.activateSection( 'section_slides' );
+			view._renderChildren();
+		} );
+		await p.waitForTimeout( 500 );
+		await p.click( '.refraction-control-slides .refraction-repeater-row-item-title >> nth=2' );
+		await p.waitForTimeout( 700 );
+		es = await edSlides();
+		check( 'editor', 'opening slide 3\'s row in the panel shows slide 3', '--A' === es.shots, JSON.stringify( es ) );
+		// Choosing card 2 (Shown On Slide 2) in the Navigator shows slide 2.
+		await p.evaluate( () => $e.run( 'document/elements/select', { container: refraction.getContainer( window.__ds ).children[ 1 ] } ) );
+		await p.waitForTimeout( 800 );
+		es = await edSlides();
+		check( 'editor', 'choosing card 2 shows its slide', '-A-' === es.shots && 'on on on' === es.cards, JSON.stringify( es ) );
+		await p.evaluate( () => $e.run( 'document/elements/select', { container: refraction.getContainer( window.__ds ) } ) );
+		await p.waitForTimeout( 500 );
+		await set( { ds_height: { unit: 'px', size: 1100 }, screen_position: 'center left' } );
+		es = await edSlides();
+		check( 'editor', 'Main Container Height and Screen > Position show at once', near( es.height, 1100, 2 ) && '0% 50%' === es.pos, JSON.stringify( es ) );
+		await frame.locator( '.rf-ds' ).screenshot( { path: join( SHOTS, 'editor-slides.png' ) } );
+		await set( { ds_height: { unit: 'px', size: '' } } );
 
 		await p.evaluate( () => refraction.changeDeviceMode( 'mobile' ) );
 		await p.waitForTimeout( 1500 );

@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.187.0
+Stable tag: 0.188.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,12 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.188.0 =
+* Device Showcase is a slideshow: Content > Slides gives each slide its own screen picture and background. The screens slide in like an app, fade, zoom or change at once (Slideshow > Screen Change), with dots under the device, arrows at its sides, a tap or a swipe on the screen, and Play By Itself.
+* Each floating card has Shown On Slide, like Phone Showcase's cards: 0 shows it on every slide, a number makes it pop in with that slide. In the editor, opening a slide or a card shows its slide.
+* Screen settings for the pictures: Image Resolution, Position, Attachment, Repeat and Display Size, as a background's.
+* Layout > Main Container Height: the least height of the whole widget, with the device at the top, in the middle or at the bottom of it.
 
 = 0.187.0 =
 * New: Device Showcase widget: a laptop, a tablet or a phone showing your screenshot, with floating cards around it. Like Phone Showcase without the steps, text and buttons. Device: choose Laptop, Tablet or Phone, then the model (three laptops, five tablets upright or sideways, every phone of Phone Showcase), its colour, the screen picture and how it fits.

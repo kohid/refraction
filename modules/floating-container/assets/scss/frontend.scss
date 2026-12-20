@@ -179,8 +179,12 @@
 .rf-ds {
 	--rf-ds-w-def: 300px;
 
-	display: block;
+	// Layout > Main Container Height (0.188.0): the least height; the device sits up, in the middle or down in it.
+	display: grid;
+	grid-template-columns: 100%;
+	align-content: center;
 	width: 100%;
+	min-height: var(--rf-ds-h, 0px);
 
 	&--tablet {
 		--rf-ds-w-def: 420px;
@@ -197,6 +201,9 @@
 
 .rf-ds__stage {
 	position: relative;
+	// A grid so the arrows can share the device's cell (0.188.0); the dots and stacked cards follow in rows.
+	display: grid;
+	grid-template-columns: 100%;
 	// Width plus max-width, not min(width, 100%): inside a column flex container the min() percentage
 	// resolves against nothing while the section is measured, so the section came out too short on phones.
 	width: var(--rf-ds-w, var(--rf-ds-w-def));
@@ -222,7 +229,8 @@
 
 .rf-ds .rf-fc {
 	position: var(--rf-ds-fc-pos, absolute);
-	inset: 0;
+	// Over the device only, not the dots under it (a card's place stays in % of the device).
+	inset: 0 0 var(--rf-ds-room, 0px) 0;
 	min-height: 0;
 	margin-top: var(--rf-ds-fc-mt, 0px);
 	pointer-events: none;
@@ -232,36 +240,208 @@
 	}
 }
 
-// The screen picture.
+// The screens, one per slide (0.188.0), stacked in the device's screen; the current one is-active, those before it
+// is-past (they slide out to the left). A picture is the shot's background (Screen > Position, Attachment, Repeat,
+// Display Size override what the Screenshot choice sets); Full width scrolls an image inside the shot.
 .rf-ds__screen {
 	overflow: hidden;
+}
+
+.rf-ds__shots {
+	position: absolute;
+	inset: 0;
+}
+
+.rf-ds__shot {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	overflow: hidden;
+	background-color: inherit;
+	background-repeat: no-repeat;
+	background-position: top center;
+	background-size: cover;
+	visibility: hidden;
+	transition: translate 0.5s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.45s ease, scale 0.5s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.5s;
+
+	&.is-active {
+		z-index: 2;
+		visibility: visible;
+		transition-delay: 0s;
+	}
+}
+
+.rf-ds--fit-contain .rf-ds__shot {
+	background-position: center;
+	background-size: contain;
 }
 
 .rf-ds__img {
 	display: block;
 	width: 100%;
-	height: 100%;
-	object-fit: cover;
-	object-position: top center;
+	height: auto;
 }
 
-.rf-ds--fit-contain .rf-ds__img {
-	object-fit: contain;
-	object-position: center;
+.rf-ds--fit-scroll .rf-ds__shot {
+	overflow-y: auto;
+	scrollbar-width: none;
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
 }
 
-.rf-ds--fit-scroll {
-	.rf-ds__screen {
-		overflow-y: auto;
-		scrollbar-width: none;
+.rf-ds--change-slide .rf-ds__shot {
+	translate: 100% 0;
 
-		&::-webkit-scrollbar {
-			display: none;
+	&.is-past {
+		translate: -30% 0;
+	}
+
+	&.is-active {
+		translate: 0 0;
+		box-shadow: -10px 0 30px rgba(0, 0, 0, 0.12);
+	}
+}
+
+.rf-ds--change-fade .rf-ds__shot {
+	opacity: 0;
+
+	&.is-active {
+		opacity: 1;
+	}
+}
+
+.rf-ds--change-zoom .rf-ds__shot {
+	opacity: 0;
+	scale: 0.92;
+
+	&.is-active {
+		opacity: 1;
+		scale: 1;
+	}
+}
+
+.rf-ds--change-none .rf-ds__shot {
+	transition: none;
+}
+
+.rf-ds.is-tappable .rf-ds__screen {
+	cursor: pointer;
+	touch-action: pan-y;
+}
+
+// A card tied to another slide: hidden; it pops in with its slide (the item's own opacity and transform transitions).
+// `transform` is free (the floating and hover use translate, rotate and scale), and only set while hidden, so the
+// card's own Transform applies when shown. The script also marks it aria-hidden.
+.rf-ds .rf-fc > .e-con.rf-ds-off {
+	// Out of the flow, so cards stacked under the device (phones) close up instead of leaving its gap.
+	position: absolute;
+	opacity: 0;
+	transform: scale(0.85);
+	pointer-events: none;
+}
+
+// Dots under the device: in the flow, so the section makes room for them; the cards' canvas stops above them.
+.rf-ds--dots {
+	--rf-ds-room: calc(var(--rf-ds-dots-gap, 18px) + var(--rf-ds-dot-size, 8px));
+}
+
+.rf-ds__dots {
+	position: relative;
+	z-index: 3;
+	display: flex;
+	justify-content: center;
+	gap: calc(var(--rf-ds-dot-size, 8px) * 1.1);
+	height: var(--rf-ds-dot-size, 8px);
+	margin-top: var(--rf-ds-dots-gap, 18px);
+}
+
+.rf-ds__dot {
+	position: relative;
+	flex: none;
+	width: var(--rf-ds-dot-size, 8px);
+	height: var(--rf-ds-dot-size, 8px);
+	padding: 0;
+	border: 0;
+	border-radius: 99px;
+	background: var(--rf-ds-dot, color-mix(in srgb, currentColor 28%, transparent));
+	cursor: pointer;
+	transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+
+	// A finger-sized target around a small dot.
+	&::before {
+		content: "";
+		position: absolute;
+		inset: -12px -6px;
+	}
+
+	&.is-active {
+		width: calc(var(--rf-ds-dot-size, 8px) * 3);
+		background: var(--rf-ds-dot-on, currentColor);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--rf-ds-dot-on, currentColor);
+		outline-offset: 3px;
+	}
+}
+
+// Arrows at the device's sides, half over its edge: a layer in the device's own grid cell, above the cards' canvas.
+.rf-ds__device,
+.rf-ds__arrows {
+	grid-area: 1 / 1;
+}
+
+.rf-ds__arrows {
+	position: relative;
+	z-index: 3;
+	pointer-events: none;
+}
+
+.rf-ds__arrow {
+	position: absolute;
+	top: 50%;
+	pointer-events: auto;
+	z-index: 3;
+	display: grid;
+	place-items: center;
+	width: var(--rf-ds-arrow-size, 40px);
+	height: var(--rf-ds-arrow-size, 40px);
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: var(--rf-ds-arrow-bg, #fff);
+	color: var(--rf-ds-arrow, #14181f);
+	box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.45);
+	cursor: pointer;
+	translate: 0 -50%;
+	transition: scale 0.2s ease;
+
+	svg {
+		width: 45%;
+		height: 45%;
+	}
+
+	&--prev {
+		left: calc(var(--rf-ds-arrow-size, 40px) / -2);
+	}
+
+	&--next {
+		right: calc(var(--rf-ds-arrow-size, 40px) / -2);
+
+		svg {
+			rotate: 180deg;
 		}
 	}
 
-	.rf-ds__img {
-		height: auto;
+	&:hover {
+		scale: 1.08;
+	}
+
+	&:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 2px;
 	}
 }
 
@@ -275,6 +455,21 @@
 		linear-gradient(#e7eaf0, #e7eaf0) 8% 66% / 70% 3.5% no-repeat,
 		linear-gradient(#e7eaf0, #e7eaf0) 8% 74% / 58% 3.5% no-repeat,
 		linear-gradient(160deg, #f8fafc, #eef2f7);
+}
+
+// Which slide a plain screen is, so the slides can be told apart before they have pictures.
+.rf-ds__blank-n {
+	position: absolute;
+	right: 8%;
+	bottom: 7%;
+	display: grid;
+	place-items: center;
+	width: 2.2em;
+	height: 2.2em;
+	border-radius: 50%;
+	background: #dfe4ec;
+	color: #5b6575;
+	font: 600 clamp(11px, 4cqw, 18px) / 1 system-ui, sans-serif;
 }
 
 // The laptop: every size is a share of its width (container query units), so it scales as one piece. The base is
@@ -391,5 +586,9 @@
 @media (prefers-reduced-motion: reduce) {
 	.rf-ds-float-yes .rf-ds__device {
 		animation: none;
+	}
+
+	.rf-ds__shot {
+		transition: none;
 	}
 }

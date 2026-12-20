@@ -238,7 +238,7 @@ export default class FloatingContainer extends Base {
 
 			const free = 'absolute' === window.getComputedStyle( el ).position;
 
-			grip.hidden = ! free;
+			grip.hidden = ! free || this.isOff( el );
 
 			if ( free ) {
 				const r = el.getBoundingClientRect();
@@ -247,6 +247,11 @@ export default class FloatingContainer extends Base {
 				grip.setAttribute( 'aria-label', ( this.canvas().dataset.moveLabel || 'Move item %d' ).replace( '%d', i + 1 ) );
 			}
 		} );
+	}
+
+	/** An item not shown just now (Device Showcase: a card of another slide) has no grip. */
+	isOff() {
+		return false;
 	}
 
 	makeGrip( el ) {

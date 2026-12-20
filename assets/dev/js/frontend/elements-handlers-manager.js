@@ -56,7 +56,7 @@ module.exports = function( $ ) {
 	this.elementsHandlers[ 'refraction-dynamic-container.default' ] = () => import( /* webpackChunkName: 'dynamic-container' */ 'refraction/modules/dynamic-container/assets/js/frontend/handlers/dynamic-container' );
 	this.elementsHandlers[ 'refraction-floating-container.default' ] = () => import( /* webpackChunkName: 'floating-container' */ 'refraction/modules/floating-container/assets/js/frontend/handlers/floating-container' );
 	// Device Showcase (0.187.0): its floating cards are Floating Container's items.
-	this.elementsHandlers[ 'refraction-device-showcase.default' ] = () => import( /* webpackChunkName: 'floating-container' */ 'refraction/modules/floating-container/assets/js/frontend/handlers/floating-container' );
+	this.elementsHandlers[ 'refraction-device-showcase.default' ] = () => import( /* webpackChunkName: 'device-showcase' */ 'refraction/modules/floating-container/assets/js/frontend/handlers/device-showcase' );
 	this.elementsHandlers[ 'refraction-sidebar-panel.default' ] = () => import( /* webpackChunkName: 'sidebar-panel' */ 'refraction/modules/records-dashboard/assets/js/frontend/handlers/sidebar-panel' );
 	this.elementsHandlers[ 'refraction-records-table.default' ] = () => import( /* webpackChunkName: 'records-table' */ 'refraction/modules/records-dashboard/assets/js/frontend/handlers/records-table' );
 	this.elementsHandlers[ 'refraction-record-details.default' ] = () => import( /* webpackChunkName: 'record-details' */ 'refraction/modules/records-dashboard/assets/js/frontend/handlers/record-details' );

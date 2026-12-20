@@ -44,3 +44,32 @@ status bar HTML).
 phone view (device fits, cards stacked under it, the widget box holds them, no overflow), and in Edit Mode a new
 widget's three empty Floating Card containers, every device / model / colour / side setting, a card drag writing its
 % offset, and the mobile view. The `dynamic` preset of `check-edit-and-site.mjs` has a saved Device Showcase.
+
+## Slideshow, screen settings, Main Container Height (0.188.0)
+
+- **Content > Slides** (up to 20, `MAX_SLIDES`): each slide's Title (alt text when the picture has none), Screen
+  picture and its own Screen Background (`{{CURRENT_ITEM}}.rf-ds__shot`). The single `screen` of 0.187.0 is a hidden
+  control now: slide 1 shows it until it has its own picture. A slide without a picture shows the plain-page sketch
+  with its number, so slides can be told apart.
+- **Content > Screen**: Screenshot (fill from the top, full width scrolling, whole), **Image Resolution**
+  (`Group_Control_Image_Size`, name `screen_image`; not for dynamic images), and for pictures that do not scroll
+  **Position**, **Attachment**, **Repeat**, **Display Size** (with Custom width), as a background's: the picture is
+  the shot's `background-image`; Default keeps what the Screenshot choice sets. Screen Background for every slide.
+- **Content > Slideshow**: Screen Change (slide in like an app, fade, zoom, at once; `rf-ds--change-*`), Play By
+  Itself (default on, 4 s; pauses while pointed at, focused, off screen or in a hidden tab; never with reduced motion;
+  in the editor it stops once a slide is picked), Tap The Screen For The Next Slide (a swipe always works), Dots
+  (default on), Arrows. Style > Dots And Arrows: colours and sizes.
+- **Floating Cards > a card > Shown On Slide** (`item_slide`, added through Floating Container's `item_fields()`):
+  0 on every slide; a number: the card pops in with that slide (`.rf-ds-off` while hidden: opacity 0,
+  `transform: scale(.85)`, no pointer; its grip hides too). Cards of another slide than the first get `rf-ds-off`
+  from PHP already (no flash).
+- **Layout > Main Container Height** (`--rf-ds-h`, the min-height of `.rf-ds`, a one-column grid) and **Device Up Or
+  Down** (`align-content`).
+
+Markup: `.rf-ds__screen > .rf-ds__shots > .rf-ds__shot[data-slide]` (is-active / is-past); dots
+`.rf-ds__dots > .rf-ds__dot` in the stage under the device (in the flow; the cards' canvas stops above them, bottom
+inset `--rf-ds-room`, so a card's % stays of the device); arrows `.rf-ds__arrow--prev|next` in `.rf-ds__device`. The
+config is `data-rf-ds` (`n`, `autoplay`, `interval`, `tap`, `cards`: each card's slide number). Script:
+`assets/js/frontend/handlers/device-showcase.js`, a subclass of the Floating Container handler. In the editor it
+follows the panel: opening a slide's row (`activeItemIndex` with `.refraction-control-slides .editable`) shows that
+slide, opening a card's row or choosing the card (`refraction-element-editable`) shows the card's slide.

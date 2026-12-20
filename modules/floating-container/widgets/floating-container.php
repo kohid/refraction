@@ -150,6 +150,8 @@ class Floating_Container extends Widget_Nested_Base {
 			'description' => esc_html__( 'For the panel and the Navigator. The item is the container under this widget, with all a container\'s settings.', 'refraction' ),
 		] );
 
+		$this->item_fields( $repeater );
+
 		$this->add_control( 'items', [
 			'label' => esc_html__( 'Items', 'refraction' ),
 			'type' => Control_Nested_Repeater::CONTROL_TYPE,
@@ -170,6 +172,9 @@ class Floating_Container extends Widget_Nested_Base {
 
 		$this->end_controls_section();
 	}
+
+	/** More settings for each item's row (a widget built on this one adds its own). */
+	protected function item_fields( Repeater $repeater ) {}
 
 	protected function register_canvas_controls() {
 		$this->start_controls_section( 'section_canvas', [ 'label' => esc_html__( 'Canvas', 'refraction' ) ] );
