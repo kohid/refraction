@@ -56,8 +56,9 @@ widget's three empty Floating Card containers, every device / model / colour / s
   **Position**, **Attachment**, **Repeat**, **Display Size** (with Custom width), as a background's: the picture is
   the shot's `background-image`; Default keeps what the Screenshot choice sets. Screen Background for every slide.
 - **Content > Slideshow**: Screen Change (slide in like an app, fade, zoom, at once; `rf-ds--change-*`), Play By
-  Itself (default on, 4 s; pauses while pointed at, focused, off screen or in a hidden tab; never with reduced motion;
-  in the editor it stops once a slide is picked), Tap The Screen For The Next Slide (a swipe always works), Dots
+  Itself (default on, 4 s; pauses while pointed at, used with the keyboard (`:focus-visible`; a clicked or tapped dot
+  or arrow keeps focus and must not stop it, 0.192.2), off screen or in a hidden tab; never with reduced motion; it
+  plays in the editor too, and a slide picked with a dot or arrow plays on from there), Tap The Screen For The Next Slide (a swipe always works), Dots
   (default on), Arrows. Style > Dots And Arrows: colours and sizes.
 - **Floating Cards > a card > Shown On Slide** (`item_slide`, added through Floating Container's `item_fields()`):
   0 on every slide; a number: the card pops in with that slide (`.rf-ds-off` while hidden: opacity 0,
@@ -72,7 +73,10 @@ inset `--rf-ds-room`, so a card's % stays of the device); arrows `.rf-ds__arrow-
 config is `data-rf-ds` (`n`, `autoplay`, `interval`, `tap`, `cards`: each card's slide number). Script:
 `assets/js/frontend/handlers/device-showcase.js`, a subclass of the Floating Container handler. In the editor it
 follows the panel: opening a slide's row (`activeItemIndex` with `.refraction-control-slides .editable`) shows that
-slide, opening a card's row or choosing the card (`refraction-element-editable`) shows the card's slide.
+slide, opening a card's row or choosing the card (`refraction-element-editable`) shows the card's slide. Such a slide
+is held (`pick( index, true )`) while that row is open or that card is chosen: the editor sends nothing when a row
+closes, so `hold()` checks every 0.6 s and playing goes on once neither is the case (0.192.2; before, any pick in the
+editor stopped it for good).
 
 ## 0.189.0: Card Motion
 

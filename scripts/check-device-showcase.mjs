@@ -222,6 +222,26 @@ async function main() {
 		await pg.waitForTimeout( 1700 );
 		sl = await slideState( pg );
 		check( 'slides', 'Play By Itself moves on (1s per slide)', 'A - -' !== sl.shots, JSON.stringify( sl ) );
+		// 0.192.2: a dot clicked keeps its focus; playing goes on all the same (it only waits for keyboard focus).
+		{
+			const over = async () => {
+				const seen = new Set();
+				for ( let t = 0; t < 2600; t += 250 ) {
+					seen.add( ( await slideState( pg ) ).shots );
+					await pg.waitForTimeout( 250 );
+				}
+				return [ ...seen ];
+			};
+			await pg.click( '.rf-ds__dot >> nth=0' );
+			await pg.mouse.move( 1, 1 );
+			let seen = await over();
+			check( 'slides', 'after a dot is clicked it keeps playing', seen.length >= 2, JSON.stringify( seen ) );
+			await pg.focus( '.rf-ds__dot >> nth=1' );
+			await pg.keyboard.press( 'ArrowLeft' );
+			await pg.waitForTimeout( 200 );
+			seen = await over();
+			check( 'slides', 'while a dot has keyboard focus it waits', 1 === seen.length, JSON.stringify( seen ) );
+		}
 		await ctx.close();
 
 		( { pg, ctx } = await at( slideshow.url, 390, { hasTouch: true, isMobile: true } ) );
@@ -499,6 +519,45 @@ async function main() {
 		check( 'editor', 'choosing card 2 shows its slide', '-A-' === es.shots && 'on on on' === es.cards, JSON.stringify( es ) );
 		await p.evaluate( () => $e.run( 'document/elements/select', { container: refraction.getContainer( window.__ds ) } ) );
 		await p.waitForTimeout( 500 );
+
+		// 0.192.2: Play By Itself in Edit Mode plays like the site: a dot picks a slide and it goes on from there; a
+		// slide's row open in the panel holds that slide, and playing goes on once the row is closed.
+		const shotsOver = async ( ms ) => {
+			const seen = new Set();
+			for ( let t = 0; t < ms; t += 250 ) {
+				seen.add( ( await edSlides() ).shots );
+				await p.waitForTimeout( 250 );
+			}
+			return [ ...seen ];
+		};
+		await p.mouse.move( 2, 995 );
+		await set( { autoplay: 'yes', interval: { unit: 'px', size: 1 } } );
+		let seenShots = await shotsOver( 2600 );
+		check( 'editor', 'Play By Itself plays in the preview', seenShots.length >= 2, JSON.stringify( seenShots ) );
+		await frame.click( '.rf-ds__dot >> nth=0' );
+		await p.mouse.move( 2, 995 );
+		seenShots = await shotsOver( 2600 );
+		check( 'editor', 'after a dot is clicked it keeps playing (it used to stop for good)', seenShots.length >= 2, JSON.stringify( seenShots ) );
+		await p.evaluate( () => {
+			const view = refraction.getPanelView().getCurrentPageView();
+			view.activateSection( 'section_slides' );
+			view._renderChildren();
+		} );
+		await p.waitForTimeout( 500 );
+		await p.click( '.refraction-control-slides .refraction-repeater-row-item-title >> nth=2' );
+		await p.mouse.move( 2, 995 );
+		await p.waitForTimeout( 400 );
+		seenShots = await shotsOver( 2600 );
+		check( 'editor', 'a slide\'s row open in the panel holds that slide', 1 === seenShots.length && '--A' === seenShots[ 0 ], JSON.stringify( seenShots ) );
+		await p.click( '.refraction-control-slides .refraction-repeater-row-item-title >> nth=2' );
+		await p.mouse.move( 2, 995 );
+		seenShots = await shotsOver( 3000 );
+		check( 'editor', 'closing the row lets it play again', seenShots.length >= 2, JSON.stringify( seenShots ) );
+		await set( { autoplay: '' } );
+		// Back on slide 2, where every card shows (the steps below expect them all).
+		await frame.click( '.rf-ds__dot >> nth=1' );
+		await p.waitForTimeout( 400 );
+
 		await set( { ds_height: { unit: 'px', size: 1100 }, screen_position: 'center left' } );
 		es = await edSlides();
 		check( 'editor', 'Main Container Height and Screen > Position show at once', near( es.height, 1100, 2 ) && '0% 50%' === es.pos, JSON.stringify( es ) );

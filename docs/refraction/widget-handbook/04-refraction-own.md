@@ -97,7 +97,7 @@ Facts that apply to all widgets:
   - Grid/row is CSS only (`selectors_dictionary` writes the declarations, scrollbar hidden). The handler `assets/js/frontend/handlers/dynamic-container.js` handles entrance, drag, glide, edge bleed and slide controls.
   - Uses animejs (script dependency `refraction-anime`): the release glide and Next/Previous scroll use animejs on a plain `{x}` object.
   - Reduced motion: no entrance, no glide and no autoplay.
-  - Editor: containers are placed straight into `.rf-dc`. `sc_autoplay` is off in Edit Mode.
+  - Editor: containers are placed straight into `.rf-dc`. Play when the page opens (`sc_autoplay`) plays in Edit Mode too, and starts whenever the row scrolls, also later (0.192.2).
   - Editor script entry `dynamic-container`.
 - **Phone/tablet:**
   - Phones default to the scrolling row, 1.15 items in view, scrollbar hidden, native finger swipe with snap.
@@ -237,7 +237,7 @@ Facts that apply to all widgets:
   - Handler `device-showcase.js`, a subclass of the Floating Container handler. `card-motion.js` runs one animejs loop as the clock and writes `--rf-ds-mx/-my/-ms`.
   - Motion runs only while `--rf-fc-pos` is not static, pauses off screen, restarts on width change, and never starts with reduced motion.
   - The Card Motion settings are `frontend_available` with `render_type: none`.
-  - Editor: opening a slide row or selecting a card shows its slide.
+  - Editor: Play By Itself plays in the preview; opening a slide row or selecting a card shows its slide and holds it while that row is open or the card is chosen (0.192.2). Play waits only for keyboard focus, not for a clicked dot or arrow.
   - Editor scripts `device-showcase.js` and `floating-container.js`.
 - **Phone/tablet:** the device fits, cards stack under it (the phone default), and the widget box holds them.
 - **Check:** `scripts/check-device-showcase.mjs --shots` covers each device on the site, the phone view, Edit Mode (3 empty cards, every device, model, color and side setting, card drag writing a % offset, mobile view), and the whole Card Motion part (ring spacing, travel, hover stop, orbit depth via `elementFromPoint`, mouse follow, wave, breathe, fly out, phones, reduced motion). The `dynamic` preset of `check-edit-and-site.mjs` has a saved laptop Device Showcase.

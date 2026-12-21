@@ -275,6 +275,13 @@ Things that went wrong once and how to get them right the first time. Read this 
   the core widget's wrapper"). They were Refraction additions from 0.179.0 the owner had asked for, so leaving them out
   looked like forgetting them. Rule: never `exclude` a core setting because it is awkward to carry; make it work on the
   part instead. Before writing a widget, read `widget-features.md`; after, run `scripts/check-part-coverage.php`.
+- Autoplay must not be decided once in `onInit`: a row that only scrolls later (items drawn after the widget in Edit
+  Mode, pictures or fonts arriving, a narrower window) never starts. Start it where the "can it play" state is
+  re-checked (Dynamic Container's `updateControls()`), and let a visitor's own Pause win.
+- "Pause while focused" must use `:focus-visible`: a dot or arrow clicked or tapped keeps focus, so a plain `focusin`
+  pause stopped Device Showcase after every click until the visitor clicked elsewhere (on the site too).
+- In Edit Mode, a slide picked from the panel may be held, but never "stopped for good": the editor sends no event
+  when a repeater row closes (`editRow()` only forgets the row), so check the panel while holding.
 - Memory does not carry from one session to the next: what a widget already has must be written down, not
   remembered. The written review of every widget is in `widget-handbook/` (start at its README), the facts taken
   from the code are in the generated `widget-catalog.md`. Read the family's entry before changing a widget and

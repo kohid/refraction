@@ -624,7 +624,7 @@ class Dynamic_Container extends Widget_Nested_Base {
 			'label' => esc_html__( 'Play when the page opens', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
 			'separator' => 'before',
-			'description' => esc_html__( 'Moves to the next item on its own until Pause is pressed. Not for visitors who asked for less motion; in Edit Mode, press Play.', 'refraction' ),
+			'description' => esc_html__( 'Moves to the next item on its own until Pause is pressed. Plays in Edit Mode too. Not for visitors who asked for less motion (a device set to reduce motion).', 'refraction' ),
 			'condition' => $on,
 		] );
 

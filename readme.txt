@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.192.1
+Stable tag: 0.192.2
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,11 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.192.2 =
+* Fix: Dynamic Container's "Play when the page opens" now plays in Edit Mode, and starts whenever the row scrolls, also when it only scrolls later (items drawn after the widget in the editor, pictures or fonts arriving, a narrower window). Before, it decided once at start-up and often never played. Turning it off in the panel stops it at once; a visitor's own Pause still holds.
+* Fix: Device Showcase's "Play By Itself" in Edit Mode no longer stops for good once a slide is picked: a dot, an arrow, a swipe or a tap shows that slide and playing goes on from there; opening a slide's or a card's row in the panel holds its slide until the row is closed (or the card is no longer chosen).
+* Fix: Device Showcase stopped playing after a dot or arrow was clicked or tapped, on the site too: the button kept focus and it waited while focused. It now waits only while used with the keyboard. Dynamic Container also follows Play when the page opens through undo and redo.
 
 = 0.192.1 =
 * Content Text, Icon List: the core Icon List's Icon View (Default, Stacked, Framed) and Shape (Content > Icon List), with the stacked and framed colours, space around the icon, frame width and corners in Style > Icon List Icon, and Icon Animation (Pulse, Float, Bounce, Spin, Swing, Shake, Heartbeat, Fade in, Zoom in), played all the time, while its item is hovered or once in view, with duration and a delay between icons. They show in Edit Mode as soon as they are chosen.

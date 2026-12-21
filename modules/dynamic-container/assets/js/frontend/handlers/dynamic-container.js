@@ -492,11 +492,19 @@ export default class DynamicContainer extends Base {
 			return;
 		}
 
-		const on = this.scOpts().on && this.scrolls();
+		const o = this.scOpts();
+		const on = o.on && this.scrolls();
 
 		this.sc.classList.toggle( 'is-on', on );
 
 		if ( ! on ) {
+			this.pauseSlides();
+		} else if ( o.autoplay && ! this.userPaused && ! this.playing && ! reduced() ) {
+			// Play when the page opens: whenever the row scrolls, also when it only does later (the items drawn just
+			// after the widget in Edit Mode, pictures or fonts arriving, a narrower window), and in Edit Mode too.
+			this.playSlides();
+		} else if ( ! o.autoplay && this.playing && ! this.userPlayed ) {
+			// Turned off in the panel: it stops, unless the visitor pressed Play.
 			this.pauseSlides();
 		}
 
@@ -561,6 +569,9 @@ export default class DynamicContainer extends Base {
 			event.preventDefault();
 
 			if ( button.classList.contains( 'rf-dc-sc__play' ) ) {
+				// A visitor's own Pause holds until they press Play again.
+				this.userPaused = this.playing;
+				this.userPlayed = ! this.playing;
 				( this.playing ? this.pauseSlides : this.playSlides ).call( this );
 				return;
 			}
@@ -601,12 +612,8 @@ export default class DynamicContainer extends Base {
 			box.removeEventListener( 'pointerleave', this.onHover );
 		};
 
+		// Starts playing too, when Play when the page opens is on (not for visitors who asked for less motion).
 		this.updateControls();
-
-		// On its own when the page opens: on the site, and not for visitors who asked for less motion.
-		if ( this.scOpts().autoplay && ! this.isEdit && ! reduced() && this.sc.classList.contains( 'is-on' ) ) {
-			this.playSlides();
-		}
 	}
 
 	bindDrag() {
@@ -729,10 +736,42 @@ export default class DynamicContainer extends Base {
 		};
 	}
 
+	/**
+	 * Edit Mode: onElementChange hears only the panel's controls; undo, redo and scripts change the settings model
+	 * alone. The slide controls (shown, playing, time) follow that too.
+	 */
+	watchSettings() {
+		if ( ! this.isEdit ) {
+			return;
+		}
+
+		try {
+			const ed = ( window.parent && window.parent.refraction ) || window.refraction;
+
+			this.settingsModel = ed.getContainer( this.getID() ).settings;
+			this.onSettings = ( model ) => {
+				const changed = Object.keys( model.changed || {} );
+
+				if ( ! changed.some( ( key ) => 0 === key.indexOf( 'sc_' ) ) ) {
+					return;
+				}
+
+				if ( changed.includes( 'sc_interval' ) && this.playing ) {
+					this.playSlides();
+				}
+
+				window.clearTimeout( this.settingsTimer );
+				this.settingsTimer = window.setTimeout( () => this.updateControls(), 50 );
+			};
+			this.settingsModel.on( 'change', this.onSettings );
+		} catch ( e ) {}
+	}
+
 	onInit( ...args ) {
 		super.onInit( ...args );
 		this.bindDrag();
 		this.bindControls();
+		this.watchSettings();
 		this.watchEdges();
 		// In Edit Mode the items are drawn just after the widget: wait for them.
 		this.buildTimer = window.setTimeout( () => {
@@ -743,6 +782,8 @@ export default class DynamicContainer extends Base {
 
 	onDestroy() {
 		window.clearTimeout( this.buildTimer );
+		window.clearTimeout( this.settingsTimer );
+		this.settingsModel?.off( 'change', this.onSettings );
 		this.unbuild();
 		this.stopGlide();
 		this.unwatchEdges();

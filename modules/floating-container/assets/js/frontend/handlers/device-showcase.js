@@ -14,8 +14,9 @@ import CardMotion from './card-motion';
  * from behind the device; it starts again when a Card Motion setting changes, and when the size changes (the cards
  * may go one under another).
  *
- * The editor's preview: it plays until you pick a slide; opening a slide's row in the panel shows that slide, and so
- * does opening a card's row or choosing the card (in the Navigator): the card's slide.
+ * The editor's preview plays like the site (0.192.2: picking a slide no longer stops it for good); opening a slide's
+ * row in the panel shows that slide, and so does opening a card's row or choosing the card (in the Navigator): the
+ * card's slide, held while that row is open or that card is chosen.
  */
 export default class DeviceShowcase extends FloatingContainer {
 	root() {
@@ -95,22 +96,44 @@ export default class DeviceShowcase extends FloatingContainer {
 	}
 
 	/**
-	 * The visitor (or the editor's user) chose a slide: in the editor, playing stops for good.
+	 * The visitor (or the editor's user) chose a slide: playing goes on from there (the timer starts again).
 	 *
-	 * @param {number} index The slide (0-based; past either end it wraps round).
+	 * @param {number}  index The slide (0-based; past either end it wraps round).
+	 * @param {boolean} hold  Chosen from the editor's panel (a slide's or a card's row, a card picked): the slide
+	 *                        stays while that row is open or that card is chosen, then playing goes on.
 	 */
-	pick( index ) {
-		if ( this.isEdit ) {
-			this.stopped = true;
+	pick( index, hold = false ) {
+		if ( hold && this.isEdit ) {
+			this.hold();
 		}
 
 		this.show( index );
 	}
 
+	/** Holds the slide shown while the editor's user works on it (checked every 0.6 s: the editor says nothing when a row closes). */
+	hold() {
+		this.held = true;
+		window.clearInterval( this.holdTimer );
+		this.holdTimer = window.setInterval( () => {
+			if ( ! this.stillHeld() ) {
+				window.clearInterval( this.holdTimer );
+				this.held = false;
+				this.restartPlay();
+			}
+		}, 600 );
+	}
+
+	stillHeld() {
+		const panel = this.editor()?.document;
+		const rowOpen = !! panel?.querySelector( '.refraction-control-slides .editable, .refraction-control-items .editable' );
+
+		return rowOpen || this.items().some( ( el ) => el.classList.contains( 'refraction-element-editable' ) );
+	}
+
 	// ---------------------------------------------------------------- playing by itself
 
 	canPlay() {
-		return this.cfg.autoplay && ! this.stopped && this.count() > 1 && ! this.reduced() && this.visible && ! document.hidden && ! this.hovered && ! this.focused;
+		return this.cfg.autoplay && ! this.held && this.count() > 1 && ! this.reduced() && this.visible && ! document.hidden && ! this.hovered && ! this.focused;
 	}
 
 	reduced() {
@@ -223,7 +246,12 @@ export default class DeviceShowcase extends FloatingContainer {
 			this.hovered = false;
 			pause();
 		} );
-		on( root, 'focusin', () => {
+		// Waits while used with the keyboard; a dot or arrow clicked or tapped keeps focus too, and must not stop it.
+		on( root, 'focusin', ( e ) => {
+			if ( ! e.target.matches?.( ':focus-visible' ) ) {
+				return;
+			}
+
 			this.focused = true;
 			window.clearTimeout( this.playTimer );
 		} );
@@ -263,7 +291,7 @@ export default class DeviceShowcase extends FloatingContainer {
 				const slide = this.slideOf( this.items().indexOf( chosen.target ) );
 
 				if ( slide >= 0 && slide !== this.at ) {
-					this.pick( slide );
+					this.pick( slide, true );
 					return;
 				}
 			}
@@ -290,12 +318,12 @@ export default class DeviceShowcase extends FloatingContainer {
 		const index = Number( value ) - 1;
 
 		if ( panel?.querySelector( '.refraction-control-slides .editable' ) ) {
-			this.pick( index );
+			this.pick( index, true );
 		} else if ( panel?.querySelector( '.refraction-control-items .editable' ) ) {
 			const slide = this.slideOf( index );
 
 			if ( slide >= 0 ) {
-				this.pick( slide );
+				this.pick( slide, true );
 			}
 		}
 	}
@@ -377,6 +405,7 @@ export default class DeviceShowcase extends FloatingContainer {
 		this.motionRo?.disconnect();
 		this.motionSettings?.off( 'change', this.onMotionSettings );
 		window.clearTimeout( this.playTimer );
+		window.clearInterval( this.holdTimer );
 		( this.unbinds || [] ).forEach( ( fn ) => fn() );
 		this.slideIo?.disconnect();
 		this.cardsMo?.disconnect();

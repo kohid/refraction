@@ -122,6 +122,9 @@ async function main() {
 	const sc = page( 'Dynamic container controls', grid( { layout: 'scroll', show: 2.5, sc_show: 'yes', sc_icon_next: { value: 'fas fa-chevron-right', library: 'fa-solid' } }, 6 ) );
 	const scBelow = page( 'Dynamic container controls below', grid( { layout: 'scroll', show: 2.5, sc_show: 'yes', sc_place: 'bottom', sc_align: 'center', sc_loop: '' }, 6 ) );
 	const scAuto = page( 'Dynamic container autoplay', grid( { layout: 'scroll', show: 2.5, sc_show: 'yes', sc_autoplay: 'yes', sc_interval: 1000 }, 6 ) );
+	// 0.192.2: the row only scrolls later (here: a grid on the desktop, a scrolling row on phones, and the window
+	// narrowed after the page opened); Play when the page opens starts then.
+	const scLate = page( 'Dynamic container autoplay late', grid( { layout: 'grid', layout_mobile: 'scroll', show_mobile: 1.3, sc_show: 'yes', sc_autoplay: 'yes', sc_interval: 1000 }, 6 ) );
 	const scGrid = page( 'Dynamic container controls grid', grid( { layout: 'grid', layout_mobile: 'grid', sc_show: 'yes' }, 3 ) );
 	// 0.191.0: Slide In From: Left (the first item at the right, the next ones come in from the left).
 	const left = page( 'Dynamic container from the left', grid( { layout: 'scroll', show: 2.5, slide_from: 'left', sc_show: 'yes', sc_place: 'bottom', sc_align: 'center' }, 6 ) );
@@ -343,6 +346,15 @@ async function main() {
 		await pg.waitForTimeout( 2600 );
 		c = await scState( pg );
 		check( 'controls', 'Play when the page opens: it moves on by itself every second', 'true' === c.pressed && c.scrollLeft > 100, JSON.stringify( c ) );
+		await ctx.close();
+
+		( { pg, ctx } = await at( scLate.url, 1280 ) );
+		await pg.mouse.move( 5, 5 );
+		const lateBefore = await scState( pg );
+		await pg.setViewportSize( { width: 390, height: 844 } );
+		await pg.waitForTimeout( 2800 );
+		c = await scState( pg );
+		check( 'controls', 'Play when the page opens also starts when the row only scrolls later (grid on desktop, row on the phone, window narrowed)', ! lateBefore.on && c.on && 'true' === c.pressed && c.scrollLeft > 100, JSON.stringify( { lateBefore, c } ) );
 		await ctx.close();
 
 		( { pg, ctx } = await at( scGrid.url, 1280 ) );
@@ -580,10 +592,37 @@ async function main() {
 		const ectx = await browser.newContext( { viewport: { width: 1500, height: 1000 } } );
 		const p = await ectx.newPage();
 		p.on( 'pageerror', ( e ) => errors.push( e.message ) );
+		p.on( 'dialog', ( d ) => d.accept() );
 		await p.goto( `${ BASE }/wp-login.php` );
 		await p.fill( '#user_login', 'admin' );
 		await p.fill( '#user_pass', 'admin' );
 		await Promise.all( [ p.waitForURL( /wp-admin/, { timeout: 120000, waitUntil: 'commit' } ), p.click( '#wp-submit' ) ] );
+		// 0.192.2: Play when the page opens shows in Edit Mode too (a saved page opened in the editor).
+		await p.goto( `${ BASE }/wp-admin/post.php?post=${ scAuto.id }&action=refraction`, { timeout: 120000 } );
+		await p.waitForFunction( () => window.refraction && window.$e && refraction.documents?.getCurrent() && document.querySelector( '.refraction-panel-category' ), null, { timeout: 120000 } );
+		await p.mouse.move( 1495, 5 );
+		await p.waitForTimeout( 4000 );
+		{
+			const af = p.frame( { name: 'refraction-preview-iframe' } ) || p.frames().find( ( f ) => f.url().includes( 'refraction-preview' ) );
+			const ed = await af.evaluate( () => ( { left: document.querySelector( '.rf-dc' )?.scrollLeft, pressed: document.querySelector( '.rf-dc-sc__play' )?.getAttribute( 'aria-pressed' ) } ) );
+			check( 'editor', 'Play when the page opens plays in Edit Mode too', 'true' === ed.pressed && ed.left > 100, JSON.stringify( ed ) );
+			await p.evaluate( () => {
+				const find = ( el ) => ( 'refraction-dynamic-container' === el.model?.get( 'widgetType' ) ? el : ( el.children || [] ).map( find ).find( Boolean ) );
+				$e.run( 'document/elements/settings', { container: find( refraction.getPreviewContainer() ), settings: { sc_autoplay: '' } } );
+			} );
+			await p.waitForTimeout( 1200 );
+			const off1 = await af.evaluate( () => document.querySelector( '.rf-dc' )?.scrollLeft );
+			await p.waitForTimeout( 2500 );
+			const off2 = await af.evaluate( () => ( { left: document.querySelector( '.rf-dc' )?.scrollLeft, pressed: document.querySelector( '.rf-dc-sc__play' )?.getAttribute( 'aria-pressed' ) } ) );
+			check( 'editor', 'turning Play when the page opens off stops it at once', 'false' === off2.pressed && off1 === off2.left, JSON.stringify( { off1, off2 } ) );
+			await p.evaluate( () => {
+				const find = ( el ) => ( 'refraction-dynamic-container' === el.model?.get( 'widgetType' ) ? el : ( el.children || [] ).map( find ).find( Boolean ) );
+				$e.run( 'document/elements/settings', { container: find( refraction.getPreviewContainer() ), settings: { sc_autoplay: 'yes' } } );
+			} );
+			await p.waitForTimeout( 3200 );
+			const on2 = await af.evaluate( () => ( { left: document.querySelector( '.rf-dc' )?.scrollLeft, pressed: document.querySelector( '.rf-dc-sc__play' )?.getAttribute( 'aria-pressed' ) } ) );
+			check( 'editor', 'turning it on again plays at once', 'true' === on2.pressed && on2.left !== off2.left, JSON.stringify( { off2, on2 } ) );
+		}
 		await p.goto( `${ BASE }/wp-admin/post.php?post=${ blank.id }&action=refraction`, { timeout: 120000 } );
 		await p.waitForFunction( () => window.refraction && window.$e && refraction.documents?.getCurrent() && document.querySelector( '.refraction-panel-category' ), null, { timeout: 120000 } );
 		await p.waitForTimeout( 2500 );

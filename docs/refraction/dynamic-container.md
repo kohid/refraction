@@ -105,7 +105,10 @@ and there is more to see (hidden in the grid).
   `sc_loop` (default) or fade (`aria-disabled`). The count shows the item at the start, the last at the end of the
   row. Play (`aria-pressed`, label Play / Pause) steps every `sc_interval` ms (1000-20000), waiting while the mouse is
   over it (`sc_pause_hover`), while dragged, a moment after a visitor's own move, and while the tab is hidden.
-  `sc_autoplay` plays on page load on the site, not in Edit Mode and not for reduced motion.
+  `sc_autoplay` plays whenever the row scrolls (`updateControls()` starts it, so also when it only scrolls later:
+  items drawn after the widget in Edit Mode, pictures or fonts arriving, a narrower window), in Edit Mode too, never
+  for reduced motion; a visitor's Pause holds (`userPaused`); turned off in the panel it stops. Edit Mode follows the
+  settings model as well as `onElementChange` (undo, redo, scripts). Before 0.192.2 it was decided once at start-up.
 - **Icons**: `sc_icon_prev/play/pause/next` (ICONS); empty: the built-in line SVGs (`SC_ICONS`).
 - **Style > Slide controls**: button size, icon size, Play / Pause size, gap, corners, border width, Normal / Hover
   icon, background and border colors (globals work: CSS selectors), Play / Pause's own colors, ends opacity, count

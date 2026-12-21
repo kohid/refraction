@@ -429,7 +429,7 @@ class Device_Showcase extends Floating_Container {
 			'type' => Controls_Manager::SWITCHER,
 			'default' => 'yes',
 			'return_value' => 'yes',
-			'description' => esc_html__( 'Moves to the next slide on its own; pauses while pointed at, used or off screen, and never for visitors who ask for less motion. In the editor it stops once you pick a slide.', 'refraction' ),
+			'description' => esc_html__( 'Moves to the next slide on its own; pauses while pointed at, used or off screen, and never for visitors who ask for less motion. It plays in the editor too; while a slide is open in the panel, that slide stays.', 'refraction' ),
 		] );
 
 		$this->add_control( 'interval', [
