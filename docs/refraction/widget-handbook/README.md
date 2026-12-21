@@ -43,10 +43,12 @@ Text shipped without Icon List's Icon View and Icon Animation. That happened bec
   Bar, Single Chat, Link in Bio, Text Path, many core and theme widgets).
 - Hand-written buttons that the shared parts rule says should be the Button part: Nav Menu panel buttons and toggle,
   Mega Menu toggle, Off-Canvas trigger, Blockquote tweet, Gallery filters (legacy `button_style_controls()`), Form
-  submit, Login button, Form Builder buttons (`Form_Buttons`), Floating Bar CTA, Single Chat, Link in Bio CTAs. Share
+  submit, Login button, Form Builder buttons (`Form_Buttons`), Floating Bar CTA, Single Chat, Link in Bio CTAs, the Icon Box and Image Box button (`Box_Extras_Trait`), Posts "Read more". Share
   Buttons keep their network looks on purpose.
 - Content Text pending parts (listed in `../shared-parts-coverage.md`): Heading Size, Dual Heading and Pill; Text
   Editor Drop Cap, Long Text / Show more, Tooltip and Columns.
 - Animations still built on CSS and timers instead of animejs: Animated Headline, Flip Box, Countdown and other older
   Pro widgets. New animated widgets use `refraction-anime`; widgets that already do are Dynamic Tabs, Dynamic
   Container, Floating Container, Image Stack, Ring Diagram, Animated Button and the Dashboard sidebar.
+- Only Button has a public `render_part()`, so `Part_Render` draws only buttons; Heading and Text Editor parts are
+  printed by the host without a wrapper (`root`). A new reusable part needs `render_part()` on its core widget first.
