@@ -16,6 +16,7 @@ module.exports = function( $ ) {
 		// Icon and Icon List share Icon Box's Icon Animation, and its handler for "Once, when it comes into view".
 		'icon.default': () => import( /* webpackChunkName: 'icon-box' */ './handlers/icon-box' ),
 		'icon-list.default': () => import( /* webpackChunkName: 'icon-box' */ './handlers/icon-box' ),
+		'content-text.default': () => import( /* webpackChunkName: 'icon-box' */ './handlers/icon-box' ),
 		'progress.default': () => import( /* webpackChunkName: 'progress' */ './handlers/progress' ),
 		'tabs.default': () => import( /* webpackChunkName: 'tabs' */ './handlers/tabs' ),
 		'toggle.default': () => import( /* webpackChunkName: 'toggle' */ './handlers/toggle' ),

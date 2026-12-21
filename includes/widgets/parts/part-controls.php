@@ -65,6 +65,15 @@ class Part_Controls {
 		$args += [ 'condition' => [], 'defaults' => [], 'labels' => [], 'exclude' => [], 'global_defaults' => true, 'root' => '' ];
 		$controls = self::source( $source );
 
+		// Kept for scripts/check-part-coverage.php, which fails on any core setting left out without a reason.
+		self::$uses[] = [
+			'widget' => method_exists( $el, 'get_name' ) ? $el->get_name() : get_class( $el ),
+			'source' => $source,
+			'prefix' => $prefix,
+			'sections' => array_keys( $sections ),
+			'exclude' => array_values( $args['exclude'] ),
+		];
+
 		foreach ( $sections as $section_id => $section ) {
 			if ( ! isset( $controls[ $section_id ] ) ) {
 				continue;
@@ -87,6 +96,11 @@ class Part_Controls {
 			$el->end_controls_section();
 		}
 	}
+
+	/**
+	 * @var array Every add() made in this request: widget, source, prefix, sections, exclude (for the coverage check).
+	 */
+	public static $uses = [];
 
 	private static function excluded( string $id, array $control, array $exclude ): bool {
 		$base = (string) ( $control['parent'] ?? $id );

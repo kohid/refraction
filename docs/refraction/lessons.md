@@ -268,3 +268,18 @@ Things that went wrong once and how to get them right the first time. Read this 
 - No repeater inside a repeater: to give each item of a list its own settings (Content Text's Icon List items with a Link, 0.192.0), make each item its own row and let rows of the same kind next to each other print as one list (`<ul>` around the run). Keep reading an older multi-line value as one item a line.
 - A shared part without its core widget's wrapper (Part_Controls with the part class on the host's own element): what the core widget writes on its wrapper with `prefix_class` must be put on that element by hand (`Part_Controls::classes( Part_Controls::unprefixed(...) )`), and controls whose effect lives only in the core widget's wrapper classes or stylesheet rules keyed to `.refraction-widget-<core>` (Icon List Icon View, Icon Animation) are left out with `exclude`: an excluded condition key is dropped from the kept controls' conditions, so exclude the controls that depend on it too.
 - With Part_Controls on an element the host prints itself, set `root` to every core class that element carries (the Icon List's `<ul>` is `refraction-icon-list-items`): without it `{{WRAPPER}} .refraction-icon-list-items .x` becomes `.rf-part-li .refraction-icon-list-items .x`, a descendant that does not exist, and settings like Space Between silently do nothing while colours (aimed at children) still work.
+
+## Reused core parts carry everything, Refraction's additions included (0.192.1)
+
+- Content Text 0.192.0 reused the core Icon List but left out Icon View, Shape and Icon Animation ("they are classes on
+  the core widget's wrapper"). They were Refraction additions from 0.179.0 the owner had asked for, so leaving them out
+  looked like forgetting them. Rule: never `exclude` a core setting because it is awkward to carry; make it work on the
+  part instead. Before writing a widget, read `widget-features.md`; after, run `scripts/check-part-coverage.php`.
+- Classes the core widget writes on its own wrapper (`prefix_class`) land on the part's element (`Part_Controls::classes`).
+  For them to work there, the core stylesheet's host selector must accept that element at the same weight
+  (`:is(.refraction-widget-icon-list, ul.refraction-icon-list-items)`), and a core handler that watches the wrapper must
+  also find the part inside a host widget (icon-box.js looks for `.refraction-icons-anim-on-view` inside the element and
+  is registered for `content-text.default`).
+- Staggered icon animations need the core markup's `--i` on each icon (its place in its list), counted per list when a
+  widget prints several lists.
+

@@ -1,6 +1,7 @@
 /**
  * Icon Box, Icon and Icon List: with Icon Animation's "Once, when it comes into view", the icons' animation starts
- * when the widget is first seen (the class is-visible, see partials/_icons-motion.scss).
+ * when the widget is first seen (the class is-visible, see partials/_icons-motion.scss). A widget that prints the core
+ * Icon List as a part (Content Text, 0.192.1) carries the classes on each list: each list is watched on its own.
  */
 export default class IconBox extends refractionModules.frontend.handlers.Base {
 	onInit() {
@@ -10,29 +11,36 @@ export default class IconBox extends refractionModules.frontend.handlers.Base {
 
 	watchView() {
 		const element = this.$element[ 0 ];
+		const on = 'refraction-icons-anim-on-view';
 
 		this.observer?.disconnect();
 
-		if ( ! element || ! element.classList.contains( 'refraction-icons-anim-on-view' ) ) {
+		if ( ! element ) {
 			return;
 		}
 
-		element.classList.remove( 'is-visible' );
+		const targets = element.classList.contains( on ) ? [ element ] : [ ...element.querySelectorAll( '.' + on ) ];
+
+		if ( ! targets.length ) {
+			return;
+		}
+
+		targets.forEach( ( target ) => target.classList.remove( 'is-visible' ) );
 
 		if ( ! ( 'IntersectionObserver' in window ) ) {
-			element.classList.add( 'is-visible' );
+			targets.forEach( ( target ) => target.classList.add( 'is-visible' ) );
 
 			return;
 		}
 
 		this.observer = new IntersectionObserver( ( entries ) => {
-			if ( entries.some( ( entry ) => entry.isIntersecting ) ) {
-				element.classList.add( 'is-visible' );
-				this.observer.disconnect();
-			}
+			entries.filter( ( entry ) => entry.isIntersecting ).forEach( ( entry ) => {
+				entry.target.classList.add( 'is-visible' );
+				this.observer.unobserve( entry.target );
+			} );
 		}, { threshold: 0.2 } );
 
-		this.observer.observe( element );
+		targets.forEach( ( target ) => this.observer.observe( target ) );
 	}
 
 	onElementChange( setting ) {

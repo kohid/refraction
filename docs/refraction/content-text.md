@@ -54,9 +54,9 @@ Add Content under the Elements list; on Content Text, the Content widget removed
   `refraction-icon-list-item`, `refraction-icon-list-icon`, `refraction-icon-list-text`, the `<a>` inside the item) with
   the part class `rf-part-li` on the `<ul>`, and the widget loads `widget-icon-list`. `Part_Controls::add( 'icon-list',
   'li' )` brings Content > Icon List (Layout, Apply Link On; their classes go on the `<ul>` with
-  `Part_Controls::classes()`) and Style > Icon List / Icon List Icon / Icon List Text. Left out, because the core widget
-  writes them on its own wrapper or needs its script: Alignment (Layout > Alignment does it), Icon View and Shape, and
-  Icon Animation.
+  `Part_Controls::classes()`) and Style > Icon List / Icon List Icon / Icon List Text. Left out only Alignment (Layout > Alignment does it)
+  and the core repeater (the rows are the items). 0.192.0 also left out Icon View, Shape and Icon Animation; that was
+  wrong and 0.192.1 put them back (below).
 - **Old settings carry over**: `migrate_settings()` renames `list_space`, `list_icon_color`, `list_icon_size`,
   `list_icon_gap`, `list_text_color`, `list_typography*` to the `li_` names (`Content_Text::RENAMES`).
 - **Paragraph**: the Description element is called Paragraph (still `description` in the saved data, a `<p>`), and
@@ -65,6 +65,13 @@ Add Content under the Elements list; on Content Text, the Content widget removed
 - **Add Content**: the list's own button (was "Add element") reads Add Content, centred and solid under the elements
   (`rf-ctx-blocks`, editor.scss). `assets/js/editor.js` opens a menu of Heading, Sub Heading, Paragraph, Text Editor
   and Icon List and inserts the chosen one with its starting words (`document/repeater/insert`, one undo step).
+- **Icon View, Shape and Icon Animation (0.192.1)**: Content > Icon List has the core Icon View (Default, Stacked,
+  Framed) and Shape; Style > Icon List Icon has the stacked and framed colours, space around the icon, frame width,
+  corners, and Icon Animation (Play, Duration, Delay Between Icons). Their classes go on the `<ul>`; the core
+  stylesheet takes `ul.refraction-icon-list-items` as a host as well as the Icon List widget (`$rf-il-host`), each icon
+  has `--i` (its place in its list) for the delay, and the `icon-box` handler, registered for `content-text.default`,
+  starts "Once, when it comes into view" for each list. Known gaps still to build are listed as PENDING in
+  `shared-parts-coverage.md`.
 - The Icon List part's `root` is `refraction-icon-list-items` (the `<ul>`), so core selectors such as
   `.refraction-icon-list-items:not(.refraction-inline-items) .refraction-icon-list-item` (Space Between) reach it.
 

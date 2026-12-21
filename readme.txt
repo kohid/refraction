@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.192.0
+Stable tag: 0.192.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.192.1 =
+* Content Text, Icon List: the core Icon List's Icon View (Default, Stacked, Framed) and Shape (Content > Icon List), with the stacked and framed colours, space around the icon, frame width and corners in Style > Icon List Icon, and Icon Animation (Pulse, Float, Bounce, Spin, Swing, Shake, Heartbeat, Fade in, Zoom in), played all the time, while its item is hovered or once in view, with duration and a delay between icons. They show in Edit Mode as soon as they are chosen.
+* For contributors: scripts/check-part-coverage.php fails when a widget that reuses a core widget's settings leaves one out without a written reason (report: docs/refraction/shared-parts-coverage.md), and docs/refraction/widget-features.md lists what Refraction added to the core widgets and to every widget, to read before building or changing one.
 
 = 0.192.0 =
 * The Content widget (added in 0.190.0) is removed; what it brought is now in Content Text. A page saved with a Content widget no longer shows it.

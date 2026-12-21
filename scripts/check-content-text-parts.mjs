@@ -129,7 +129,10 @@ async function main() {
 		// Saved before 0.192.0: a list row with three lines and the old Icon List style settings.
 		const legacy = widget( 'old', { blocks: [ { _id: 'o1', type: 'list', lines: 'One\nTwo\nThree', icon: { value: 'fas fa-check', library: 'fa-solid' } } ], list_icon_color: '#00aa00', list_text_color: '#0000aa', list_space: { unit: 'px', size: 20 } } );
 		const cols = widget( 'cols', { blocks: [ { _id: 'p1', type: 'description', text: 'Columns. '.repeat( 40 ) } ], ds_text_columns: '2' } );
-		const doc = page( 'Content check', [ box( 'c1', { padding: { unit: 'px', top: '24', right: '24', bottom: '24', left: '24', isLinked: false } }, [ full ] ), box( 'c2', {}, [ widget( 'fresh', {} ) ] ), box( 'c3', {}, [ legacy, cols ] ) ] );
+		// Icon View and Icon Animation (the core Icon List's, 0.179.0): stacked + rounded + pulse; framed + once in view.
+		const stacked = widget( 'stk', { blocks: [ { _id: 'v1', type: 'list', lines: 'One', icon: { value: 'fas fa-check', library: 'fa-solid' } }, { _id: 'v2', type: 'list', lines: 'Two', icon: { value: 'fas fa-check', library: 'fa-solid' } } ], li_icon_view: 'stacked', li_icon_shape: 'rounded', li_icon_bg_color: '#222222', li_icons_animation: 'pulse', li_icons_animation_trigger: 'loop' } );
+		const framed = widget( 'frm', { blocks: [ { _id: 'f1', type: 'list', lines: 'One', icon: { value: 'fas fa-check', library: 'fa-solid' } }, { _id: 'f2', type: 'list', lines: 'Two', icon: { value: 'fas fa-check', library: 'fa-solid' } } ], li_icon_view: 'framed', li_icons_animation: 'zoom-in', li_icons_animation_trigger: 'view' } );
+		const doc = page( 'Content check', [ box( 'c1', { padding: { unit: 'px', top: '24', right: '24', bottom: '24', left: '24', isLinked: false } }, [ full ] ), box( 'c2', {}, [ widget( 'fresh', {} ) ] ), box( 'c3', {}, [ legacy, cols ] ), box( 'c4', {}, [ stacked, framed ] ) ] );
 		created.push( doc.id );
 
 		const look = ( target ) => target.evaluate( () => {
@@ -196,6 +199,22 @@ async function main() {
 		check( 'site', 'four elements in under 24 elements in all', site.elements < 24, site.elements );
 		check( 'site', 'a new Content Text starts with a heading and a paragraph', /^h2\./.test( site.fresh ) && /,p\./.test( site.fresh ), JSON.stringify( site.fresh ) );
 		await p.locator( '[data-id="c1"]' ).screenshot( { path: join( SHOTS, 'site-desktop.png' ) } );
+		await p.locator( '[data-id="c4"]' ).scrollIntoViewIfNeeded();
+		await p.waitForTimeout( 1500 );
+		const views = await p.evaluate( () => {
+			const one = ( id ) => {
+				const ul = document.querySelector( `[data-id="${ id }"] ul.rf-ctx-list` );
+				const icons = ul ? [ ...ul.querySelectorAll( '.refraction-icon-list-icon > :is(svg, i)' ) ] : [];
+				const cs = icons[ 0 ] ? getComputedStyle( icons[ 0 ] ) : {};
+				return { cls: ul ? ul.className : '', pad: cs.paddingTop, radius: cs.borderTopLeftRadius, bg: cs.backgroundColor, border: cs.borderTopStyle, anim: icons[ 0 ] ? getComputedStyle( icons[ 0 ].parentElement ).animationName : '', delay2: icons[ 1 ] ? getComputedStyle( icons[ 1 ].parentElement ).animationDelay : '' };
+			};
+			return { stk: one( 'stk' ), frm: one( 'frm' ) };
+		} );
+		check( 'site', 'Icon View Stacked + Shape Rounded (core Icon List): each icon on a filled rounded shape', /refraction-icon-list--view-stacked/.test( views.stk.cls ) && parseFloat( views.stk.pad ) > 0 && '10%' === views.stk.radius && 'rgb(34, 34, 34)' === views.stk.bg, JSON.stringify( views.stk ) );
+		check( 'site', 'Icon View Framed: each icon inside an outline', /refraction-icon-list--view-framed/.test( views.frm.cls ) && 'solid' === views.frm.border, JSON.stringify( views.frm ) );
+		check( 'site', 'Icon Animation Pulse, All the time: the icons pulse, the second one later (Delay Between Icons)', 'rf-ib-pulse' === views.stk.anim && '0.15s' === views.stk.delay2, JSON.stringify( views.stk ) );
+		check( 'site', 'Icon Animation Zoom in, Once in view: plays when the list comes into view', /is-visible/.test( views.frm.cls ) && 'rf-ib-zoom-in' === views.frm.anim, JSON.stringify( views.frm ) );
+		await p.locator( '[data-id="c4"]' ).screenshot( { path: join( SHOTS, 'site-icon-view.png' ) } );
 
 		const phone = await browser.newContext( { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } );
 		const m = await phone.newPage();
@@ -283,11 +302,19 @@ async function main() {
 			return el ? [ getComputedStyle( el ).fill, getComputedStyle( el ).color ] : [];
 		} );
 		check( 'edit mode', 'Style > Icon List Icon colour shows at once', edIcon.includes( 'rgb(194, 24, 91)' ), JSON.stringify( edIcon ) );
+		await a.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'fresh' ), settings: { li_icon_view: 'stacked', li_icons_animation: 'spin' } } ) );
+		await a.waitForTimeout( 1800 );
+		const edView = await frame.evaluate( () => {
+			const ul = document.querySelector( '[data-id="fresh"] ul.rf-ctx-list' );
+			const icon = ul?.querySelector( '.refraction-icon-list-icon' );
+			return { cls: ul ? ul.className : '', pad: icon?.firstElementChild ? getComputedStyle( icon.firstElementChild ).paddingTop : '', anim: icon ? getComputedStyle( icon ).animationName : '' };
+		} );
+		check( 'edit mode', 'Icon View Stacked and Icon Animation Spin show in the preview at once', /refraction-icon-list--view-stacked/.test( edView.cls ) && parseFloat( edView.pad ) > 0 && 'rf-ib-spin' === edView.anim, JSON.stringify( edView ) );
 		const has = await a.evaluate( () => {
 			const c = refraction.widgetsCache[ 'content-text' ].controls;
-			return [ 'hd_title_color', 'hd_title_hover_color', 'hd_typography_typography', 'ds_text_color', 'ds_link_color', 'ds_link_hover_color', 'ds_text_columns', 'li_view', 'li_link_click', 'li_space_between', 'li_divider', 'li_icon_color', 'li_icon_color_hover', 'li_icon_size', 'li_text_indent', 'li_text_color', 'li_text_color_hover', 'li_icon_typography_typography', 'li_text_shadow_text_shadow_type' ].filter( ( n ) => ! c[ n ] );
+			return [ 'hd_title_color', 'hd_title_hover_color', 'hd_typography_typography', 'ds_text_color', 'ds_link_color', 'ds_link_hover_color', 'ds_text_columns', 'li_view', 'li_link_click', 'li_space_between', 'li_divider', 'li_icon_color', 'li_icon_color_hover', 'li_icon_size', 'li_text_indent', 'li_text_color', 'li_text_color_hover', 'li_icon_typography_typography', 'li_text_shadow_text_shadow_type', 'li_icon_view', 'li_icon_shape', 'li_icon_stacked_color', 'li_icon_bg_color', 'li_icon_frame_color', 'li_icon_frame_bg_color', 'li_icon_view_padding', 'li_icon_frame_width', 'li_icon_view_radius', 'li_icons_animation', 'li_icons_animation_trigger', 'li_icons_animation_duration', 'li_icons_animation_stagger' ].filter( ( n ) => ! c[ n ] );
 		} );
-		check( 'panel', 'the core settings with Normal and Hover: Heading, Text Editor (Paragraph, Columns) and Icon List (Layout, Link, List, Icon, Text)', 0 === has.length, 'missing: ' + has.join( ',' ) );
+		check( 'panel', 'the core settings with Normal and Hover: Heading, Text Editor (Paragraph, Columns) and Icon List (Layout, Link, Icon View, Shape, List, Icon with its view colours and Icon Animation, Text)', 0 === has.length, 'missing: ' + has.join( ',' ) );
 		await a.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'fresh' ), settings: { ds_text_color: '#3355ff' } } ) );
 		await a.waitForTimeout( 1200 );
 		const pc = await frame.evaluate( () => getComputedStyle( document.querySelector( '[data-id="fresh"] p' ) ).color );

@@ -71,6 +71,9 @@ class Content_Text extends Widget_Base {
 	 * Saved settings of the Icon List's first own style (0.186.0-ui.3 to 0.191.0) under the names of the core Icon List
 	 * settings that replaced it (0.192.0), as prefix rules: `list_typography_font_size` -> `li_icon_typography_font_size`.
 	 */
+	/** @var int The next Icon List item's place in its list (--i). */
+	private $list_pos = 0;
+
 	const RENAMES = [
 		'list_space' => 'li_space_between',
 		'list_icon_color' => 'li_icon_color',
@@ -352,17 +355,15 @@ class Content_Text extends Widget_Base {
 	}
 
 	/**
-	 * Icon List (0.192.0): the core Icon List's settings. Content: Layout (default or inline) and Apply Link On. Style:
-	 * List (Space Between, Divider), Icon (Color with Normal and Hover, Size, Gap, alignment) and Text (Typography,
-	 * Shadow, Color with Normal and Hover). Left out: what the core widget writes on its own wrapper (Alignment: the
-	 * widget's Layout > Alignment; Icon View and Icon Animation).
+	 * Icon List (0.192.0): ALL the core Icon List's settings. Content: Layout (default or inline), Apply Link On, Icon
+	 * View (Default, Stacked, Framed) and Shape. Style: List (Space Between, Divider), Icon (Color with Normal and Hover,
+	 * the Stacked/Framed colours, padding, frame width and radius, Size, Gap, alignment, Icon Animation with Play,
+	 * Duration and Delay Between Icons) and Text (Typography, Shadow, Color with Normal and Hover). The core classes
+	 * (view, shape, animation) go on the `<ul>`, which the core styles and the core handler accept as the list's host.
+	 * Left out only Alignment (the widget's own Layout > Alignment) and the core repeater (rows are the items).
+	 * Never leave out a core feature: see docs/refraction/widget-features.md.
 	 */
 	protected function register_list_style(): void {
-		$view_only = [ 'icon_stacked_color', 'icon_bg_color', 'icon_frame_color', 'icon_frame_bg_color', 'icon_bg_color_hover', 'icon_frame_color_hover', 'icon_view_padding', 'icon_frame_width', 'icon_view_radius' ];
-		$animation = array_values( array_filter( array_keys( Part_Controls::source( 'icon-list' ) ), function ( $id ) {
-			return 0 === strpos( (string) $id, 'icons_animation' );
-		} ) );
-
 		Part_Controls::add( $this, 'icon-list', 'li', [
 			'section_icon' => [ 'label' => esc_html__( 'Icon List', 'refraction' ), 'id' => 'section_li_content' ],
 			'section_icon_list' => [ 'label' => esc_html__( 'Icon List', 'refraction' ), 'id' => 'section_list_style' ],
@@ -371,7 +372,7 @@ class Content_Text extends Widget_Base {
 		], [
 			// The `<ul>` is the part's own element (no wrapper): the core selectors' list class aims at it.
 			'root' => 'refraction-icon-list-items',
-			'exclude' => array_merge( [ 'icon_list', 'icon_view', 'icon_shape', 'icon_align' ], $view_only, $animation ),
+			'exclude' => [ 'icon_list', 'icon_align' ],
 		] );
 	}
 
@@ -380,6 +381,7 @@ class Content_Text extends Widget_Base {
 	protected function render() {
 		$settings = $this->get_settings_for_display();
 		$items = '';
+		$this->list_pos = 0;
 
 		foreach ( (array) ( $settings['blocks'] ?? [] ) as $index => $block ) {
 			$block = (array) $block;
@@ -390,6 +392,7 @@ class Content_Text extends Widget_Base {
 				continue;
 			}
 
+			$this->list_pos = 0;
 			echo $this->list_html( $items, $settings ) . $this->block_html( $block, (int) $index ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts below.
 			$items = '';
 		}
@@ -470,11 +473,7 @@ class Content_Text extends Widget_Base {
 			return '';
 		}
 
-		$icon = '';
-
-		if ( ! empty( $block['icon']['value'] ) ) {
-			$icon = '<span class="refraction-icon-list-icon">' . Icons_Manager::try_get_icon_html( $block['icon'], [ 'aria-hidden' => 'true' ] ) . '</span>';
-		}
+		$icon = ! empty( $block['icon']['value'] ) ? Icons_Manager::try_get_icon_html( $block['icon'], [ 'aria-hidden' => 'true' ] ) : '';
 
 		$link = '';
 
@@ -496,7 +495,10 @@ class Content_Text extends Widget_Base {
 		foreach ( $lines as $line ) {
 			$text = 1 === count( $lines ) ? $this->editable( 'lines', $index, 'none' ) : 'list_text_' . $index . '_' . md5( $line );
 			$this->add_render_attribute( $text, 'class', 'refraction-icon-list-text' );
-			$inner = $icon . '<span ' . $this->get_render_attribute_string( $text ) . '>' . wp_kses_post( $line ) . '</span>';
+			// --i: the item's place in its list, so Icon Animation's Delay Between Icons staggers them (core markup).
+			$span = '' !== $icon ? '<span class="refraction-icon-list-icon" style="--i: ' . (int) $this->list_pos . '">' . $icon . '</span>' : '';
+			$inner = $span . '<span ' . $this->get_render_attribute_string( $text ) . '>' . wp_kses_post( $line ) . '</span>';
+			++$this->list_pos;
 			$out .= '<li class="' . esc_attr( implode( ' ', $li ) ) . '">' . ( '' !== $link ? '<a ' . $link . '>' . $inner . '</a>' : $inner ) . '</li>';
 		}
 
