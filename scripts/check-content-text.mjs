@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * Content Text widget (0.186.0-ui.3, SQLite test site, Chromium).
- * - A new widget starts with a Heading and a Description, printed straight into the widget (no wrapper per block).
- * - "Add element" asks which element to add (Sub Heading, Description, Text Editor, Icon List, Heading) and the
- *   preview shows it at once (Edit Mode).
- * - The Heading / Sub Heading / Description / Text Editor styles are the core widgets' (shared parts): a colour set
+ * - A new widget starts with a Heading and a Paragraph, printed straight into the widget (no wrapper per block).
+ * - Add Content (0.192.0; "Add element" before) asks which element to add (Heading, Sub Heading, Paragraph, Text
+ *   Editor, Icon List) and the preview shows it at once (Edit Mode).
+ * - The Heading / Sub Heading / Paragraph / Text Editor styles are the core widgets' (shared parts): a colour set
  *   there colours that block only, in Edit Mode and on the site.
  * - On a saved page: every block, fewer elements than separate widgets, phone width with nothing wider than the screen.
  *
@@ -124,8 +124,9 @@ async function main() {
 				subTag: by( '.rf-ctx-subheading' )?.tagName.toLowerCase(),
 				pColor: by( 'p.rf-ctx-description' ) ? getComputedStyle( by( 'p.rf-ctx-description' ) ).color : '',
 				items: w ? w.querySelectorAll( '.rf-ctx-list li' ).length : 0,
-				icons: w ? w.querySelectorAll( '.rf-ctx-list li .rf-ctx-list__icon :is(svg, i)' ).length : 0,
-				iconColor: by( '.rf-ctx-list__icon' ) ? getComputedStyle( by( '.rf-ctx-list__icon' ) ).color : '',
+				icons: w ? w.querySelectorAll( '.rf-ctx-list li .refraction-icon-list-icon :is(svg, i)' ).length : 0,
+				// 0.192.0: the core Icon List's markup; an icon's colour is the svg's fill (or the i's colour).
+				iconColor: by( '.refraction-icon-list-icon :is(svg, i)' ) ? getComputedStyle( by( '.refraction-icon-list-icon :is(svg, i)' ) )[ 'svg' === by( '.refraction-icon-list-icon :is(svg, i)' ).tagName.toLowerCase() ? 'fill' : 'color' ] : '',
 				above: text && prev ? Math.round( text.getBoundingClientRect().top - prev.getBoundingClientRect().bottom ) : -1,
 				freshTags: fresh ? own( fresh ).map( ( k ) => k.tagName.toLowerCase() + '.' + [ ...k.classList ].filter( ( c ) => c.startsWith( 'rf-ctx-' ) && 'rf-ctx-b' !== c ).join( '.' ) ).join( ',' ) : '',
 				overflow: document.documentElement.scrollWidth - window.innerWidth,
@@ -138,9 +139,9 @@ async function main() {
 		await p.waitForTimeout( 800 );
 		const site = await look( p );
 		check( 'site', 'blocks are the widget\'s own children, one element each, in order (h2, h4, p, ul, div)', 'h2,h4,p,ul,div' === site.tags && site.allBlocks, JSON.stringify( site ) );
-		check( 'site', 'a new widget starts with a Heading and a Description', 'h2.rf-ctx-heading,p.rf-ctx-description' === site.freshTags, site.freshTags );
+		check( 'site', 'a new widget starts with a Heading and a Paragraph', 'h2.rf-ctx-heading,p.rf-ctx-description' === site.freshTags, site.freshTags );
 		check( 'site', 'Heading colour (shared Heading part) on the heading only, not the sub heading', 'rgb(10, 122, 90)' === site.h2Color && 'rgb(10, 122, 90)' !== site.subColor, JSON.stringify( site ) );
-		check( 'site', 'Description colour (shared Text Editor part) on the description', 'rgb(122, 59, 0)' === site.pColor, site.pColor );
+		check( 'site', 'Paragraph colour (shared Text Editor part) on the paragraph', 'rgb(122, 59, 0)' === site.pColor, site.pColor );
 		check( 'site', 'Icon List: one item per line, each with the icon in its colour', 3 === site.items && 3 === site.icons && 'rgb(194, 24, 91)' === site.iconColor, JSON.stringify( site ) );
 		check( 'site', 'a block\'s own Space above (40 px) replaces the gap', site.above >= 38 && site.above <= 42, site.above );
 		check( 'site', 'five blocks in under 25 elements in all (separate widgets would need 15 wrappers alone)', site.elements < 25, site.elements );
@@ -172,19 +173,19 @@ async function main() {
 		await a.evaluate( () => $e.run( 'panel/editor/open', { model: refraction.getContainer( 'fresh' ).model, view: refraction.getContainer( 'fresh' ).view } ) );
 		await a.waitForTimeout( 1000 );
 		const rows = await a.evaluate( () => [ ...document.querySelectorAll( '.refraction-control-blocks .refraction-repeater-row-item-title' ) ].map( ( t ) => t.textContent.replace( /\s+/g, ' ' ).trim() ) );
-		check( 'panel', 'the rows name their element and words ("Heading Add your heading here")', 2 === rows.length && /^Heading\b/.test( rows[ 0 ] ) && /^Description\b/.test( rows[ 1 ] ), JSON.stringify( rows ) );
+		check( 'panel', 'the rows name their element and words ("Heading Add your heading here")', 2 === rows.length && /^Heading\b/.test( rows[ 0 ] ) && /^Paragraph\b/.test( rows[ 1 ] ), JSON.stringify( rows ) );
 		const addLabel = ( await a.locator( '.refraction-control-blocks .refraction-repeater-add' ).textContent() ).trim();
-		check( 'panel', 'the repeater button says "Add element"', /Add element/.test( addLabel ), addLabel );
+		check( 'panel', 'the repeater button says "Add Content"', /Add Content/.test( addLabel ), addLabel );
 		await a.locator( '.refraction-control-blocks .refraction-repeater-add' ).click();
 		await a.waitForTimeout( 300 );
 		const choices = await a.evaluate( () => [ ...document.querySelectorAll( '.rf-ctx-add__item' ) ].map( ( b ) => b.textContent.trim() ) );
-		check( 'panel', '"Add element" offers Sub Heading, Description, Text Editor, Icon List and Heading (no row added yet)', 'Sub Heading|Description|Text Editor|Icon List|Heading' === choices.join( '|' ) && 2 === ( await a.locator( '.refraction-control-blocks .refraction-repeater-fields-wrapper > .refraction-repeater-fields' ).count() ), JSON.stringify( choices ) );
+		check( 'panel', 'Add Content offers Heading, Sub Heading, Paragraph, Text Editor and Icon List (no row added yet)', 'Heading|Sub Heading|Paragraph|Text Editor|Icon List' === choices.join( '|' ) && 2 === ( await a.locator( '.refraction-control-blocks .refraction-repeater-fields-wrapper > .refraction-repeater-fields' ).count() ), JSON.stringify( choices ) );
 		await a.locator( '.refraction-control-blocks' ).screenshot( { path: join( SHOTS, 'panel-add.png' ) } );
 		await a.locator( '.rf-ctx-add__item[data-type="list"]' ).click();
 		await a.waitForTimeout( 2500 );
 		const afterList = await frame.evaluate( () => { const f = document.querySelector( '[data-id="fresh"]' ); return { tags: [ ...f.children ].filter( ( k ) => ! k.classList.contains( 'refraction-element-overlay' ) ).map( ( k ) => k.tagName.toLowerCase() ).join( ',' ), items: f.querySelectorAll( '.rf-ctx-list li' ).length }; } );
 		const lastType = await a.evaluate( () => { const r = refraction.getContainer( 'fresh' ).settings.get( 'blocks' ); return r.at( r.length - 1 ).get( 'type' ); } );
-		check( 'edit mode', 'choosing Icon List adds an Icon List row and the preview shows its three items at once', 'list' === lastType && 'h2,p,ul' === afterList.tags && 3 === afterList.items, JSON.stringify( { lastType, afterList } ) );
+		check( 'edit mode', 'choosing Icon List adds an Icon List row (one item, 0.192.0) and the preview shows it at once', 'list' === lastType && 'h2,p,ul' === afterList.tags && 1 === afterList.items, JSON.stringify( { lastType, afterList } ) );
 		await a.locator( '.refraction-control-blocks .refraction-repeater-add' ).click();
 		await a.waitForTimeout( 300 );
 		await a.keyboard.press( 'Escape' );
@@ -201,11 +202,11 @@ async function main() {
 		check( 'edit mode', 'Style > Sub Heading colour shows at once, on the sub heading and not the heading', 'rgb(51, 85, 255)' === sub.sub && 'rgb(51, 85, 255)' !== sub.head, JSON.stringify( sub ) );
 		await frame.locator( '[data-id="fresh"]' ).screenshot( { path: join( SHOTS, 'editor-fresh.png' ) } );
 
-		// The Style tab: Heading, Sub Heading, Description, Text Editor, Icon List.
+		// The Style tab: Heading, Sub Heading, Paragraph, Text Editor, Icon List.
 		await a.locator( '.refraction-panel-navigation-tab:has-text("Style")' ).first().click();
 		await a.waitForTimeout( 700 );
 		const sections = await a.evaluate( () => [ ...document.querySelectorAll( '.refraction-control-type-section' ) ].filter( ( s ) => s.offsetParent ).map( ( s ) => s.textContent.trim() ) );
-		check( 'panel', 'Style: Heading, Sub Heading, Description, Text Editor, Icon List sections', [ 'Heading', 'Sub Heading', 'Description', 'Text Editor', 'Icon List' ].every( ( n ) => sections.some( ( s ) => s.startsWith( n ) ) ), JSON.stringify( sections ) );
+		check( 'panel', 'Style: Heading, Sub Heading, Paragraph, Text Editor, Icon List sections', [ 'Heading', 'Sub Heading', 'Paragraph', 'Text Editor', 'Icon List' ].every( ( n ) => sections.some( ( s ) => s.startsWith( n ) ) ), JSON.stringify( sections ) );
 		await a.screenshot( { path: join( SHOTS, 'panel-style.png' ), clip: { x: 0, y: 0, width: 1280, height: 900 } } );
 
 		check( 'errors', 'no script errors', 0 === errors.length, errors.join( ' | ' ) );

@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.191.0
+Stable tag: 0.192.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,12 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.192.0 =
+* The Content widget (added in 0.190.0) is removed; what it brought is now in Content Text. A page saved with a Content widget no longer shows it.
+* Content Text: the button under the Elements list is now Add Content, centred and solid; it opens Heading, Sub Heading, Paragraph, Text Editor and Icon List and adds the chosen element at the end. The Description element is now called Paragraph.
+* Content Text: each Icon List row is one item with the core Icon List item's settings, Text, Icon and Link (a phone number can be a tel: link), and Icon List rows next to each other make one list. The Icon List is styled with the core Icon List's settings: Content > Icon List (Layout, Apply Link On) and Style > Icon List (Space Between, Divider), Icon List Icon (Color with Normal and Hover, Size, Gap, alignment) and Icon List Text (Typography, Shadow, Color with Normal and Hover). The earlier Icon List style settings carry over, and a row saved with several lines shows one item a line.
+* Content Text: Paragraph gains the core Text Editor's Columns and Columns Gap.
 
 = 0.191.0 =
 * Dynamic Container: new Slide In From setting (Content > Layout, for the scrolling row): Right, as before, or Left. With Left the first item sits at the right and the next ones come in from the left: Next, Play, the count, mouse dragging, finger swipes and the row out to the screen's edges all follow it. The text inside the items still reads left to right, and the grid layout is not changed.

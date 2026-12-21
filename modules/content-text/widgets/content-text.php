@@ -15,21 +15,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Content Text (0.186.0-ui.3): a heading and a description to start, and "Add element" for more blocks: Sub Heading,
- * Description, Text Editor, Icon List (and another Heading). The blocks are one repeater, so they can be dragged into
+ * Content Text (0.186.0-ui.3): a heading and a paragraph to start, and Add Content (under the list) for more: Heading,
+ * Sub Heading, Paragraph, Text Editor, Icon List. The blocks are one repeater, so they can be dragged into
  * any order.
  *
  * Fewer elements on the page: the blocks are printed straight into the widget, one element each (an `<h2>`, a `<p>`, a
  * `<div>` of rich text, a `<ul>`), with no wrapper per block and no inner widget wrapper. Two Heading and Text Editor
  * widgets in a column are six or more elements; here they are three.
  *
- * Shared parts: the Heading, Sub Heading, Description and Text Editor styles are the core Heading and Text Editor
+ * Shared parts: the Heading, Sub Heading, Paragraph and Text Editor styles are the core Heading and Text Editor
  * widgets' Style settings (Part_Controls), so a change to those widgets reaches this one. Each block carries the
  * part's class itself (`root` for the heading: no wrapper), so the core selectors aim at the block.
  */
 class Content_Text extends Widget_Base {
 
-	/** Block types, in the order "Add element" offers them. */
+	/** Block types, in the order Add Content offers them. */
 	const TYPES = [ 'heading', 'subheading', 'description', 'text', 'list' ];
 
 	/** The part (prefix) styling each type. */
@@ -63,7 +63,44 @@ class Content_Text extends Widget_Base {
 	}
 
 	public function get_style_depends(): array {
-		return [ Module::STYLE ];
+		// The core Icon List's stylesheet: the Icon List rows are its markup, styled by its settings (0.192.0).
+		return array_merge( [ Module::STYLE ], Part_Controls::style_depends( 'icon-list' ) );
+	}
+
+	/**
+	 * Saved settings of the Icon List's first own style (0.186.0-ui.3 to 0.191.0) under the names of the core Icon List
+	 * settings that replaced it (0.192.0), as prefix rules: `list_typography_font_size` -> `li_icon_typography_font_size`.
+	 */
+	const RENAMES = [
+		'list_space' => 'li_space_between',
+		'list_icon_color' => 'li_icon_color',
+		'list_icon_size' => 'li_icon_size',
+		'list_icon_gap' => 'li_text_indent',
+		'list_text_color' => 'li_text_color',
+		'list_typography' => 'li_icon_typography',
+	];
+
+	protected function migrate_settings( array $settings ): array {
+		$settings = parent::migrate_settings( $settings );
+
+		foreach ( $settings as $key => $value ) {
+			foreach ( self::RENAMES as $old => $new ) {
+				if ( 0 !== strpos( (string) $key, $old ) ) {
+					continue;
+				}
+
+				$target = $new . substr( (string) $key, strlen( $old ) );
+
+				if ( ! array_key_exists( $target, $settings ) ) {
+					$settings[ $target ] = $value;
+				}
+
+				unset( $settings[ $key ] );
+				break;
+			}
+		}
+
+		return $settings;
 	}
 
 	public function has_widget_inner_wrapper(): bool {
@@ -74,7 +111,7 @@ class Content_Text extends Widget_Base {
 		return false;
 	}
 
-	/** The element types this widget offers (Content offers fewer). */
+	/** The element types this widget offers. */
 	public static function types(): array {
 		return self::TYPES;
 	}
@@ -83,7 +120,7 @@ class Content_Text extends Widget_Base {
 		return [
 			'heading' => esc_html__( 'Heading', 'refraction' ),
 			'subheading' => esc_html__( 'Sub Heading', 'refraction' ),
-			'description' => esc_html__( 'Description', 'refraction' ),
+			'description' => esc_html__( 'Paragraph', 'refraction' ),
 			'text' => esc_html__( 'Text Editor', 'refraction' ),
 			'list' => esc_html__( 'Icon List', 'refraction' ),
 		];
@@ -99,8 +136,6 @@ class Content_Text extends Widget_Base {
 		$this->start_controls_section( 'section_blocks', [
 			'label' => esc_html__( 'Content', 'refraction' ),
 		] );
-
-		$this->before_blocks();
 
 		$is = function ( array $types ): array {
 			return [ 'type' => $types ];
@@ -132,12 +167,6 @@ class Content_Text extends Widget_Base {
 			'condition' => $is( [ 'heading', 'subheading' ] ),
 		] );
 
-		$repeater->add_control( 'link', [
-			'label' => esc_html__( 'Link', 'refraction' ),
-			'type' => Controls_Manager::URL,
-			'dynamic' => [ 'active' => true ],
-			'condition' => $is( [ 'heading', 'subheading' ] ),
-		] );
 
 		$repeater->add_control( 'text', [
 			'label' => esc_html__( 'Text', 'refraction' ),
@@ -156,12 +185,15 @@ class Content_Text extends Widget_Base {
 			'condition' => $is( [ 'text' ] ),
 		] );
 
+		// An Icon List row is one item of the list, with the core Icon List item's settings: Text, Icon, Link (0.192.0).
+		// Rows next to each other make one list. (A text saved with several lines, before 0.192.0, is one item a line.)
 		$repeater->add_control( 'lines', [
-			'label' => esc_html__( 'List items', 'refraction' ),
-			'description' => esc_html__( 'One item per line.', 'refraction' ),
-			'type' => Controls_Manager::TEXTAREA,
-			'rows' => 5,
-			'default' => esc_html__( "First point\nSecond point\nThird point", 'refraction' ),
+			'label' => esc_html__( 'Text', 'refraction' ),
+			'type' => Controls_Manager::TEXT,
+			'label_block' => true,
+			'dynamic' => [ 'active' => true ],
+			'placeholder' => esc_html__( 'List Item', 'refraction' ),
+			'default' => esc_html__( 'List Item', 'refraction' ),
 			'condition' => $is( [ 'list' ] ),
 		] );
 
@@ -169,9 +201,14 @@ class Content_Text extends Widget_Base {
 			'label' => esc_html__( 'Icon', 'refraction' ),
 			'type' => Controls_Manager::ICONS,
 			'default' => [ 'value' => 'fas fa-check', 'library' => 'fa-solid' ],
-			'skin' => 'inline',
-			'label_block' => false,
 			'condition' => $is( [ 'list' ] ),
+		] );
+
+		$repeater->add_control( 'link', [
+			'label' => esc_html__( 'Link', 'refraction' ),
+			'type' => Controls_Manager::URL,
+			'dynamic' => [ 'active' => true ],
+			'condition' => $is( [ 'heading', 'subheading', 'list' ] ),
 		] );
 
 		$repeater->add_responsive_control( 'space_above', [
@@ -182,6 +219,8 @@ class Content_Text extends Widget_Base {
 			'range' => [ 'px' => [ 'min' => 0, 'max' => 120 ] ],
 			'selectors' => [ '{{WRAPPER}} {{CURRENT_ITEM}}' => '--rf-ctx-above: {{SIZE}}{{UNIT}};' ],
 			'separator' => 'before',
+			// The items of a list are spaced by Icon List > Space Between.
+			'condition' => [ 'type!' => 'list' ],
 		] );
 
 		$labels = static::type_labels();
@@ -200,13 +239,14 @@ class Content_Text extends Widget_Base {
 		$this->end_controls_section();
 	}
 
-	/** Controls before the Elements list (Content puts its element picker there). */
-	protected function before_blocks(): void {}
-
-	/** The Elements list's start and button: a heading and a description. */
+	/**
+	 * The Elements list's start (a heading and a paragraph) and its button, Add Content, under the list: it asks which
+	 * element to add (assets/js/editor.js) and adds it at the end (0.192.0).
+	 */
 	protected function blocks_args(): array {
 		return [
-			'button_text' => esc_html__( 'Add element', 'refraction' ),
+			'button_text' => esc_html__( 'Add Content', 'refraction' ),
+			'classes' => 'rf-ctx-blocks',
 			'default' => [
 				[
 					'type' => 'heading',
@@ -277,7 +317,7 @@ class Content_Text extends Widget_Base {
 			'exclude' => [ 'align' ],
 		] );
 
-		Part_Controls::add( $this, 'text-editor', 'ds', [ 'section_style' => [ 'label' => esc_html__( 'Description', 'refraction' ), 'id' => 'section_ds_style' ] ], [
+		Part_Controls::add( $this, 'text-editor', 'ds', [ 'section_style' => [ 'label' => esc_html__( 'Paragraph', 'refraction' ), 'id' => 'section_ds_style' ] ], [
 			'exclude' => [ 'align' ],
 		] );
 
@@ -285,95 +325,76 @@ class Content_Text extends Widget_Base {
 			'exclude' => [ 'align' ],
 		] );
 
+		$this->register_paragraph_columns( 'ds', esc_html__( 'Paragraph', 'refraction' ) );
 		$this->register_list_style();
 	}
 
+	/**
+	 * The source widget's settings of one section, except those kept: the `exclude` list that leaves only `$keep`.
+	 */
+	protected static function all_but( string $source, string $section, array $keep ): array {
+		$out = [];
+
+		foreach ( Part_Controls::source( $source ) as $id => $control ) {
+			if ( $section === ( $control['section'] ?? '' ) && empty( $control['parent'] ) && ! in_array( $id, $keep, true ) ) {
+				$out[] = (string) $id;
+			}
+		}
+
+		return $out;
+	}
+
+	/** Paragraph Columns (the core Text Editor's), on the Content tab. */
+	protected function register_paragraph_columns( string $prefix, string $label ): void {
+		Part_Controls::add( $this, 'text-editor', $prefix, [ 'section_editor' => [ 'label' => $label, 'id' => 'section_' . $prefix . '_content' ] ], [
+			'exclude' => static::all_but( 'text-editor', 'section_editor', [ 'text_columns', 'column_gap' ] ),
+		] );
+	}
+
+	/**
+	 * Icon List (0.192.0): the core Icon List's settings. Content: Layout (default or inline) and Apply Link On. Style:
+	 * List (Space Between, Divider), Icon (Color with Normal and Hover, Size, Gap, alignment) and Text (Typography,
+	 * Shadow, Color with Normal and Hover). Left out: what the core widget writes on its own wrapper (Alignment: the
+	 * widget's Layout > Alignment; Icon View and Icon Animation).
+	 */
 	protected function register_list_style(): void {
-		$list = '{{WRAPPER}} .rf-ctx-list';
+		$view_only = [ 'icon_stacked_color', 'icon_bg_color', 'icon_frame_color', 'icon_frame_bg_color', 'icon_bg_color_hover', 'icon_frame_color_hover', 'icon_view_padding', 'icon_frame_width', 'icon_view_radius' ];
+		$animation = array_values( array_filter( array_keys( Part_Controls::source( 'icon-list' ) ), function ( $id ) {
+			return 0 === strpos( (string) $id, 'icons_animation' );
+		} ) );
 
-		$this->start_controls_section( 'section_list_style', [
-			'label' => esc_html__( 'Icon List', 'refraction' ),
-			'tab' => Controls_Manager::TAB_STYLE,
+		Part_Controls::add( $this, 'icon-list', 'li', [
+			'section_icon' => [ 'label' => esc_html__( 'Icon List', 'refraction' ), 'id' => 'section_li_content' ],
+			'section_icon_list' => [ 'label' => esc_html__( 'Icon List', 'refraction' ), 'id' => 'section_list_style' ],
+			'section_icon_style' => [ 'label' => esc_html__( 'Icon List Icon', 'refraction' ), 'id' => 'section_li_icon_style' ],
+			'section_text_style' => [ 'label' => esc_html__( 'Icon List Text', 'refraction' ), 'id' => 'section_li_text_style' ],
+		], [
+			// The `<ul>` is the part's own element (no wrapper): the core selectors' list class aims at it.
+			'root' => 'refraction-icon-list-items',
+			'exclude' => array_merge( [ 'icon_list', 'icon_view', 'icon_shape', 'icon_align' ], $view_only, $animation ),
 		] );
-
-		$this->add_responsive_control( 'list_space', [
-			'label' => esc_html__( 'Space between items', 'refraction' ),
-			'type' => Controls_Manager::SLIDER,
-			'size_units' => [ 'px', 'em' ],
-			'range' => [ 'px' => [ 'min' => 0, 'max' => 50 ] ],
-			'selectors' => [ $list => '--rf-ctx-li-space: {{SIZE}}{{UNIT}};' ],
-		] );
-
-		$this->add_control( 'list_icon_heading', [
-			'label' => esc_html__( 'Icon', 'refraction' ),
-			'type' => Controls_Manager::HEADING,
-			'separator' => 'before',
-		] );
-
-		$this->add_control( 'list_icon_color', [
-			'label' => esc_html__( 'Color', 'refraction' ),
-			'type' => Controls_Manager::COLOR,
-			'global' => [ 'default' => \Refraction\Core\Kits\Documents\Tabs\Global_Colors::COLOR_PRIMARY ],
-			'selectors' => [ $list => '--rf-ctx-icon-color: {{VALUE}};' ],
-		] );
-
-		$this->add_responsive_control( 'list_icon_size', [
-			'label' => esc_html__( 'Size', 'refraction' ),
-			'type' => Controls_Manager::SLIDER,
-			'size_units' => [ 'px', 'em' ],
-			'range' => [ 'px' => [ 'min' => 6, 'max' => 60 ] ],
-			'selectors' => [ $list => '--rf-ctx-icon-size: {{SIZE}}{{UNIT}};' ],
-		] );
-
-		$this->add_responsive_control( 'list_icon_gap', [
-			'label' => esc_html__( 'Space after the icon', 'refraction' ),
-			'type' => Controls_Manager::SLIDER,
-			'size_units' => [ 'px', 'em' ],
-			'range' => [ 'px' => [ 'min' => 0, 'max' => 40 ] ],
-			'selectors' => [ $list => '--rf-ctx-icon-gap: {{SIZE}}{{UNIT}};' ],
-		] );
-
-		$this->add_control( 'list_icon_valign', [
-			'label' => esc_html__( 'Icon position', 'refraction' ),
-			'type' => Controls_Manager::CHOOSE,
-			'options' => [
-				'first' => [ 'title' => esc_html__( 'With the first line', 'refraction' ), 'icon' => 'rficon-v-align-top' ],
-				'middle' => [ 'title' => esc_html__( 'Middle', 'refraction' ), 'icon' => 'rficon-v-align-middle' ],
-			],
-			'selectors_dictionary' => [ 'first' => 'flex-start', 'middle' => 'center' ],
-			'selectors' => [ $list => '--rf-ctx-icon-align: {{VALUE}};' ],
-		] );
-
-		$this->add_control( 'list_text_heading', [
-			'label' => esc_html__( 'Text', 'refraction' ),
-			'type' => Controls_Manager::HEADING,
-			'separator' => 'before',
-		] );
-
-		$this->add_control( 'list_text_color', [
-			'label' => esc_html__( 'Color', 'refraction' ),
-			'type' => Controls_Manager::COLOR,
-			'global' => [ 'default' => \Refraction\Core\Kits\Documents\Tabs\Global_Colors::COLOR_TEXT ],
-			'selectors' => [ $list => 'color: {{VALUE}};' ],
-		] );
-
-		$this->add_group_control( Group_Control_Typography::get_type(), [
-			'name' => 'list_typography',
-			'selector' => $list,
-			'global' => [ 'default' => \Refraction\Core\Kits\Documents\Tabs\Global_Typography::TYPOGRAPHY_TEXT ],
-		] );
-
-		$this->end_controls_section();
 	}
 
 	/* ---------------------------------------------------------------- output */
 
 	protected function render() {
 		$settings = $this->get_settings_for_display();
+		$items = '';
 
 		foreach ( (array) ( $settings['blocks'] ?? [] ) as $index => $block ) {
-			echo $this->block_html( (array) $block, (int) $index ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts below.
+			$block = (array) $block;
+
+			// Icon List rows next to each other are the items of one list.
+			if ( 'list' === ( $block['type'] ?? '' ) && in_array( 'list', static::types(), true ) ) {
+				$items .= $this->list_items( $block, (int) $index );
+				continue;
+			}
+
+			echo $this->list_html( $items, $settings ) . $this->block_html( $block, (int) $index ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts below.
+			$items = '';
 		}
+
+		echo $this->list_html( $items, $settings ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts below.
 	}
 
 	/** One block's element (empty when it has nothing to show). */
@@ -417,15 +438,32 @@ class Content_Text extends Widget_Base {
 
 				return '' === trim( wp_strip_all_tags( $html, true ) ) && false === strpos( $html, '<img' ) ? '' : $this->element( 'div', $classes, $this->editable( 'editor', $index, 'advanced' ), $html );
 
-			case 'list':
-				return $this->list_html( $block, $classes );
 		}
 
 		return '';
 	}
 
-	/** An Icon List block: one `<li>` per line, each with the block's icon. */
-	private function list_html( array $block, array $classes ): string {
+	/**
+	 * A list of Icon List rows (the core Icon List's markup, so its settings style it): the `<ul>` around the items, with
+	 * the classes the core widget would put on its own wrapper (Layout, Apply Link On).
+	 */
+	private function list_html( string $items, array $settings ): string {
+		if ( '' === $items ) {
+			return '';
+		}
+
+		$own = Part_Controls::unprefixed( $settings, 'icon-list', 'li' );
+		$classes = array_merge( [ 'rf-ctx-b', 'rf-ctx-list', 'refraction-icon-list-items', Part_Controls::scope( 'li' ) ], Part_Controls::classes( $own, 'icon-list' ) );
+
+		if ( 'inline' === ( $own['view'] ?? '' ) ) {
+			$classes[] = 'refraction-inline-items';
+		}
+
+		return '<ul class="' . esc_attr( implode( ' ', array_unique( $classes ) ) ) . '">' . $items . '</ul>';
+	}
+
+	/** An Icon List row's item (`<li>`), with its icon and link; a text saved with several lines, one item a line. */
+	private function list_items( array $block, int $index ): string {
 		$lines = array_values( array_filter( array_map( 'trim', preg_split( '/\r\n|\r|\n/', (string) ( $block['lines'] ?? '' ) ) ), 'strlen' ) );
 
 		if ( ! $lines ) {
@@ -435,16 +473,34 @@ class Content_Text extends Widget_Base {
 		$icon = '';
 
 		if ( ! empty( $block['icon']['value'] ) ) {
-			$icon = (string) Icons_Manager::try_get_icon_html( $block['icon'], [ 'aria-hidden' => 'true' ] );
+			$icon = '<span class="refraction-icon-list-icon">' . Icons_Manager::try_get_icon_html( $block['icon'], [ 'aria-hidden' => 'true' ] ) . '</span>';
 		}
 
-		$items = '';
+		$link = '';
+
+		if ( ! empty( $block['link']['url'] ) ) {
+			$link = 'link_' . $index;
+			$this->add_link_attributes( $link, $block['link'] );
+			$link = $this->get_render_attribute_string( $link );
+		}
+
+		$li = [ 'refraction-icon-list-item', 'refraction-repeater-item-' . ( $block['_id'] ?? '' ) ];
+		$inline = 'inline' === $this->get_settings( 'li_view' );
+
+		if ( $inline ) {
+			$li[] = 'refraction-inline-item';
+		}
+
+		$out = '';
 
 		foreach ( $lines as $line ) {
-			$items .= '<li>' . ( '' !== $icon ? '<span class="rf-ctx-list__icon">' . $icon . '</span>' : '' ) . '<span class="rf-ctx-list__text">' . wp_kses_post( $line ) . '</span></li>';
+			$text = 1 === count( $lines ) ? $this->editable( 'lines', $index, 'none' ) : 'list_text_' . $index . '_' . md5( $line );
+			$this->add_render_attribute( $text, 'class', 'refraction-icon-list-text' );
+			$inner = $icon . '<span ' . $this->get_render_attribute_string( $text ) . '>' . wp_kses_post( $line ) . '</span>';
+			$out .= '<li class="' . esc_attr( implode( ' ', $li ) ) . '">' . ( '' !== $link ? '<a ' . $link . '>' . $inner . '</a>' : $inner ) . '</li>';
 		}
 
-		return '<ul class="' . esc_attr( implode( ' ', $classes ) ) . '">' . $items . '</ul>';
+		return $out;
 	}
 
 	/** Inline editing in the editor for a block's words: the render attribute key. */

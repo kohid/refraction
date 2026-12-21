@@ -424,15 +424,15 @@ const PRESETS = {
 					{ _id: id(), type: 'list', lines: 'Meet and greet\nFlight tracking', icon: { value: 'fas fa-check', library: 'fa-solid' } },
 					{ _id: id(), type: 'text', editor: '<p>Longer text with a <a href="#">link</a>.</p>' },
 				],
-			}, '.rf-ctx-list__icon svg', [], [ 'Airport transfers', 'Booked in a minute', 'Fixed prices', 'Flight tracking', 'Longer text' ] ),
-			// Content (0.190.0): Heading, Paragraph and Icon List added with Select and Add Content.
-			widget( 'content-blocks', {
+			}, '.rf-ctx-list .refraction-icon-list-icon svg', [], [ 'Airport transfers', 'Booked in a minute', 'Fixed prices', 'Flight tracking', 'Longer text' ] ),
+			// 0.192.0: Icon List rows, each an item with its own icon and link, make one list.
+			widget( 'content-text', {
 				blocks: [
 					{ _id: id(), type: 'heading', title: 'Hotel pickups' },
-					{ _id: id(), type: 'description', text: 'From any hotel in the city.' },
-					{ _id: id(), type: 'list', lines: 'Door to door\nLuggage help', icon: { value: 'fas fa-check', library: 'fa-solid' } },
+					{ _id: id(), type: 'list', lines: 'Door to door', icon: { value: 'fas fa-check', library: 'fa-solid' } },
+					{ _id: id(), type: 'list', lines: '0800 083 1887', icon: { value: 'fas fa-phone', library: 'fa-solid' }, link: { url: 'tel:08000831887' } },
 				],
-			}, '.rf-ctx-list__icon svg', [], [ 'Hotel pickups', 'From any hotel', 'Luggage help' ] ),
+			}, '.rf-ctx-list .refraction-icon-list-item a', [], [ 'Hotel pickups', 'Door to door', '0800 083 1887' ] ),
 			widget( 'text-editor', { editor: '<p>Core text editor</p>' }, 'p', [], [ 'Core text editor' ] ),
 			widget( 'icon-list', { icon_list: [ { _id: id(), text: 'Core list item', selected_icon: { value: 'fas fa-check', library: 'fa-solid' } } ] }, '.refraction-icon-list-icon svg', [], [ 'Core list item' ] ),
 		],

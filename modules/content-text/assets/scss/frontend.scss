@@ -1,7 +1,6 @@
 // Content Text (modules/content-text): the blocks are the widget's own children, one element each, spaced by
 // --rf-ctx-gap (Layout > Space between elements) or a block's own Space above.
-.refraction-widget-content-text,
-.refraction-widget-content-blocks {
+.refraction-widget-content-text {
 	--rf-ctx-gap: 14px;
 
 	> .rf-ctx-b {
@@ -21,57 +20,34 @@
 		color: inherit;
 	}
 
-	// Icon List: one line per item, the icon in line with the item's first line.
+	// Icon List (0.192.0): the core Icon List's markup and stylesheet (Part_Controls `li`); here only what the core
+	// widget gets from its own wrapper: the list follows Layout > Alignment, and a link fills its item (Apply Link On:
+	// Full Width, the core default).
 	.rf-ctx-list {
-		display: flex;
-		flex-direction: column;
-		align-items: var(--rf-ctx-justify, flex-start);
-		gap: var(--rf-ctx-li-space, .5em);
 		padding: 0;
 		list-style: none;
 
-		> li {
-			display: flex;
-			align-items: var(--rf-ctx-icon-align, flex-start);
-			gap: var(--rf-ctx-icon-gap, .6em);
+		.refraction-icon-list-item {
 			max-width: 100%;
-			margin: 0;
 			text-align: start;
-		}
-	}
 
-	.rf-ctx-list__icon {
-		display: inline-flex;
-		flex: none;
-		align-items: center;
-		justify-content: center;
-		min-height: 1lh;
-		color: var(--rf-ctx-icon-color, currentColor);
-
-		svg {
-			width: var(--rf-ctx-icon-size, .9em);
-			height: var(--rf-ctx-icon-size, .9em);
-			fill: currentColor;
+			&,
+			a {
+				justify-content: var(--rf-ctx-justify, flex-start);
+			}
 		}
 
-		i {
-			font-size: var(--rf-ctx-icon-size, .9em);
+		&.refraction-inline-items {
+			justify-content: var(--rf-ctx-justify, flex-start);
+		}
+
+		&.refraction-list-item-link-full_width a {
+			width: 100%;
+		}
+
+		.refraction-icon-list-text {
+			min-width: 0;
+			overflow-wrap: anywhere;
 		}
 	}
-
-	.rf-ctx-list__text {
-		min-width: 0;
-		overflow-wrap: anywhere;
-	}
-}
-
-// Content (0.190.0) with no elements yet: the editor only shows what to do (the site prints nothing inside).
-.rf-cb-empty {
-	padding: 22px 18px;
-	border: 1px dashed rgba(127, 127, 127, .45);
-	border-radius: 6px;
-	color: rgba(90, 90, 100, .9);
-	font-size: 13px;
-	line-height: 1.5;
-	text-align: center;
 }

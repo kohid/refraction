@@ -22,7 +22,7 @@ class Module extends BaseModule {
 	}
 
 	protected function get_widgets() {
-		return [ 'Content_Text', 'Content_Blocks' ];
+		return [ 'Content_Text' ];
 	}
 
 	public function __construct() {

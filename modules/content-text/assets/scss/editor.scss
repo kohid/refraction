@@ -1,4 +1,4 @@
-// Content Text's "Add element" menu (assets/js/editor.js): the elements to choose, under the button.
+// Content Text's Add Content menu (assets/js/editor.js): the elements to choose, under the button.
 .rf-ctx-add {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
@@ -42,7 +42,7 @@
 		outline-offset: 1px;
 	}
 
-	// The fifth (Heading) spans the row.
+	// The fifth (Icon List) spans the row.
 	&:last-child:nth-child(odd) {
 		grid-column: 1 / -1;
 	}
@@ -54,62 +54,29 @@
 	font-weight: 600;
 }
 
-// Content (0.190.0): Select and Add Content side by side, as one row; the list has no Add button of its own.
-.refraction-control.rf-cb-pick,
-.refraction-control.rf-cb-add {
-	display: inline-block;
-	vertical-align: top;
-	box-sizing: border-box;
-}
+// Add Content (0.192.0): the list's own button, centred under the elements and solid, so it reads as the action.
+.refraction-control.rf-ctx-blocks .refraction-repeater-add {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: auto;
+	min-height: 38px;
+	margin: 12px auto 0;
+	padding: 0 24px;
+	border: 0;
+	border-radius: 6px;
+	background: var(--e-a-btn-bg-default, #3f444b);
+	color: var(--e-a-btn-color, #fff);
+	font-size: 13px;
+	font-weight: 600;
 
-.refraction-control.rf-cb-pick {
-	width: 56%;
-	padding-inline-end: 4px;
-
-	.refraction-control-input-wrapper {
-		width: 100%;
-		margin-inline-start: 0;
+	i {
+		display: none;
 	}
 
-	select {
-		width: 100%;
-		height: 36px;
-		font-size: 13px;
+	&:hover,
+	&:focus-visible {
+		background: var(--e-a-btn-bg-default-hover, #50565f);
+		color: var(--e-a-btn-color, #fff);
 	}
-}
-
-.refraction-control.rf-cb-add {
-	width: 44%;
-	padding-inline-start: 4px;
-
-	.refraction-control-content,
-	.refraction-control-field,
-	.refraction-control-input-wrapper,
-	.refraction-button {
-		width: 100%;
-	}
-
-	// Solid, so it reads as the action of the row (the sketch's black button).
-	.refraction-button {
-		justify-content: center;
-		min-height: 36px;
-		padding: 0 8px;
-		border: 0;
-		border-radius: 6px;
-		background: #1f2124;
-		color: #fff;
-		font-size: 13px;
-		font-weight: 600;
-		white-space: nowrap;
-
-		&:hover,
-		&:focus-visible {
-			background: #3a3d42;
-			color: #fff;
-		}
-	}
-}
-
-.refraction-control.rf-cb-blocks .refraction-repeater-add {
-	display: none;
 }

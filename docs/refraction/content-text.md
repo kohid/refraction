@@ -17,11 +17,13 @@ Editor are three widget wrappers plus their contents; here they are one widget.
 
 | Tab | Section | Settings |
 | --- | --- | --- |
-| Content | Content | Elements (repeater): Element (type), Text, HTML Tag (Auto: Heading H2, Sub Heading H4), Link, List items (one per line), Icon, Space above (per screen size) |
+| Content | Content | Elements (repeater): Element (type), Text, HTML Tag (Auto: Heading H2, Sub Heading H4), Link (headings and Icon List items), Icon (Icon List), Space above (per screen size, not on Icon List items) |
 | Content | Layout | Alignment, Space between elements (14 / 12 / 10 px), Text width |
+| Content | Paragraph | the Text Editor's Columns and Columns Gap (part `ds`, 0.192.0) |
+| Content | Icon List | the Icon List's Layout (default or inline) and Apply Link On (part `li`, 0.192.0) |
 | Style | Heading, Sub Heading | the Heading widget's Style settings (shared part `hd`, `sh`; Alignment is Layout's) |
-| Style | Description, Text Editor | the Text Editor widget's Style settings (shared part `ds`, `tx`) |
-| Style | Icon List | Space between items, Icon colour, size, space after it, position, Text colour and typography |
+| Style | Paragraph, Text Editor | the Text Editor widget's Style settings (shared part `ds`, `tx`) |
+| Style | Icon List, Icon List Icon, Icon List Text | the Icon List widget's List, Icon and Text settings (part `li`, 0.192.0): Space Between, Divider; Icon Color Normal / Hover, Size, Gap, alignment; Typography, Shadow, Text Color Normal / Hover |
 
 Each element carries its part's class (`rf-part-hd`...), so the core widgets' selectors aim at it (`root` in
 `Part_Controls`, see `shared-parts.md`). The editor renders the widget on the server (no `content_template`), so Edit
@@ -32,23 +34,40 @@ Mode shows exactly the site's markup; style settings apply live.
 Every element is a block that wraps; the gap gets smaller on tablet and phone; list lines wrap beside their icon.
 Checked at 390 px (no horizontal overflow).
 
-## Content widget (0.190.0)
+## Content widget (0.190.0, removed in 0.192.0)
 
-Owner's request: a widget to reduce the page's DOM, empty until you choose its elements, with a **Select** (Heading,
-Paragraph, Icon List) and an **Add Content** button, used again and again.
+0.190.0 added a second widget, Content (`content-blocks`): empty to start, with a Select (Heading, Paragraph, Icon
+List) and an Add Content button above the list. At the owner's word it was removed in 0.192.0 and its ideas moved to
+Content Text (Add Content under the list, Paragraph as the name of the Description element). A page saved with a
+Content widget no longer shows it.
 
-`widgets/content-blocks.php`, `Content_Blocks extends Content_Text` (widget name `content-blocks`, title Content):
-the same output (each element straight into the widget, no inner wrapper; `rf-ctx-*` classes, shared parts `hd`, `ds`)
-with fewer types (`types()`: heading, description shown as **Paragraph**, list), an empty start (`blocks_args()`), and
-the picker before the list (`before_blocks()`): `cb_pick` (SELECT, `rf-cb-pick`) and `cb_add` (BUTTON, event
-`refraction:contentBlocksAdd`, `rf-cb-add`), side by side (editor.scss). `assets/js/editor.js` hears the event and runs
-`document/repeater/insert` with the chosen element's starting words (so it can be undone); the choice stays, so a
-second press adds another; with nothing chosen it opens the Select. The list's own Add button is hidden
-(`rf-cb-blocks`). Style: Heading, Paragraph (the core Text Editor's settings), Icon List.
+## Icon List items and the core settings (0.192.0)
 
-Empty: in the editor a dashed box says what to do (`.rf-cb-empty`, editor and preview only); on the site the widget
-prints nothing, so Refraction leaves its wrapper out too (zero elements).
+Owner's request: each Icon List with a Link, every element with its core widget's settings (Normal and Hover), and
+Add Content under the Elements list; on Content Text, the Content widget removed.
 
-Content Text's hooks for this: `types()`, `type_labels()` (both `static::`), `before_blocks()`, `blocks_args()`,
-`register_style_controls()` / `register_list_style()` protected. Check: `scripts/check-content-blocks.mjs` (site,
-phone, Edit Mode, the picker, adding each kind, Style sections); the saved-page `text` preset has one too.
+- **One row, one item.** An Icon List row has the core Icon List item's settings: Text (`lines`, now a one-line text),
+  Icon and Link. Rows next to each other print as one `<ul>` (render() gathers them; `list_items()` / `list_html()`),
+  so a list of three is three rows and still one list. A text saved with several lines (0.186.0-ui.3 to 0.191.0) shows
+  one item a line, each with the row's icon and link.
+- **Core markup and settings.** The list is the core Icon List's markup (`refraction-icon-list-items`,
+  `refraction-icon-list-item`, `refraction-icon-list-icon`, `refraction-icon-list-text`, the `<a>` inside the item) with
+  the part class `rf-part-li` on the `<ul>`, and the widget loads `widget-icon-list`. `Part_Controls::add( 'icon-list',
+  'li' )` brings Content > Icon List (Layout, Apply Link On; their classes go on the `<ul>` with
+  `Part_Controls::classes()`) and Style > Icon List / Icon List Icon / Icon List Text. Left out, because the core widget
+  writes them on its own wrapper or needs its script: Alignment (Layout > Alignment does it), Icon View and Shape, and
+  Icon Animation.
+- **Old settings carry over**: `migrate_settings()` renames `list_space`, `list_icon_color`, `list_icon_size`,
+  `list_icon_gap`, `list_text_color`, `list_typography*` to the `li_` names (`Content_Text::RENAMES`).
+- **Paragraph**: the Description element is called Paragraph (still `description` in the saved data, a `<p>`), and
+  `register_paragraph_columns()` adds the Text Editor's Columns and Columns Gap (part `ds`; its other content settings,
+  the text itself and Drop Cap, are left out with `all_but()`).
+- **Add Content**: the list's own button (was "Add element") reads Add Content, centred and solid under the elements
+  (`rf-ctx-blocks`, editor.scss). `assets/js/editor.js` opens a menu of Heading, Sub Heading, Paragraph, Text Editor
+  and Icon List and inserts the chosen one with its starting words (`document/repeater/insert`, one undo step).
+- The Icon List part's `root` is `refraction-icon-list-items` (the `<ul>`), so core selectors such as
+  `.refraction-icon-list-items:not(.refraction-inline-items) .refraction-icon-list-item` (Space Between) reach it.
+
+Check: `scripts/check-content-text-parts.mjs` (Add Content menu, rows, an Icon List row's Text / Icon / Link, one list
+from rows, tel: link on the site and in the preview, Icon / Text colours and hover, Heading hover, old settings and
+spacing, Paragraph columns, the core settings present, Normal and Hover tabs) and `scripts/check-content-text.mjs`.
