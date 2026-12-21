@@ -192,8 +192,9 @@ class Dynamic_Container extends Widget_Nested_Base {
 			'description' => esc_html__( 'Per screen size (the device icon). The row scrolls with a swipe or the trackpad, with no scrollbar shown.', 'refraction' ),
 			// Each layout's own declarations; the custom properties come from the settings below.
 			'selectors_dictionary' => [
-				'grid' => 'grid-auto-flow: row; grid-template-columns: repeat(var(--rf-dc-cols, 3), minmax(0, 1fr)); grid-auto-columns: auto; overflow-x: visible; scroll-snap-type: none; --rf-dc-row: 0;',
-				'scroll' => 'grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: calc((100% - (var(--rf-dc-show, 1.15) - 1) * var(--rf-dc-col-gap, 16px)) / var(--rf-dc-show, 1.15)); overflow-x: auto; scroll-snap-type: var(--rf-dc-snap, x mandatory); --rf-dc-row: 1;',
+				'grid' => 'grid-auto-flow: row; grid-template-columns: repeat(var(--rf-dc-cols, 3), minmax(0, 1fr)); grid-auto-columns: auto; overflow-x: visible; scroll-snap-type: none; --rf-dc-row: 0; direction: inherit;',
+				// Slide In From: Left (0.191.0) turns the row round (--rf-dc-dir: rtl); unset, the page's direction.
+				'scroll' => 'grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: calc((100% - (var(--rf-dc-show, 1.15) - 1) * var(--rf-dc-col-gap, 16px)) / var(--rf-dc-show, 1.15)); overflow-x: auto; scroll-snap-type: var(--rf-dc-snap, x mandatory); --rf-dc-row: 1; direction: var(--rf-dc-dir);',
 			],
 			'selectors' => [ $list => '{{VALUE}}' ],
 		] );
@@ -274,6 +275,21 @@ class Dynamic_Container extends Widget_Nested_Base {
 			'frontend_available' => true,
 			'render_type' => 'none',
 			'description' => esc_html__( 'In the scrolling row: on a computer, hold and drag left or right to scroll it. Links and buttons in the items still work with a click.', 'refraction' ),
+		] );
+
+		// 0.191.0: the row can also start at the right and bring the next items in from the left.
+		$this->add_control( 'slide_from', [
+			'label' => esc_html__( 'Slide In From', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'default' => 'right',
+			'toggle' => false,
+			'options' => [
+				'left' => [ 'title' => esc_html__( 'Left: the first item at the right, the next ones come in from the left', 'refraction' ), 'icon' => 'rficon-arrow-right' ],
+				'right' => [ 'title' => esc_html__( 'Right: the first item at the left, the next ones come in from the right', 'refraction' ), 'icon' => 'rficon-arrow-left' ],
+			],
+			'description' => esc_html__( 'In the scrolling row. Left: the row starts at the right and runs out to the left; Next, a swipe and Play bring the items in from the left. The words in the items still read as usual.', 'refraction' ),
+			'selectors_dictionary' => [ 'left' => '--rf-dc-dir: rtl; --rf-dc-idir: ltr;', 'right' => '' ],
+			'selectors' => [ $list => '{{VALUE}}' ],
 		] );
 
 		// Padding around the items (0.121.0), in either layout: in the scrolling row, the left and right ones are also where

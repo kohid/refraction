@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.190.0
+Stable tag: 0.191.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,9 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.191.0 =
+* Dynamic Container: new Slide In From setting (Content > Layout, for the scrolling row): Right, as before, or Left. With Left the first item sits at the right and the next ones come in from the left: Next, Play, the count, mouse dragging, finger swipes and the row out to the screen's edges all follow it. The text inside the items still reads left to right, and the grid layout is not changed.
 
 = 0.190.0 =
 * New Content widget, to keep a page's elements down: it starts empty, and in the panel you choose Heading, Paragraph or Icon List and press Add Content, as many times as you like. Each element is printed straight into the widget (an h2, a p, a ul) with no wrapper of its own, so a column of text is one widget instead of several. The rows can be dragged into any order; Style has the core Heading, Text Editor (Paragraph) and Icon List settings.

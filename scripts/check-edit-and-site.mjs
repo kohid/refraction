@@ -350,6 +350,8 @@ const PRESETS = {
 					{ id: id(), elType: 'container', isInner: true, settings: { _title: 'Body', content_width: 'full', css_classes: 'rf-dc-body' }, elements: [] },
 					{ id: id(), elType: 'container', isInner: true, settings: { _title: 'Footer', content_width: 'full', css_classes: 'rf-dc-foot' }, elements: [ { id: id(), elType: 'widget', widgetType: 'heading', settings: { title: `Bottom ${ i + 1 }` }, elements: [] } ] },
 				] } ) ), [ 'Top 1', 'Bottom 1', '01/05' ] ),
+				// 0.191.0: Slide In From: Left (the first item at the right).
+				widget( 'refraction-dynamic-container', { items: items( 4 ), layout: 'scroll', layout_mobile: 'scroll', show: 2.5, slide_from: 'left' }, '.rf-dc > .e-con', Array.from( { length: 4 }, ( _, i ) => card( i + 1 ) ), [ 'Service 1' ] ),
 				widget( 'refraction-dynamic-container', { items: items( 3 ), layout: 'grid' }, '.rf-dc > .e-con', Array.from( { length: 3 }, ( _, i ) => card( i + 1 ) ), [ 'Service 3' ] ),
 				widget( 'refraction-dynamic-tabs', {}, '' ),
 				// 0.175.0: Floating Container, three placed white cards that float (one under another on phones).

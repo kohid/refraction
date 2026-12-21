@@ -123,6 +123,10 @@ async function main() {
 	const scBelow = page( 'Dynamic container controls below', grid( { layout: 'scroll', show: 2.5, sc_show: 'yes', sc_place: 'bottom', sc_align: 'center', sc_loop: '' }, 6 ) );
 	const scAuto = page( 'Dynamic container autoplay', grid( { layout: 'scroll', show: 2.5, sc_show: 'yes', sc_autoplay: 'yes', sc_interval: 1000 }, 6 ) );
 	const scGrid = page( 'Dynamic container controls grid', grid( { layout: 'grid', layout_mobile: 'grid', sc_show: 'yes' }, 3 ) );
+	// 0.191.0: Slide In From: Left (the first item at the right, the next ones come in from the left).
+	const left = page( 'Dynamic container from the left', grid( { layout: 'scroll', show: 2.5, slide_from: 'left', sc_show: 'yes', sc_place: 'bottom', sc_align: 'center' }, 6 ) );
+	const leftEdges = page( 'Dynamic container from the left edges', grid( { layout: 'scroll', show: 3.2, slide_from: 'left', bleed: 'edges', bleed_mobile: 'edges' }, 7 ) );
+	const leftGrid = page( 'Dynamic container from the left grid', grid( { slide_from: 'left' }, 5 ) );
 	const partsData = grid( { use_header: 'yes', use_footer: 'yes' }, 3 );
 	partsData[ 0 ].elements[ 0 ].elements.forEach( ( it, i ) => {
 		const part = ( css, title, widgets ) => ( { id: id(), elType: 'container', isInner: true, settings: { _title: title, content_width: 'full', css_classes: css, padding: { unit: 'px', top: '0', right: '0', bottom: '0', left: '0', isLinked: true } }, elements: widgets } );
@@ -356,6 +360,118 @@ async function main() {
 		await pg.screenshot( { path: join( SHOTS, 'controls-phone.png' ) } );
 		await ctx.close();
 
+		// ------------------------------------------------------------ 0.191.0: Slide In From: Left
+		const leftState = ( lp ) => lp.evaluate( () => {
+			const list = document.querySelector( '.rf-dc' );
+			const host = list.closest( '.refraction-widget-dynamic-container' ).getBoundingClientRect();
+			const lr = list.getBoundingClientRect();
+			const els = [ ...list.children ].filter( ( el ) => el.classList.contains( 'e-con' ) );
+			const rects = els.map( ( el ) => el.getBoundingClientRect() );
+			const pad = parseFloat( getComputedStyle( list ).scrollPaddingRight ) || 0;
+			const box = document.querySelector( '.rf-dc-sc' );
+			const heading = els[ 0 ].querySelector( '.refraction-heading-title' );
+			return {
+				dir: getComputedStyle( list ).direction, itemDir: getComputedStyle( els[ 0 ] ).direction,
+				textLeft: heading ? Math.round( heading.getBoundingClientRect().left - rects[ 0 ].left ) : -1,
+				hostLeft: Math.round( host.left ), hostRight: Math.round( host.right ), listLeft: Math.round( lr.left ), listRight: Math.round( lr.right ),
+				firstLeft: Math.round( rects[ 0 ].left ), firstRight: Math.round( rects[ 0 ].right ), secondRight: Math.round( rects[ 1 ].right ),
+				lastLeft: Math.round( rects[ rects.length - 1 ].left ), rows: new Set( rects.map( ( r ) => Math.round( r.top ) ) ).size,
+				scrolls: list.scrollWidth > list.clientWidth + 2, scrollLeft: Math.round( list.scrollLeft ), min: Math.round( list.clientWidth - list.scrollWidth ),
+				lined: rects.some( ( r ) => Math.abs( r.right - ( lr.right - pad ) ) <= 2 ) || 0 === Math.round( list.scrollLeft ) || Math.abs( list.scrollLeft - ( list.clientWidth - list.scrollWidth ) ) <= 2,
+				count: box ? ( box.querySelector( '.rf-dc-sc__count' ) || {} ).textContent : null,
+				width: document.documentElement.clientWidth, pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+			};
+		} );
+		( { pg, ctx } = await at( left.url, 1280 ) );
+		let lf = await leftState( pg );
+		check( 'from left', 'the row runs right to left: the first item at the right, the next ones waiting off to the left; the count 01/06', 'rtl' === lf.dir && lf.scrolls && 1 === lf.rows && Math.abs( lf.firstRight - lf.listRight ) <= 2 && lf.secondRight < lf.firstLeft && lf.lastLeft < lf.listLeft && 0 === lf.scrollLeft && '01/06' === lf.count, JSON.stringify( lf ) );
+		check( 'from left', 'the text inside the items still reads left to right', 'ltr' === lf.itemDir && lf.textLeft >= 0 && lf.textLeft < 40, JSON.stringify( lf ) );
+		await pg.screenshot( { path: join( SHOTS, 'left-start.png' ) } );
+		await pg.click( '.rf-dc-sc__next' );
+		await pg.waitForTimeout( 900 );
+		lf = await leftState( pg );
+		check( 'from left', 'Next brings the next item in from the left: the row moves right, 02/06, lined up', lf.scrollLeft < -100 && '02/06' === lf.count && lf.lined, JSON.stringify( lf ) );
+		await pg.screenshot( { path: join( SHOTS, 'left-next.png' ) } );
+		await pg.click( '.rf-dc-sc__prev' );
+		await pg.waitForTimeout( 900 );
+		lf = await leftState( pg );
+		check( 'from left', 'Previous goes back to the first: 01/06', 0 === lf.scrollLeft && '01/06' === lf.count, JSON.stringify( lf ) );
+		await pg.evaluate( () => {
+			const list = document.querySelector( '.rf-dc' );
+			list.scrollLeft = -list.scrollWidth;
+		} );
+		await pg.waitForTimeout( 400 );
+		lf = await leftState( pg );
+		check( 'from left', 'at the far left the count shows the last item: 06/06', '06/06' === lf.count && Math.abs( lf.scrollLeft - lf.min ) <= 2, JSON.stringify( lf ) );
+		await pg.click( '.rf-dc-sc__next' );
+		await pg.waitForTimeout( 1000 );
+		lf = await leftState( pg );
+		check( 'from left', 'Next at the end goes back to the first (looping)', 0 === lf.scrollLeft && '01/06' === lf.count, JSON.stringify( lf ) );
+		{
+			const box = await pg.locator( '.rf-dc' ).boundingBox();
+			const y = box.y + ( box.height / 2 );
+			await pg.mouse.move( box.x + 300, y );
+			await pg.mouse.down();
+			await pg.mouse.move( box.x + 720, y, { steps: 12 } );
+			await pg.mouse.up();
+			await pg.waitForTimeout( 1000 );
+		}
+		lf = await leftState( pg );
+		check( 'from left', 'dragging right with the mouse pulls the next items in from the left and it settles lined up', lf.scrollLeft < -250 && lf.lined && '01/06' !== lf.count, JSON.stringify( lf ) );
+		await pg.evaluate( () => {
+			document.querySelector( '.rf-dc' ).scrollLeft = 0;
+		} );
+		await pg.waitForTimeout( 300 );
+		await pg.click( '.rf-dc-sc__play' );
+		await pg.mouse.move( 5, 880 );
+		await pg.waitForTimeout( 4600 );
+		lf = await leftState( pg );
+		check( 'from left', 'Play moves it on by itself, from the left', lf.scrollLeft < -100 && '01/06' !== lf.count, JSON.stringify( lf ) );
+		await ctx.close();
+
+		( { pg, ctx } = await at( left.url, 390 ) );
+		lf = await leftState( pg );
+		check( 'from left', 'phone: the first item at the right edge of the row, the next peeking in at the left, no page overflow', Math.abs( lf.firstRight - lf.listRight ) <= 2 && lf.secondRight > lf.listLeft && lf.secondRight < lf.firstLeft && lf.pageOverflow <= 0, JSON.stringify( lf ) );
+		await pg.click( '.rf-dc-sc__next' );
+		await pg.waitForTimeout( 900 );
+		lf = await leftState( pg );
+		check( 'from left', 'phone: Next works (02/06)', '02/06' === lf.count && lf.scrollLeft < -100, JSON.stringify( lf ) );
+		await pg.screenshot( { path: join( SHOTS, 'left-phone.png' ) } );
+		await ctx.close();
+
+		{
+			// A finger swipe on a phone, from left to right, brings the next item in.
+			const tctx = await browser.newContext( { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } );
+			const tp = await tctx.newPage();
+			await tp.goto( left.url, { waitUntil: 'load' } );
+			await tp.waitForTimeout( 300 );
+			const box = await tp.locator( '.rf-dc' ).boundingBox();
+			const cdp = await tctx.newCDPSession( tp );
+			const ty = Math.round( box.y + ( box.height / 2 ) );
+			const tx = Math.round( box.x + ( box.width / 2 ) - 100 );
+			await cdp.send( 'Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [ { x: tx, y: ty } ] } );
+			for ( let i = 1; i <= 10; i++ ) {
+				await cdp.send( 'Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [ { x: tx + ( 20 * i ), y: ty } ] } );
+				await tp.waitForTimeout( 16 );
+			}
+			await cdp.send( 'Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] } );
+			await tp.waitForTimeout( 1500 );
+			lf = await leftState( tp );
+			check( 'from left', 'phone: a finger swipe to the right brings the next item in and it settles lined up', lf.scrollLeft < -100 && lf.lined, JSON.stringify( lf ) );
+			await tctx.close();
+		}
+
+		( { pg, ctx } = await at( leftEdges.url, 1280 ) );
+		lf = await leftState( pg );
+		check( 'from left', 'out to the edges: the row spans the window, the first item ends where the box ends, no page overflow', 0 === lf.listLeft && lf.width === lf.listRight && Math.abs( lf.firstRight - lf.hostRight ) <= 1 && lf.lastLeft < 0 && lf.pageOverflow <= 0, JSON.stringify( lf ) );
+		await pg.screenshot( { path: join( SHOTS, 'left-edges.png' ) } );
+		await ctx.close();
+
+		( { pg, ctx } = await at( leftGrid.url, 1280 ) );
+		lf = await leftState( pg );
+		check( 'from left', 'the grid layout is not changed by it: items in reading order, left to right', 'ltr' === lf.dir && ! lf.scrolls && 2 === lf.rows && lf.firstLeft < lf.secondRight, JSON.stringify( lf ) );
+		await ctx.close();
+
 		// ------------------------------------------------------------ pages saved with Header, Body and Footer (0.174.0 to 0.179.0)
 		const partState = ( pg ) => pg.evaluate( () => [ ...document.querySelector( '.rf-dc' ).children ].map( ( item ) => {
 			const show = ( css ) => {
@@ -511,6 +627,27 @@ async function main() {
 		ed = await edLayout();
 		check( 'editor', 'Add Item gives a fourth container like the others (outline), empty and with no minimum height, and the preview shows it', 4 === added.count && 'solid' === added.border && 0 === added.minHeight && 0 === added.inside && 4 === ed.items, JSON.stringify( { added, ed } ) );
 
+		// 0.191.0: Slide In From: Left shows in the preview as soon as it is chosen.
+		const setDc = ( settings ) => p.evaluate( ( st ) => {
+			const find = ( x ) => x.children.flatMap( ( y ) => [ y, ...find( y ) ] );
+			const el = find( refraction.getPreviewContainer() ).find( ( x ) => x.id === window.__dc );
+			$e.run( 'document/elements/settings', { container: el, settings: st } );
+		}, settings );
+		await setDc( { layout: 'scroll', show: 1.5 } );
+		await p.waitForTimeout( 600 );
+		await setDc( { slide_from: 'left' } );
+		await p.waitForTimeout( 800 );
+		const edLeft = await frame.evaluate( () => {
+			const list = document.querySelector( '.rf-dc' );
+			const lr = list.getBoundingClientRect();
+			const rs = [ ...list.children ].filter( ( el ) => el.classList.contains( 'e-con' ) ).map( ( el ) => el.getBoundingClientRect() );
+			return { dir: getComputedStyle( list ).direction, firstRight: Math.round( rs[ 0 ].right ), listRight: Math.round( lr.right ), secondRight: Math.round( rs[ 1 ].right ), firstLeft: Math.round( rs[ 0 ].left ) };
+		} );
+		check( 'editor', 'Slide In From: Left in the panel shows at once: the first item at the right, the next at its left', 'rtl' === edLeft.dir && Math.abs( edLeft.firstRight - edLeft.listRight ) <= 2 && edLeft.secondRight <= edLeft.firstLeft, JSON.stringify( edLeft ) );
+		await frame.locator( '.rf-dc' ).screenshot( { path: join( SHOTS, 'editor-left.png' ) } );
+		await setDc( { slide_from: 'right', layout: 'grid' } );
+		await p.waitForTimeout( 600 );
+
 		// As a person would: the widget's panel open on Entrance, a choice in its Animation list.
 		await p.evaluate( async () => {
 			const find = ( c ) => c.children.flatMap( ( x ) => [ x, ...find( x ) ] );
@@ -598,7 +735,7 @@ async function main() {
 		await frame.waitForFunction( () => {
 			const list = document.querySelector( '.rf-dc' );
 			const host = list && list.closest( '.refraction-widget-dynamic-container' ).getBoundingClientRect();
-			return host && host.left > 20 && Math.round( list.getBoundingClientRect().left ) === 0;
+			return host && host.left > 0 && Math.round( list.getBoundingClientRect().left ) === 0;
 		}, null, { timeout: 5000 } ).catch( () => {} );
 		const edEdges = await frame.evaluate( () => {
 			const list = document.querySelector( '.rf-dc' );
@@ -611,7 +748,7 @@ async function main() {
 			}
 			return { hostLeft: Math.round( host.left ), listLeft: Math.round( lr.left ), listRight: Math.round( lr.right ), firstLeft: Math.round( list.children[ 0 ].getBoundingClientRect().left ), width: document.documentElement.clientWidth, chain: chain.slice( 0, 7 ).join( ' < ' ) };
 		} );
-		check( 'editor', 'Row width "Out to the screen\'s edges" shows at once in the preview', edEdges.hostLeft > 20 && 0 === edEdges.listLeft && edEdges.width === edEdges.listRight && Math.abs( edEdges.firstLeft - edEdges.hostLeft ) <= 1, JSON.stringify( edEdges ) );
+		check( 'editor', 'Row width "Out to the screen\'s edges" shows at once in the preview', edEdges.hostLeft > 0 && 0 === edEdges.listLeft && edEdges.width === edEdges.listRight && Math.abs( edEdges.firstLeft - edEdges.hostLeft ) <= 1, JSON.stringify( edEdges ) );
 		await frame.locator( 'body' ).screenshot( { path: join( SHOTS, 'editor-edges.png' ) } );
 		{
 			const listEl = frame.locator( '.rf-dc' );

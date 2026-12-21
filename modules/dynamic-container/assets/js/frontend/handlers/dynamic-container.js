@@ -261,16 +261,53 @@ export default class DynamicContainer extends Base {
 	}
 
 	/**
+	 * The row turned round (Slide In From: Left, 0.191.0): it starts at the right; the browser's scrollLeft is then 0 at
+	 * the start and goes below 0 towards the end.
+	 *
+	 * @param {HTMLElement} list
+	 */
+	rtl( list ) {
+		return 'rtl' === getComputedStyle( list ).direction;
+	}
+
+	/**
+	 * How far the row has scrolled from its start, 0 to the end (whichever way it runs).
+	 *
+	 * @param {HTMLElement} list
+	 */
+	pos( list ) {
+		return this.rtl( list ) ? -list.scrollLeft : list.scrollLeft;
+	}
+
+	/**
+	 * Scroll the row to a place counted from its start.
+	 *
+	 * @param {HTMLElement} list
+	 * @param {number}      at
+	 */
+	setPos( list, at ) {
+		list.scrollLeft = this.rtl( list ) ? -at : at;
+	}
+
+	/**
 	 * Where the row can stop: each item lined up at the start (after the padding), as the browser's snap does.
 	 *
 	 * @param {HTMLElement} list
 	 */
 	stops( list ) {
 		const box = list.getBoundingClientRect();
-		const pad = parseFloat( getComputedStyle( list ).scrollPaddingLeft ) || 0;
+		const rtl = this.rtl( list );
+		const style = getComputedStyle( list );
+		const pad = parseFloat( rtl ? style.scrollPaddingRight : style.scrollPaddingLeft ) || 0;
 		const max = list.scrollWidth - list.clientWidth;
+		const now = this.pos( list );
 
-		return this.items().map( ( item ) => Math.min( max, Math.max( 0, list.scrollLeft + item.getBoundingClientRect().left - box.left - pad ) ) );
+		return this.items().map( ( item ) => {
+			const r = item.getBoundingClientRect();
+			const from = rtl ? box.right - pad - r.right : r.left - box.left - pad;
+
+			return Math.min( max, Math.max( 0, now + from ) );
+		} );
 	}
 
 	stopGlide() {
@@ -290,7 +327,7 @@ export default class DynamicContainer extends Base {
 	 */
 	release( list, speed ) {
 		const max = list.scrollWidth - list.clientWidth;
-		const from = list.scrollLeft;
+		const from = this.pos( list );
 		let to = Math.min( max, Math.max( 0, from + ( speed * 260 ) ) );
 
 		if ( this.snapped ) {
@@ -308,16 +345,16 @@ export default class DynamicContainer extends Base {
 	/**
 	 * Moves the row to a place, gliding (animejs), or at once for reduced motion.
 	 *
-	 * @param {number} to scrollLeft.
+	 * @param {number} to From the row's start (pos()).
 	 */
 	glideTo( to ) {
 		const list = this.elements.$list[ 0 ];
-		const from = list.scrollLeft;
+		const from = this.pos( list );
 
 		this.stopGlide();
 
 		if ( Math.abs( to - from ) < 1 || reduced() ) {
-			list.scrollLeft = to;
+			this.setPos( list, to );
 			this.updateCount();
 			return;
 		}
@@ -330,7 +367,7 @@ export default class DynamicContainer extends Base {
 			duration: Math.min( 750, Math.max( 320, Math.abs( to - from ) * 1.2 ) ),
 			ease: 'outCubic',
 			onUpdate: () => {
-				list.scrollLeft = at.x;
+				this.setPos( list, at.x );
 			},
 			onComplete: () => {
 				this.glide = null;
@@ -372,13 +409,13 @@ export default class DynamicContainer extends Base {
 	step( dir, round = this.scOpts().loop ) {
 		const list = this.elements.$list[ 0 ];
 		const stops = this.distinctStops();
-		const now = list.scrollLeft;
-		const max = list.scrollWidth - list.clientWidth;
 
 		if ( ! stops.length ) {
 			return;
 		}
 
+		const now = this.pos( list );
+		const max = list.scrollWidth - list.clientWidth;
 		let to = dir > 0 ? stops.find( ( at ) => at > now + 2 ) : [ ...stops ].reverse().find( ( at ) => at < now - 2 );
 
 		if ( undefined === to ) {
@@ -398,7 +435,7 @@ export default class DynamicContainer extends Base {
 		const count = this.items().length;
 		const max = list.scrollWidth - list.clientWidth;
 
-		if ( count && list.scrollLeft >= max - 2 && max > 0 ) {
+		if ( count && this.pos( list ) >= max - 2 && max > 0 ) {
 			return count;
 		}
 
@@ -406,7 +443,7 @@ export default class DynamicContainer extends Base {
 		let best = 0;
 
 		stops.forEach( ( at, i ) => {
-			if ( Math.abs( at - list.scrollLeft ) < Math.abs( stops[ best ] - list.scrollLeft ) ) {
+			if ( Math.abs( at - this.pos( list ) ) < Math.abs( stops[ best ] - this.pos( list ) ) ) {
 				best = i;
 			}
 		} );
@@ -441,11 +478,11 @@ export default class DynamicContainer extends Base {
 		const next = sc.querySelector( '.rf-dc-sc__next' );
 
 		if ( prev ) {
-			prev.setAttribute( 'aria-disabled', String( ! o.loop && list.scrollLeft <= 2 ) );
+			prev.setAttribute( 'aria-disabled', String( ! o.loop && this.pos( list ) <= 2 ) );
 		}
 
 		if ( next ) {
-			next.setAttribute( 'aria-disabled', String( ! o.loop && list.scrollLeft >= max - 2 ) );
+			next.setAttribute( 'aria-disabled', String( ! o.loop && this.pos( list ) >= max - 2 ) );
 		}
 	}
 
@@ -607,7 +644,8 @@ export default class DynamicContainer extends Base {
 			// How fast it was moving over the last tenth of a second.
 			const last = samples[ samples.length - 1 ];
 			const first = samples.find( ( s ) => last.t - s.t <= 100 ) || last;
-			const speed = 'pointercancel' === event.type || last.t === first.t ? 0 : -( last.x - first.x ) / ( last.t - first.t );
+			// + towards the end: leftwards for the usual row, rightwards for one turned round.
+			const speed = 'pointercancel' === event.type || last.t === first.t ? 0 : ( this.rtl( list ) ? 1 : -1 ) * ( last.x - first.x ) / ( last.t - first.t );
 
 			this.release( list, speed );
 		};
@@ -730,7 +768,7 @@ export default class DynamicContainer extends Base {
 		}
 
 		// The layout, the items in view or a slide control setting: the controls follow (shown, count, ends).
-		if ( 0 === propertyName.indexOf( 'sc_' ) || [ 'layout', 'show', 'column_gap', 'bleed', 'list_padding' ].includes( propertyName.replace( /_(tablet|mobile|mobile_extra|tablet_extra|laptop|widescreen)$/, '' ) ) ) {
+		if ( 0 === propertyName.indexOf( 'sc_' ) || [ 'layout', 'show', 'column_gap', 'bleed', 'list_padding', 'slide_from' ].includes( propertyName.replace( /_(tablet|mobile|mobile_extra|tablet_extra|laptop|widescreen)$/, '' ) ) ) {
 			if ( 'sc_interval' === propertyName && this.playing ) {
 				this.playSlides();
 			}

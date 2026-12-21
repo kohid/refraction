@@ -128,3 +128,25 @@ of the items above and below (a badge placed above an item, a shadow). Visible w
 Below, `list_overflow_room`, default 40px, per screen size): the row gets that much padding above and below, taken back
 by an equal negative margin, so the items do not move and what sticks out shows. Hidden: `clip-path: inset(0)` cuts at
 the box in either layout. Check: `scripts/check-overflow.mjs`.
+
+## Slide In From (0.191.0)
+
+Content > Layout > Slide In From (`slide_from`, Right or Left, for the scrolling row). Right (the default) is the row
+as before: the first item at the left, the next ones come in from the right. Left puts the first item at the right
+and brings the next ones in from the left.
+
+How it works: Left writes `--rf-dc-dir: rtl; --rf-dc-idir: ltr` on `.rf-dc`. The row layout uses
+`direction: var(--rf-dc-dir)`, so the browser lays the row out from the right and scrolls it to the left, and each
+item gets `direction: var(--rf-dc-idir)` back, so text inside it still reads left to right. The grid layout uses
+`direction: inherit`, so the setting does not change a grid. The row's scroll padding is written as
+`scroll-padding-left` / `scroll-padding-right` (physical sides), so the edge bleed and Padding keep their sides in
+either direction.
+
+In the script, a right-to-left row's `scrollLeft` is 0 at the start and negative toward the end (Chrome, Firefox and
+Safari all do this now). `pos()` / `setPos()` count from the row's start in both directions, and the item stops are
+measured from the right edge when the row is right to left. Next, Previous, Play, the count, looping and the
+end-of-row disabled states use them. Mouse dragging writes the raw `scrollLeft` (correct in both directions); only
+the sign of the release speed flips. Finger swipes and snapping are the browser's own and follow the direction.
+
+Check: `scripts/check-dynamic-container.mjs`, "from left" (desktop, phone, a finger swipe, out to the edges, the grid,
+and the editor preview).
