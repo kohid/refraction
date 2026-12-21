@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.192.3
+Stable tag: 0.193.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.193.0 =
+* Fix: the site cursor no longer disappears when you click or hold the left button and move (the browser's own drag hid it and left it small). A click now shrinks the ring around the pointer instead of pulling it to the side.
+* Site cursor: two new looks (a dot with a fading trail, a soft glow), an On Click effect (shrink, ripple, pulse or nothing) and Stretch With Speed. All drawn by the same small script, with nothing extra to load; off for visitors who ask for reduced motion.
 
 = 0.192.3 =
 * The containers our own widgets put in by themselves now start plain: no background, border, corners, shadow or padding, so you design them your way. This covers new Dynamic Container items, Floating Container and Device Showcase cards, Timeline entries, Connector steps, Pin Board notes and their Heading/Footer, Hotspot tooltips, Dynamic Tabs panels, Focus Stack parts and Showcase Wheel slides. Pages you already built keep their look.

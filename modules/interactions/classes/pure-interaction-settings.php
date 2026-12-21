@@ -12,7 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Pure_Interaction_Settings {
 
-	const CURSORS = [ 'dot-ring', 'ring', 'dot', 'blend' ];
+	const CURSORS = [ 'dot-ring', 'ring', 'dot', 'blend', 'trail', 'glow' ];
+	const CLICKS = [ 'shrink', 'ripple', 'pulse', 'none' ];
 	const TRANSITIONS = [ 'fade', 'slide', 'wipe', 'zoom' ];
 
 	private static function number( $value, float $min, float $max, float $default ): float {
@@ -46,6 +47,8 @@ class Pure_Interaction_Settings {
 			'hide' => 'yes' === ( $kit['rf_cursor_hide_system'] ?? '' ),
 			'links' => 'no' !== ( $kit['rf_cursor_links'] ?? 'yes' ),
 			'ease' => round( self::number( $kit['rf_cursor_ease'] ?? '', 0.05, 1, 0.2 ), 2 ),
+			'click' => in_array( $kit['rf_cursor_click'] ?? '', self::CLICKS, true ) ? $kit['rf_cursor_click'] : 'shrink',
+			'stretch' => 'yes' === ( $kit['rf_cursor_stretch'] ?? '' ),
 		];
 	}
 

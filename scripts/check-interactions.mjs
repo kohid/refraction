@@ -241,13 +241,37 @@ async function main() {
 		await sleep( 500 );
 		let cs = await cur();
 		check( 'cursor', 'the site cursor follows the pointer (the dot on it), the usual cursor hidden', /is-on/.test( cs.cls ) && ! /has-label|is-link/.test( cs.cls ) && Math.abs( cs.dot[ 0 ] - px ) < 3 && Math.abs( cs.dot[ 1 ] - py ) < 3 && 'none' === cs.system && 36 === cs.ring, JSON.stringify( cs ) );
-		await c.evaluate( () => window.scrollTo( 0, 0 ) );
+		// 0.193.0: a press shrinks the ring around the pointer (it used to slide 15% towards the top left: `scale` also
+		// scaled the position).
+		const ringAt = () => c.evaluate( () => {
+			const el = document.querySelector( '.rf-cursor' ); const rect = el.querySelector( '.rf-cursor__ring' ).getBoundingClientRect(); return { cls: el.className, c: [ Math.round( rect.x + ( rect.width / 2 ) ), Math.round( rect.y + ( rect.height / 2 ) ) ], w: Math.round( rect.width ), opacity: getComputedStyle( el ).opacity };
+		} );
+		await c.mouse.down();
+		await sleep( 400 );
+		let ra = await ringAt();
+		check( 'cursor', 'holding the button: the ring shrinks around the pointer, still shown', /is-down/.test( ra.cls ) && /is-on/.test( ra.cls ) && ra.w < 36 && Math.abs( ra.c[ 0 ] - px ) < 3 && Math.abs( ra.c[ 1 ] - py ) < 3, JSON.stringify( { ra, px, py } ) );
+		await c.mouse.up();
+		await sleep( 400 );
+		ra = await ringAt();
+		check( 'cursor', 'letting go: back to its size, on the pointer', ! /is-down/.test( ra.cls ) && 36 === ra.w && Math.abs( ra.c[ 0 ] - px ) < 3, JSON.stringify( ra ) );
+		await c.evaluate( () => window.scrollTo( { top: 0, behavior: 'instant' } ) );
 		await sleep( 300 );
 		const bbox = await c.locator( '[data-id="bt01"] a' ).boundingBox();
 		await c.mouse.move( bbox.x + 10, bbox.y + 10, { steps: 3 } );
 		await sleep( 500 );
 		cs = await cur();
 		check( 'cursor', 'it grows over a link or button', /is-link/.test( cs.cls ) && cs.ring > 50, JSON.stringify( cs ) );
+		// 0.193.0: pressing on a link and moving starts the browser's own drag (pointercancel, then a pointerleave at 0,0):
+		// the ring vanished and stayed small. It now stays, follows the drag and comes back to size after it.
+		await c.mouse.down();
+		await c.mouse.move( bbox.x + 90, bbox.y + 60, { steps: 10 } );
+		await sleep( 400 );
+		ra = await ringAt();
+		const dragging = ra;
+		await c.mouse.up();
+		await sleep( 500 );
+		ra = await ringAt();
+		check( 'cursor', 'dragging a link: the ring stays shown and follows the drag, then is its size again', '1' === dragging.opacity && /is-on/.test( dragging.cls ) && Math.abs( dragging.c[ 0 ] - ( bbox.x + 90 ) ) < 6 && Math.abs( dragging.c[ 1 ] - ( bbox.y + 60 ) ) < 6 && ! /is-down/.test( ra.cls ) && '1' === ra.opacity, JSON.stringify( { dragging, ra, to: [ bbox.x + 90, bbox.y + 60 ] } ) );
 		await c.locator( '[data-id="im01"]' ).scrollIntoViewIfNeeded();
 		const ibox = await c.locator( '[data-id="im01"] img' ).boundingBox();
 		await c.mouse.move( ibox.x + ( ibox.width / 2 ), ibox.y + ( ibox.height / 2 ), { steps: 3 } );
@@ -280,6 +304,72 @@ async function main() {
 		const vt = await v.evaluate( () => window.__rfVt );
 		check( 'transitions', 'following a link to another page plays a view transition', true === vt, String( vt ) );
 		await vctx.close();
+
+		// 0.193.0: more cursor looks, all drawn by the same small script (no extra file, nothing loaded for touch).
+		kit( { rf_cursor: 'ring', rf_cursor_click: 'ripple', rf_cursor_stretch: 'yes', rf_cursor_ease: { size: 0.1 }, rf_transition: '' } );
+		const fx = await at( p1.url, 1280, 900 );
+		await sleep( 500 );
+		await fx.mouse.move( 300, 300, { steps: 2 } );
+		await sleep( 600 );
+		await fx.mouse.move( 900, 340, { steps: 2 } );
+		const stretch = await fx.evaluate( () => document.querySelector( '.rf-cursor__ring' ).style.transform );
+		check( 'cursor', 'Stretch With Speed: a fast move draws the ring out along its way', /scale\(1\.[1-9]/.test( stretch ), stretch );
+		await sleep( 2000 );
+		const settled = await fx.evaluate( () => document.querySelector( '.rf-cursor__ring' ).style.transform );
+		await fx.mouse.down();
+		await sleep( 120 );
+		const rip = await fx.evaluate( () => {
+			const rect = document.querySelector( '.rf-cursor__ripple' ); if ( ! rect ) {
+				return null;
+			} const box = rect.getBoundingClientRect(); return { c: [ Math.round( box.x + ( box.width / 2 ) ), Math.round( box.y + ( box.height / 2 ) ) ], cls: document.querySelector( '.rf-cursor' ).className };
+		} );
+		await fx.mouse.up();
+		await sleep( 800 );
+		const ripGone = await fx.evaluate( () => ! document.querySelector( '.rf-cursor__ripple' ) );
+		check( 'cursor', 'On Click "ripple": a ripple spreads from the pointer and goes; the ring settles round again when still', !! rip && Math.abs( rip.c[ 0 ] - 900 ) < 4 && Math.abs( rip.c[ 1 ] - 340 ) < 4 && ! /click-shrink/.test( rip.cls ) && ripGone && '' === settled, JSON.stringify( { rip, ripGone, settled } ) );
+		await fx.context().close();
+
+		kit( { rf_cursor: 'trail', rf_cursor_click: 'shrink', rf_cursor_stretch: '' } );
+		const t2 = await at( p1.url, 1280, 900 );
+		await sleep( 500 );
+		await t2.mouse.move( 200, 200, { steps: 2 } );
+		await sleep( 300 );
+		await t2.mouse.move( 700, 500, { steps: 3 } );
+		const mid = await t2.evaluate( () => [ ...document.querySelectorAll( '.rf-cursor__trail' ) ].map( ( d ) => Math.round( d.getBoundingClientRect().x ) ) );
+		await sleep( 800 );
+		const end = await t2.evaluate( () => [ ...document.querySelectorAll( '.rf-cursor__trail' ) ].map( ( d ) => {
+			const box = d.getBoundingClientRect(); return [ Math.round( box.x + ( box.width / 2 ) ), Math.round( box.y + ( box.height / 2 ) ) ];
+		} ) );
+		check( 'cursor', 'Trail: eight dots follow one after another and gather on the pointer when it stops', 8 === end.length && mid[ 0 ] > mid[ 7 ] && end.every( ( [ x, y ] ) => Math.abs( x - 700 ) < 3 && Math.abs( y - 500 ) < 3 ), JSON.stringify( { mid, end } ) );
+		await t2.screenshot( { path: join( SHOTS, 'cursor-trail.png' ), clip: { x: 500, y: 350, width: 300, height: 220 } } );
+		await t2.context().close();
+
+		kit( { rf_cursor: 'glow' } );
+		const g = await at( p1.url, 1280, 900 );
+		await sleep( 500 );
+		await g.mouse.move( 640, 450, { steps: 2 } );
+		await sleep( 700 );
+		const glow = await g.evaluate( () => {
+			const rect = document.querySelector( '.rf-cursor__ring' ); return { w: Math.round( rect.getBoundingClientRect().width ), bg: getComputedStyle( rect ).backgroundImage.slice( 0, 15 ), border: getComputedStyle( rect ).borderTopWidth };
+		} );
+		check( 'cursor', 'Glow: a soft disc five times the size, no outline', 180 === glow.w && /radial/.test( glow.bg ) && '0px' === glow.border, JSON.stringify( glow ) );
+		await g.screenshot( { path: join( SHOTS, 'cursor-glow.png' ), clip: { x: 440, y: 300, width: 400, height: 300 } } );
+		await g.context().close();
+
+		// Reduced motion: the cursor shows and follows, but no ripple and no trail.
+		kit( { rf_cursor: 'trail', rf_cursor_click: 'ripple' } );
+		const rmCtx = await browser.newContext( { viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' } );
+		const rm = await rmCtx.newPage();
+		await rm.goto( p1.url );
+		await sleep( 500 );
+		await rm.mouse.move( 500, 400, { steps: 2 } );
+		await rm.mouse.down();
+		await sleep( 100 );
+		const calm = await rm.evaluate( () => ( { on: /is-on/.test( document.querySelector( '.rf-cursor' ).className ), ripple: !! document.querySelector( '.rf-cursor__ripple' ), trail: document.querySelectorAll( '.rf-cursor__trail' ).length } ) );
+		await rm.mouse.up();
+		check( 'cursor', 'reduced motion: the cursor still shows, with no ripple and no trail', calm.on && ! calm.ripple && 0 === calm.trail, JSON.stringify( calm ) );
+		await rmCtx.close();
+		kit( { rf_cursor: '', rf_cursor_click: '', rf_cursor_stretch: '', rf_cursor_ease: { size: 0.2 } } );
 
 		// Touch: no site cursor.
 		const tctx = await browser.newContext( { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } );

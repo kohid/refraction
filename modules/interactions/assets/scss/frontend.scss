@@ -197,12 +197,17 @@ a.rf-marquee__item:focus-visible {
 }
 
 .rf-cursor__dot,
-.rf-cursor__ring {
+.rf-cursor__ring,
+.rf-cursor__trail,
+.rf-cursor__ripple {
 	position: fixed;
 	top: 0;
 	left: 0;
+	box-sizing: border-box;
 	border-radius: 50%;
-	translate: -50% -50%;
+	// interactions.js centres each on its point with `translate` (so `scale` shrinks it in place, 0.193.0).
+	translate: -100px -100px;
+	will-change: translate;
 }
 
 .rf-cursor__dot {
@@ -222,7 +227,7 @@ a.rf-marquee__item:focus-visible {
 	color: #fff;
 	font: 600 12px/1.1 system-ui, sans-serif;
 	text-align: center;
-	transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), height 0.3s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease, border-color 0.3s ease;
+	transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), height 0.3s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease, border-color 0.3s ease, scale 0.2s ease;
 }
 
 .rf-cursor__label {
@@ -263,8 +268,66 @@ a.rf-marquee__item:focus-visible {
 	opacity: 0;
 }
 
-.rf-cursor.is-down .rf-cursor__ring {
-	scale: 0.85;
+// Click: shrink while the button is held (the usual), or a ripple / a pulse that interactions.js plays once.
+.rf-cursor--click-shrink.is-down .rf-cursor__ring {
+	scale: 0.8;
+}
+
+.rf-cursor__ripple {
+	width: var(--rf-cursor-size);
+	height: var(--rf-cursor-size);
+	border: 2px solid var(--rf-cursor-color);
+	opacity: 0;
+	pointer-events: none;
+}
+
+// Trail: small dots behind the pointer, each smaller and fainter than the one before.
+.rf-cursor--trail .rf-cursor__ring {
+	display: none;
+}
+
+.rf-cursor__trail {
+	width: var(--rf-cursor-dot);
+	height: var(--rf-cursor-dot);
+	background: var(--rf-cursor-color);
+	opacity: calc(0.55 - (var(--i) * 0.06));
+	scale: calc(1 - (var(--i) * 0.1));
+}
+
+.rf-cursor--trail.is-link .rf-cursor__dot {
+	opacity: 1;
+	scale: 2.2;
+	transition: scale 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+// Glow: a soft light that follows the pointer (a big blurred disc of the colour, no outline).
+.rf-cursor--glow .rf-cursor__dot {
+	display: none;
+}
+
+.rf-cursor--glow .rf-cursor__ring {
+	width: calc(var(--rf-cursor-size) * 5);
+	height: calc(var(--rf-cursor-size) * 5);
+	border: 0;
+	background: radial-gradient(circle closest-side, color-mix(in srgb, var(--rf-cursor-color) 30%, transparent), transparent);
+}
+
+.rf-cursor--glow.is-link .rf-cursor__ring {
+	width: calc(var(--rf-cursor-size) * 6.5);
+	height: calc(var(--rf-cursor-size) * 6.5);
+	background: radial-gradient(circle closest-side, color-mix(in srgb, var(--rf-cursor-color) 42%, transparent), transparent);
+}
+
+.rf-cursor--glow.has-label .rf-cursor__ring {
+	width: calc(var(--rf-cursor-size) * 2.6);
+	height: calc(var(--rf-cursor-size) * 2.6);
+	background: var(--rf-cursor-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rf-cursor__ring {
+		transition: none;
+	}
 }
 
 // Blend: the cursor inverts what is under it (white on any background).

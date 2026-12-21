@@ -293,6 +293,16 @@ Things that went wrong once and how to get them right the first time. Read this 
   is registered for `content-text.default`).
 - Staggered icon animations need the core markup's `--i` on each icon (its place in its list), counted per list when a
   widget prints several lists.
+- Site cursor (0.193.0): a press then a move on a link, picture or selected text starts a native drag: the browser
+  sends `dragstart`, `pointercancel` and a `pointerleave` on `<html>` at 0,0, then no pointermove and no pointerup
+  until `dragend`. Anything that hides on `pointerleave` or waits for `pointerup` must also handle that (follow
+  `dragover`, clear on `dragend` and `blur`).
+- A test site reused by many checks collects hundreds of pages, and a block theme's header lists them all: the test
+  content sits thousands of pixels down, mouse checks land outside the window and fail for no code reason
+  (check-interactions' marquee, magnetic and cursor checks, 0.193.0). Run pointer checks on a fresh site.
+- The individual transform properties apply in the order translate, rotate, scale, then `transform`. A `scale` on an
+  element placed with `transform: translate3d(x, y)` scales the position too (it slides towards 0,0). Place moving
+  things with `translate: calc(Xpx - 50%) calc(Ypx - 50%)` and they scale in place.
 - Owner's rule (0.192.3): a widget's own child containers (default items, new items, roles) start plain, with no
   background, border, corners, shadow, padding, min height, hover or reveal animation; people style them.
   `scripts/check-plain-containers.php` fails on any decorative key. The defaults live in each widget's

@@ -47,6 +47,8 @@ class Kit_Tab extends Tab_Base {
 				'ring' => esc_html__( 'A ring that follows', 'refraction' ),
 				'dot' => esc_html__( 'A dot', 'refraction' ),
 				'blend' => esc_html__( 'Inverting disc (shows on any background)', 'refraction' ),
+				'trail' => esc_html__( 'A dot with a fading trail', 'refraction' ),
+				'glow' => esc_html__( 'A soft glow that follows', 'refraction' ),
 			],
 			'description' => esc_html__( 'On the site only, for a mouse or trackpad (touch screens keep theirs). Over links and buttons it grows; over an element with a Cursor Word (Advanced > Interactions) it shows that word.', 'refraction' ),
 		] );
@@ -74,6 +76,28 @@ class Kit_Tab extends Tab_Base {
 			'default' => [ 'size' => 0.2 ],
 			'description' => esc_html__( 'Lower: the ring trails further behind the pointer. 1: no delay.', 'refraction' ),
 			'condition' => $on,
+		] );
+
+		$this->add_control( 'rf_cursor_click', [
+			'label' => esc_html__( 'On Click', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'shrink',
+			'options' => [
+				'shrink' => esc_html__( 'Shrinks while held', 'refraction' ),
+				'ripple' => esc_html__( 'A ripple spreads out', 'refraction' ),
+				'pulse' => esc_html__( 'The ring pulses out', 'refraction' ),
+				'none' => esc_html__( 'Nothing', 'refraction' ),
+			],
+			'description' => esc_html__( 'Plays at the pointer when the button is pressed. Off for visitors who ask for reduced motion.', 'refraction' ),
+			'condition' => $on,
+		] );
+
+		$this->add_control( 'rf_cursor_stretch', [
+			'label' => esc_html__( 'Stretch With Speed', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'return_value' => 'yes',
+			'description' => esc_html__( 'The ring draws out in the direction it moves, more the faster it goes.', 'refraction' ),
+			'condition' => [ 'rf_cursor' => [ 'dot-ring', 'ring', 'blend' ] ],
 		] );
 
 		$this->add_control( 'rf_cursor_links', [

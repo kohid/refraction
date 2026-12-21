@@ -19,7 +19,12 @@ function check( string $name, $got, $want ) {
 
 check( 'cursor off by default', S::cursor( [] ), [] );
 check( 'unknown cursor style is off', S::cursor( [ 'rf_cursor' => 'sparkles' ] ), [] );
-check( 'cursor defaults', S::cursor( [ 'rf_cursor' => 'dot-ring' ] ), [ 'style' => 'dot-ring', 'color' => '#111111', 'size' => 36, 'hide' => false, 'links' => true, 'ease' => 0.2 ] );
+check( 'cursor defaults', S::cursor( [ 'rf_cursor' => 'dot-ring' ] ), [ 'style' => 'dot-ring', 'color' => '#111111', 'size' => 36, 'hide' => false, 'links' => true, 'ease' => 0.2, 'click' => 'shrink', 'stretch' => false ] );
+check( 'trail and glow styles', [ S::cursor( [ 'rf_cursor' => 'trail' ] )['style'], S::cursor( [ 'rf_cursor' => 'glow' ] )['style'] ], [ 'trail', 'glow' ] );
+check( 'click effect ripple', S::cursor( [ 'rf_cursor' => 'ring', 'rf_cursor_click' => 'ripple' ] )['click'], 'ripple' );
+check( 'click effect none', S::cursor( [ 'rf_cursor' => 'ring', 'rf_cursor_click' => 'none' ] )['click'], 'none' );
+check( 'unknown click effect is the usual shrink', S::cursor( [ 'rf_cursor' => 'ring', 'rf_cursor_click' => 'explode' ] )['click'], 'shrink' );
+check( 'stretch on', S::cursor( [ 'rf_cursor' => 'ring', 'rf_cursor_stretch' => 'yes' ] )['stretch'], true );
 check( 'blend cursor is white by default', S::cursor( [ 'rf_cursor' => 'blend' ] )['color'], '#ffffff' );
 check( 'cursor size clamped', S::cursor( [ 'rf_cursor' => 'ring', 'rf_cursor_size' => [ 'size' => 500 ] ] )['size'], 80 );
 check( 'cursor ease clamped', S::cursor( [ 'rf_cursor' => 'ring', 'rf_cursor_ease' => [ 'size' => 0 ] ] )['ease'], 0.05 );

@@ -22,9 +22,23 @@ Module `modules/interactions`: motion that answers the visitor. Background and c
 
 ## Site Settings > Motion & Cursor (`settings-interactions` kit tab)
 
-- **Site Cursor**: dot and trailing ring, ring, dot, or an inverting disc (`mix-blend-mode: difference`); Color, Ring
-  Size, Follow Speed (the ring's easing; 1 = no trail), Grow Over Links And Buttons, Hide The Usual Cursor (text
-  fields keep theirs). Only for a mouse or trackpad (`(hover: hover) and (pointer: fine)`), only on the site.
+- **Site Cursor**: dot and trailing ring, ring, dot, an inverting disc (`mix-blend-mode: difference`), and since
+  0.193.0 a dot with a fading trail (8 small dots, each following the one before) and a soft glow (a radial disc five
+  times the Ring Size); Color, Ring Size, Follow Speed (the ring's easing; 1 = no trail), **On Click** (0.193.0:
+  shrinks while held, the usual; a ripple spreading from the pointer; the ring pulsing out; nothing), **Stretch With
+  Speed** (0.193.0, ring styles: the ring draws out along its way, by how far it trails), Grow Over Links And Buttons,
+  Hide The Usual Cursor (text fields keep theirs). Only for a mouse or trackpad (`(hover: hover) and (pointer: fine)`),
+  only on the site.
+- Light by design: one script (`interactions-frontend.js`) and one stylesheet, loaded only when a cursor is chosen;
+  one `requestAnimationFrame` loop that stops when everything is still; only `translate`, `scale`, `transform` and
+  `opacity` change (no layout); the ripple and pulse are native Web Animations (`element.animate`), not a library.
+  The cursor is the one motion that does not use animejs: it must cost nothing on every page (owner, 0.193.0).
+  Reduced motion: the cursor shows and follows at once, with no trail, ripple, pulse or stretch.
+- Pressing and holding (0.193.0 fix): a press on a link, a picture or selected text followed by a move starts the
+  browser's own drag, which sends `pointercancel` and a `pointerleave` at 0,0 and no more pointer moves. The ring used
+  to vanish and stay small. It now stays shown, follows `dragover`, and returns to size on `dragend` (or window
+  blur). Each part is placed with the `translate` property, so the press `scale` shrinks the ring around the pointer
+  (with `transform` it also scaled the position and the ring slid towards the top left).
 - **Page Transitions**: cross-fade, rise in, wipe up, step back, with a duration. Printed as CSS in the head
   (`#rf-page-transition`): `@view-transition { navigation: auto }` plus keyframes on `::view-transition-old/new(root)`.
   Browsers without cross-document view transitions change page as usual; off for reduced motion.
