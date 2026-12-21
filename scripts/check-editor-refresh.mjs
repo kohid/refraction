@@ -285,13 +285,15 @@ async function main() {
 			const align = document.querySelector( '.refraction-control-align' );
 			return {
 				changed: align?.classList.contains( 'rf-er-changed' ),
-				dots: [ ...( align?.querySelectorAll( '.rf-er-dots .rf-er-dot' ) || [] ) ].map( ( d ) => getComputedStyle( d ).backgroundColor ),
+				dots: align?.querySelectorAll( '.rf-er-dots .rf-er-dot' ).length || 0,
+				icon: [ ...( align?.querySelector( '.rf-er-dots i' )?.classList || [] ) ].join( ' ' ),
+				own: align?.querySelector( '.rf-er-dots' )?.classList.contains( 'is-own' ),
 				switchers: align?.querySelector( '.refraction-control-responsive-switchers' )?.offsetParent ? 'shown' : 'hidden',
 				sums: [ ...document.querySelectorAll( '.refraction-control-type-section:not(.e-open) .rf-er-sum' ) ].map( ( s ) => s.textContent ),
 			};
 		} );
 		check( 'panel', 'a changed setting carries the mark', style.changed, JSON.stringify( style ) );
-		check( 'panel', 'Alignment shows two dots (Desktop and Mobile have their own value), the device buttons are gone', 2 === style.dots.length && 'hidden' === style.switchers, JSON.stringify( style ) );
+		check( 'panel', 'Alignment shows the Desktop device icon (no coloured dots), marked as its own value; the core device buttons are gone', 0 === style.dots && /rficon-device-desktop/.test( style.icon ) && style.own && 'hidden' === style.switchers, JSON.stringify( style ) );
 		check( 'panel', 'closed sections say what is set in them', style.sums.length > 0 && style.sums.every( ( s ) => s.length > 0 ), JSON.stringify( style.sums ) );
 
 		await p.click( '.refraction-control-align .rf-er-dots' );
@@ -302,10 +304,13 @@ async function main() {
 			value: r.querySelector( '.rf-er-sizes__value' ).textContent,
 			own: r.classList.contains( 'is-own' ),
 			reset: !! r.querySelector( 'button.rf-er-sizes__reset' ),
+			icon: [ ...( r.querySelector( '.rf-er-dev-icon' )?.classList || [] ) ].find( ( c ) => c.startsWith( 'rficon-device-' ) ) || '',
+			dot: !! r.querySelector( '.rf-er-dot' ),
 		} ) ) );
 		const mobile = sizes.find( ( s ) => '768 px' === s.name );
 		const tablet = sizes.find( ( s ) => '1024 px' === s.name );
 		check( 'sizes', 'the popover lists every size, Desktop and 768 own, the rest "from"', sizes.length >= 4 && sizes[ 0 ].own && 'Start' === sizes[ 0 ].value && mobile?.own && 'Center' === mobile.value && mobile.reset && ! tablet?.own && /from desktop/.test( tablet?.from ) && 'Start' === tablet?.value, JSON.stringify( sizes ) );
+		check( 'sizes', 'every row shows its device icon (Desktop, Tablet, Phone), no coloured dots', 'rficon-device-desktop' === sizes[ 0 ].icon && 'rficon-device-tablet' === tablet?.icon && 'rficon-device-mobile' === mobile?.icon && sizes.every( ( z ) => z.icon && ! z.dot ), JSON.stringify( sizes.map( ( z ) => [ z.name, z.icon ] ) ) );
 		await p.screenshot( { path: join( SHOTS, '3-sizes.png' ) } );
 
 		// Pick 768 px: the editor switches, the frame and label follow.
@@ -319,7 +324,10 @@ async function main() {
 			title: getComputedStyle( document.querySelector( '.refraction-control-align_mobile .refraction-control-title' ) || document.body ).color,
 			tab: document.querySelector( '.rf-er-size.is-on' )?.textContent.trim(),
 			railColour: getComputedStyle( document.querySelector( '.rf-er-size.is-on' ) ).backgroundColor,
+			labelIcon: !! document.querySelector( '.rf-er-frame-label i.rficon-device-mobile' ),
+			settingIcon: !! document.querySelector( '.refraction-control-align_mobile .rf-er-dots i.rficon-device-mobile' ),
 		} ) );
+		check( 'sizes', 'on 768 px the frame label and the setting show the phone icon', small.labelIcon && small.settingIcon, JSON.stringify( small ) );
 		check( 'sizes', 'picking 768 px edits Mobile; the frame label says 481 to 768 px', 'mobile' === small.mode && /481 to 768 px/.test( small.label || '' ), JSON.stringify( small ) );
 		check( 'sizes', 'the frame, the rail\'s size and the setting being changed wear Mobile\'s colour', small.outline === small.title && small.outline === small.railColour && '768' === small.tab && '' !== small.colour, JSON.stringify( small ) );
 		check( 'sizes', 'the label gives Mobile\'s width', /· 768 px/.test( small.label || '' ), small.label );

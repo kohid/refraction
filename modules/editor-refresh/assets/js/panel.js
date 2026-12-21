@@ -12,7 +12,7 @@
  * Everything is drawn over the panel's own controls stack after it renders (a MutationObserver), so the panel's
  * code is untouched.
  */
-import { devices, colours, current, shortName, settingName } from './devices';
+import { devices, current, shortName, settingName, iconOf } from './devices';
 import { isChanged, format, hasValue, plain } from './values';
 
 const { __, sprintf, _n } = wp.i18n;
@@ -405,8 +405,8 @@ function drawDots( node, settings, base ) {
 	}
 
 	const list = devices();
-	const cols = colours();
 	const own = list.filter( ( d ) => hasValue( settings.get( settingName( base.name, d.id ) ) ) );
+	const now = current();
 	let button = node.querySelector( '.rf-er-dots' );
 
 	if ( ! button ) {
@@ -420,7 +420,9 @@ function drawDots( node, settings, base ) {
 
 	button.textContent = '';
 	button.classList.toggle( 'is-empty', ! own.length );
-	( own.length ? own : [ { id: '' } ] ).forEach( ( d ) => button.append( el( 'i', { class: 'rf-er-dot', style: d.id ? '--c:' + cols[ d.id ] : '' } ) ) );
+	// The device icon of the size being edited, as before the refresh; it is marked when that size has its own value.
+	button.classList.toggle( 'is-own', own.some( ( d ) => d.id === now ) );
+	button.append( el( 'i', { class: 'rf-er-dev-icon ' + iconOf( now ), 'aria-hidden': 'true' } ) );
 	button.setAttribute( 'aria-label', own.length
 		? sprintf( /* Translators: %s: screen sizes. */ __( 'Own value on: %s. Show every screen size', 'refraction' ), own.map( ( d ) => shortName( d.id ) ).join( ', ' ) )
 		: __( 'Same on every screen size. Show every screen size', 'refraction' ) );
@@ -460,7 +462,6 @@ function openSizes( anchor, base ) {
 	const container = view.getOption( 'editedElementView' ).getContainer();
 	const control = settings.controls[ base ];
 	const list = devices();
-	const cols = colours();
 	const label = String( control.label || '' ).replace( /<[^>]*>/g, '' );
 	const rows = el( 'div', { class: 'rf-er-sizes__rows' } );
 	let inheritFrom = null;
@@ -511,7 +512,7 @@ function openSizes( anchor, base ) {
 			},
 			onkeydown: ( e ) => 'Enter' === e.key && e.currentTarget.click(),
 		},
-		el( 'i', { class: 'rf-er-dot', style: '--c:' + cols[ d.id ] } ),
+		el( 'i', { class: 'rf-er-dev-icon ' + iconOf( d.id ), 'aria-hidden': 'true' } ),
 		el( 'span', { class: 'rf-er-sizes__name', text: shortName( d.id ) } ),
 		from ? el( 'span', { class: 'rf-er-sizes__from', text: from } ) : null,
 		el( 'span', { class: 'rf-er-sizes__value', text: shown || '–' } ),

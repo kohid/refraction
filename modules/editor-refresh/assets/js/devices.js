@@ -36,6 +36,17 @@ export function colours() {
 	return map;
 }
 
+// Each size's device icon (every phone size shows the phone).
+const ICONS = {
+	widescreen: 'rficon-device-wide',
+	desktop: 'rficon-device-desktop',
+	laptop: 'rficon-device-laptop',
+	tablet_extra: 'rficon-device-tablet',
+	tablet: 'rficon-device-tablet',
+};
+
+export const iconOf = ( id ) => ICONS[ id ] || 'rficon-device-mobile';
+
 export function current() {
 	return refraction.channels.deviceMode.request( 'currentMode' ) || 'desktop';
 }

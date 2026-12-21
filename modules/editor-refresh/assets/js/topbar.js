@@ -10,7 +10,7 @@
  *   pressed, so saving works exactly as before.
  */
 import { el } from './dom';
-import { devices, current, reach } from './devices';
+import { devices, current, reach, iconOf } from './devices';
 
 const { __ } = wp.i18n;
 
@@ -161,16 +161,6 @@ export function railLogo() {
 }
 
 /* ---------- Screen sizes ---------- */
-
-const ICONS = {
-	widescreen: 'rficon-device-wide',
-	desktop: 'rficon-device-desktop',
-	laptop: 'rficon-device-laptop',
-	tablet_extra: 'rficon-device-tablet',
-	tablet: 'rficon-device-tablet',
-};
-
-const iconOf = ( id ) => ICONS[ id ] || 'rficon-device-mobile';
 
 // The width a size starts at, for its button ("767"); none for Desktop and Widescreen (they have no upper end).
 const widthOf = ( id, value ) => ( 'desktop' === id || 'widescreen' === id ? '' : String( value ) );

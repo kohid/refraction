@@ -24,6 +24,11 @@ Modelled on Framify's Organic Shape panel, written for Refraction.
   copied again once the outer section (`.e-con.e-parent`, the container itself or the one it sits in) gets
   `e-lazyloaded` (0.195.0: an inner container never gets the class, so a card further down the page kept only its
   Background Color on the site while the editor, which has no lazy loading, showed the picture); in the editor a background or `rf_mask*` change copies it again.
+  **The shape's own Background Color (0.196.0):** `rf_mask_bg_color` also writes `--rf-mask-own-bg: 1` on the fill;
+  when the script reads it there, the container keeps its own Background Color around the shape (only
+  `background-image: none !important` on it) and only the picture moves into the shape. Before, both colours were
+  invisible at once: the container's was wiped and the shape's sat under a Cover picture, so changing either did
+  nothing. Without its own colour the whole background still moves into the shape (a coloured blob).
   A shape behind the content is the Deco Blob.
 - **Shape pickers**: a Built-in / Uploaded CHOOSE (`rf_mask_source`, `rf_blob_source`, shown as text tabs by a small
   editor stylesheet) over two VISUAL_CHOICE pickers with grey thumbnails: `rf_mask` / `rf_blob_shape` (built-in; the

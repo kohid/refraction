@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.195.0
+Stable tag: 0.196.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.196.0 =
+* Shape Mask, Clip background only: with the shape's own Background Color set, the container now keeps its Background Color around the shape and only the picture moves into the shape, so both colours can be changed and seen in Edit Mode and on the site. Without it, the whole background still fills the shape.
+* Editor: per-screen settings, the sizes popover and the canvas label show device icons (Desktop, Laptop, Tablet, Phone) again in place of the coloured dots.
 
 = 0.195.0 =
 * Refraction now knows whether a site was moved from Elementor or built with Refraction from the start (Site Origin), from the traces a conversion leaves. Ask Claude and the MCP get_site report it, with what a moved site carries over: its plugins, whether Elementor or its data is still there, the lazy-load setting, and a login page moved by another plugin.

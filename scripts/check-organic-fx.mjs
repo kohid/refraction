@@ -305,6 +305,7 @@ async function main() {
 			con( 'pan0013', { background_color: '#3858E9', rf_mask: 'circle', rf_mask_w: { size: 40 }, rf_mask_h: { size: 40 }, rf_mask_ax: 'left', rf_mask_ay: 'top', rf_mask_edge: 'center' }, [ hd( 'pan0014', 'Center Center' ) ] ),
 			con( 'pan0015', { background_color: '#3858E9', rf_mask: 'circle', rf_mask_w: { size: 40 }, rf_mask_h: { size: 40 }, rf_mask_ax: 'left', rf_mask_edge: 'top' }, [ hd( 'pan0016', 'Top Center' ) ] ),
 			con( 'pan0017', { background_color: '#FFFFFF', rf_blob: 'yes', rf_blob_edge: 'bottom-right', rf_blob_size: { unit: '%', size: 40 }, rf_blob_x: { unit: '%', size: 0 }, rf_blob_y: { unit: '%', size: 0 }, rf_blob_color: '#2EC4B6' }, [ hd( 'pan0018', 'Blob bottom right' ) ] ),
+			con( 'pan0021', { background_color: '#C8228E', rf_mask_mode: 'bg', rf_mask: 'blob-1', rf_mask_bg_color: '#141850', rf_mask_w: { size: 50 }, rf_mask_ax: 'right' }, [ hd( 'pan0022', 'Own shape colour, card keeps its colour' ) ] ),
 			con( 'pan0019', { background_color: '#FFFFFF', rf_blob: 'yes', rf_blob_edge: 'left', rf_blob_ay: 'top', rf_blob_size: { unit: '%', size: 40 }, rf_blob_x: { unit: '%', size: 0 }, rf_blob_y: { unit: '%', size: 0 }, rf_blob_color: '#2EC4B6' }, [ hd( 'pan0020', 'Blob center left' ) ] ),
 		] );
 		const q = await ( await browser.newContext( { viewport: { width: 1280, height: 900 } } ) ).newPage();
@@ -340,11 +341,17 @@ async function main() {
 				right: { w: right.offsetWidth, h: right.offsetHeight, size: right.style.maskSize || right.style.webkitMaskSize, pos: right.style.maskPosition || right.style.webkitMaskPosition, flipped: /scale\(-1/.test( decodeURIComponent( right.style.maskImage || right.style.webkitMaskImage ) ) },
 				edge: { pos: edge.style.maskPosition || edge.style.webkitMaskPosition, size: edge.style.maskSize || edge.style.webkitMaskSize },
 				heart: { cls: heart.classList.contains( 'rf-mask--my-heart' ) && ! heart.classList.contains( 'rf-mask--blob-1' ), blob: hb?.classList.contains( 'rf-shape--my-heart' ), right: Math.round( r( heart ).right - r( hb ).right ), wr: Math.round( r( hb ).width / r( heart ).width * 100 ), hr: Math.round( r( hb ).height / r( heart ).height * 100 ), state: cs( hb.firstElementChild ).animationPlayState },
+				own: ( () => {
+					const o = $( 'pan0021' );
+					const of = o.querySelector( ':scope > .rf-ofx-fill' );
+					return { host: cs( o ).backgroundColor, hostImg: cs( o ).backgroundImage, fill: of && cs( of ).backgroundColor };
+				} )(),
 				corner: mb( 'pan0011' ), middle: mb( 'pan0013' ), topc: mb( 'pan0015' ), bcorner: bb( 'pan0017' ), bleft: bb( 'pan0019' ),
 				clip: cb && { left: Math.round( r( cb ).left - r( clip ).left ), w: Math.round( r( cb ).width ), cut: 'hidden' === cs( clip ).overflow, flip: /matrix\(1, 0, 0, -1/.test( cs( cb ).transform ) },
 			};
 		} );
 		check( 'mode', 'Clip background only: the container keeps its content unclipped, its background moves to a fill cut to the shape, with the overlay and the grain inside', 'none' === panel.bg.hostMask && 'rgba(0, 0, 0, 0)' === panel.bg.hostBg && 'rgb(0, 170, 119)' === panel.bg.fillBg && panel.bg.fillMask && '0.5' === panel.bg.overlay && panel.bg.grainIn, JSON.stringify( panel.bg ) );
+		check( 'mode', 'Clip background only with its own Background Color: the shape takes that colour and the container keeps its own Background Color around it', 'rgb(200, 34, 142)' === panel.own.host && 'none' === panel.own.hostImg && 'rgb(20, 24, 80)' === panel.own.fill, JSON.stringify( panel.own ) );
 		const [ sw, sh ] = ( panel.right.size || '' ).split( ' ' ).map( parseFloat );
 		const [ px ] = ( panel.right.pos || '' ).split( ' ' ).map( parseFloat );
 		check( 'placement', 'Width 50%, Height 60%, Horizontal Position right: the mask is half as wide, 60% as tall, against the right side; Flip Horizontal mirrors it', Math.abs( sw - ( panel.right.w / 2 ) ) < 2 && Math.abs( sh - ( panel.right.h * 0.6 ) ) < 2 && Math.abs( px - ( panel.right.w / 2 ) ) < 2 && panel.right.flipped, JSON.stringify( panel.right ) );
@@ -392,9 +399,9 @@ async function main() {
 			const el = document.querySelector( '[data-id="lzc0001"]' );
 			const f = el.querySelector( ':scope > .rf-ofx-fill' );
 			const cs = f && getComputedStyle( f );
-			return { section: el.closest( '.e-parent' ).classList.contains( 'e-lazyloaded' ), img: cs && cs.backgroundImage, color: cs && cs.backgroundColor, host: getComputedStyle( el ).backgroundImage };
+			return { section: el.closest( '.e-parent' ).classList.contains( 'e-lazyloaded' ), img: cs && cs.backgroundImage, color: cs && cs.backgroundColor, host: getComputedStyle( el ).backgroundImage, hostColor: getComputedStyle( el ).backgroundColor };
 		} );
-		check( 'mode', 'Clip background only in a lazy-loaded section: once the section shows, the shape gets the card\'s picture over its Background Color, as in the editor', lazy.section && /placeholder\.png/.test( lazy.img || '' ) && 'rgb(20, 24, 80)' === lazy.color && 'none' === lazy.host, JSON.stringify( lazy ) );
+		check( 'mode', 'Clip background only in a lazy-loaded section: once the section shows, the shape gets the card\'s picture over its Background Color, as in the editor', lazy.section && /placeholder\.png/.test( lazy.img || '' ) && 'rgb(20, 24, 80)' === lazy.color && 'none' === lazy.host && 'rgb(200, 34, 142)' === lazy.hostColor, JSON.stringify( lazy ) );
 		await lq.context().close();
 
 		// ---- Grain: every texture, colour, size, fade, an uploaded texture, and a blob's grain
@@ -489,6 +496,19 @@ async function main() {
 		await sleep( 1500 );
 		const newFill = await fillBg();
 		check( 'editor', 'Clip background only: changing the container\'s Background Color repaints the shape at once', 'rgb(17, 34, 51)' === newFill[ 0 ] && 'rgba(0, 0, 0, 0)' === newFill[ 1 ], JSON.stringify( newFill ) );
+		const ownBg = () => frame2.evaluate( () => {
+			const el = document.querySelector( '[data-id="pan0021"]' );
+			const f = el.querySelector( ':scope > .rf-ofx-fill' );
+			return [ f && getComputedStyle( f ).backgroundColor, getComputedStyle( el ).backgroundColor ];
+		} );
+		await e.evaluate( () => window.$e.run( 'document/elements/settings', { container: window.refraction.getContainer( 'pan0021' ), settings: { background_color: '#22AA55' } } ) );
+		await sleep( 1500 );
+		const ownA = await ownBg();
+		check( 'editor', 'Clip background only with its own Background Color: changing the container\'s Background Color repaints the container at once, the shape keeps its colour', 'rgb(20, 24, 80)' === ownA[ 0 ] && 'rgb(34, 170, 85)' === ownA[ 1 ], JSON.stringify( ownA ) );
+		await e.evaluate( () => window.$e.run( 'document/elements/settings', { container: window.refraction.getContainer( 'pan0021' ), settings: { rf_mask_bg_color: '#FF8800' } } ) );
+		await sleep( 1500 );
+		const ownB = await ownBg();
+		check( 'editor', 'Clip background only: changing the Shape Mask Background Color repaints the shape at once', 'rgb(255, 136, 0)' === ownB[ 0 ] && 'rgb(34, 170, 85)' === ownB[ 1 ], JSON.stringify( ownB ) );
 		await e.evaluate( () => window.$e.run( 'document/elements/settings', { container: window.refraction.getContainer( 'pan0011' ), settings: { rf_mask_edge: 'bottom-right' } } ) );
 		await sleep( 1500 );
 		const corner2 = await frame2.evaluate( () => {

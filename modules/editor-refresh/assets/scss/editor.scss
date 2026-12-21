@@ -576,12 +576,9 @@ body.rf-er.rf-er-fit.refraction-device-desktop #refraction-preview-responsive-wr
 	white-space: nowrap;
 	box-shadow: 0 2px 8px rgba(10, 12, 20, 0.18);
 
-	&__dot {
-		width: 9px;
-		height: 9px;
-		border-radius: 50%;
-		background: var(--rf-er-dev);
-		transition: background-color 0.2s;
+	&__icon {
+		font-size: 14px;
+		line-height: 1;
 	}
 
 	b {
@@ -878,20 +875,17 @@ body.rf-er:not([data-rf-er-device="desktop"]) [class*="refraction-control-respon
 		outline: none;
 	}
 
-	&.is-empty .rf-er-dot {
-		background: transparent;
-		box-shadow: inset 0 0 0 1.5px var(--e-a-color-txt-muted);
-		opacity: 0.55;
+	&.is-own .rf-er-dev-icon {
+		color: var(--e-a-color-txt);
 	}
 }
 
-.rf-er-dot {
+// The size's device icon (Desktop, Laptop, Tablet, Phone), as in the core switcher.
+.rf-er-dev-icon {
 	display: inline-block;
-	width: 6px;
-	height: 6px;
-	flex: 0 0 6px;
-	border-radius: 50%;
-	background: var(--c, var(--e-a-color-txt-muted));
+	font-size: 13px;
+	line-height: 1;
+	color: var(--e-a-color-txt-muted);
 }
 
 .rf-er-sizes {
@@ -921,7 +915,7 @@ body.rf-er:not([data-rf-er-device="desktop"]) [class*="refraction-control-respon
 
 	&__row {
 		display: grid;
-		grid-template-columns: 6px auto 1fr auto 22px;
+		grid-template-columns: 16px auto 1fr auto 22px;
 		align-items: center;
 		gap: 8px;
 		padding: 6px 10px;
@@ -942,6 +936,11 @@ body.rf-er:not([data-rf-er-device="desktop"]) [class*="refraction-control-respon
 
 		&.is-own .rf-er-sizes__value {
 			font-weight: 700;
+		}
+
+		&.is-own .rf-er-dev-icon,
+		&.is-current .rf-er-dev-icon {
+			color: var(--e-a-color-txt);
 		}
 	}
 

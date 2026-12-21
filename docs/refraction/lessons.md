@@ -332,3 +332,13 @@ Things that went wrong once and how to get them right the first time. Read this 
   the proxy is signed in as the MCP account; a live CSS file fetched while someone edits can be the 404 page between
   regenerations, so read the styles in a browser (`document.styleSheets`), not from one curl.
 
+## Two colours that can both hide (0.196.0)
+
+- A layer that copies a container's background and then wipes the container's own (`background: none`) makes the
+  container's Background Color impossible to change; if the copy also carries its own colour under a Cover picture,
+  every colour setting is invisible at once and the owner reports "the colour does not change" however often the
+  copy is fixed. Ask which colour should be seen where, and keep each visible: here the container keeps its colour
+  when the shape has its own, and only the picture moves.
+- Mark a state for a script with a CSS variable set by the control's own selector on the layer the script reads
+  (`--rf-mask-own-bg` on the fill), not on the wrapper: custom properties inherit, so a wrapper value would leak into
+  nested containers. The layer must be in the DOM before the script reads its computed style.

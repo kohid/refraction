@@ -2,7 +2,7 @@
  * The editor around the panel: the icon rail, the bar under the page (the size, its live width, the breadcrumb),
  * the Desktop canvas that fits, and the colours and fonts on the Site Settings menu.
  */
-import { current, reach, paint, shortName } from './devices';
+import { current, reach, paint, shortName, iconOf as deviceIcon } from './devices';
 import { plain } from './values';
 import { openPalette } from './palette';
 import { el } from './dom';
@@ -174,7 +174,7 @@ export function drawFrame() {
 	if ( label.dataset.text !== text ) {
 		label.dataset.text = text;
 		label.textContent = '';
-		label.append( el( 'i', { class: 'rf-er-frame-label__dot', 'aria-hidden': 'true' } ), el( 'b', { text } ), el( 'span', { text: reach( id ) } ) );
+		label.append( el( 'i', { class: 'rf-er-frame-label__icon ' + deviceIcon( id ), 'aria-hidden': 'true' } ), el( 'b', { text } ), el( 'span', { text: reach( id ) } ) );
 	}
 
 	label.title = reach( id );

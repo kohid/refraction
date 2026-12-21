@@ -546,7 +546,14 @@ import { SHAPES } from './shapes-data';
 
 			BG.forEach( ( p ) => m.fill.style.setProperty( p, cs.getPropertyValue( p ) ) );
 			m.fill.style.borderRadius = cs.borderRadius;
-			el.style.setProperty( 'background', 'none', 'important' );
+
+			// With the shape's own Background Color (rf_mask_bg_color marks the fill), the container keeps its colour
+			// around the shape and only the picture moves; without it the whole background moves into the shape.
+			if ( window.getComputedStyle( m.fill ).getPropertyValue( '--rf-mask-own-bg' ).trim() ) {
+				el.style.setProperty( 'background-image', 'none', 'important' );
+			} else {
+				el.style.setProperty( 'background', 'none', 'important' );
+			}
 			void el.offsetWidth; // Settle 'none' while the transition is off, so nothing animates out.
 
 			if ( transition ) {
@@ -559,8 +566,8 @@ import { SHAPES } from './shapes-data';
 		if ( bgOnly ) {
 			m.styleAttr = el.getAttribute( 'style' );
 			m.fill = layer( 'rf-ofx-fill rf-shape--' + id, false );
+			el.insertBefore( m.fill, el.firstChild ); // In place first: takeBackground reads the fill's own styles.
 			takeBackground();
-			el.insertBefore( m.fill, el.firstChild );
 		}
 
 		m.apply = () => {
@@ -585,6 +592,7 @@ import { SHAPES } from './shapes-data';
 		m.refill = () => {
 			if ( m.fill ) {
 				el.style.removeProperty( 'background' );
+				el.style.removeProperty( 'background-image' );
 				takeBackground();
 			}
 
