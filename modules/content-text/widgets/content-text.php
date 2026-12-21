@@ -74,6 +74,11 @@ class Content_Text extends Widget_Base {
 		return false;
 	}
 
+	/** The element types this widget offers (Content offers fewer). */
+	public static function types(): array {
+		return self::TYPES;
+	}
+
 	public static function type_labels(): array {
 		return [
 			'heading' => esc_html__( 'Heading', 'refraction' ),
@@ -90,10 +95,12 @@ class Content_Text extends Widget_Base {
 		$this->register_style_controls();
 	}
 
-	private function register_content_controls(): void {
+	protected function register_content_controls(): void {
 		$this->start_controls_section( 'section_blocks', [
 			'label' => esc_html__( 'Content', 'refraction' ),
 		] );
+
+		$this->before_blocks();
 
 		$is = function ( array $types ): array {
 			return [ 'type' => $types ];
@@ -105,7 +112,7 @@ class Content_Text extends Widget_Base {
 			'label' => esc_html__( 'Element', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
 			'default' => 'description',
-			'options' => self::type_labels(),
+			'options' => static::type_labels(),
 		] );
 
 		$repeater->add_control( 'title', [
@@ -177,10 +184,28 @@ class Content_Text extends Widget_Base {
 			'separator' => 'before',
 		] );
 
-		$this->add_control( 'blocks', [
+		$labels = static::type_labels();
+		$map = implode( ', ', array_map( function ( $type ) use ( $labels ) {
+			return $type . ': "' . esc_js( $labels[ $type ] ) . '"';
+		}, array_keys( $labels ) ) );
+
+		$this->add_control( 'blocks', $this->blocks_args() + [
 			'label' => esc_html__( 'Elements', 'refraction' ),
 			'type' => Controls_Manager::REPEATER,
 			'fields' => $repeater->get_controls(),
+			// "Heading: Add your heading here" (the type, then the start of its words).
+			'title_field' => '<span class="rf-ctx-row">{{{ ( { ' . $map . ' } )[ type ] || type }}}</span> {{ String( ( "list" === type ? lines : "text" === type ? editor : "description" === type ? text : title ) || "" ).replace( /<[^>]*>/g, " " ).trim().slice( 0, 34 ) }}',
+		] );
+
+		$this->end_controls_section();
+	}
+
+	/** Controls before the Elements list (Content puts its element picker there). */
+	protected function before_blocks(): void {}
+
+	/** The Elements list's start and button: a heading and a description. */
+	protected function blocks_args(): array {
+		return [
 			'button_text' => esc_html__( 'Add element', 'refraction' ),
 			'default' => [
 				[
@@ -192,11 +217,7 @@ class Content_Text extends Widget_Base {
 					'text' => esc_html__( 'Say in a sentence or two what this part of the page is about.', 'refraction' ),
 				],
 			],
-			// "Heading: Add your heading here" (the type, then the start of its words).
-			'title_field' => '<span class="rf-ctx-row">{{{ ( { heading: "' . esc_js( __( 'Heading', 'refraction' ) ) . '", subheading: "' . esc_js( __( 'Sub Heading', 'refraction' ) ) . '", description: "' . esc_js( __( 'Description', 'refraction' ) ) . '", text: "' . esc_js( __( 'Text Editor', 'refraction' ) ) . '", list: "' . esc_js( __( 'Icon List', 'refraction' ) ) . '" } )[ type ] || type }}}</span> {{ String( ( "list" === type ? lines : "text" === type ? editor : "description" === type ? text : title ) || "" ).replace( /<[^>]*>/g, " " ).trim().slice( 0, 34 ) }}',
-		] );
-
-		$this->end_controls_section();
+		];
 	}
 
 	private function register_layout_controls(): void {
@@ -245,7 +266,7 @@ class Content_Text extends Widget_Base {
 		$this->end_controls_section();
 	}
 
-	private function register_style_controls(): void {
+	protected function register_style_controls(): void {
 		Part_Controls::add( $this, 'heading', 'hd', [ 'section_title_style' => [ 'label' => esc_html__( 'Heading', 'refraction' ), 'id' => 'section_hd_style' ] ], [
 			'root' => 'refraction-heading-title',
 			'exclude' => [ 'align' ],
@@ -267,7 +288,7 @@ class Content_Text extends Widget_Base {
 		$this->register_list_style();
 	}
 
-	private function register_list_style(): void {
+	protected function register_list_style(): void {
 		$list = '{{WRAPPER}} .rf-ctx-list';
 
 		$this->start_controls_section( 'section_list_style', [
@@ -357,7 +378,7 @@ class Content_Text extends Widget_Base {
 
 	/** One block's element (empty when it has nothing to show). */
 	private function block_html( array $block, int $index ): string {
-		$type = in_array( $block['type'] ?? '', self::TYPES, true ) ? $block['type'] : 'description';
+		$type = in_array( $block['type'] ?? '', static::types(), true ) ? $block['type'] : 'description';
 		$classes = [ 'rf-ctx-b', 'rf-ctx-' . $type, 'refraction-repeater-item-' . ( $block['_id'] ?? '' ) ];
 
 		if ( isset( self::PARTS[ $type ] ) ) {

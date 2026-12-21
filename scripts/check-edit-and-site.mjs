@@ -409,7 +409,7 @@ const PRESETS = {
 			];
 		},
 	},
-	// Content Text (0.186.0-ui.3) beside the core widgets whose styles it shares.
+	// Content Text (0.186.0-ui.3) and Content (0.190.0) beside the core widgets whose styles they share.
 	text: {
 		type: 'page',
 		elements: () => [
@@ -423,6 +423,14 @@ const PRESETS = {
 					{ _id: id(), type: 'text', editor: '<p>Longer text with a <a href="#">link</a>.</p>' },
 				],
 			}, '.rf-ctx-list__icon svg', [], [ 'Airport transfers', 'Booked in a minute', 'Fixed prices', 'Flight tracking', 'Longer text' ] ),
+			// Content (0.190.0): Heading, Paragraph and Icon List added with Select and Add Content.
+			widget( 'content-blocks', {
+				blocks: [
+					{ _id: id(), type: 'heading', title: 'Hotel pickups' },
+					{ _id: id(), type: 'description', text: 'From any hotel in the city.' },
+					{ _id: id(), type: 'list', lines: 'Door to door\nLuggage help', icon: { value: 'fas fa-check', library: 'fa-solid' } },
+				],
+			}, '.rf-ctx-list__icon svg', [], [ 'Hotel pickups', 'From any hotel', 'Luggage help' ] ),
 			widget( 'text-editor', { editor: '<p>Core text editor</p>' }, 'p', [], [ 'Core text editor' ] ),
 			widget( 'icon-list', { icon_list: [ { _id: id(), text: 'Core list item', selected_icon: { value: 'fas fa-check', library: 'fa-solid' } } ] }, '.refraction-icon-list-icon svg', [], [ 'Core list item' ] ),
 		],

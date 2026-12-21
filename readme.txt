@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.189.0
+Stable tag: 0.190.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.190.0 =
+* New Content widget, to keep a page's elements down: it starts empty, and in the panel you choose Heading, Paragraph or Icon List and press Add Content, as many times as you like. Each element is printed straight into the widget (an h2, a p, a ul) with no wrapper of its own, so a column of text is one widget instead of several. The rows can be dragged into any order; Style has the core Heading, Text Editor (Paragraph) and Icon List settings.
+* An empty Content shows what to do in the editor and prints nothing on the site.
 
 = 0.189.0 =
 * Device Showcase > Card Motion: the floating cards move together. Circle around the device (an oval of the device's shape or a circle, evenly spaced or each at its own distance, clockwise or not, stopping while a card is pointed at), Orbit with depth (cards at the back grow smaller and pass behind the device), Follow the mouse (each card at its own depth), Wave and Breathe (one card after another), and Fly out from the device the first time the section is seen.

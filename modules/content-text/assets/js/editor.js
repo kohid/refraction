@@ -3,6 +3,8 @@
  * Icon List or Heading) instead of adding a row to change afterwards. The repeater adds the row as usual, then the
  * choice is written to the new row's Element setting.
  */
+import whenEditorReady from 'refraction-editor-utils/when-editor-ready';
+
 const { __ } = wp.i18n;
 
 const TYPES = [
@@ -101,3 +103,36 @@ document.addEventListener( 'click', ( e ) => {
 		open( button );
 	}
 }, true );
+
+/**
+ * Content (content-blocks, 0.190.0): Select (Heading, Paragraph or Icon List) and Add Content add that element at the
+ * end of the list, as many times as you like; the choice stays, so pressing again adds another. With nothing chosen,
+ * the Select opens to ask.
+ */
+const BLOCK_START = {
+	heading: { type: 'heading', title: __( 'Add your heading here', 'refraction' ) },
+	description: { type: 'description', text: __( 'Say in a sentence or two what this part of the page is about.', 'refraction' ) },
+	list: { type: 'list', lines: [ __( 'First point', 'refraction' ), __( 'Second point', 'refraction' ), __( 'Third point', 'refraction' ) ].join( '\n' ), icon: { value: 'fas fa-check', library: 'fa-solid' } },
+};
+
+whenEditorReady( () => {
+	refraction.channels.editor.on( 'refraction:contentBlocksAdd', ( view ) => {
+		const container = view?.container || view?.options?.container || refraction.selection?.getElements()[ 0 ];
+
+		if ( ! container || 'content-blocks' !== container.settings.get( 'widgetType' ) ) {
+			return;
+		}
+
+		const type = container.settings.get( 'cb_pick' );
+
+		if ( ! BLOCK_START[ type ] ) {
+			const select = view?.$el?.[ 0 ]?.parentElement?.querySelector( '.rf-cb-pick select' );
+
+			select?.focus();
+			select?.showPicker?.();
+			return;
+		}
+
+		$e.run( 'document/repeater/insert', { container, name: 'blocks', model: { ...BLOCK_START[ type ] } } );
+	} );
+} );

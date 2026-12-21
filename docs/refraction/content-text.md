@@ -31,3 +31,24 @@ Mode shows exactly the site's markup; style settings apply live.
 
 Every element is a block that wraps; the gap gets smaller on tablet and phone; list lines wrap beside their icon.
 Checked at 390 px (no horizontal overflow).
+
+## Content widget (0.190.0)
+
+Owner's request: a widget to reduce the page's DOM, empty until you choose its elements, with a **Select** (Heading,
+Paragraph, Icon List) and an **Add Content** button, used again and again.
+
+`widgets/content-blocks.php`, `Content_Blocks extends Content_Text` (widget name `content-blocks`, title Content):
+the same output (each element straight into the widget, no inner wrapper; `rf-ctx-*` classes, shared parts `hd`, `ds`)
+with fewer types (`types()`: heading, description shown as **Paragraph**, list), an empty start (`blocks_args()`), and
+the picker before the list (`before_blocks()`): `cb_pick` (SELECT, `rf-cb-pick`) and `cb_add` (BUTTON, event
+`refraction:contentBlocksAdd`, `rf-cb-add`), side by side (editor.scss). `assets/js/editor.js` hears the event and runs
+`document/repeater/insert` with the chosen element's starting words (so it can be undone); the choice stays, so a
+second press adds another; with nothing chosen it opens the Select. The list's own Add button is hidden
+(`rf-cb-blocks`). Style: Heading, Paragraph (the core Text Editor's settings), Icon List.
+
+Empty: in the editor a dashed box says what to do (`.rf-cb-empty`, editor and preview only); on the site the widget
+prints nothing, so Refraction leaves its wrapper out too (zero elements).
+
+Content Text's hooks for this: `types()`, `type_labels()` (both `static::`), `before_blocks()`, `blocks_args()`,
+`register_style_controls()` / `register_list_style()` protected. Check: `scripts/check-content-blocks.mjs` (site,
+phone, Edit Mode, the picker, adding each kind, Style sections); the saved-page `text` preset has one too.
