@@ -275,6 +275,10 @@ Things that went wrong once and how to get them right the first time. Read this 
   the core widget's wrapper"). They were Refraction additions from 0.179.0 the owner had asked for, so leaving them out
   looked like forgetting them. Rule: never `exclude` a core setting because it is awkward to carry; make it work on the
   part instead. Before writing a widget, read `widget-features.md`; after, run `scripts/check-part-coverage.php`.
+- Memory does not carry from one session to the next: what a widget already has must be written down, not
+  remembered. The written review of every widget is in `widget-handbook/` (start at its README), the facts taken
+  from the code are in the generated `widget-catalog.md`. Read the family's entry before changing a widget and
+  update it in the same commit. When the handbook disagrees with the code, the code wins: fix the entry.
 - Classes the core widget writes on its own wrapper (`prefix_class`) land on the part's element (`Part_Controls::classes`).
   For them to work there, the core stylesheet's host selector must accept that element at the same weight
   (`:is(.refraction-widget-icon-list, ul.refraction-icon-list-items)`), and a core handler that watches the wrapper must

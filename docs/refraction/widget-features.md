@@ -5,6 +5,9 @@ so a new widget that reuses a core widget, or copies how one looks, can quietly 
 Content Text's Icon List (0.192.0 left out the Icon List's Icon View, Shape and Icon Animation, all added in 0.179.0).
 This page lists the additions in one place. Read it, `widget-settings-map.md` (every widget's settings) and
 `lessons.md` before writing a widget.
+Each widget's own entry (settings, parts, Edit Mode, phone behaviour, checks, pitfalls) is in
+`widget-handbook/` (start at its README), and each widget's files, parts, handler and checks are in the generated
+`widget-catalog.md`.
 
 ## Checklist for a new or changed widget
 
