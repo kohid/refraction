@@ -176,20 +176,34 @@
 	}
 }
 
-.rf-blob-edge-left > .rf-ofx-bclip > .rf-ofx-blob {
-	left: calc(var(--rf-blob-s) * -0.3%);
-}
+// The nine Flat Edge positions: a named side is flat (30% past it), a Center part centres that axis.
+$rf-blob-edge-x: (
+	left: calc(var(--rf-blob-s) * -0.3%),
+	right: calc(100% - var(--rf-blob-s) * 0.7%),
+	center: calc((100% - var(--rf-blob-s) * 1%) * 0.5),
+);
+$rf-blob-edge-y: (
+	top: calc(var(--rf-blob-hh, var(--rf-blob-s)) * -0.3%),
+	bottom: calc(100% - var(--rf-blob-hh, var(--rf-blob-s)) * 0.7%),
+	center: calc((100% - var(--rf-blob-hh, var(--rf-blob-s)) * 1%) * 0.5),
+);
+$rf-blob-edges: (
+	top-left: (left, top),
+	top: (center, top),
+	top-right: (right, top),
+	left: (left, center),
+	center: (center, center),
+	right: (right, center),
+	bottom-left: (left, bottom),
+	bottom: (center, bottom),
+	bottom-right: (right, bottom),
+);
 
-.rf-blob-edge-right > .rf-ofx-bclip > .rf-ofx-blob {
-	left: calc(100% - var(--rf-blob-s) * 0.7%);
-}
-
-.rf-blob-edge-top > .rf-ofx-bclip > .rf-ofx-blob {
-	top: calc(var(--rf-blob-hh, var(--rf-blob-s)) * -0.3%);
-}
-
-.rf-blob-edge-bottom > .rf-ofx-bclip > .rf-ofx-blob {
-	top: calc(100% - var(--rf-blob-hh, var(--rf-blob-s)) * 0.7%);
+@each $edge, $axes in $rf-blob-edges {
+	.rf-blob-edge-#{$edge} > .rf-ofx-bclip > .rf-ofx-blob {
+		left: map-get($rf-blob-edge-x, nth($axes, 1));
+		top: map-get($rf-blob-edge-y, nth($axes, 2));
+	}
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -301,6 +301,11 @@ async function main() {
 			con( 'pan0005', { background_color: '#E20A17', rf_mask: 'blob-3', rf_mask_edge: 'left', rf_mask_trigger: 'loop', rf_mask_duration: { size: 1200 } }, [ hd( 'pan0006', 'Flat left edge, moving' ) ] ),
 			con( 'pan0007', { background_color: '#F6C94A', rf_mask_source: 'mine', rf_mask: 'blob-1', rf_mask_mine: 'my-heart', rf_blob: 'yes', rf_blob_source: 'mine', rf_blob_mine: 'my-heart', rf_blob_color: '#263238', rf_blob_ax: 'right', rf_blob_size: { unit: '%', size: 40 }, rf_blob_h: { unit: '%', size: 50 }, rf_blob_x: { unit: '%', size: 0 }, rf_blob_y: { unit: '%', size: 0 }, rf_blob_trigger: 'hover' }, [ hd( 'pan0008', 'Uploaded heart' ) ] ),
 			con( 'pan0009', { background_color: '#FFFFFF', rf_blob: 'yes', rf_blob_edge: 'left', rf_blob_size: { unit: '%', size: 50 }, rf_blob_x: { unit: '%', size: 0 }, rf_blob_color: '#2EC4B6', rf_blob_flip_v: 'yes' }, [ w( 'pan0010', 'heading', { title: 'Blob against the left edge', align: 'center' } ) ] ),
+			con( 'pan0011', { background_color: '#3858E9', rf_mask: 'circle', rf_mask_w: { size: 50 }, rf_mask_h: { size: 50 }, rf_mask_ax: 'right', rf_mask_edge: 'top-left' }, [ hd( 'pan0012', 'Top Left corner' ) ] ),
+			con( 'pan0013', { background_color: '#3858E9', rf_mask: 'circle', rf_mask_w: { size: 40 }, rf_mask_h: { size: 40 }, rf_mask_ax: 'left', rf_mask_ay: 'top', rf_mask_edge: 'center' }, [ hd( 'pan0014', 'Center Center' ) ] ),
+			con( 'pan0015', { background_color: '#3858E9', rf_mask: 'circle', rf_mask_w: { size: 40 }, rf_mask_h: { size: 40 }, rf_mask_ax: 'left', rf_mask_edge: 'top' }, [ hd( 'pan0016', 'Top Center' ) ] ),
+			con( 'pan0017', { background_color: '#FFFFFF', rf_blob: 'yes', rf_blob_edge: 'bottom-right', rf_blob_size: { unit: '%', size: 40 }, rf_blob_x: { unit: '%', size: 0 }, rf_blob_y: { unit: '%', size: 0 }, rf_blob_color: '#2EC4B6' }, [ hd( 'pan0018', 'Blob bottom right' ) ] ),
+			con( 'pan0019', { background_color: '#FFFFFF', rf_blob: 'yes', rf_blob_edge: 'left', rf_blob_ay: 'top', rf_blob_size: { unit: '%', size: 40 }, rf_blob_x: { unit: '%', size: 0 }, rf_blob_y: { unit: '%', size: 0 }, rf_blob_color: '#2EC4B6' }, [ hd( 'pan0020', 'Blob center left' ) ] ),
 		] );
 		const q = await ( await browser.newContext( { viewport: { width: 1280, height: 900 } } ) ).newPage();
 		watch( q );
@@ -317,6 +322,17 @@ async function main() {
 			const heart = $( 'pan0007' );
 			const hb = heart.querySelector( ':scope > .rf-ofx-blob' );
 			const clip = $( 'pan0009' ).querySelector( ':scope > .rf-ofx-bclip' );
+			const mb = ( id ) => {
+				const el = $( id );
+				const [ mw, mh ] = ( el.style.maskSize || el.style.webkitMaskSize || '' ).split( ' ' ).map( parseFloat );
+				const [ mx, my ] = ( el.style.maskPosition || el.style.webkitMaskPosition || '' ).split( ' ' ).map( parseFloat );
+				return { W: el.offsetWidth, H: el.offsetHeight, mw, mh, mx, my };
+			};
+			const bb = ( id ) => {
+				const c = $( id ).querySelector( ':scope > .rf-ofx-bclip' );
+				const b = c?.querySelector( '.rf-ofx-blob' );
+				return b && { l: r( b ).left - r( c ).left, t: r( b ).top - r( c ).top, w: r( b ).width, h: r( b ).height, W: r( c ).width, H: r( c ).height };
+			};
 			const cb = clip?.querySelector( '.rf-ofx-blob' );
 			const r = ( el ) => el.getBoundingClientRect();
 			return {
@@ -324,6 +340,7 @@ async function main() {
 				right: { w: right.offsetWidth, h: right.offsetHeight, size: right.style.maskSize || right.style.webkitMaskSize, pos: right.style.maskPosition || right.style.webkitMaskPosition, flipped: /scale\(-1/.test( decodeURIComponent( right.style.maskImage || right.style.webkitMaskImage ) ) },
 				edge: { pos: edge.style.maskPosition || edge.style.webkitMaskPosition, size: edge.style.maskSize || edge.style.webkitMaskSize },
 				heart: { cls: heart.classList.contains( 'rf-mask--my-heart' ) && ! heart.classList.contains( 'rf-mask--blob-1' ), blob: hb?.classList.contains( 'rf-shape--my-heart' ), right: Math.round( r( heart ).right - r( hb ).right ), wr: Math.round( r( hb ).width / r( heart ).width * 100 ), hr: Math.round( r( hb ).height / r( heart ).height * 100 ), state: cs( hb.firstElementChild ).animationPlayState },
+				corner: mb( 'pan0011' ), middle: mb( 'pan0013' ), topc: mb( 'pan0015' ), bcorner: bb( 'pan0017' ), bleft: bb( 'pan0019' ),
 				clip: cb && { left: Math.round( r( cb ).left - r( clip ).left ), w: Math.round( r( cb ).width ), cut: 'hidden' === cs( clip ).overflow, flip: /matrix\(1, 0, 0, -1/.test( cs( cb ).transform ) },
 			};
 		} );
@@ -332,6 +349,17 @@ async function main() {
 		const [ px ] = ( panel.right.pos || '' ).split( ' ' ).map( parseFloat );
 		check( 'placement', 'Width 50%, Height 60%, Horizontal Position right: the mask is half as wide, 60% as tall, against the right side; Flip Horizontal mirrors it', Math.abs( sw - ( panel.right.w / 2 ) ) < 2 && Math.abs( sh - ( panel.right.h * 0.6 ) ) < 2 && Math.abs( px - ( panel.right.w / 2 ) ) < 2 && panel.right.flipped, JSON.stringify( panel.right ) );
 		check( 'flat edge', 'Flat edge left: the shape runs past the left side so the edge cuts it straight', parseFloat( panel.edge.pos ) < -10, JSON.stringify( panel.edge ) );
+		const near = ( a1, b1 ) => Math.abs( a1 - b1 ) < 3;
+		const kc = panel.corner;
+		check( 'flat edge', 'Flat Edge Top Left: the shape runs 30% past the left and the top sides (Position right is ignored)', near( kc.mx, -0.3 * kc.mw ) && near( kc.my, -0.3 * kc.mh ), JSON.stringify( kc ) );
+		const m2 = panel.middle;
+		check( 'flat edge', 'Flat Edge Center Center: the shape sits exactly in the middle, no flat side (Position left/top is ignored)', near( m2.mx, ( m2.W - m2.mw ) / 2 ) && near( m2.my, ( m2.H - m2.mh ) / 2 ), JSON.stringify( m2 ) );
+		const t2 = panel.topc;
+		check( 'flat edge', 'Flat Edge Top Center: flat along the top, centred across', near( t2.mx, ( t2.W - t2.mw ) / 2 ) && near( t2.my, -0.3 * t2.mh ), JSON.stringify( t2 ) );
+		const bc = panel.bcorner;
+		check( 'blob flat edge', 'blob Flat Edge Bottom Right: pushed 30% past the right and the bottom sides', bc && near( bc.l, bc.W - ( 0.7 * bc.w ) ) && near( bc.t, bc.H - ( 0.7 * bc.h ) ), JSON.stringify( bc ) );
+		const bl = panel.bleft;
+		check( 'blob flat edge', 'blob Flat Edge Center Left: flat on the left, centred up and down (Position top is ignored)', bl && near( bl.l, -0.3 * bl.w ) && near( bl.t, ( bl.H - bl.h ) / 2 ), JSON.stringify( bl ) );
 		// The loop rests while out of view: bring it into view first.
 		await q.locator( '[data-id="pan0005"]' ).scrollIntoViewIfNeeded();
 		const before = await q.evaluate( () => document.querySelector( '[data-id="pan0005"]' ).style.maskSize );
@@ -424,6 +452,33 @@ async function main() {
 			return [ parseFloat( el.style.maskSize || el.style.webkitMaskSize ), el.offsetWidth ];
 		} );
 		check( 'editor', 'changing Width moves the mask at once in the preview', Math.abs( live[ 0 ] - ( live[ 1 ] / 2 ) ) < 2, JSON.stringify( live ) );
+		// Clip background only: the fill takes the container's background, fully, and again when it changes.
+		await e.goto( `${ BASE }/wp-admin/post.php?post=${ p2.id }&action=refraction` );
+		await e.waitForFunction( () => window.refraction?.documents?.getCurrent?.()?.container?.children?.length > 0, null, { timeout: 120000 } );
+		await sleep( 3500 );
+		const frame2 = e.frame( { name: 'refraction-preview-iframe' } );
+		const fillBg = () => frame2.evaluate( () => {
+			const el = document.querySelector( '[data-id="pan0001"]' );
+			const f = el.querySelector( ':scope > .rf-ofx-fill' );
+			return [ f && getComputedStyle( f ).backgroundColor, getComputedStyle( el ).backgroundColor ];
+		} );
+		const firstFill = await fillBg();
+		check( 'editor', 'Clip background only: in the preview the fill has the container\'s whole colour on load (not a colour caught mid-transition)', 'rgb(0, 170, 119)' === firstFill[ 0 ] && 'rgba(0, 0, 0, 0)' === firstFill[ 1 ], JSON.stringify( firstFill ) );
+		await e.evaluate( () => window.$e.run( 'document/elements/settings', { container: window.refraction.getContainer( 'pan0001' ), settings: { background_color: '#112233' } } ) );
+		await sleep( 1500 );
+		const newFill = await fillBg();
+		check( 'editor', 'Clip background only: changing the container\'s Background Color repaints the shape at once', 'rgb(17, 34, 51)' === newFill[ 0 ] && 'rgba(0, 0, 0, 0)' === newFill[ 1 ], JSON.stringify( newFill ) );
+		await e.evaluate( () => window.$e.run( 'document/elements/settings', { container: window.refraction.getContainer( 'pan0011' ), settings: { rf_mask_edge: 'bottom-right' } } ) );
+		await sleep( 1500 );
+		const corner2 = await frame2.evaluate( () => {
+			const el = document.querySelector( '[data-id="pan0011"]' );
+			const [ mw, mh ] = el.style.maskSize.split( ' ' ).map( parseFloat );
+			const [ mx, my ] = el.style.maskPosition.split( ' ' ).map( parseFloat );
+			return { W: el.offsetWidth, H: el.offsetHeight, mw, mh, mx, my };
+		} );
+		check( 'editor', 'choosing Flat Edge Bottom Right moves the mask to that corner at once in the preview', Math.abs( corner2.mx - ( corner2.W - ( 0.7 * corner2.mw ) ) ) < 3 && Math.abs( corner2.my - ( corner2.H - ( 0.7 * corner2.mh ) ) ) < 3, JSON.stringify( corner2 ) );
+		const edgeOpts = await e.evaluate( () => Object.values( window.refraction.getContainer( 'pan0011' ).controls.rf_mask_edge.options ) );
+		check( 'editor', 'Flat Edge offers None and the nine positions', 'None,Top Left,Top Center,Top Right,Center Left,Center Center,Center Right,Bottom Left,Bottom Center,Bottom Right' === edgeOpts.join(), edgeOpts.join() );
 		await ctx.close();
 
 		check( 'console', 'no JavaScript errors', 0 === errors.length, errors.slice( 0, 5 ).join( ' | ' ) );

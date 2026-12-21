@@ -28,9 +28,17 @@ Modelled on Framify's Organic Shape panel, written for Refraction.
   ids saved by 0.68.0, which may still hold a `my-` id and keep working) and `rf_mask_mine` / `rf_blob_mine`
   (My Shapes). Both mask pickers carry the `rf-mask--` prefix class; only the active one is applied. Click the chosen
   mask shape again for none.
-- **Flat Edge** (mask: containers and images; blob: containers): the shape runs 30% past that side so the element's
-  edge cuts it straight. The mask does it in its placement; the blob is put in `.rf-ofx-bclip` (the container's size,
-  overflow hidden, prefix class `rf-blob-edge-*`).
+- **Flat Edge** (mask: containers and images; blob: containers): None or one of nine positions, Top Left / Top Center /
+  Top Right / Center Left / Center Center / Center Right / Bottom Left / Bottom Center / Bottom Right (values
+  `top-left`, `top`, `top-right`, `left`, `center`, `right`, `bottom-left`, `bottom`, `bottom-right`; the old one-side
+  values kept their keys, so a saved `left` is now Center Left). On a named side the shape runs 30% past it so the
+  element's edge cuts it straight; a corner does that on both sides. A Center part centres the shape on that axis in
+  place of the Position (mask Offsets still nudge it); Center Center centres it with no flat side. The mask does it in
+  its placement (`edgeAxes()` + `maskBox()` in `organic-fx.js`); the blob is put in `.rf-ofx-bclip` (the container's
+  size, overflow hidden, prefix class `rf-blob-edge-*`, the nine classes generated from a Sass map).
+- **Clip background only** copies the container's computed background onto `.rf-ofx-fill` with the container's
+  `transition` switched off for the copy (since 0.194.0): the container's background-color transition otherwise handed
+  over a colour caught mid-way from `none`, so a Background Color changed in the editor showed as transparent.
 - **Flips**: the mask's are drawn into its SVG by the script; the blob's are CSS (`--rf-blob-fx`, `--rf-blob-fy`).
 - **Placement** (responsive): Horizontal / Vertical Position (written as 0 / 0.5 / 1 with `selectors_dictionary`),
   Width, Height, Offset X / Y. The blob's is plain CSS (Width = the old Size, Height empty = the width, offsets as

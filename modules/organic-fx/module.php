@@ -314,8 +314,20 @@ class Module extends BaseModule {
 			'label' => esc_html__( 'Flat Edge', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
 			'default' => '',
-			'options' => [ '' => esc_html__( 'None', 'refraction' ), 'left' => esc_html__( 'Left', 'refraction' ), 'right' => esc_html__( 'Right', 'refraction' ), 'top' => esc_html__( 'Top', 'refraction' ), 'bottom' => esc_html__( 'Bottom', 'refraction' ) ],
-			'description' => $help,
+			// The old one-side values stay: 'left' is Center Left, 'top' Top Center, and so on.
+			'options' => [
+				'' => esc_html__( 'None', 'refraction' ),
+				'top-left' => esc_html__( 'Top Left', 'refraction' ),
+				'top' => esc_html__( 'Top Center', 'refraction' ),
+				'top-right' => esc_html__( 'Top Right', 'refraction' ),
+				'left' => esc_html__( 'Center Left', 'refraction' ),
+				'center' => esc_html__( 'Center Center', 'refraction' ),
+				'right' => esc_html__( 'Center Right', 'refraction' ),
+				'bottom-left' => esc_html__( 'Bottom Left', 'refraction' ),
+				'bottom' => esc_html__( 'Bottom Center', 'refraction' ),
+				'bottom-right' => esc_html__( 'Bottom Right', 'refraction' ),
+			],
+			'description' => $help . ' ' . esc_html__( 'A side or corner is cut straight there; a Center part centres the shape that way, in place of the Position. Center Center centres it with no flat side.', 'refraction' ),
 			'frontend_available' => true,
 			'render_type' => 'template',
 		] + ( '' !== $prefix_class ? [ 'prefix_class' => $prefix_class ] : [] ) + $show );

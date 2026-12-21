@@ -433,6 +433,28 @@ import { SHAPES } from './shapes-data';
 	}
 
 	/**
+	 * Flat Edge value -> how each axis is placed: 'start' / 'end' (flat on that side), 'center' (centred), or ''
+	 * (Placement decides). 'left' is Center Left, 'top' Top Center, 'top-left' Top Left, 'center' Center Center.
+	 *
+	 * @param {string} edge The Flat Edge setting.
+	 * @return {string[]} [ horizontal, vertical ].
+	 */
+	function edgeAxes( edge ) {
+		if ( ! edge ) {
+			return [ '', '' ];
+		}
+
+		const parts = edge.split( '-' );
+		const h = parts.find( ( p ) => 'left' === p || 'right' === p );
+		const v = parts.find( ( p ) => 'top' === p || 'bottom' === p );
+
+		return [
+			( { left: 'start', right: 'end' } )[ h ] || 'center',
+			( { top: 'start', bottom: 'end' } )[ v ] || 'center',
+		];
+	}
+
+	/**
 	 * Where the shape sits inside a box of W x H px: Placement (custom properties on the element), Fit, Flat edge, and
 	 * the motion pose { k: scale, dx, dy: shift as fractions of the box }.
 	 *
@@ -454,19 +476,23 @@ import { SHAPES } from './shapes-data';
 			}
 		}
 
-		let x = ( ( W - w ) * css( el, '--rf-mask-ax', 0.5 ) ) + ( W * css( el, '--rf-mask-ox', 0 ) / 100 );
-		let y = ( ( H - h ) * css( el, '--rf-mask-ay', 0.5 ) ) + ( H * css( el, '--rf-mask-oy', 0 ) / 100 );
+		const [ ex, ey ] = edgeAxes( o.edge );
+		const ox = W * css( el, '--rf-mask-ox', 0 ) / 100;
+		const oy = H * css( el, '--rf-mask-oy', 0 ) / 100;
 
-		// Flat edge: 30% of the shape runs past that side, so the element's edge cuts it straight.
-		if ( 'left' === o.edge ) {
-			x = -0.3 * w;
-		} else if ( 'right' === o.edge ) {
-			x = W - ( 0.7 * w );
-		} else if ( 'top' === o.edge ) {
-			y = -0.3 * h;
-		} else if ( 'bottom' === o.edge ) {
-			y = H - ( 0.7 * h );
-		}
+		// Flat Edge: on a named side 30% of the shape runs past it, so the element's edge cuts it straight (offsets
+		// ignored); on a "Center" axis the shape is centred (offsets still nudge it); otherwise Position decides.
+		const place = ( e, room, len, align, off, max ) => {
+			if ( 'start' === e ) {
+				return -0.3 * len;
+			}
+			if ( 'end' === e ) {
+				return max - ( 0.7 * len );
+			}
+			return ( room * ( 'center' === e ? 0.5 : align ) ) + off;
+		};
+		const x = place( ex, W - w, w, css( el, '--rf-mask-ax', 0.5 ), ox, W );
+		const y = place( ey, H - h, h, css( el, '--rf-mask-ay', 0.5 ), oy, H );
 
 		const cx = x + ( w / 2 ) + ( pose.dx * W );
 		const cy = y + ( h / 2 ) + ( pose.dy * H );
@@ -508,12 +534,26 @@ import { SHAPES } from './shapes-data';
 			return isImage ? el.querySelector( 'img' ) : ( m.fill || el );
 		}
 
+		// Copied with the container's transition off: a background-color transition would otherwise hand over a
+		// colour caught mid-way from 'none' (half transparent on load, fully transparent after an editor change).
 		function takeBackground() {
+			const transition = el.style.getPropertyValue( 'transition' );
+			const priority = el.style.getPropertyPriority( 'transition' );
+
+			el.style.setProperty( 'transition', 'none', 'important' );
+
 			const cs = window.getComputedStyle( el );
 
 			BG.forEach( ( p ) => m.fill.style.setProperty( p, cs.getPropertyValue( p ) ) );
 			m.fill.style.borderRadius = cs.borderRadius;
 			el.style.setProperty( 'background', 'none', 'important' );
+			void el.offsetWidth; // Settle 'none' while the transition is off, so nothing animates out.
+
+			if ( transition ) {
+				el.style.setProperty( 'transition', transition, priority );
+			} else {
+				el.style.removeProperty( 'transition' );
+			}
 		}
 
 		if ( bgOnly ) {

@@ -311,3 +311,11 @@ Things that went wrong once and how to get them right the first time. Read this 
 - A child-container default is saved into the page when the widget is added, so changing it leaves old pages alone.
   A control's `default` or a widget stylesheet is applied at render time and changes every saved page: weigh that
   before "cleaning up" a widget-level look.
+
+## Reading a computed style while a transition runs (0.194.0)
+
+- `getComputedStyle()` returns the value *mid-transition*. Shape Mask "Clip background only" removed its inline
+  `background: none`, read the container's background and copied it to the fill: the container's own background-color
+  transition (from the theme or the kit) had just started from transparent, so the fill got a half-transparent colour
+  on load and a fully transparent one after an editor change. Set `transition: none !important` inline before reading,
+  then restore it. Check it in the editor, where the timing differs from the site: the site check passed throughout.

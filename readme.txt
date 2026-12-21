@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.193.0
+Stable tag: 0.194.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.194.0 =
+* Fix: Shape Mask with Clip background only now follows the container's Background Color. Changing the colour in the editor no longer leaves the shape blank, and on load the shape shows the full colour (it was copied half-way through the container's colour transition).
+* Shape Mask and Deco Blob: Flat Edge has nine positions: Top Left, Top Center, Top Right, Center Left, Center Center, Center Right, Bottom Left, Bottom Center and Bottom Right. A corner is cut straight on both sides; Center centres the shape that way; Center Center centres it with no flat side. Saved Left / Right / Top / Bottom edges keep working as Center Left / Center Right / Top Center / Bottom Center.
 
 = 0.193.0 =
 * Fix: the site cursor no longer disappears when you click or hold the left button and move (the browser's own drag hid it and left it small). A click now shrinks the ring around the pointer instead of pulling it to the side.
