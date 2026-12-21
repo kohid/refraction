@@ -153,6 +153,7 @@ class Device_Showcase extends Floating_Container {
 		$this->register_items_controls();
 		$this->register_layout_controls();
 		$this->register_float_controls();
+		$this->register_card_motion_controls();
 		$this->register_device_style_controls();
 		$this->register_slideshow_style_controls();
 		$this->register_hover_controls();
@@ -460,6 +461,154 @@ class Device_Showcase extends Floating_Container {
 			'type' => Controls_Manager::SWITCHER,
 			'return_value' => 'yes',
 			'description' => esc_html__( 'Previous and next, at the device\'s sides.', 'refraction' ),
+		] );
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Card Motion (0.189.0): the cards move together, around the device or with the mouse, on top of their own
+	 * Floating. Drawn by the script, so the editor's preview shows it at once (render_type none).
+	 */
+	private function register_card_motion_controls() {
+		$js = [ 'frontend_available' => true, 'render_type' => 'none' ];
+		$ring = [ 'card_motion' => [ 'circle', 'orbit' ] ];
+
+		$this->start_controls_section( 'section_card_motion', [ 'label' => esc_html__( 'Card Motion', 'refraction' ) ] );
+
+		$this->add_control( 'card_motion', $js + [
+			'label' => esc_html__( 'Movement', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'None', 'refraction' ),
+				'circle' => esc_html__( 'Circle around the device', 'refraction' ),
+				'orbit' => esc_html__( 'Orbit with depth (behind and in front)', 'refraction' ),
+				'parallax' => esc_html__( 'Follow the mouse (depth)', 'refraction' ),
+				'wave' => esc_html__( 'Wave, one after another', 'refraction' ),
+				'breathe' => esc_html__( 'Breathe, one after another', 'refraction' ),
+				'flyin' => esc_html__( 'Fly out from the device when seen', 'refraction' ),
+			],
+			'description' => esc_html__( 'All the cards move together, on top of their own Floating. Only where the cards are around the device (not one under another); never for visitors who ask for less motion.', 'refraction' ),
+		] );
+
+		$this->add_control( 'motion_ring', $js + [
+			'label' => esc_html__( 'Places On The Ring', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'even',
+			'options' => [
+				'even' => esc_html__( 'Evenly spaced', 'refraction' ),
+				'own' => esc_html__( 'Where I put them (each keeps its distance)', 'refraction' ),
+			],
+			'condition' => $ring,
+		] );
+
+		$this->add_control( 'motion_ring_size', $js + [
+			'label' => esc_html__( 'Ring Size', 'refraction' ) . ' (%)',
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 40, 'max' => 250 ] ],
+			'default' => [ 'size' => 125 ],
+			'description' => esc_html__( 'Of the device\'s size: 100 runs along its edges.', 'refraction' ),
+			'condition' => $ring + [ 'motion_ring' => 'even' ],
+		] );
+
+		$this->add_control( 'motion_shape', $js + [
+			'label' => esc_html__( 'Shape', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'oval',
+			'options' => [
+				'oval' => esc_html__( 'Oval, the device\'s shape', 'refraction' ),
+				'circle' => esc_html__( 'Circle', 'refraction' ),
+			],
+			'condition' => [ 'card_motion' => 'circle' ],
+		] );
+
+		$this->add_control( 'motion_tilt', $js + [
+			'label' => esc_html__( 'Ring Height', 'refraction' ) . ' (%)',
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 100 ] ],
+			'default' => [ 'size' => 30 ],
+			'description' => esc_html__( 'How tall the ring looks, as if seen from a little above: 0 is flat.', 'refraction' ),
+			'condition' => [ 'card_motion' => 'orbit' ],
+		] );
+
+		$this->add_control( 'motion_back_size', $js + [
+			'label' => esc_html__( 'Size At The Back', 'refraction' ) . ' (%)',
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 30, 'max' => 100 ] ],
+			'default' => [ 'size' => 65 ],
+			'condition' => [ 'card_motion' => 'orbit' ],
+		] );
+
+		$this->add_control( 'motion_turn', $js + [
+			'label' => esc_html__( 'Time For One Turn', 'refraction' ) . ' (s)',
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 4, 'max' => 120 ] ],
+			'default' => [ 'size' => 30 ],
+			'condition' => $ring,
+		] );
+
+		$this->add_control( 'motion_direction', $js + [
+			'label' => esc_html__( 'Direction', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'default' => 'cw',
+			'toggle' => false,
+			'options' => [
+				'cw' => [ 'title' => esc_html__( 'Clockwise', 'refraction' ), 'icon' => 'rficon-redo' ],
+				'ccw' => [ 'title' => esc_html__( 'Anticlockwise', 'refraction' ), 'icon' => 'rficon-undo' ],
+			],
+			'condition' => $ring,
+		] );
+
+		$this->add_control( 'motion_pause_hover', $js + [
+			'label' => esc_html__( 'Stop While Pointed At', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'return_value' => 'yes',
+			'description' => esc_html__( 'The ring stops while the mouse is on a card, so it can be read and clicked.', 'refraction' ),
+			'condition' => $ring,
+		] );
+
+		$this->add_control( 'motion_depth', $js + [
+			'label' => esc_html__( 'Distance', 'refraction' ) . ' (px)',
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 4, 'max' => 120 ] ],
+			'default' => [ 'size' => 36 ],
+			'description' => esc_html__( 'How far the nearest card moves; the others less, as if further away. On touch screens the cards stay put.', 'refraction' ),
+			'condition' => [ 'card_motion' => 'parallax' ],
+		] );
+
+		$this->add_control( 'motion_rise', $js + [
+			'label' => esc_html__( 'Rise', 'refraction' ) . ' (px)',
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 2, 'max' => 80 ] ],
+			'default' => [ 'size' => 14 ],
+			'condition' => [ 'card_motion' => 'wave' ],
+		] );
+
+		$this->add_control( 'motion_grow', $js + [
+			'label' => esc_html__( 'Grow', 'refraction' ) . ' (%)',
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 1, 'max' => 40 ] ],
+			'default' => [ 'size' => 8 ],
+			'condition' => [ 'card_motion' => 'breathe' ],
+		] );
+
+		$this->add_control( 'motion_beat', $js + [
+			'label' => esc_html__( 'Time For One Wave', 'refraction' ) . ' (s)',
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 1, 'max' => 20, 'step' => 0.5 ] ],
+			'default' => [ 'size' => 4 ],
+			'condition' => [ 'card_motion' => [ 'wave', 'breathe' ] ],
+		] );
+
+		$this->add_control( 'motion_fly_time', $js + [
+			'label' => esc_html__( 'Time To Fly Out', 'refraction' ) . ' (s)',
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 0.2, 'max' => 4, 'step' => 0.1 ] ],
+			'default' => [ 'size' => 1 ],
+			'description' => esc_html__( 'The cards come out from behind the device, one after another, the first time the section is seen.', 'refraction' ),
+			'condition' => [ 'card_motion' => 'flyin' ],
 		] );
 
 		$this->end_controls_section();

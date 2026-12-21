@@ -73,3 +73,32 @@ config is `data-rf-ds` (`n`, `autoplay`, `interval`, `tap`, `cards`: each card's
 `assets/js/frontend/handlers/device-showcase.js`, a subclass of the Floating Container handler. In the editor it
 follows the panel: opening a slide's row (`activeItemIndex` with `.refraction-control-slides .editable`) shows that
 slide, opening a card's row or choosing the card (`refraction-element-editable`) shows the card's slide.
+
+## 0.189.0: Card Motion
+
+**Card Motion** section (after Floating; `card_motion` and `motion_*`, all `frontend_available` with
+`render_type: none`, so the editor's preview restarts the motion at once). The cards move together, on top of each
+card's own Floating:
+
+- **Circle around the device**: a ring about the device's centre, Ring Size % of the device (default 125; 100 runs
+  along its edges), Shape oval (the device's) or circle, Places On The Ring evenly spaced (cards of another slide give
+  up their place and the others close up smoothly) or where I put them (each keeps its distance and starts where it
+  was placed), Time For One Turn (30 s), Direction, Stop While Pointed At (default on, mouse only).
+- **Orbit with depth**: the same ring seen from above (Ring Height %, default 30), cards at the back smaller (Size At
+  The Back, 65 %) and behind the device: the root gets `rf-ds--motion-orbit`, which gives `.rf-ds__device` z-index 1;
+  the script gives cards in front z-index 2, those behind 0.
+- **Follow the mouse**: each card at its own fixed depth moves away from the mouse (Distance, px); nothing on touch.
+- **Wave** / **Breathe**: rise (px) / grow (%) one card after another, Time For One Wave.
+- **Fly out from the device**: the cards wait small behind the device and come out one after another the first time
+  the section is 30 % on screen (Time To Fly Out); then the device goes back under them.
+
+Script `card-motion.js` (owned by the Device Showcase handler). One animejs loop is the clock; each frame reads the
+device's and each card's layout place (offsetLeft/Top: the float, the motion and the device's own float do not move
+them), then writes `--rf-ds-mx`, `--rf-ds-my` (px) and `--rf-ds-ms` (scale), which `.rf-ds .rf-fc > .e-con` adds to
+the floating's `translate` and `scale`. It runs only while `--rf-fc-pos` is not `static` (cards around the device),
+restarts when the width changes (a ResizeObserver) or a Card Motion setting changes (also by undo), pauses off screen,
+and never starts with reduced motion. A card being dragged in the editor keeps still.
+
+Check: `scripts/check-device-showcase.mjs` (motion part: ring and spacing, travel and direction, hover stop, orbit
+depth with `elementFromPoint`, mouse follow, wave and breathe, fly out before and after it is seen, phones, reduced
+motion, editor preview).

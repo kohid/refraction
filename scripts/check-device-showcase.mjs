@@ -123,6 +123,17 @@ async function main() {
 	const tall = page( 'Device showcase tall', showcase( { ds_height: { unit: 'px', size: 900 }, dots: '' } ) );
 	const low = page( 'Device showcase low', showcase( { ds_height: { unit: 'px', size: 900 }, ds_valign: 'end', dots: '' } ) );
 
+	// 0.189.0: Card Motion. No Floating, so a card's place is the motion's alone.
+	const still = { device_type: 'laptop', device_side: 'center', float: '', dots: '' };
+	const circle = page( 'Device showcase circle', showcase( { ...still, card_motion: 'circle', motion_turn: { size: 12 } } ) );
+	const orbit = page( 'Device showcase orbit', showcase( { ...still, card_motion: 'orbit', motion_turn: { size: 12 } } ) );
+	const parallax = page( 'Device showcase parallax', showcase( { ...still, card_motion: 'parallax' } ) );
+	const wave = page( 'Device showcase wave', showcase( { ...still, card_motion: 'wave', motion_beat: { size: 2 } } ) );
+	const breathe = page( 'Device showcase breathe', showcase( { ...still, card_motion: 'breathe', motion_beat: { size: 2 } } ) );
+	const flyEls = showcase( { ...still, card_motion: 'flyin', motion_fly_time: { size: 0.6 } } );
+	flyEls.unshift( { id: id(), elType: 'container', settings: { min_height: { unit: 'px', size: 1400 } }, elements: [] } );
+	const flyin = page( 'Device showcase fly in', flyEls );
+
 	const browser = await chromium.launch( existsSync( '/opt/pw-browsers/chromium' ) ? { executablePath: '/opt/pw-browsers/chromium', args: [ '--no-sandbox' ] } : {} );
 	const errors = [];
 
@@ -267,6 +278,89 @@ async function main() {
 			await ctx.close();
 		}
 
+		// ------------------------------------------------------------ the site, Card Motion (0.189.0)
+		/** Each card's centre from the device's, in parts of the device's half size, its angle, and its motion. */
+		const motion = ( tab ) => tab.evaluate( () => {
+			const root = document.querySelector( '.rf-ds' );
+			const d = root.querySelector( '.rf-ds__device' ).getBoundingClientRect();
+			const cx = d.left + ( d.width / 2 );
+			const cy = d.top + ( d.height / 2 );
+			return { cls: root.className, cards: [ ...root.querySelectorAll( '.rf-fc > .e-con' ) ].map( ( el ) => {
+				const r = el.getBoundingClientRect();
+				const u = ( r.left + ( r.width / 2 ) - cx ) / ( d.width / 2 );
+				const v = ( r.top + ( r.height / 2 ) - cy ) / ( d.height / 2 );
+				const hit = document.elementFromPoint( r.left + ( r.width / 2 ), r.top + ( r.height / 2 ) );
+				return { r: Math.hypot( u, v ), a: ( ( Math.atan2( v, u ) * 180 / Math.PI ) + 360 ) % 360, mx: el.style.getPropertyValue( '--rf-ds-mx' ), my: el.style.getPropertyValue( '--rf-ds-my' ), ms: Number( el.style.getPropertyValue( '--rf-ds-ms' ) || 1 ), z: el.style.zIndex, onTop: el.contains( hit ), behind: !! hit?.closest( '.rf-ds__device' ), pos: getComputedStyle( el ).position };
+			} ) };
+		} );
+		const gap = ( a, b ) => Math.abs( ( ( b - a + 540 ) % 360 ) - 180 );
+
+		( { pg, ctx } = await at( circle.url, 1280 ) );
+		let m1 = await motion( pg );
+		const spaced = m1.cards.map( ( c, i ) => gap( c.a, m1.cards[ ( i + 1 ) % 3 ].a ) );
+		check( 'motion', 'Circle: the cards sit on a ring round the device (125% of its size), evenly spaced', m1.cards.every( ( c ) => near( c.r, 1.25, 0.06 ) ) && spaced.every( ( g ) => near( g, 120, 4 ) ) && /rf-ds--motion-circle/.test( m1.cls ), JSON.stringify( { m1, spaced } ) );
+		await shot( pg, 'motion-circle.png' );
+		await pg.waitForTimeout( 1000 );
+		let m2 = await motion( pg );
+		const moved = m1.cards.map( ( c, i ) => ( ( m2.cards[ i ].a - c.a + 360 ) % 360 ) );
+		check( 'motion', 'Circle: they travel round, clockwise, about 30 degrees a second for a 12 s turn', moved.every( ( a ) => a > 15 && a < 50 ), JSON.stringify( moved ) );
+		// The mouse on a card stops the ring.
+		await pg.mouse.move( ...( await pg.evaluate( () => {
+			const r = document.querySelector( '.rf-fc > .e-con' ).getBoundingClientRect();
+			return [ r.left + ( r.width / 2 ), r.top + ( r.height / 2 ) ];
+		} ) ) );
+		await pg.waitForTimeout( 200 );
+		m1 = await motion( pg );
+		await pg.waitForTimeout( 700 );
+		m2 = await motion( pg );
+		check( 'motion', 'Circle: it stops while a card is pointed at', m1.cards.every( ( c, i ) => gap( c.a, m2.cards[ i ].a ) < 2 ), JSON.stringify( [ m1.cards.map( ( c ) => c.a ), m2.cards.map( ( c ) => c.a ) ] ) );
+		await ctx.close();
+
+		( { pg, ctx } = await at( orbit.url, 1280 ) );
+		m1 = await motion( pg );
+		const back = m1.cards.filter( ( c ) => '0' === c.z );
+		const front = m1.cards.filter( ( c ) => '2' === c.z );
+		check( 'motion', 'Orbit: cards at the back are smaller and behind the device, those in front full size and over it', back.length >= 1 && front.length >= 1 && back.every( ( c ) => c.ms < 0.9 && ( c.behind || ! c.onTop ) ) && front.every( ( c ) => c.ms > 0.8 && c.onTop ), JSON.stringify( m1.cards ) );
+		await shot( pg, 'motion-orbit.png' );
+		await ctx.close();
+
+		( { pg, ctx } = await at( parallax.url, 1280 ) );
+		await pg.mouse.move( 1270, 450 );
+		await pg.waitForTimeout( 900 );
+		m1 = await motion( pg );
+		const mxs = m1.cards.map( ( c ) => parseFloat( c.mx ) );
+		check( 'motion', 'Follow the mouse: with the mouse at the right, the cards move left, each by its own amount', mxs.every( ( x ) => x < -3 ) && new Set( mxs.map( ( x ) => Math.round( x ) ) ).size > 1, JSON.stringify( mxs ) );
+		await ctx.close();
+
+		for ( const [ name, url, read ] of [ [ 'Wave', wave.url, ( c ) => parseFloat( c.my ) ], [ 'Breathe', breathe.url, ( c ) => c.ms ] ] ) {
+			( { pg, ctx } = await at( url, 1280 ) );
+			const a = ( await motion( pg ) ).cards.map( read );
+			await pg.waitForTimeout( 500 );
+			const b = ( await motion( pg ) ).cards.map( read );
+			check( 'motion', `${ name }: the cards move one after another (not together) and keep moving`, 3 === new Set( a.map( ( x ) => x.toFixed( 2 ) ) ).size && a.some( ( x, i ) => Math.abs( x - b[ i ] ) > 0.005 ), JSON.stringify( { a, b } ) );
+			await ctx.close();
+		}
+
+		( { pg, ctx } = await at( flyin.url, 1280 ) );
+		m1 = await motion( pg );
+		check( 'motion', 'Fly out: before it is seen, the cards wait small behind the device', m1.cards.every( ( c ) => near( c.ms, 0.2, 0.01 ) && '0' === c.z && c.r < 0.1 ), JSON.stringify( m1.cards ) );
+		await pg.evaluate( () => document.querySelector( '.rf-ds' ).scrollIntoView( { block: 'center' } ) );
+		await pg.waitForTimeout( 1600 );
+		m2 = await motion( pg );
+		check( 'motion', 'Fly out: once seen, they fly to their own places and the device goes back under them', m2.cards.every( ( c ) => '' === c.mx && '' === c.z && c.r > 0.5 ) && ! /rf-ds--motion-flyin/.test( m2.cls ), JSON.stringify( m2 ) );
+		await ctx.close();
+
+		( { pg, ctx } = await at( circle.url, 390, { hasTouch: true, isMobile: true } ) );
+		m1 = await motion( pg );
+		check( 'motion', 'phone: cards one under another do not move (no motion, static)', m1.cards.every( ( c ) => '' === c.mx && 'static' === c.pos ) && ! /rf-ds--motion/.test( m1.cls ), JSON.stringify( m1 ) );
+		await shot( pg, 'motion-circle-phone.png' );
+		await ctx.close();
+
+		( { pg, ctx } = await at( circle.url, 1280, { reducedMotion: 'reduce' } ) );
+		m1 = await motion( pg );
+		check( 'motion', 'less motion asked for: the cards stay in their own places', m1.cards.every( ( c ) => '' === c.mx ), JSON.stringify( m1.cards ) );
+		await ctx.close();
+
 		// ------------------------------------------------------------ Edit Mode
 		const blank = page( 'Device showcase editor', [ { id: id(), elType: 'container', settings: { padding: { unit: 'px', top: '80', right: '60', bottom: '80', left: '420', isLinked: false } }, elements: [] } ] );
 		const ectx = await browser.newContext( { viewport: { width: 1500, height: 1000 } } );
@@ -410,6 +504,17 @@ async function main() {
 		check( 'editor', 'Main Container Height and Screen > Position show at once', near( es.height, 1100, 2 ) && '0% 50%' === es.pos, JSON.stringify( es ) );
 		await frame.locator( '.rf-ds' ).screenshot( { path: join( SHOTS, 'editor-slides.png' ) } );
 		await set( { ds_height: { unit: 'px', size: '' } } );
+
+		// Card Motion shows in the editor's preview at once, and stops when set back to None.
+		const edMotion = () => frame.evaluate( () => [ ...document.querySelectorAll( '.rf-ds .rf-fc > .e-con' ) ].map( ( el ) => el.style.getPropertyValue( '--rf-ds-mx' ) ) );
+		await set( { card_motion: 'circle' } );
+		const em1 = await edMotion();
+		await p.waitForTimeout( 600 );
+		const em2 = await edMotion();
+		check( 'editor', 'Card Motion: Circle moves the cards at once in the preview', em1.length > 0 && em1.every( ( v ) => '' !== v ) && em1.some( ( v, i ) => v !== em2[ i ] ), JSON.stringify( { em1, em2 } ) );
+		await frame.locator( '.rf-ds' ).screenshot( { path: join( SHOTS, 'editor-motion.png' ) } );
+		await set( { card_motion: '' } );
+		check( 'editor', 'Card Motion: None puts the cards back', ( await edMotion() ).every( ( v ) => '' === v ) );
 
 		await p.evaluate( () => refraction.changeDeviceMode( 'mobile' ) );
 		await p.waitForTimeout( 1500 );

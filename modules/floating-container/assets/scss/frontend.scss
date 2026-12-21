@@ -331,6 +331,19 @@
 	touch-action: pan-y;
 }
 
+// Card Motion (0.189.0): the script adds a move (--rf-ds-mx / --rf-ds-my) and a scale (--rf-ds-ms) to each card's own
+// floating and hover. Orbit and Fly out lift the device over the cards (z-index 1), so a card can pass behind it: the
+// script gives cards at the front 2 and those behind 0.
+.rf-ds .rf-fc > .e-con {
+	translate: calc(var(--rf-fc-x, 0px) + var(--rf-ds-mx, 0px)) calc(var(--rf-fc-y, 0px) + var(--rf-fc-lift-now) + var(--rf-ds-my, 0px));
+	scale: calc(var(--rf-fc-scale-now) * var(--rf-ds-ms, 1));
+}
+
+.rf-ds--motion-orbit .rf-ds__device,
+.rf-ds--motion-flyin .rf-ds__device {
+	z-index: 1;
+}
+
 // A card tied to another slide: hidden; it pops in with its slide (the item's own opacity and transform transitions).
 // `transform` is free (the floating and hover use translate, rotate and scale), and only set while hidden, so the
 // card's own Transform applies when shown. The script also marks it aria-hidden.

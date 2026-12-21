@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.188.0
+Stable tag: 0.189.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.189.0 =
+* Device Showcase > Card Motion: the floating cards move together. Circle around the device (an oval of the device's shape or a circle, evenly spaced or each at its own distance, clockwise or not, stopping while a card is pointed at), Orbit with depth (cards at the back grow smaller and pass behind the device), Follow the mouse (each card at its own depth), Wave and Breathe (one card after another), and Fly out from the device the first time the section is seen.
+* It adds to each card's own Floating, shows at once in the editor's preview, runs only while the cards are around the device (not one under another on phones), pauses off screen, and never runs for visitors who ask for less motion.
 
 = 0.188.0 =
 * Device Showcase is a slideshow: Content > Slides gives each slide its own screen picture and background. The screens slide in like an app, fade, zoom or change at once (Slideshow > Screen Change), with dots under the device, arrows at its sides, a tap or a swipe on the screen, and Play By Itself.

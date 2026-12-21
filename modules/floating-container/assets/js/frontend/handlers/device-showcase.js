@@ -1,4 +1,5 @@
 import FloatingContainer from './floating-container';
+import CardMotion from './card-motion';
 
 /**
  * Device Showcase (0.188.0): Floating Container's cards and floating, plus a slideshow.
@@ -8,6 +9,10 @@ import FloatingContainer from './floating-container';
  * number, 0 for every slide): it pops in with that slide (.rf-ds-off while hidden). The dots, the arrows, a tap on the
  * screen or a swipe across it change the slide; the arrow keys too, on a dot. Play By Itself moves on every few
  * seconds, paused while pointed at or used, off screen or in a hidden tab, never for reduced motion.
+ *
+ * Card Motion (0.189.0, card-motion.js): the cards move together round the device, with the mouse, in a wave or out
+ * from behind the device; it starts again when a Card Motion setting changes, and when the size changes (the cards
+ * may go one under another).
  *
  * The editor's preview: it plays until you pick a slide; opening a slide's row in the panel shows that slide, and so
  * does opening a card's row or choosing the card (in the Navigator): the card's slide.
@@ -295,16 +300,82 @@ export default class DeviceShowcase extends FloatingContainer {
 		}
 	}
 
+	// ---------------------------------------------------------------- card motion
+
+	isMotionKey( key ) {
+		return 'card_motion' === key || 0 === key.indexOf( 'motion_' );
+	}
+
+	/**
+	 * Start the Card Motion again, once however many changes arrive together.
+	 *
+	 * @param {boolean} fresh A setting changed (the fly-in plays again), not only the size.
+	 */
+	restartMotion( fresh ) {
+		this.motionFresh = this.motionFresh || fresh;
+		window.clearTimeout( this.motionTimer );
+		this.motionTimer = window.setTimeout( () => {
+			this.motion?.start( this.motionFresh );
+			this.motionFresh = false;
+		}, fresh ? 30 : 150 );
+	}
+
+	startMotion() {
+		this.motion = new CardMotion( this );
+		this.motion.start();
+
+		const root = this.root();
+		let width = root?.offsetWidth;
+
+		if ( root && window.ResizeObserver ) {
+			this.motionRo = new ResizeObserver( () => {
+				if ( root.offsetWidth !== width ) {
+					width = root.offsetWidth;
+					this.restartMotion( false );
+				}
+			} );
+			this.motionRo.observe( root );
+		}
+
+		// Undo, redo and scripts change settings without the panel (onElementChange hears only the panel).
+		const settings = this.isEdit && this.editor()?.refraction.getContainer( this.getID() )?.settings;
+
+		if ( settings ) {
+			this.motionSettings = settings;
+			this.onMotionSettings = ( model ) => {
+				if ( Object.keys( model.changed || {} ).some( ( key ) => this.isMotionKey( key ) ) ) {
+					this.restartMotion( true );
+				}
+			};
+			settings.on( 'change', this.onMotionSettings );
+		}
+	}
+
+	onElementChange( propertyName ) {
+		super.onElementChange( propertyName );
+
+		if ( this.isMotionKey( propertyName ) ) {
+			this.restartMotion( true );
+		}
+	}
+
 	// ---------------------------------------------------------------- life
 
 	onInit( ...args ) {
 		super.onInit( ...args );
 		// In Edit Mode the cards are drawn just after the widget.
-		this.slideTimer = window.setTimeout( () => this.bindSlideshow(), this.isEdit ? 300 : 0 );
+		this.slideTimer = window.setTimeout( () => {
+			this.bindSlideshow();
+			this.startMotion();
+		}, this.isEdit ? 300 : 0 );
 	}
 
 	onDestroy() {
 		window.clearTimeout( this.slideTimer );
+		window.clearTimeout( this.motionTimer );
+		this.motion?.stop();
+		this.motionRo?.disconnect();
+		this.motionSettings?.off( 'change', this.onMotionSettings );
 		window.clearTimeout( this.playTimer );
 		( this.unbinds || [] ).forEach( ( fn ) => fn() );
 		this.slideIo?.disconnect();
