@@ -54,6 +54,11 @@ Hook patterns: the shared stacks are `common` (widgets), `container`, `section`,
 - Read `widget-features.md` before writing a widget, and run `scripts/check-part-coverage.php` after (`lessons.md` 0.192.1, `widget-features.md`).
 - Do not stop to ask what to do next: decide, build, verify, report (CLAUDE.md).
 
+**Plain containers (owner's rule, 0.192.3)**
+- The containers a nested widget puts in by itself (its default items, a new item, its roles such as Heading/Footer) start plain: no background, border, corners, shadow, padding, min height, hover or entrance/reveal animation. People design them. Only layout goes in (`content_width`, direction, alignment, gap, width, position and offsets), plus zero padding or room the widget's own overlay needs, written down in `scripts/check-plain-containers.php` (`$allowed`; Showcase Wheel's thumbnail room is the one entry).
+- `scripts/check-plain-containers.php` (WP-CLI `eval-file`) walks every `Widget_Nested_Base` widget's `defaults.elements`, `new_item_elements` and `role_elements` and fails on a decorative setting. Run it after touching any `*_container()` builder.
+- Changing a child-container default changes only new widgets and new items (old pages keep the settings saved in them). A widget control's default, or the widget stylesheet, changes every saved page: the frames some widgets draw around their slots (Pin Board's note card, Focus Stack's slide card, Image Stack's card colour) are widget styles, with their own Style controls, and were left as they are.
+
 **Tabs and naming**
 - Content = what it shows and how it behaves; Style = how it looks, including Reveal animation and Hover animation; Advanced = place, visibility, code (`settings-tabs.md`). A motion that is part of how the element works stays on Content; decorative motion goes on Style.
 - A widget's own entrance goes in a Style section with `rf_reveal_part => true`, and starts at None/off. Shaping controls (duration, repeat, stagger) may have defaults (`settings-tabs.md`).
@@ -127,6 +132,9 @@ Hook patterns: the shared stacks are `common` (widgets), `container`, `section`,
 ---
 
 ## 3. Checks to run
+
+Static, on a test site: `scripts/check-plain-containers.php` (default containers start plain), `scripts/check-part-coverage.php`, `scripts/map-widget-settings.php`.
+
 
 All browser checks use `--site DIR --port N` on a SQLite test site (`PORT=8777 bash scripts/setup-menu-test-site.sh /tmp/some-site`, install `dist/refraction.zip`, start the server in its own call: `PHP_CLI_SERVER_WORKERS=4 nohup php -S 127.0.0.1:8777 -t /tmp/some-site/wordpress &`). Never put `php -S` in the same command as setup or a check. Playwright and Chromium come from `/opt/pw-browsers`; do not run `playwright install`.
 

@@ -293,4 +293,11 @@ Things that went wrong once and how to get them right the first time. Read this 
   is registered for `content-text.default`).
 - Staggered icon animations need the core markup's `--i` on each icon (its place in its list), counted per list when a
   widget prints several lists.
-
+- Owner's rule (0.192.3): a widget's own child containers (default items, new items, roles) start plain, with no
+  background, border, corners, shadow, padding, min height, hover or reveal animation; people style them.
+  `scripts/check-plain-containers.php` fails on any decorative key. The defaults live in each widget's
+  `*_container()` builder; `Widget_Nested_Base::get_initial_config()` hands them to the editor as `defaults.elements`,
+  `new_item_elements` and `role_elements`.
+- A child-container default is saved into the page when the widget is added, so changing it leaves old pages alone.
+  A control's `default` or a widget stylesheet is applied at render time and changes every saved page: weigh that
+  before "cleaning up" a widget-level look.

@@ -616,7 +616,7 @@ async function main() {
 		}, w );
 		await p.waitForTimeout( 800 );
 		ed = await edState();
-		check( 'editor', 'Add Slide gives a fourth slide with its Content container and a background, and the preview a fourth slot and thumbnail', 4 === added.count && 'Content' === added.inner && !! added.background && 4 === ed.slots && ed.filled && 4 === ed.thumbs, JSON.stringify( { added, ed } ) );
+		check( 'editor', 'Add Slide gives a fourth slide with its Content container and no background of its own (plain, 0.192.3), and the preview a fourth slot and thumbnail', 4 === added.count && 'Content' === added.inner && ! added.background && 4 === ed.slots && ed.filled && 4 === ed.thumbs, JSON.stringify( { added, ed } ) );
 		await frame.evaluate( () => {
 			const s = document.createElement( 'style' );
 			s.textContent = '.refraction-element-overlay, .refraction-editor-element-settings { display: none !important; }';

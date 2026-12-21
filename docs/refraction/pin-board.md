@@ -1,7 +1,7 @@
 # Pin Board (0.143.0)
 
 `modules/pin-board`: notes pinned to a board, a nested widget (like Timeline and Connector). Each note is a white card
-(`.rf-pb__note`, the slot) with a pin, holding the note's own container (a pastel panel to start: its number, a title,
+(`.rf-pb__note`, the slot) with a pin, holding the note's own container (plain to start since 0.192.3, with no paper colour, corners or padding of its own: its number, a title,
 a few words). Notes tilt a little (each its own Tilt, or -5, 4, -3, 5, -4, 3 degrees in turn) and take a pin colour
 (their own, or orange, blue and purple in turn).
 

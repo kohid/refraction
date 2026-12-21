@@ -171,7 +171,7 @@ Do not read `modules/*` as proof for a rule that is only in lessons.md. Read bot
 - Settings: Image; Hotspots (repeater `hotspots`: Name, Marker Text, **Container Instead Of Text** (`tip_container`), Tooltip Text, Link and Link Text, Tooltip Side, Horizontal and Vertical Position in % with separate tablet and phone positions). Style: Marker, Tooltip. Trigger is click, hover/focus or always visible; optional pulse.
 - Nested details:
   - The repeater is the plain `REPEATER` control, not `Control_Nested_Repeater`.
-  - `tip_container()` builds each item's child: an empty white card (padding 16, radius 8, shadow); `get_default_children_container_placeholder_selector()` is `.refraction-hotspot__slot`; `new_items_like_defaults()` is true.
+  - `tip_container()` builds each item's child: an empty, plain container (0.192.3; until then a white card with padding 16, radius 8, shadow); `get_default_children_container_placeholder_selector()` is `.refraction-hotspot__slot`; `new_items_like_defaults()` is true.
   - The constructor adds an empty locked container for each saved item that has none, because Hotspots saved before 0.182.0 have items but no containers. Pad `$data['elements']` before `parent::__construct`.
   - Every item keeps a slot in the tooltip; a text tooltip hides it.
 - Drawn: `content_template()` in the editor plus PHP `render()`; handler `hotspot.js`; editor JS `assets/js/editor/hotspot/*` (registered in `module.php` with dependency `nested-elements`).

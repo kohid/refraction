@@ -38,7 +38,6 @@ class Pin_Board extends Widget_Nested_Base {
 
 	/** The set the notes take in turn when they have no colour or tilt of their own. */
 	const PINS = [ '#F2643B', '#3B6CF2', '#8B5CF6' ];
-	const PAPERS = [ '#FDEBDF', '#E4E9FE', '#F2E5FD' ];
 	const TILTS = [ -5, 4, -3, 5, -4, 3 ];
 
 	public function get_name() {
@@ -90,10 +89,6 @@ class Pin_Board extends Widget_Nested_Base {
 				'_title' => sprintf( __( 'Note #%d', 'refraction' ), $index ),
 				'content_width' => 'full',
 				'flex_gap' => [ 'unit' => 'px', 'size' => 6, 'column' => '6', 'row' => '6', 'isLinked' => true ],
-				'padding' => [ 'unit' => 'px', 'top' => '22', 'right' => '22', 'bottom' => '24', 'left' => '22', 'isLinked' => false ],
-				'background_background' => 'classic',
-				'background_color' => self::PAPERS[ ( $index - 1 ) % 3 ],
-				'border_radius' => [ 'unit' => 'px', 'top' => '14', 'right' => '14', 'bottom' => '14', 'left' => '14', 'isLinked' => true ],
 			],
 			'elements' => [
 				self::widget( 'heading', [ 'title' => sprintf( '%02d', $index ), 'header_size' => 'div', 'title_color' => $pin, 'typography_typography' => 'custom', 'typography_font_size' => [ 'unit' => 'px', 'size' => 30 ], 'typography_font_weight' => '400' ] ),
@@ -133,7 +128,6 @@ class Pin_Board extends Widget_Nested_Base {
 					'flex_direction' => 'column',
 					'flex_align_items' => 'center',
 					'flex_gap' => [ 'unit' => 'px', 'size' => 8, 'column' => '8', 'row' => '8', 'isLinked' => true ],
-					'padding' => [ 'unit' => 'px', 'top' => '8', 'right' => '8', 'bottom' => '8', 'left' => '8', 'isLinked' => true ],
 				],
 				'elements' => $elements,
 			];

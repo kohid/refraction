@@ -88,7 +88,7 @@ Facts that apply to all widgets:
   - **Slide controls:** button, icon and play sizes, gap, corners, border width, Normal and Hover colors (globals work), Play/Pause's own colors, ends opacity, count typography, current number color and weight, and a box (background, padding, border, corners, shadow).
   - **Reveal animation (own entrance, 0.121.0):** Animation (fade up, down, left, right; fade, zoom in, zoom out, blur, flip up, rise and turn), What appears (item then widgets inside, items as a whole, or only the widgets), Time between items, Time between the widgets in an item, Duration, Distance, Easing, Play every time.
 - **Children:**
-  - Nested containers, 3 to start, "Item #n". New items are empty containers (padding 20, 1px #D5D8DC outline, 12px corners, no min height) via `item_container()` and `new_items_like_defaults()`.
+  - Nested containers, 3 to start, "Item #n". New items are empty, plain containers (no padding, outline or corners since 0.192.3; no min height) via `item_container()` and `new_items_like_defaults()`.
   - Placeholder is the `.rf-dc` itself (`get_default_children_placeholder_selector`).
   - Old header/body/footer switches (0.174.0 to 0.179.0) are hidden controls kept so saved pages render the same.
   - Copying an item pastes it as a new item, not a widget.
@@ -332,7 +332,7 @@ Facts that apply to all widgets:
   - **Layout (r):** Steps in a row or one under another (phone default), Space For The Arrows, Arrow Along The Step %, Step Height.
   - **Arrows:** Line (dotted, dashed, solid, none), Head (chevron, triangle, double chevron, arrow in a circle, dot, icon, none), Icon, Arrow motion (flowing line, head nudging; not for reduced motion), Duration.
 - **Style tab:** Arrows: color, Line Thickness, Head Size, Space From The Steps (r), Circle Color, Arrow In The Circle.
-- **Children:** nested containers, 4 to start (`step_container( n )`: a white card with a number, title and text, "Step #n"). Placeholder is the container slot (`get_default_children_container_placeholder_selector`). Editor scripts live in `assets/js/editor/` (module, view, `connector-steps.js`), entry `connector-steps`.
+- **Children:** nested containers, 4 to start (`step_container( n )`: a plain container with a number, title and text, "Step #n"). Placeholder is the container slot (`get_default_children_container_placeholder_selector`). Editor scripts live in `assets/js/editor/` (module, view, `connector-steps.js`), entry `connector-steps`.
 - **Drawing:**
   - PHP `render()` and `content_template()`.
   - No front-end handler: the arrow is absolutely placed in the middle of the gap, with `--rf-cs-cx/-cy/-rot` written per screen size. So no script is needed and Edit Mode shows it at once.
@@ -498,7 +498,7 @@ Facts that apply to all widgets:
   - **Notes:** Card Color, Padding, Corners, shadow, Pin Size.
   - **Lines (0.145.0):** color, thickness (r), opacity, dash length and gap (r), line ends, marker size, space from the notes, Leaves The Note At, Reaches The Next At, Layer.
 - **Children:**
-  - Nested containers, 5 numbered empty notes to start ("Note #n"). Each is a pastel panel container in a white card slot with a pin.
+  - Nested containers, 5 numbered empty notes to start ("Note #n"). Each is a plain container (since 0.192.3) in a white card slot with a pin.
   - A Heading and a Footer are optional rows with a role. `get_default_role_elements()` fills them. A toggle in Edit Mode adds or removes the row and puts the container where the row went.
   - Placeholder is the container slot.
 - **Drawing:**

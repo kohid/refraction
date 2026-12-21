@@ -643,7 +643,7 @@ async function main() {
 			return { items: items.length, rows: tops.length, scrolls: list.scrollWidth > list.clientWidth + 2, outline: getComputedStyle( items[ items.length - 1 ] ).borderTopStyle };
 		} );
 		let ed = await edLayout();
-		check( 'editor', 'and the preview shows them in a row of three, outlined', 3 === ed.items && 1 === ed.rows && 'solid' === ed.outline, JSON.stringify( ed ) );
+		check( 'editor', 'and the preview shows them in a row of three, plain (no outline of their own, 0.192.3)', 3 === ed.items && 1 === ed.rows && 'none' === ed.outline, JSON.stringify( ed ) );
 		await frame.locator( '.rf-dc' ).screenshot( { path: join( SHOTS, 'editor.png' ) } );
 
 		await p.evaluate( () => {
@@ -664,7 +664,7 @@ async function main() {
 			return { count: el.children.length, border: last.model.get( 'settings' ).get( 'border_border' ), minHeight: ( last.model.get( 'settings' ).get( 'min_height' ) || {} ).size || 0, inside: last.children.length };
 		} );
 		ed = await edLayout();
-		check( 'editor', 'Add Item gives a fourth container like the others (outline), empty and with no minimum height, and the preview shows it', 4 === added.count && 'solid' === added.border && 0 === added.minHeight && 0 === added.inside && 4 === ed.items, JSON.stringify( { added, ed } ) );
+		check( 'editor', 'Add Item gives a fourth container like the others: plain (no border, 0.192.3), empty and with no minimum height, and the preview shows it', 4 === added.count && ! added.border && 0 === added.minHeight && 0 === added.inside && 4 === ed.items, JSON.stringify( { added, ed } ) );
 
 		// 0.191.0: Slide In From: Left shows in the preview as soon as it is chosen.
 		const setDc = ( settings ) => p.evaluate( ( st ) => {

@@ -92,11 +92,6 @@ class Dynamic_Container extends Widget_Nested_Base {
 				/* translators: %d: Item index. */
 				'_title' => sprintf( __( 'Item #%d', 'refraction' ), $index ),
 				'content_width' => 'full',
-				'padding' => [ 'unit' => 'px', 'top' => '20', 'right' => '20', 'bottom' => '20', 'left' => '20', 'isLinked' => true ],
-				'border_border' => 'solid',
-				'border_width' => [ 'unit' => 'px', 'top' => '1', 'right' => '1', 'bottom' => '1', 'left' => '1', 'isLinked' => true ],
-				'border_color' => '#D5D8DC',
-				'border_radius' => [ 'unit' => 'px', 'top' => '12', 'right' => '12', 'bottom' => '12', 'left' => '12', 'isLinked' => true ],
 			],
 			'elements' => [],
 		];

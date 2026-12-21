@@ -7,7 +7,7 @@ widgets category. A list of containers laid out as a grid or as a row scrolling 
 ## Items
 
 - Every item is a container under the widget, the same as a Container, with all its settings (layout, background,
-  border, and any widgets inside). A new widget starts with three (Item #1 to #3, with room and a soft outline);
+  border, and any widgets inside). A new widget starts with three (Item #1 to #3, plain: no padding, outline or corners since 0.192.3);
   **Add Item** gives a new one like them (`new_items_like_defaults()`).
 - The list in the panel (`items`, a nested repeater) names them for the panel and the Navigator.
 
@@ -117,8 +117,8 @@ and there is more to see (hidden in the grid).
 
 ## Items are plain containers (0.180.0)
 
-A new item (`item_container()`) is an empty container with padding 20, a 1px #D5D8DC outline and 12px corners, and
-no minimum height: it is as tall as what is put in it. 0.174.0 to 0.179.0 put a Header, a Body and a Footer
+A new item (`item_container()`) is an empty, plain container (0.192.3: no padding, outline or corners; until then
+padding 20, a 1px #D5D8DC outline and 12px corners), with no minimum height: it is as tall as what is put in it. 0.174.0 to 0.179.0 put a Header, a Body and a Footer
 container in each item (CSS classes `rf-dc-head`, `rf-dc-body`, `rf-dc-foot`) with switches `use_header`,
 `use_footer` and `footer_bottom`. 0.180.0 removed those from new items and the switches from the panel (and
 `assets/js/editor/parts.js`); the three settings stay as HIDDEN controls with their selectors, and `frontend.scss`

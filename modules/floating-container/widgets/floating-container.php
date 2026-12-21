@@ -72,28 +72,19 @@ class Floating_Container extends Widget_Nested_Base {
 	];
 
 	/**
-	 * An item: a Container placed absolutely (its own Advanced > Position), looking like a floating card to start:
-	 * white, rounded, with a soft shadow. No Width or Min Height (0.183.0): it is the size of what it holds until the
-	 * person sets one; no hover look either, which the person sets (Style > Hover, or the item's Advanced > Motion
-	 * Effects: Entrance, Reveal, Hover animation).
+	 * An item: a plain Container placed absolutely (its own Advanced > Position). No background, corners, shadow or
+	 * padding (0.192.3, owner's rule: people design it), no Width or Min Height (0.183.0): it is the size of what it
+	 * holds until the person sets one; no hover look either, which the person sets (Style > Hover, or the item's
+	 * Advanced > Motion Effects: Entrance, Reveal, Hover animation).
 	 */
 	protected function item_container( int $index ): array {
 		[ $x, $y ] = static::STARTS[ ( $index - 1 ) % count( static::STARTS ) ];
-		$px = function ( $n ) {
-			return [ 'unit' => 'px', 'top' => (string) $n, 'right' => (string) $n, 'bottom' => (string) $n, 'left' => (string) $n, 'isLinked' => true ];
-		};
 
 		return [
 			'elType' => 'container',
 			'settings' => [
 				'_title' => sprintf( $this->get_default_children_title(), $index ),
 				'content_width' => 'full',
-				'padding' => $px( 24 ),
-				'background_background' => 'classic',
-				'background_color' => '#FFFFFF',
-				'border_radius' => $px( 18 ),
-				'box_shadow_box_shadow_type' => 'yes',
-				'box_shadow_box_shadow' => [ 'horizontal' => 0, 'vertical' => 20, 'blur' => 44, 'spread' => -14, 'color' => 'rgba(15,23,42,0.22)' ],
 				'position' => 'absolute',
 				'_offset_x' => [ 'unit' => '%', 'size' => $x ],
 				'_offset_y' => [ 'unit' => '%', 'size' => $y ],
@@ -119,7 +110,7 @@ class Floating_Container extends Widget_Nested_Base {
 		return '.rf-fc';
 	}
 
-	/** A new item starts like the first ones (placed, white, rounded, shadowed). */
+	/** A new item starts like the first ones (placed, plain). */
 	protected function new_items_like_defaults(): bool {
 		return true;
 	}

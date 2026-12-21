@@ -57,7 +57,7 @@ class Connector_Steps extends Widget_Nested_Base {
 
 	// ---------------------------------------------------------------- the steps
 
-	/** A step: a white card with its number, a title and a line of text, ready to change. */
+	/** A step: a plain container with its number, a title and a line of text, ready to change and to style. */
 	private function step_container( int $index ): array {
 		return [
 			'elType' => 'container',
@@ -66,12 +66,6 @@ class Connector_Steps extends Widget_Nested_Base {
 				'_title' => sprintf( __( 'Step #%d', 'refraction' ), $index ),
 				'content_width' => 'full',
 				'flex_gap' => [ 'unit' => 'px', 'size' => 8, 'column' => '8', 'row' => '8', 'isLinked' => true ],
-				'padding' => [ 'unit' => 'px', 'top' => '28', 'right' => '24', 'bottom' => '28', 'left' => '24', 'isLinked' => false ],
-				'background_background' => 'classic',
-				'background_color' => '#FFFFFF',
-				'border_radius' => [ 'unit' => 'px', 'top' => '16', 'right' => '16', 'bottom' => '16', 'left' => '16', 'isLinked' => true ],
-				'box_shadow_box_shadow_type' => 'yes',
-				'box_shadow_box_shadow' => [ 'horizontal' => 0, 'vertical' => 10, 'blur' => 30, 'spread' => 0, 'color' => 'rgba(17, 24, 39, 0.10)' ],
 			],
 			'elements' => [
 				[ 'elType' => 'widget', 'widgetType' => 'heading', 'settings' => [ 'title' => sprintf( '%02d', $index ), 'header_size' => 'div', 'typography_typography' => 'custom', 'typography_font_size' => [ 'unit' => 'px', 'size' => 44 ], 'typography_font_weight' => '300', 'title_color' => '#2563EB' ], 'elements' => [] ],

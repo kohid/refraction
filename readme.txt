@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.192.2
+Stable tag: 0.192.3
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.192.3 =
+* The containers our own widgets put in by themselves now start plain: no background, border, corners, shadow or padding, so you design them your way. This covers new Dynamic Container items, Floating Container and Device Showcase cards, Timeline entries, Connector steps, Pin Board notes and their Heading/Footer, Hotspot tooltips, Dynamic Tabs panels, Focus Stack parts and Showcase Wheel slides. Pages you already built keep their look.
+* A new check (`scripts/check-plain-containers.php`) keeps it that way.
 
 = 0.192.2 =
 * Fix: Dynamic Container's "Play when the page opens" now plays in Edit Mode, and starts whenever the row scrolls, also when it only scrolls later (items drawn after the widget in the editor, pictures or fonts arriving, a narrower window). Before, it decided once at start-up and often never played. Turning it off in the panel stops it at once; a visitor's own Pause still holds.

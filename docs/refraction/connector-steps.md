@@ -1,7 +1,7 @@
 # Connector: steps with arrows (0.142.0)
 
 `modules/connector-steps`: a nested widget (like Timeline). Steps in order, each a container to design (four to start:
-a white card with its number, a title and a line of text), with an arrow from each step to the next.
+plain containers, with no background, corners, shadow or padding since 0.192.3, each holding its number, a title and a line of text), with an arrow from each step to the next.
 
 - **Layout**, per screen size: in a row (arrows pointing right) or one under another (arrows pointing down; the phone
   default). Space For The Arrows (the gap between steps, where the arrow is drawn), Arrow Along The Step (%), Step

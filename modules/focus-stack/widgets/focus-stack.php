@@ -72,7 +72,6 @@ class Focus_Stack extends Widget_Nested_Base {
 			'settings' => $settings + [
 				'_title' => $title,
 				'content_width' => 'full',
-				'padding' => [ 'unit' => 'px', 'top' => '14', 'right' => '18', 'bottom' => '14', 'left' => '18', 'isLinked' => false ],
 			],
 			'elements' => $elements,
 		];
@@ -105,7 +104,7 @@ class Focus_Stack extends Widget_Nested_Base {
 					] ),
 					self::widget( 'heading', [ 'title' => __( 'Header', 'refraction' ), 'header_size' => 'p', 'title_color' => $muted ] + $small ),
 				] ),
-				self::part( __( 'Content', 'refraction' ), [ 'min_height' => [ 'unit' => 'px', 'size' => 180 ], 'flex_justify_content' => 'center' ], [
+				self::part( __( 'Content', 'refraction' ), [ 'flex_justify_content' => 'center' ], [
 					self::widget( 'heading', [
 						'title' => __( 'Content', 'refraction' ),
 						'header_size' => 'h4',

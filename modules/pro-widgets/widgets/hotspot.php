@@ -83,7 +83,7 @@ class Hotspot extends Widget_Nested_Base {
 		parent::__construct( $data, $args );
 	}
 
-	/** A marker's container: a white card, empty, ready for widgets. */
+	/** A marker's container: plain and empty, ready for widgets and for the person's own look. */
 	private static function tip_container( int $index ): array {
 		return [
 			'elType' => 'container',
@@ -92,12 +92,6 @@ class Hotspot extends Widget_Nested_Base {
 				'_title' => sprintf( __( 'Hotspot #%d', 'refraction' ), $index ),
 				'content_width' => 'full',
 				'flex_gap' => [ 'unit' => 'px', 'size' => 8, 'column' => '8', 'row' => '8', 'isLinked' => true ],
-				'padding' => [ 'unit' => 'px', 'top' => '16', 'right' => '16', 'bottom' => '16', 'left' => '16', 'isLinked' => true ],
-				'background_background' => 'classic',
-				'background_color' => '#FFFFFF',
-				'border_radius' => [ 'unit' => 'px', 'top' => '8', 'right' => '8', 'bottom' => '8', 'left' => '8', 'isLinked' => true ],
-				'box_shadow_box_shadow_type' => 'yes',
-				'box_shadow_box_shadow' => [ 'horizontal' => 0, 'vertical' => 6, 'blur' => 24, 'spread' => 0, 'color' => 'rgba(17,24,39,0.22)' ],
 			],
 			'elements' => [],
 		];
@@ -121,7 +115,7 @@ class Hotspot extends Widget_Nested_Base {
 		return '.refraction-hotspot__slot';
 	}
 
-	/** A new marker's container starts as the same white card. */
+	/** A new marker's container starts as plain. */
 	protected function new_items_like_defaults(): bool {
 		return true;
 	}

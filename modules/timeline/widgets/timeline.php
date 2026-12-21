@@ -63,7 +63,7 @@ class Timeline extends Widget_Nested_Base {
 
 	// ---------------------------------------------------------------- the entries
 
-	/** An entry: an empty container, as a white card to start from. */
+	/** An entry: an empty, plain container (no background, corners, shadow or padding: people design it). */
 	private function entry_container( int $index ): array {
 		return [
 			'elType' => 'container',
@@ -71,13 +71,6 @@ class Timeline extends Widget_Nested_Base {
 				/* translators: %d: Entry index. */
 				'_title' => sprintf( __( 'Entry #%d', 'refraction' ), $index ),
 				'content_width' => 'full',
-				'min_height' => [ 'unit' => 'px', 'size' => 120 ],
-				'padding' => [ 'unit' => 'px', 'top' => '20', 'right' => '20', 'bottom' => '20', 'left' => '20', 'isLinked' => true ],
-				'background_background' => 'classic',
-				'background_color' => '#FFFFFF',
-				'border_radius' => [ 'unit' => 'px', 'top' => '12', 'right' => '12', 'bottom' => '12', 'left' => '12', 'isLinked' => true ],
-				'box_shadow_box_shadow_type' => 'yes',
-				'box_shadow_box_shadow' => [ 'horizontal' => 0, 'vertical' => 8, 'blur' => 24, 'spread' => 0, 'color' => 'rgba(17, 24, 39, 0.10)' ],
 			],
 			'elements' => [],
 		];
@@ -101,7 +94,7 @@ class Timeline extends Widget_Nested_Base {
 		return '.rf-tl__item';
 	}
 
-	/** A new entry gets the same white card as the first ones. */
+	/** A new entry starts as plain as the first ones. */
 	protected function new_items_like_defaults(): bool {
 		return true;
 	}

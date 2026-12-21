@@ -325,11 +325,11 @@ async function main() {
 			$e.run( 'document/repeater/insert', { container: el, name: 'items', model: { item_title: 'Floating #4' } } );
 			await new Promise( ( r ) => setTimeout( r, 1500 ) );
 			const last = el.children[ el.children.length - 1 ];
-			return { count: el.children.length, pos: last.settings.get( 'position' ), bg: last.settings.get( 'background_color' ), title: last.settings.get( '_title' ) };
+			return { count: el.children.length, pos: last.settings.get( 'position' ), bg: last.settings.get( 'background_color' ), shadow: last.settings.get( 'box_shadow_box_shadow_type' ), radius: ( last.settings.get( 'border_radius' ) || {} ).top || '', title: last.settings.get( '_title' ) };
 		} );
 		await p.waitForTimeout( 400 );
 		e2 = await ed();
-		check( 'editor', 'Add Item gives a fourth placed, white container, floating with a grip', 4 === added.count && 'absolute' === added.pos && '#FFFFFF' === added.bg && 4 === e2.gripsShown && e2.y[ 3 ], JSON.stringify( { added, e2 } ) );
+		check( 'editor', 'Add Item gives a fourth placed, plain container (no background, shadow or corners, 0.192.3), floating with a grip', 4 === added.count && 'absolute' === added.pos && ! added.bg && ! added.shadow && ! added.radius && 4 === e2.gripsShown && e2.y[ 3 ], JSON.stringify( { added, e2 } ) );
 
 		await p.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( window.__fc ), settings: { float: 'sway', float_tilt: { unit: 'px', size: 0 } } } ) );
 		await p.waitForTimeout( 500 );

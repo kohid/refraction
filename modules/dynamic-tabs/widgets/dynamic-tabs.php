@@ -102,7 +102,6 @@ class Dynamic_Tabs extends Widget_Nested_Base {
 				'_title' => sprintf( __( 'Tab #%d', 'refraction' ), $index ),
 				'content_width' => 'full',
 				'flex_gap' => [ 'unit' => 'px', 'size' => 12, 'column' => '12', 'row' => '12', 'isLinked' => true ],
-				'padding' => [ 'unit' => 'px', 'top' => '24', 'right' => '0', 'bottom' => '0', 'left' => '0', 'isLinked' => false ],
 			],
 			'elements' => [
 				$widget( 'heading', [

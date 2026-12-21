@@ -73,10 +73,9 @@ class Showcase_Wheel extends Widget_Nested_Base {
 		return [ 'elType' => 'widget', 'widgetType' => $type, 'settings' => $settings, 'elements' => [] ];
 	}
 
-	/** A slide: its main container (a soft background to change) holding the Content container with an example. */
+	/** A slide: its main container (plain, with room for the thumbnails) holding the Content container with an example. */
 	private function slide_container( int $index ): array {
 		$names = [];
-		$tints = [ 1 => '#F2F4F7', 2 => '#F4F2EE', 3 => '#EEF3F1' ];
 		$name = $names[ $index ] ?? sprintf( /* translators: %d: Slide index. */ __( 'Slide %d', 'refraction' ), $index );
 
 		return [
@@ -89,8 +88,6 @@ class Showcase_Wheel extends Widget_Nested_Base {
 				'flex_align_items' => 'center',
 				'min_height' => [ 'unit' => 'px', 'size' => 460 ],
 				'padding' => [ 'unit' => 'px', 'top' => '40', 'right' => '40', 'bottom' => '110', 'left' => '40', 'isLinked' => false ],
-				'background_background' => 'classic',
-				'background_color' => $tints[ $index ] ?? '#F2F4F7',
 			],
 			'elements' => [
 				[
