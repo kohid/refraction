@@ -319,3 +319,16 @@ Things that went wrong once and how to get them right the first time. Read this 
   transition (from the theme or the kit) had just started from transparent, so the fill got a half-transparent colour
   on load and a fully transparent one after an editor change. Set `transition: none !important` inline before reading,
   then restore it. Check it in the editor, where the timing differs from the site: the site check passed throughout.
+
+## Converted sites are a different case (0.195.0)
+
+- Most live sites were moved from Elementor. Before trusting a local repro, call `get_site` and read `origin`: a
+  converted site keeps Elementor-era structure and settings and its other plugins. Two bugs only showed there:
+  Shape Mask "Clip background only" cards (inner containers inside a section) lost their picture on the site, because
+  lazy-loaded backgrounds are released on the outer `.e-con.e-parent` only, and the MCP `open_editor` link died on a
+  directory plugin that redirects `wp-login.php` to `/sign-in/`. Seed the test page like the live one (`get_page`),
+  with the section around the card, and copy the plugin behaviour (an mu-plugin) before calling a fix done.
+- Live Edit Mode: use `open_editor` (a private study copy when the account may not edit the page). A curl through
+  the proxy is signed in as the MCP account; a live CSS file fetched while someone edits can be the 404 page between
+  regenerations, so read the styles in a browser (`document.styleSheets`), not from one curl.
+

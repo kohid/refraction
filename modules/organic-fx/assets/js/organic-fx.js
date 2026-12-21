@@ -611,15 +611,18 @@ import { SHAPES } from './shapes-data';
 			}
 		};
 
-		// A lazy-loaded background image shows once the container gets e-lazyloaded: copy it again then.
-		if ( bgOnly && ! el.classList.contains( 'e-lazyloaded' ) && 'MutationObserver' in window ) {
+		// Lazy-loaded background images are held back until the outer section (.e-con.e-parent, the container itself
+		// or the one it sits in) gets e-lazyloaded; inner containers never get the class. Copy the background again then.
+		const section = el.closest( '.e-con.e-parent' ) || el;
+
+		if ( bgOnly && ! section.classList.contains( 'e-lazyloaded' ) && 'MutationObserver' in window ) {
 			m.lazy = new MutationObserver( () => {
-				if ( el.classList.contains( 'e-lazyloaded' ) ) {
+				if ( section.classList.contains( 'e-lazyloaded' ) ) {
 					m.lazy.disconnect();
 					m.refill();
 				}
 			} );
-			m.lazy.observe( el, { attributes: true, attributeFilter: [ 'class' ] } );
+			m.lazy.observe( section, { attributes: true, attributeFilter: [ 'class' ] } );
 		}
 
 		m.apply();

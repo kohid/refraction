@@ -27,6 +27,7 @@ function get_transient( $k ) { return $GLOBALS['rf_transients'][ $k ] ?? false; 
 function delete_transient( $k ) { unset( $GLOBALS['rf_transients'][ $k ] ); return true; }
 function wp_generate_password( $n = 12, $special = true ) { return substr( bin2hex( random_bytes( $n ) ), 0, $n ); }
 function site_url( $path = '' ) { return 'https://site.test/' . ltrim( $path, '/' ); }
+if ( ! function_exists( 'home_url' ) ) { function home_url( $path = '' ) { return 'https://site.test/' . ltrim( $path, '/' ); } }
 function add_query_arg( $key, $value, $url ) { return $url . ( false === strpos( $url, '?' ) ? '?' : '&' ) . $key . '=' . rawurlencode( $value ); }
 require $root . '/modules/ask-claude/classes/editor-login.php';
 
@@ -264,7 +265,7 @@ use Refraction\Modules\AskClaude\Classes\Editor_Login as EL;
 $url = EL::issue( 5, 21 );
 parse_str( (string) parse_url( $url, PHP_URL_QUERY ), $q );
 $token = $q['rf_editor_login'] ?? '';
-t( 'editor login: the link goes to wp-login.php with a long token, and the token itself is not stored', 0 === strpos( $url, 'https://site.test/wp-login.php?' ) && strlen( $token ) >= 32 && false === strpos( serialize( $GLOBALS['rf_transients'] ), $token ) );
+t( 'editor login: the link goes to the home address (not wp-login.php, which login-page plugins move) with a long token, and the token itself is not stored', 0 === strpos( $url, 'https://site.test/?' ) && strlen( $token ) >= 32 && false === strpos( serialize( $GLOBALS['rf_transients'] ), $token ) );
 t( 'editor login: the token redeems once, for its user and post', [ 'user' => 5, 'post' => 21 ] === EL::redeem( $token ) );
 t( 'editor login: a second use is refused', null === EL::redeem( $token ) );
 t( 'editor login: unknown and empty tokens are refused', null === EL::redeem( 'nope' ) && null === EL::redeem( '' ) );

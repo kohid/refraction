@@ -376,6 +376,27 @@ async function main() {
 		await q.screenshot( { path: join( SHOTS, 'panel-page.png' ), fullPage: true } );
 		await q.context().close();
 
+		// ---- Clip background only inside a section further down: lazy-loaded backgrounds are switched on for the
+		// outer section (it gets e-lazyloaded), so the card's picture must reach the shape once that section shows.
+		const pic = { id: 0, url: `${ BASE }/wp-content/plugins/refraction/assets/images/placeholder.png` };
+		const sect = ( id, els ) => ( { id, elType: 'container', isInner: false, settings: { min_height: { unit: 'px', size: 700 }, flex_direction: 'row' }, elements: els } );
+		const lazyCard = { id: 'lzc0001', elType: 'container', isInner: true, settings: { min_height: { unit: 'px', size: 300 }, width: { unit: '%', size: 48 }, background_background: 'classic', background_color: '#C8228E', background_image: pic, background_size: 'cover', background_repeat: 'no-repeat', rf_mask_mode: 'bg', rf_mask: 'blob-1', rf_mask_bg_color: '#141850' }, elements: [ hd( 'lzc0002', 'Card further down' ) ] };
+		const pL = page( 'Organic lazy card', [ sect( 'lzs0001', [] ), sect( 'lzs0002', [] ), sect( 'lzs0003', [] ), sect( 'lzs0004', [ lazyCard ] ) ] );
+		const lq = await ( await browser.newContext( { viewport: { width: 1280, height: 900 } } ) ).newPage();
+		watch( lq );
+		await lq.goto( pL.url );
+		await sleep( 1500 );
+		await lq.locator( '[data-id="lzc0001"]' ).scrollIntoViewIfNeeded();
+		await sleep( 1500 );
+		const lazy = await lq.evaluate( () => {
+			const el = document.querySelector( '[data-id="lzc0001"]' );
+			const f = el.querySelector( ':scope > .rf-ofx-fill' );
+			const cs = f && getComputedStyle( f );
+			return { section: el.closest( '.e-parent' ).classList.contains( 'e-lazyloaded' ), img: cs && cs.backgroundImage, color: cs && cs.backgroundColor, host: getComputedStyle( el ).backgroundImage };
+		} );
+		check( 'mode', 'Clip background only in a lazy-loaded section: once the section shows, the shape gets the card\'s picture over its Background Color, as in the editor', lazy.section && /placeholder\.png/.test( lazy.img || '' ) && 'rgb(20, 24, 80)' === lazy.color && 'none' === lazy.host, JSON.stringify( lazy ) );
+		await lq.context().close();
+
 		// ---- Grain: every texture, colour, size, fade, an uploaded texture, and a blob's grain
 		const TEX = [ 'film', 'speckle', 'chalk', 'brush', 'fibre', 'halftone', 'dispersion', 'strokes', 'splatter', 'scratches', 'tex-rough-ink' ];
 		const g = ( id, t, extra = {} ) => ( { id, elType: 'container', isInner: true, settings: { min_height: { unit: 'px', size: 170 }, width: { unit: '%', size: 23 }, background_background: 'classic', background_color: '#F4EFE6', rf_grain: 'yes', rf_grain_texture: t, rf_grain_amount: { size: 0.9 }, rf_grain_blend: 'normal', ...extra }, elements: [ w( id + 'h', 'heading', { title: t, header_size: 'h6' } ) ] } );

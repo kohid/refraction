@@ -53,6 +53,21 @@ Elementor, Elementor Pro and its add-ons.
   advanced settings (spacing, position, CSS classes, plus `rf-imported-widget rf-imported-<name>`). Without Elementor
   active, the HTML widget only names it. The notice and the Move page list these per page.
 
+## Converted or native (`Classes\Site_Origin`, 0.195.0)
+
+`Site_Origin::origin()` is `converted` when the site shows any trace of a move from Elementor: the options
+`refraction_migration_kit` (global styles brought over), `refraction_migration_templates`, `refraction_migration_site_options`,
+Elementor's own `elementor_active_kit`, or posts with `_refraction_migrated` / `_elementor_edit_mode`; otherwise
+`native`. `Site_Origin::report()` adds the conversion date, converted posts, whether Elementor is still active or its
+data left, the active plugins, the lazy-load setting and the login address (`login_moved` when another plugin moved
+it). The MCP `get_site` returns it as `origin`, so a session working on a live site knows at once which kind it is.
+
+A converted site carries what a native test site does not: the other builder's settings, its add-on and helper
+plugins (on the Inverness site a directory plugin sends `wp-login.php` to its own `/sign-in/` page), and pages whose
+structure came from the other builder (cards as inner containers in sections, older settings). Reproduce a live
+problem with the same plugins, settings and the page's own saved elements (`get_page`) before changing code. Tests:
+`eval-file scripts/test-converted-site.php`.
+
 ## Not moved
 
 Custom fonts and custom icon sets uploaded to Elementor (upload them again under Refraction > Custom Fonts / Custom

@@ -21,7 +21,9 @@ Modelled on Framify's Organic Shape panel, written for Refraction.
   restored exactly on teardown). Content, border and shadow stay whole. *Background Color* (`!important` on the fill,
   so it wins over the copied colour), *Overlay Color* / *Overlay Opacity* (`--rf-ov`, `--rf-ov-o`, painted by
   `.rf-ofx-fill::before`) are CSS only; Grain moves inside the fill so it is cut too. A lazy-loaded background is
-  copied again once the container gets `e-lazyloaded`; in the editor a background or `rf_mask*` change copies it again.
+  copied again once the outer section (`.e-con.e-parent`, the container itself or the one it sits in) gets
+  `e-lazyloaded` (0.195.0: an inner container never gets the class, so a card further down the page kept only its
+  Background Color on the site while the editor, which has no lazy loading, showed the picture); in the editor a background or `rf_mask*` change copies it again.
   A shape behind the content is the Deco Blob.
 - **Shape pickers**: a Built-in / Uploaded CHOOSE (`rf_mask_source`, `rf_blob_source`, shown as text tabs by a small
   editor stylesheet) over two VISUAL_CHOICE pickers with grey thumbnails: `rf_mask` / `rf_blob_shape` (built-in; the

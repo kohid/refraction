@@ -25,7 +25,7 @@ class Mcp_Tools {
 
 		return [
 			'get_format' => [ 'How to write Refraction elements (containers, widgets, setting values, group controls, responsive copies) and the content rules. Read it once before building.', [], 'format' ],
-			'get_site' => [ 'The site: Refraction version, address, the global colors and fonts (use them through __globals__), the page templates, the screen sizes, and the business details (Site Settings > Business Details, shown through __dynamic__ tags).', [], 'site' ],
+			'get_site' => [ 'The site: Refraction version, address, the global colors and fonts (use them through __globals__), the page templates, the screen sizes, the business details (Site Settings > Business Details, shown through __dynamic__ tags), and its origin (converted from the other builder or built with Refraction, with the plugins and settings it carries).', [], 'site' ],
 			'list_widgets' => [ 'Every widget that may be used: name - title (keywords) [holds containers].', [], 'widgets' ],
 			'get_widget_controls' => [ 'The settings of some widgets and/or "container", compact: name:type(allowed options), * when it has _tablet and _mobile copies; plus the fields of group controls and the settings every widget shares.', [ 'widgets' => [ 'type' => 'array', 'items' => $string ] ], 'controls', [ 'widgets' ] ],
 			'list_icons' => [ 'Refraction\'s own icons (Solar and Phosphor) whose names contain the words searched, with the value to use: {"value": "rf-solar rf-solar-<name>", "library": "solar-bold-duotone"} (styles bold-duotone, line-duotone, bold, linear, outline, broken) or {"value": "rf-ph rf-ph-<name>", "library": "phosphor-bold"} (weights regular, bold, fill, duotone, light, thin). Prefer them to Font Awesome.', [ 'search' => $string ], 'icons', [ 'search' ] ],
@@ -104,6 +104,9 @@ class Mcp_Tools {
 			'templates' => [ 'canvas' => 'Only the page content (no theme header or footer)', 'full-width' => 'Theme header and footer, content full width', 'default' => 'The theme\'s own page template' ],
 			'breakpoints' => self::breakpoints_list(),
 			'business' => self::business(),
+			'origin' => \Refraction\Modules\Migration\Classes\Site_Origin::report() + [
+				'use' => 'converted = moved from the other builder: it keeps that builder\'s settings, add-on plugins and older element data. Reproduce a problem on a test site with the same plugins and settings, and check the page\'s own saved elements (get_page), before changing code.',
+			],
 		];
 	}
 

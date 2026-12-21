@@ -314,8 +314,20 @@ async function main() {
 		const study = await openByLink( Number( home.id ) );
 		const study2 = JSON.parse( mcp( 'call', 'open_editor', JSON.stringify( { id: Number( home.id ) } ) ) );
 		check( 'mcp', 'open_editor: a page the account may not edit opens as a private draft copy with the same content, reused next time, and the page is untouched', study.loaded && study.link.study_copy_of === Number( home.id ) && study.link.post !== Number( home.id ) && /Bread, early/.test( study.text ) && study2.post === study.link.post && 'draft' === wp( [ 'post', 'get', String( study.link.post ), '--field=post_status' ] ).trim() && homeBefore === wp( [ 'post', 'meta', 'get', String( home.id ), '_refraction_data' ] ), JSON.stringify( study.link ) );
-		const forged = await ( await fetch( `${ BASE }/wp-login.php?rf_editor_login=${ 'x'.repeat( 48 ) }`, { redirect: 'manual' } ) ).status;
-		check( 'mcp', 'open_editor: a made-up token is refused', 403 === forged, forged );
+		const forged = await ( await fetch( `${ BASE }/?rf_editor_login=${ 'x'.repeat( 48 ) }`, { redirect: 'manual' } ) ).status;
+		const forgedOld = await ( await fetch( `${ BASE }/wp-login.php?rf_editor_login=${ 'x'.repeat( 48 ) }`, { redirect: 'manual' } ) ).status;
+		check( 'mcp', 'open_editor: a made-up token is refused (new and old link addresses)', 403 === forged && 403 === forgedOld, [ forged, forgedOld ] );
+		// 0.194.1: a site moved from Elementor kept a plugin that sends wp-login.php to its own sign-in page, and the
+		// link landed there signed out. The link no longer goes through wp-login.php.
+		const muDir = join( SITE, 'wordpress', 'wp-content', 'mu-plugins' );
+		mkdirSync( muDir, { recursive: true } );
+		writeFileSync( join( muDir, 'rf-test-moved-login.php' ), "<?php\nadd_action( 'init', function () { if ( 'wp-login.php' === ( $GLOBALS['pagenow'] ?? '' ) && empty( $_REQUEST['action'] ) ) { wp_safe_redirect( home_url( '/?page_id=0&sign-in=1' ) ); exit; } }, 1 );\nadd_filter( 'login_url', function () { return home_url( '/?sign-in=1' ); } );\n" );
+		try {
+			const moved = await openByLink( draft.id );
+			check( 'mcp', 'open_editor: still opens Edit Mode when another plugin moves the login page away from wp-login.php', moved.loaded && /Drafted over MCP/.test( moved.text ), JSON.stringify( moved.link ) );
+		} finally {
+			rmSync( join( muDir, 'rf-test-moved-login.php' ), { force: true } );
+		}
 		let replaceOther = '';
 		try {
 			mcp( 'call', 'save_draft', JSON.stringify( { id: Number( home.id ), title: 'x', elements: [ { elType: 'widget', widgetType: 'heading', settings: { title: 'y' } } ] } ) );

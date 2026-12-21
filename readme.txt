@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.194.0
+Stable tag: 0.195.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,12 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.195.0 =
+* Refraction now knows whether a site was moved from Elementor or built with Refraction from the start (Site Origin), from the traces a conversion leaves. Ask Claude and the MCP get_site report it, with what a moved site carries over: its plugins, whether Elementor or its data is still there, the lazy-load setting, and a login page moved by another plugin.
+* Fix: the Edit Mode link Claude asks for (MCP open_editor) works on sites where another plugin moves the login page. It went through wp-login.php and ended on that plugin's sign-in page, signed out; it now goes through the home address.
+* Fix: Shape Mask with Clip background only now shows the container's background picture on the published site when the container sits inside a section further down the page. Lazy-loaded backgrounds were released for the outer section only, so the shape kept just its Background Color on the site while the editor showed the picture.
+* Shape Mask: the Background Color setting now says that it sits under the background picture, and that Overlay Color colours over it.
 
 = 0.194.0 =
 * Fix: Shape Mask with Clip background only now follows the container's Background Color. Changing the colour in the editor no longer leaves the shape blank, and on load the shape shows the full colour (it was copied half-way through the container's colour transition).

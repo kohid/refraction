@@ -369,7 +369,7 @@ class Module extends BaseModule {
 
 		if ( ! $image ) {
 			$fill = '{{WRAPPER}} > .rf-ofx-fill';
-			$element->add_control( 'rf_mask_bg_color', [ 'label' => esc_html__( 'Background Color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $fill => 'background-color: {{VALUE}} !important;' ], 'separator' => 'before' ] + $bg );
+			$element->add_control( 'rf_mask_bg_color', [ 'label' => esc_html__( 'Background Color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $fill => 'background-color: {{VALUE}} !important;' ], 'separator' => 'before', 'description' => esc_html__( 'Fills the shape in place of the container\'s colour. It sits under the background image, so a picture set to Cover hides it; to colour over the picture use Overlay Color.', 'refraction' ) ] + $bg );
 			$element->add_control( 'rf_mask_overlay', [ 'label' => esc_html__( 'Overlay Color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $fill => '--rf-ov: {{VALUE}};' ], 'description' => esc_html__( 'Tints the clipped area, over the background and under the grain.', 'refraction' ) ] + $bg );
 			$element->add_control( 'rf_mask_overlay_opacity', [ 'label' => esc_html__( 'Overlay Opacity', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 0, 'max' => 1, 'step' => 0.05 ] ], 'default' => [ 'size' => 1 ], 'selectors' => [ $fill => '--rf-ov-o: {{SIZE}};' ] ] + $bg );
 		}

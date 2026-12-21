@@ -20,6 +20,10 @@ class Editor_Login {
 	const TTL = 120;
 
 	public static function register(): void {
+		// The link goes to the home address: login-page plugins (common on sites moved from another builder) send
+		// wp-login.php to their own sign-in page before login_init runs. On init, after post types are registered
+		// (edit_post needs them). Links that still name wp-login.php keep working where it is not moved.
+		add_action( 'init', [ self::class, 'handle' ], 1 );
 		add_action( 'login_init', [ self::class, 'handle' ] );
 	}
 
@@ -33,7 +37,7 @@ class Editor_Login {
 
 		set_transient( self::key( $token ), [ 'user' => $user_id, 'post' => $post_id, 'expires' => time() + self::TTL ], self::TTL );
 
-		return add_query_arg( self::PARAM, $token, site_url( 'wp-login.php' ) );
+		return add_query_arg( self::PARAM, $token, home_url( '/' ) );
 	}
 
 	/** @return array|null [ 'user' => int, 'post' => int ] once; null when unknown, used or expired. */
