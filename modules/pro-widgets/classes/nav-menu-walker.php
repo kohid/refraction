@@ -21,7 +21,11 @@ class Nav_Menu_Walker extends \Walker_Nav_Menu {
 
 	private int $top_count = 0;
 
-	public function __construct( string $indicator_html = '', int $split_at = 0, string $split_html = '' ) {
+	/** 'roll': the words are in a second span that rolls up. 'desc': descriptions, '' (none), 'sub' or 'all'. */
+	private array $look;
+
+	public function __construct( string $indicator_html = '', int $split_at = 0, string $split_html = '', array $look = [] ) {
+		$this->look = $look + [ 'roll' => false, 'desc' => '' ];
 		$this->indicator_html = $indicator_html;
 		$this->split_at = $split_at;
 		$this->split_html = $split_html;
@@ -46,7 +50,9 @@ class Nav_Menu_Walker extends \Walker_Nav_Menu {
 
 			++$this->top_count;
 		}
-		$has_children = in_array( 'menu-item-has-children', (array) $item->classes, true );
+		// Not past the last level shown (Submenu Levels): its button would open nothing.
+		$levels = (int) ( $args->depth ?? 0 );
+		$has_children = in_array( 'menu-item-has-children', (array) $item->classes, true ) && ( $levels < 1 || $depth + 1 < $levels );
 
 		$classes = [ 'refraction-nav-menu__item' ];
 		foreach ( (array) $item->classes as $class ) {
@@ -80,19 +86,37 @@ class Nav_Menu_Walker extends \Walker_Nav_Menu {
 			$attrs .= ' aria-current="page"';
 		}
 
-		$output .= '<a' . $attrs . '><span class="refraction-nav-menu__text">' . wp_kses_post( $title ) . '</span></a>';
+		$desc = 'all' === $this->look['desc'] || ( 'sub' === $this->look['desc'] && $depth > 0 ) ? trim( (string) $item->description ) : '';
+
+		$output .= '<a' . $attrs . '>' . $this->words( $title ) . ( '' !== $desc ? '<span class="refraction-nav-menu__desc">' . wp_kses_post( $desc ) . '</span>' : '' ) . '</a>';
 
 		if ( $has_children ) {
-			$label = sprintf(
-				/* translators: %s: menu item title */
-				__( 'Toggle submenu of %s', 'refraction' ),
-				wp_strip_all_tags( $title )
-			);
-			$output .= '<button type="button" class="refraction-nav-menu__subtoggle" aria-expanded="false" aria-label="' . esc_attr( $label ) . '"><span class="refraction-nav-menu__indicator' . ( '' !== $this->indicator_html ? ' refraction-nav-menu__indicator--icon' : '' ) . '" aria-hidden="true">' . $this->indicator_html . '</span></button>';
+			$output .= $this->toggle( $title );
 		}
 	}
 
 	public function end_el( &$output, $data_object, $depth = 0, $args = null ) {
 		$output .= '</li>';
+	}
+
+	private function words( string $title ): string {
+		$words = wp_kses_post( $title );
+
+		return '<span class="refraction-nav-menu__text">' . ( $this->look['roll'] ? '<span class="refraction-nav-menu__roll">' . $words . '</span>' : $words ) . '</span>';
+	}
+
+	/** The button that opens an item's submenu. */
+	private function toggle( string $title ): string {
+		/* translators: %s: menu item title */
+		$label = sprintf( __( 'Toggle submenu of %s', 'refraction' ), wp_strip_all_tags( $title ) );
+
+		return '<button type="button" class="refraction-nav-menu__subtoggle" aria-expanded="false" aria-label="' . esc_attr( $label ) . '"><span class="refraction-nav-menu__indicator' . ( '' !== $this->indicator_html ? ' refraction-nav-menu__indicator--icon' : '' ) . '" aria-hidden="true">' . $this->indicator_html . '</span></button>';
+	}
+
+	/** The item that takes in the ones that do not fit in the row (Layout > When It Does Not Fit); nav-menu.js fills it. */
+	public function more_item( string $name ): string {
+		$name = '' !== trim( $name ) ? esc_html( $name ) : esc_html__( 'More', 'refraction' );
+
+		return '<li class="refraction-nav-menu__item refraction-nav-menu__item--parent refraction-nav-menu__item--more"><a class="refraction-nav-menu__link" href="#">' . $this->words( $name ) . '</a>' . $this->toggle( $name ) . '<ul class="refraction-nav-menu__sub refraction-nav-menu__sub--depth-1"></ul></li>';
 	}
 }

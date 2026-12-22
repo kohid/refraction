@@ -50,7 +50,8 @@ Do not read `modules/*` as proof for a rule that is only in lessons.md. Read bot
 ### Nav Menu `refraction-nav-menu` — modules/pro-widgets/widgets/nav-menu.php
 - What it is: any WordPress menu as a horizontal, vertical or dropdown menu, with a hamburger collapse. Server-rendered through `Nav_Menu_Walker`. Handler `nav-menu.js`; CSS `widget-nav-menu`.
 - Settings:
-  - **Content > Menu**: Layout, Align Items, Submenu Levels, Submenu Indicator (none, chevron, caret, plus or a chosen icon; 0.41.0).
+  - **Content > Menu**: Submenu Levels, Submenu Indicator (none, chevron, caret, plus or a chosen icon; 0.41.0), Descriptions (0.202.0).
+  - **Content > Layout** (0.202.0): Layout (horizontal, vertical, columns, dropdown), Align Items, Items Width, When It Does Not Fit (More menu, swipe), Submenus Open (vertical, at the side), Submenu Columns, Between Items.
   - **Content > Mobile Menu**:
     - Collapse At (mobile, tablet or never), Button Label, Button Icon, Close Icon, Button Animation (x, spin, arrow-left, arrow-right, collapse, none).
     - Menu Panel (0.41.0), with Dropdown Width, Open Over Content, "Mobile menu opens with" (dropdown, slide from either side, full screen), Open Animation and Animation Duration.
@@ -60,7 +61,8 @@ Do not read `modules/*` as proof for a rule that is only in lessons.md. Read bot
     - Animation and Duration, plus a Visible switch per screen size (0.132.0).
     - Style has Before Scrolling and After Scrolling tabs (0.83.0; ids ending `_scrolled`, applied under `.is-scrolled`).
   - **Style**:
-    - Menu Items: Item hover effect (13 effects), Item hover motion, effect width, position, roundness and speed (0.55.0).
+    - Menu Box (0.202.0): background, blur, padding, border, corners and shadow behind the items.
+    - Menu Items: Item hover effect (19 effects; 0.202.0 added gliding, fills, wavy, Second color, Effect on the current page, Words on hover, The other items), Item hover motion, effect width, position, roundness and speed (0.55.0).
     - Submenu Icon, Submenu (its own hover effect and open animation), Hamburger Button (hover and click animations, 0.55.0), Collapsed Menu Panel.
 - Shared parts: none. The panel buttons are a hand-built repeater.
 - Preview: server render, so the editor shows the same walker markup.
@@ -74,7 +76,8 @@ Do not read `modules/*` as proof for a rule that is only in lessons.md. Read bot
   - Main-item effects apply to top-level items only; submenus have their own effect (before 0.55.0 the main effect leaked into submenus).
   - A widget in a sticky header relies on the panel floating over the page.
   - Z-index is `--refraction-nav-panel-z`.
-  - Checks: `check-nav-menu.mjs`, `check-nav-effects.mjs` (fresh site, it creates menu "Main"), `check-nav-brand.mjs`, `check-nav-current.mjs`, `check-iconbox-navpanel.mjs`.
+  - Rules for the full menu only go in the `rf-nav-full` mixin; animejs is loaded only for the settings that move (0.202.0).
+  - Checks: `check-nav-menu.mjs`, `check-nav-effects.mjs` (fresh site, it creates menu "Main"), `check-nav-brand.mjs`, `check-nav-current.mjs`, `check-iconbox-navpanel.mjs`, `check-nav-layouts.mjs` (0.202.0).
 
 ### Slides `refraction-slides` — widgets/slides.php
 - What it is: a hero slider on the bundled Swiper.

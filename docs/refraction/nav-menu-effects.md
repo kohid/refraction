@@ -86,3 +86,27 @@ brand, its logo and title transition over `--refraction-nav-brand-speed`.
   A view without its own choice takes the next larger view's.
 
 Check: `node scripts/check-nav-current.mjs --site DIR --port N`.
+
+## Layouts, and effects that move (0.202.0)
+
+- **Content > Layout**: Layout (Horizontal, Vertical, Columns, Dropdown), Align Items, Text (vertical, columns), Columns per
+  device, Items Width (`--fill-share`, `--fill-equal`), When It Does Not Fit (`--fit-more`, `--fit-swipe`), Submenus Open
+  (vertical: `--vsub-right`, `--vsub-left`), Submenu Columns, Between Items (`--sep-line|dot|slash|diamond`). Layout and Align
+  Items moved here from Menu with the same ids. **Content > Menu > Descriptions** shows the menu items' own descriptions.
+- **Style > Menu Box** (`menu_box`): the box behind the items; the opened hamburger panel keeps its own style.
+- All of it is written once, in the `rf-nav-full` mixin: only above Collapse At. A new rule for the full menu goes there, so the
+  hamburger menu has nothing to undo.
+- **More**: the walker's `more_item()` is in a `<template>`; `fitItems()` measures the items on one line and moves the ones past
+  the end into it. It puts them all back before it measures again (width of the parent, or the size of the first item, changed).
+  Not with the logo in the middle (two lists).
+- **Submenus stay on the screen** (`placeSubs()`): a top submenu moves over (`--refraction-nav-sub-shift`), one at the side goes to
+  the other side (`is-flipped`, `is-flipped-right`), and with no room at either side it opens in the list (`is-inline`).
+- **Item hover effect**: Line / Background that glides (one `li.refraction-nav-menu__glide` per list, moved with animejs, resting on
+  the current page's item), Fill from the bottom / side / center, Wavy Line; Second color; **Effect on the current page**
+  (Automatic is what each effect always did). **Words on hover**, **The other items**.
+- **Submenu**: Slide from the left / right, Pop, Out of a blur; Its items come in (also in Collapsed Menu Panel); Opening Speed;
+  Stays Open For.
+- animejs is enqueued by `load_animations()` only for the settings that need it, and read from `window.refractionVendors` when
+  used: a menu is on every page. In Edit Mode it is always there. Reduced motion: marks are there at once, letters stay still.
+
+Check: `node scripts/check-nav-layouts.mjs --site DIR --port N` (`--only layouts,hovers,phone,editor`).

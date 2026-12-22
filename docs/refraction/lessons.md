@@ -446,3 +446,18 @@ Things that went wrong once and how to get them right the first time. Read this 
 - Sass refuses a mixin inside a mixin (`_controls.scss` is one large mixin): declare it at the top of the file. Read the
   style build's exit code; when it fails the zip still packs, with the old styles.
 - `setup-menu-test-site.sh` keeps an existing folder's database: a check that needs an empty site needs a new folder.
+
+## Nav Menu: weight, room and pointers (0.202.0)
+
+- A `:not()` added to an existing selector makes it heavier and can beat an effect's own rule (Brackets changed on the current
+  page): write `:where( :not( ... ) )`. Compare pictures of saved widgets between the old and the new build; no check saw it.
+- `visibility: hidden` submenus still make the page wider than the screen: place them when the page loads, not on hover.
+- Replacing the DOM under a resting pointer fires `mouseenter` again: play a hover animation once per visit.
+- Clipping with `overflow: hidden` moves an inline-block's baseline; `clip-path: inset(0)` does not.
+- A theme's `button:not():not():not()` weighs three classes and a tag. Three classes and four tags win from it and still lose to
+  a widget's own style controls (four classes).
+- A script that is on every page reads animejs from `window.refractionVendors` when it needs it: an import takes it when the
+  file loads, which fails where the script was not enqueued.
+- Playwright's `fullPage` picture makes the window 1 px wide for a moment: wait before reading a style after it.
+- `check-pro-widgets.mjs` waited for a panel that the editor now opens closed: wait for `attached`.
+- PHP tests that call WordPress need `wp eval-file`; the first lines of the file say so.

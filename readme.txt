@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.201.0
+Stable tag: 0.202.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,14 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.202.0 =
+* Nav Menu: a Layout section. Columns (submenus always open), items that fill the row, a line, dot, slash or diamond between items, submenus in columns, and submenus that open to the side of a vertical menu.
+* Nav Menu: when the items do not fit, the rest can go in a "More" menu, or the row can be swiped.
+* Nav Menu: a box behind the items (background, glass blur, padding, border, corners, shadow), and menu item descriptions.
+* Nav Menu hover effects: a line or a background that glides from item to item, three fills, a wavy line, a second color; words that roll, jump, grow, move or tilt; the other items fade, blur or get smaller. The effect can show on the current page.
+* Nav Menu submenus: four more openings, items that come in one by one (also in the hamburger menu), opening speed, and a time they stay open.
+* Fixed: Pill and Background Fill without a color hid the words; an item lost its effect while the pointer was in its submenu; submenus and their submenus could open off the screen; with Top level only, arrows that opened nothing; some themes drew a dark box behind the submenu arrow.
 
 = 0.201.0 =
 * Number, Dropdown, Time, Date and Country have a Layout section with Show as. Number: buttons or a slider. Dropdown: a list with a search box, or buttons. Time: a dropdown of times, or buttons. Date: a row of days, or day, month and year lists. Country: buttons.

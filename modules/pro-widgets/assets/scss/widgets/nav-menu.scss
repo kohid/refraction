@@ -148,6 +148,17 @@
 		justify-content: flex-start;
 	}
 
+	// The Menu Box is the full menu's; the opened panel has its own.
+	&.refraction-nav-menu--box-yes .refraction-nav-menu__list {
+		padding: 0 !important;
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: none !important;
+		box-shadow: none !important;
+		-webkit-backdrop-filter: none !important;
+		backdrop-filter: none !important;
+	}
+
 	.refraction-nav-menu__item {
 		display: flex;
 		flex-wrap: wrap;
@@ -313,6 +324,19 @@
 	}
 }
 
+.refraction-nav-menu__desc {
+	display: block;
+	margin-top: 0.2em;
+	font-size: 0.82em;
+	font-weight: 400;
+	line-height: 1.4;
+	opacity: 0.7;
+}
+
+.refraction-nav-menu__sub .refraction-nav-menu__desc {
+	white-space: normal;
+}
+
 // Submenu toggle button + indicator.
 .refraction-nav-menu__subtoggle {
 	display: inline-flex;
@@ -329,6 +353,18 @@
 		outline: 2px solid currentColor;
 		outline-offset: -2px;
 	}
+}
+
+// A theme's button style (Twenty Twenty-One: button and three :not()) drew a dark box behind the arrow. Three classes and
+// the tags win from it, and still lose to Style > Submenu Icon (four classes).
+nav ul li > button.refraction-nav-menu__subtoggle.refraction-nav-menu__subtoggle.refraction-nav-menu__subtoggle {
+	min-width: 0;
+	min-height: 0;
+	padding: 0.5em;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	color: inherit;
 }
 
 .refraction-nav-menu__indicator {
@@ -389,7 +425,12 @@
 	opacity: 0;
 	visibility: hidden;
 	transform: var(--refraction-nav-sub-from, translateY(6px));
-	transition: opacity 0.2s ease, transform 0.25s ease, visibility 0s linear 0.25s;
+	filter: var(--refraction-nav-sub-filter, none);
+	transition:
+		opacity var(--refraction-nav-sub-speed, 200ms) ease var(--refraction-nav-sub-hold, 0ms),
+		transform var(--refraction-nav-sub-speed, 250ms) var(--refraction-nav-sub-ease, ease) var(--refraction-nav-sub-hold, 0ms),
+		filter var(--refraction-nav-sub-speed, 250ms) ease var(--refraction-nav-sub-hold, 0ms),
+		visibility 0s linear calc(var(--refraction-nav-sub-speed, 250ms) + var(--refraction-nav-sub-hold, 0ms));
 }
 
 .refraction-nav-menu__sub .refraction-nav-menu__sub {
@@ -413,6 +454,13 @@
 	opacity: 1;
 	visibility: visible;
 	transform: none;
+	filter: none;
+	transition-delay: 0s;
+}
+
+// Another item is open: the one that stays open for a while makes room at once.
+.refraction-nav-menu__item:hover ~ .refraction-nav-menu__item > .refraction-nav-menu__sub,
+.refraction-nav-menu__item:has(~ .refraction-nav-menu__item:hover) > .refraction-nav-menu__sub {
 	transition-delay: 0s;
 }
 
@@ -425,13 +473,17 @@
 	white-space: nowrap;
 }
 
-// Vertical layout: stacked, submenus expand inline.
+// Vertical layout: stacked, submenus expand inline, or open at the side (0.202.0).
 .refraction-nav-menu--layout-vertical {
 
 	.refraction-nav-menu__list {
 		flex-direction: column;
 		align-items: stretch;
 	}
+
+}
+
+.refraction-nav-menu--layout-vertical:where(:not(.refraction-nav-menu--vsub-right, .refraction-nav-menu--vsub-left)) {
 
 	.refraction-nav-menu__sub {
 		position: static;
@@ -462,6 +514,9 @@
 // text (the item padding sets --refraction-nav-link-pl / -pr), or --refraction-nav-pointer-width, placed by
 // --refraction-nav-pointer-pos (0 left, 0.5 center, 1 right).
 $rf-nav-top: "> .refraction-nav-menu .refraction-nav-menu__list > .refraction-nav-menu__item > .refraction-nav-menu__link";
+// The item, not only its link: the effect stays while the pointer is on its submenu or its arrow.
+$rf-nav-hover: "> .refraction-nav-menu .refraction-nav-menu__list > .refraction-nav-menu__item:hover > .refraction-nav-menu__link";
+$rf-nav-now: "> .refraction-nav-menu .refraction-nav-menu__list > :is(.current-menu-item, .current-menu-ancestor) > .refraction-nav-menu__link";
 $rf-nav-lines: ".refraction-nav-menu--fx-underline, .refraction-nav-menu--fx-overline, .refraction-nav-menu--fx-double, .refraction-nav-menu--fx-strike, .refraction-nav-menu--fx-highlight";
 $rf-nav-marks: ".refraction-nav-menu--fx-underline, .refraction-nav-menu--fx-overline, .refraction-nav-menu--fx-double, .refraction-nav-menu--fx-strike, .refraction-nav-menu--fx-highlight, .refraction-nav-menu--fx-dot, .refraction-nav-menu--fx-corners, .refraction-nav-menu--fx-brackets";
 
@@ -495,7 +550,7 @@ $rf-nav-marks: ".refraction-nav-menu--fx-underline, .refraction-nav-menu--fx-ove
 		width: var(--refraction-nav-w);
 		height: var(--refraction-nav-pointer-size);
 		border-radius: var(--refraction-nav-pointer-radius, 0);
-		background: var(--refraction-nav-pointer);
+		background: var(--refraction-nav-pointer-fill, var(--refraction-nav-pointer));
 		transform-origin: calc(var(--refraction-nav-pointer-pos, 0.5) * 100%) center;
 	}
 }
@@ -672,12 +727,14 @@ $rf-nav-marks: ".refraction-nav-menu--fx-underline, .refraction-nav-menu--fx-ove
 // Shown on hover, focus and on the current page.
 #{$rf-nav-marks} {
 
-	#{$rf-nav-top}:hover::before,
-	#{$rf-nav-top}:hover::after,
+	#{$rf-nav-hover}::before,
+	#{$rf-nav-hover}::after,
 	#{$rf-nav-top}:focus-visible::before,
 	#{$rf-nav-top}:focus-visible::after,
-	> .refraction-nav-menu .refraction-nav-menu__list > .current-menu-item > .refraction-nav-menu__link::before,
-	> .refraction-nav-menu .refraction-nav-menu__list > .current-menu-item > .refraction-nav-menu__link::after {
+	&:where(:not(.refraction-nav-menu--current-no)) > .refraction-nav-menu .refraction-nav-menu__list > .current-menu-item > .refraction-nav-menu__link::before,
+	&:where(:not(.refraction-nav-menu--current-no)) > .refraction-nav-menu .refraction-nav-menu__list > .current-menu-item > .refraction-nav-menu__link::after,
+	&.refraction-nav-menu--current-yes #{$rf-nav-now}::before,
+	&.refraction-nav-menu--current-yes #{$rf-nav-now}::after {
 		opacity: 1;
 		transform: none;
 	}
@@ -685,26 +742,49 @@ $rf-nav-marks: ".refraction-nav-menu--fx-underline, .refraction-nav-menu--fx-ove
 
 .refraction-nav-menu--fx-brackets {
 
-	#{$rf-nav-top}:hover::before,
-	#{$rf-nav-top}:hover::after,
+	#{$rf-nav-hover}::before,
+	#{$rf-nav-hover}::after,
 	#{$rf-nav-top}:focus-visible::before,
 	#{$rf-nav-top}:focus-visible::after,
-	> .refraction-nav-menu .refraction-nav-menu__list > .current-menu-item > .refraction-nav-menu__link::before,
-	> .refraction-nav-menu .refraction-nav-menu__list > .current-menu-item > .refraction-nav-menu__link::after {
+	&:where(:not(.refraction-nav-menu--current-no)) > .refraction-nav-menu .refraction-nav-menu__list > .current-menu-item > .refraction-nav-menu__link::before,
+	&:where(:not(.refraction-nav-menu--current-no)) > .refraction-nav-menu .refraction-nav-menu__list > .current-menu-item > .refraction-nav-menu__link::after,
+	&.refraction-nav-menu--current-yes #{$rf-nav-now}::before,
+	&.refraction-nav-menu--current-yes #{$rf-nav-now}::after {
 		transform: translateY(-50%);
 	}
 }
 
-// Effects on the item itself.
-.refraction-nav-menu--fx-framed #{$rf-nav-top} {
-	border: var(--refraction-nav-pointer-size) solid transparent;
-	border-radius: var(--refraction-nav-pointer-radius, 0);
-	transition: color var(--refraction-nav-pointer-speed, 200ms) ease, border-color var(--refraction-nav-pointer-speed, 200ms) ease;
+// Effects on the item itself; on the current page's item with Effect on the current page: Show.
+@mixin rf-nav-on {
 
-	&:hover,
-	&:focus-visible {
+	#{$rf-nav-hover},
+	#{$rf-nav-top}:focus-visible,
+	&.refraction-nav-menu--current-yes #{$rf-nav-now} {
+		@content;
+	}
+}
+
+.refraction-nav-menu--fx-framed {
+
+	#{$rf-nav-top} {
+		border: var(--refraction-nav-pointer-size) solid transparent;
+		border-radius: var(--refraction-nav-pointer-radius, 0);
+		transition: color var(--refraction-nav-pointer-speed, 200ms) ease, border-color var(--refraction-nav-pointer-speed, 200ms) ease;
+	}
+
+	@include rf-nav-on {
 		border-color: var(--refraction-nav-pointer);
 	}
+}
+
+// Filled effects write white on the color: without a chosen color it is dark, not the text's own (white on white).
+.refraction-nav-menu--fx-background,
+.refraction-nav-menu--fx-pill,
+.refraction-nav-menu--fx-fill-up,
+.refraction-nav-menu--fx-fill-side,
+.refraction-nav-menu--fx-fill-center,
+.refraction-nav-menu--fx-glide-box {
+	--refraction-nav-pointer: #1f2937;
 }
 
 .refraction-nav-menu--fx-background,
@@ -712,12 +792,11 @@ $rf-nav-marks: ".refraction-nav-menu--fx-underline, .refraction-nav-menu--fx-ove
 
 	#{$rf-nav-top} {
 		transition: color var(--refraction-nav-pointer-speed, 200ms) ease, background-color var(--refraction-nav-pointer-speed, 200ms) ease;
+	}
 
-		&:hover,
-		&:focus-visible {
-			background-color: var(--refraction-nav-pointer);
-			color: var(--refraction-nav-pointer-text, #fff);
-		}
+	@include rf-nav-on {
+		background-color: var(--refraction-nav-pointer);
+		color: var(--refraction-nav-pointer-text, #fff);
 	}
 }
 
@@ -729,21 +808,214 @@ $rf-nav-marks: ".refraction-nav-menu--fx-underline, .refraction-nav-menu--fx-ove
 	border-radius: 999px;
 }
 
-.refraction-nav-menu--fx-glow #{$rf-nav-top} {
-	transition: color var(--refraction-nav-pointer-speed, 250ms) ease, text-shadow var(--refraction-nav-pointer-speed, 250ms) ease;
+// Fills that grow over the item (0.202.0).
+.refraction-nav-menu--fx-fill-up,
+.refraction-nav-menu--fx-fill-side,
+.refraction-nav-menu--fx-fill-center {
 
-	&:hover,
-	&:focus-visible {
+	#{$rf-nav-top} {
+		isolation: isolate;
+		overflow: hidden;
+		border-radius: var(--refraction-nav-pointer-radius, 0);
+		transition: color var(--refraction-nav-pointer-speed, 300ms) ease;
+
+		&::before {
+			content: "";
+			position: absolute;
+			inset: 0;
+			z-index: -1;
+			background: var(--refraction-nav-pointer-fill, var(--refraction-nav-pointer));
+			transform: var(--refraction-nav-fill-from);
+			transform-origin: var(--refraction-nav-fill-at, center);
+			transition: transform var(--refraction-nav-pointer-speed, 350ms) var(--refraction-nav-pointer-ease);
+		}
+	}
+
+	@include rf-nav-on {
+		color: var(--refraction-nav-pointer-text, #fff);
+
+		&::before {
+			transform: none;
+		}
+	}
+}
+
+.refraction-nav-menu--fx-fill-up { --refraction-nav-fill-from: scaleY(0); --refraction-nav-fill-at: bottom; }
+.refraction-nav-menu--fx-fill-side { --refraction-nav-fill-from: scaleX(0); --refraction-nav-fill-at: left; }
+.refraction-nav-menu--fx-fill-center { --refraction-nav-fill-from: scaleX(0); }
+
+.refraction-nav-menu--fx-glow {
+
+	#{$rf-nav-top} {
+		transition: color var(--refraction-nav-pointer-speed, 250ms) ease, text-shadow var(--refraction-nav-pointer-speed, 250ms) ease;
+	}
+
+	@include rf-nav-on {
 		text-shadow: 0 0 0.5em var(--refraction-nav-pointer), 0 0 1.2em var(--refraction-nav-pointer);
 	}
 }
 
-.refraction-nav-menu--fx-lift #{$rf-nav-top} {
-	transition: color var(--refraction-nav-pointer-speed, 250ms) ease, translate var(--refraction-nav-pointer-speed, 250ms) var(--refraction-nav-pointer-ease);
+.refraction-nav-menu--fx-lift {
 
-	&:hover,
-	&:focus-visible {
+	#{$rf-nav-top} {
+		transition: color var(--refraction-nav-pointer-speed, 250ms) ease, translate var(--refraction-nav-pointer-speed, 250ms) var(--refraction-nav-pointer-ease);
+	}
+
+	@include rf-nav-on {
 		translate: 0 -0.2em;
+	}
+}
+
+// Wavy line under the words: drawn from left to right (0.202.0).
+.refraction-nav-menu--fx-wavy {
+
+	#{$rf-nav-top}::after {
+		--refraction-nav-inner: calc(100% - var(--refraction-nav-link-pl, 1em) - var(--refraction-nav-link-pr, 1em));
+		--refraction-nav-w: var(--refraction-nav-pointer-width, var(--refraction-nav-inner));
+		--refraction-nav-wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 8'%3E%3Cpath d='M0 4c3-4 9-4 12 0s9 4 12 0' fill='none' stroke='%23000' stroke-width='2.4'/%3E%3C/svg%3E");
+		content: "";
+		position: absolute;
+		left: calc(var(--refraction-nav-link-pl, 1em) + (var(--refraction-nav-inner) - var(--refraction-nav-w)) * var(--refraction-nav-pointer-pos, 0.5));
+		bottom: var(--refraction-nav-pointer-offset, 0.1em);
+		width: var(--refraction-nav-w);
+		height: calc(var(--refraction-nav-pointer-size) * 3);
+		background: var(--refraction-nav-pointer-fill, var(--refraction-nav-pointer));
+		-webkit-mask: var(--refraction-nav-wave) left center / auto 100% repeat-x;
+		mask: var(--refraction-nav-wave) left center / auto 100% repeat-x;
+		clip-path: inset(0 100% 0 0);
+		pointer-events: none;
+		transition: clip-path var(--refraction-nav-pointer-speed, 450ms) var(--refraction-nav-pointer-ease);
+	}
+
+	@include rf-nav-on {
+
+		&::after {
+			clip-path: inset(0);
+		}
+	}
+
+	&:where(:not(.refraction-nav-menu--current-no)) > .refraction-nav-menu .refraction-nav-menu__list > .current-menu-item > .refraction-nav-menu__link::after {
+		clip-path: inset(0);
+	}
+}
+
+// The line or background that glides from item to item (0.202.0): nav-menu.js moves it with animejs; it rests on the
+// current page's item. Behind the words, in front of the menu's box; only in the full menu.
+.refraction-nav-menu__glide {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 0;
+	display: none;
+	margin: 0;
+	border-radius: var(--refraction-nav-pointer-radius, 0);
+	background: var(--refraction-nav-pointer-fill, var(--refraction-nav-pointer));
+	list-style: none;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.refraction-nav-menu--fx-glide-line,
+.refraction-nav-menu--fx-glide-box {
+
+	.refraction-nav-menu__list {
+		position: relative;
+	}
+
+	#{$rf-nav-top},
+	.refraction-nav-menu__list > .refraction-nav-menu__item > .refraction-nav-menu__subtoggle {
+		position: relative;
+		z-index: 1;
+	}
+
+	#{$rf-nav-top},
+	.refraction-nav-menu__list > .refraction-nav-menu__item > .refraction-nav-menu__subtoggle {
+		transition: color var(--refraction-nav-pointer-speed, 250ms) ease;
+	}
+}
+
+.refraction-nav-menu--fx-glide-box {
+
+	.refraction-nav-menu__glide {
+		border-radius: var(--refraction-nav-pointer-radius, 999px);
+	}
+
+	.refraction-nav-menu__list > .is-glided > .refraction-nav-menu__link.refraction-nav-menu__link,
+	.refraction-nav-menu__list > .is-glided > .refraction-nav-menu__subtoggle {
+		color: var(--refraction-nav-pointer-text, #fff);
+	}
+}
+
+// The words themselves (0.202.0), with any of the effects above.
+.refraction-nav-menu--words-roll,
+.refraction-nav-menu--words-grow,
+.refraction-nav-menu--words-up,
+.refraction-nav-menu--words-side,
+.refraction-nav-menu--words-tilt {
+
+	#{$rf-nav-top} > .refraction-nav-menu__text {
+		display: inline-block;
+		transition: transform var(--refraction-nav-pointer-speed, 300ms) var(--refraction-nav-pointer-ease);
+	}
+}
+
+@each $name, $move in (grow: scale(1.1), up: translateY(-0.2em), side: translateX(0.3em), tilt: rotate(-4deg)) {
+
+	.refraction-nav-menu--words-#{$name} {
+
+		#{$rf-nav-hover} > .refraction-nav-menu__text,
+		#{$rf-nav-top}:focus-visible > .refraction-nav-menu__text {
+			transform: $move;
+		}
+	}
+}
+
+// Roll up: the words go out at the top while their copy (a shadow one line below) comes in.
+.refraction-nav-menu--words-roll {
+
+	#{$rf-nav-top} > .refraction-nav-menu__text {
+		// Not overflow: that would move the words off the line the arrow and the other menus stand on.
+		clip-path: inset(0);
+		line-height: 1.4;
+		white-space: nowrap;
+	}
+
+	.refraction-nav-menu__roll {
+		display: inline-block;
+		text-shadow: 0 1.4em 0 currentColor;
+		transition: transform var(--refraction-nav-pointer-speed, 350ms) var(--refraction-nav-pointer-ease);
+	}
+
+	// In submenus and descriptions the words stay still, without their copy.
+	.refraction-nav-menu__sub .refraction-nav-menu__roll {
+		text-shadow: none;
+	}
+
+	#{$rf-nav-hover} .refraction-nav-menu__roll,
+	#{$rf-nav-top}:focus-visible .refraction-nav-menu__roll {
+		transform: translateY(-1.4em);
+	}
+}
+
+.refraction-nav-menu__letter {
+	display: inline-block;
+	white-space: pre;
+}
+
+// The items the pointer is not on (0.202.0).
+@media (hover: hover) {
+
+	[class*="refraction-nav-menu--others-"] #{$rf-nav-top} {
+		transition: color 0.25s ease, background-color 0.25s ease, opacity 0.25s ease, filter 0.25s ease, scale 0.25s ease;
+	}
+
+	@each $name, $rule in (fade: (opacity: 0.4), blur: (filter: blur(2px), opacity: 0.6), small: (scale: 0.9)) {
+
+		.refraction-nav-menu--others-#{$name} .refraction-nav-menu__panel:has(.refraction-nav-menu__list > .refraction-nav-menu__item:hover) .refraction-nav-menu__list > .refraction-nav-menu__item:not(:hover) > .refraction-nav-menu__link {
+			@each $prop, $value in $rule {
+				#{$prop}: $value;
+			}
+		}
 	}
 }
 
@@ -1165,6 +1437,12 @@ $rf-nav-top-sub: ".refraction-nav-menu__list > .refraction-nav-menu__item > .ref
 .refraction-nav-menu--subanim-zoom { --refraction-nav-sub-from: scale(0.94); }
 .refraction-nav-menu--subanim-flip { --refraction-nav-sub-from: perspective(700px) rotateX(-75deg); }
 
+.refraction-nav-menu--subanim-from-left { --refraction-nav-sub-from: translateX(-16px); }
+.refraction-nav-menu--subanim-from-right { --refraction-nav-sub-from: translateX(16px); }
+.refraction-nav-menu--subanim-pop { --refraction-nav-sub-from: scale(0.7); --refraction-nav-sub-ease: cubic-bezier(0.34, 1.56, 0.64, 1); }
+.refraction-nav-menu--subanim-blur { --refraction-nav-sub-from: scale(1.03); --refraction-nav-sub-filter: blur(10px); }
+
+.refraction-nav-menu--subanim-pop .refraction-nav-menu__sub,
 .refraction-nav-menu--subanim-zoom .refraction-nav-menu__sub,
 .refraction-nav-menu--subanim-flip .refraction-nav-menu__sub {
 	transform-origin: top center;
@@ -1177,6 +1455,8 @@ $rf-nav-top-sub: ".refraction-nav-menu__list > .refraction-nav-menu__item > .ref
 
 #{$rf-nav-top-sub} {
 	margin-top: var(--refraction-nav-sub-offset, 0);
+	// Moved over by nav-menu.js when it would leave the screen.
+	translate: var(--refraction-nav-sub-shift, 0) 0;
 
 	// Keeps the hover while the pointer crosses the gap to the panel.
 	&::before {
@@ -1192,7 +1472,7 @@ $rf-nav-top-sub: ".refraction-nav-menu__list > .refraction-nav-menu__item > .ref
 .refraction-nav-menu--sub-align-center #{$rf-nav-top-sub} {
 	left: 50%;
 	right: auto;
-	translate: -50% 0;
+	translate: calc(-50% + var(--refraction-nav-sub-shift, 0px)) 0;
 }
 
 .refraction-nav-menu--sub-align-end #{$rf-nav-top-sub} {
@@ -1503,6 +1783,293 @@ $rf-nav-top-sub: ".refraction-nav-menu__list > .refraction-nav-menu__item > .ref
 	.is-brand-hidden .refraction-nav-menu__bar-brand {
 		max-width: 0;
 		margin-inline: calc(-0.5 * var(--refraction-nav-brand-gap, 24px));
+	}
+}
+
+// ---- Layouts of the full menu (0.202.0): above Collapse At only, so the hamburger menu needs none of it undone.
+@mixin rf-nav-full {
+
+	.refraction-nav-menu--bp-none {
+		@content;
+	}
+
+	@media (min-width: $screen-tablet-next) {
+
+		.refraction-nav-menu--bp-tablet {
+			@content;
+		}
+	}
+
+	@media (min-width: $screen-mobile-next) {
+
+		.refraction-nav-menu--bp-mobile {
+			@content;
+		}
+	}
+}
+
+@include rf-nav-full {
+
+	.refraction-nav-menu__glide {
+		display: block;
+	}
+
+	// Vertical and columns: where the words sit.
+	&:is(.refraction-nav-menu--layout-vertical, .refraction-nav-menu--layout-columns) .refraction-nav-menu__link {
+		text-align: var(--refraction-nav-text, start);
+	}
+
+	// Items fill the row.
+	&:is(.refraction-nav-menu--fill-share, .refraction-nav-menu--fill-equal) {
+
+		.refraction-nav-menu__list {
+			width: 100%;
+		}
+
+		.refraction-nav-menu__list > .refraction-nav-menu__item {
+			flex: 1 1 auto;
+			flex-wrap: nowrap;
+			text-align: center;
+		}
+
+		.refraction-nav-menu__sub {
+			text-align: start;
+		}
+	}
+
+	&.refraction-nav-menu--fill-equal .refraction-nav-menu__list > .refraction-nav-menu__item {
+		flex-basis: 0;
+	}
+
+	// One line to swipe.
+	&.refraction-nav-menu--fit-swipe {
+
+		.refraction-nav-menu__list {
+			flex-wrap: nowrap;
+			// Centered or at the end only while everything fits, or the first items could not be reached.
+			justify-content: safe var(--refraction-nav-align, flex-start) !important;
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+			scrollbar-width: none;
+
+			&::-webkit-scrollbar {
+				display: none;
+			}
+		}
+
+		.refraction-nav-menu__list > .refraction-nav-menu__item {
+			flex-shrink: 0;
+			white-space: nowrap;
+		}
+
+		.refraction-nav-menu__sub,
+		.refraction-nav-menu__subtoggle {
+			display: none;
+		}
+	}
+
+	// "More": the handler measures the items on one line.
+	&.refraction-nav-menu--fit-more .is-fitting .refraction-nav-menu__list {
+		flex-wrap: nowrap;
+
+		> .refraction-nav-menu__item {
+			flex-shrink: 0;
+
+			> .refraction-nav-menu__link {
+				white-space: nowrap;
+			}
+		}
+	}
+
+	// It takes the room its container has, never more.
+	&.refraction-nav-menu--fit-more,
+	&.refraction-nav-menu--fit-swipe {
+		min-width: 0;
+		max-width: 100%;
+	}
+
+	&.refraction-nav-menu--fit-more .is-measuring .refraction-nav-menu__list > .refraction-nav-menu__item {
+		flex: none;
+	}
+
+	// Columns: each top item over its submenu, all open.
+	&.refraction-nav-menu--layout-columns {
+
+		.refraction-nav-menu__list {
+			display: grid;
+			grid-template-columns: repeat(var(--refraction-nav-cols, 4), minmax(0, 1fr));
+			align-items: start;
+			gap: 24px;
+		}
+
+		// Links as wide as their words, so a line under them is too.
+		.refraction-nav-menu__item {
+			display: flex;
+			flex-flow: column nowrap;
+			align-items: var(--refraction-nav-text, start);
+		}
+
+		.refraction-nav-menu__sub {
+			align-self: stretch;
+		}
+
+		.refraction-nav-menu__subtoggle {
+			display: none;
+		}
+
+		.refraction-nav-menu__list .refraction-nav-menu__item > .refraction-nav-menu__sub {
+			position: static;
+			min-width: 0;
+			margin-top: 0;
+			opacity: 1;
+			visibility: visible;
+			transform: none;
+			filter: none;
+			translate: none;
+
+			&::before {
+				display: none;
+			}
+		}
+
+		.refraction-nav-menu__sub {
+			background: none;
+			box-shadow: none;
+		}
+
+		.refraction-nav-menu__link {
+			white-space: normal;
+		}
+	}
+
+	// Vertical: submenus at the side.
+	&.refraction-nav-menu--vsub-right .refraction-nav-menu__list .refraction-nav-menu__item > .refraction-nav-menu__sub {
+		top: 0;
+		right: auto;
+		left: 100%;
+		margin-top: 0;
+		margin-left: var(--refraction-nav-sub-offset, 0);
+		translate: var(--refraction-nav-sub-shift, 0) 0;
+	}
+
+	&.refraction-nav-menu--vsub-left .refraction-nav-menu__list .refraction-nav-menu__item > .refraction-nav-menu__sub {
+		top: 0;
+		right: 100%;
+		left: auto;
+		margin-top: 0;
+		margin-right: var(--refraction-nav-sub-offset, 0);
+		translate: var(--refraction-nav-sub-shift, 0) 0;
+	}
+
+	&:is(.refraction-nav-menu--vsub-right, .refraction-nav-menu--vsub-left) .refraction-nav-menu__list > .refraction-nav-menu__item > .refraction-nav-menu__sub::before {
+		display: block;
+		inset: 0 auto 0 calc(var(--refraction-nav-sub-offset, 0px) * -1);
+		width: var(--refraction-nav-sub-offset, 0);
+		height: auto;
+	}
+
+	&.refraction-nav-menu--vsub-left .refraction-nav-menu__list > .refraction-nav-menu__item > .refraction-nav-menu__sub::before {
+		inset: 0 calc(var(--refraction-nav-sub-offset, 0px) * -1) 0 auto;
+	}
+
+	// A submenu of a submenu with no room at its side opens on the other one (nav-menu.js).
+	.refraction-nav-menu__list .refraction-nav-menu__item > .refraction-nav-menu__sub.is-flipped {
+		right: 100%;
+		left: auto;
+	}
+
+	.refraction-nav-menu__list .refraction-nav-menu__item > .refraction-nav-menu__sub.is-flipped-right {
+		right: auto;
+		left: 100%;
+	}
+
+	// No room at either side: in the list, under its item.
+	.refraction-nav-menu__list .refraction-nav-menu__item > .refraction-nav-menu__sub.is-inline {
+		position: static;
+		display: none;
+		flex: 1 0 100%;
+		min-width: 0;
+		margin: 0;
+		padding-inline-start: 1em;
+		border: 0;
+		box-shadow: none;
+		background: none;
+		transform: none;
+		translate: none;
+	}
+
+	.refraction-nav-menu__item.is-open > .refraction-nav-menu__sub.is-inline.is-inline {
+		display: block;
+	}
+
+	// Submenu columns.
+	&.refraction-nav-menu--layout-horizontal .refraction-nav-menu__list > .refraction-nav-menu__item > .refraction-nav-menu__sub {
+		column-count: var(--refraction-nav-sub-cols, auto);
+		column-gap: 8px;
+
+		> .refraction-nav-menu__item {
+			break-inside: avoid;
+		}
+	}
+
+	// Between items.
+	&[class*="refraction-nav-menu--sep-"] .refraction-nav-menu__list > .refraction-nav-menu__item + .refraction-nav-menu__item::before {
+		content: "";
+		position: absolute;
+		top: 50%;
+		left: calc(var(--refraction-nav-gap, 0px) / -2);
+		width: var(--refraction-nav-sep-w);
+		height: var(--refraction-nav-sep-h);
+		background: var(--refraction-nav-sep, currentColor);
+		pointer-events: none;
+		transform: translate(-50%, -50%) var(--refraction-nav-sep-turn, );
+	}
+
+	&.refraction-nav-menu--sep-line {
+		--refraction-nav-sep-w: var(--refraction-nav-sep-line, 1px);
+		--refraction-nav-sep-h: var(--refraction-nav-sep-size, 1.2em);
+	}
+
+	&.refraction-nav-menu--sep-slash {
+		--refraction-nav-sep-w: 1px;
+		--refraction-nav-sep-h: var(--refraction-nav-sep-size, 1.2em);
+		--refraction-nav-sep-turn: rotate(18deg);
+	}
+
+	&:is(.refraction-nav-menu--sep-dot, .refraction-nav-menu--sep-diamond) {
+		--refraction-nav-sep-w: var(--refraction-nav-sep-size, 5px);
+		--refraction-nav-sep-h: var(--refraction-nav-sep-size, 5px);
+	}
+
+	&.refraction-nav-menu--sep-diamond {
+		--refraction-nav-sep-turn: rotate(45deg);
+	}
+
+	&.refraction-nav-menu--sep-dot .refraction-nav-menu__list > .refraction-nav-menu__item + .refraction-nav-menu__item::before {
+		border-radius: 50%;
+	}
+
+	&.refraction-nav-menu--layout-vertical[class*="refraction-nav-menu--sep-"] .refraction-nav-menu__list > .refraction-nav-menu__item + .refraction-nav-menu__item::before {
+		top: calc(var(--refraction-nav-gap, 0px) / -2);
+		left: 0;
+		width: 100%;
+		height: var(--refraction-nav-sep-line, 1px);
+		border-radius: 0;
+		transform: translateY(-50%);
+	}
+
+	// The box only as wide as the items.
+	&.refraction-nav-menu--box-yes.refraction-nav-menu--boxfit-yes:not(.refraction-nav-menu--brand-center) {
+
+		.refraction-nav-menu__panel {
+			display: flex;
+			justify-content: var(--refraction-nav-align, flex-start);
+		}
+
+		.refraction-nav-menu__list {
+			flex: 0 1 auto;
+			max-width: 100%;
+		}
 	}
 }
 

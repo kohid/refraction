@@ -36,6 +36,241 @@ class Nav_Menu extends Pro_Widget {
 		return [ 'widget-nav-menu' ];
 	}
 
+	/** Content > Layout (0.202.0). Below Collapse At the menu is a hamburger, and none of this applies. */
+	private function register_layout_controls(): void {
+		$this->content_section( 'section_layout', esc_html__( 'Layout', 'refraction' ) );
+
+		$this->add_control(
+			'layout',
+			[
+				'label' => esc_html__( 'Layout', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => 'horizontal',
+				'options' => [
+					'horizontal' => esc_html__( 'Horizontal', 'refraction' ),
+					'vertical' => esc_html__( 'Vertical', 'refraction' ),
+					'columns' => esc_html__( 'Columns (submenus always open)', 'refraction' ),
+					'dropdown' => esc_html__( 'Dropdown (always collapsed)', 'refraction' ),
+				],
+				'prefix_class' => 'refraction-nav-menu--layout-',
+			]
+		);
+
+		$this->add_responsive_control(
+			'align_items',
+			[
+				'label' => esc_html__( 'Align Items', 'refraction' ),
+				'type' => Controls_Manager::CHOOSE,
+				'options' => [
+					'flex-start' => [
+						'title' => esc_html__( 'Start', 'refraction' ),
+						'icon' => 'rficon-h-align-left',
+					],
+					'center' => [
+						'title' => esc_html__( 'Center', 'refraction' ),
+						'icon' => 'rficon-h-align-center',
+					],
+					'flex-end' => [
+						'title' => esc_html__( 'End', 'refraction' ),
+						'icon' => 'rficon-h-align-right',
+					],
+					'space-between' => [
+						'title' => esc_html__( 'Space Between', 'refraction' ),
+						'icon' => 'rficon-h-align-stretch',
+					],
+				],
+				'selectors' => [
+					'{{WRAPPER}} .refraction-nav-menu__list' => 'justify-content: {{VALUE}};',
+					'{{WRAPPER}}' => '--refraction-nav-align: {{VALUE}};',
+				],
+				'condition' => [ 'layout' => 'horizontal' ],
+			]
+		);
+
+		$this->add_responsive_control(
+			'align_vertical',
+			[
+				'label' => esc_html__( 'Text', 'refraction' ),
+				'type' => Controls_Manager::CHOOSE,
+				'options' => [
+					'start' => [ 'title' => esc_html__( 'Start', 'refraction' ), 'icon' => 'rficon-text-align-left' ],
+					'center' => [ 'title' => esc_html__( 'Center', 'refraction' ), 'icon' => 'rficon-text-align-center' ],
+					'end' => [ 'title' => esc_html__( 'End', 'refraction' ), 'icon' => 'rficon-text-align-right' ],
+				],
+				'selectors' => [ '{{WRAPPER}}' => '--refraction-nav-text: {{VALUE}};' ],
+				'condition' => [ 'layout' => [ 'vertical', 'columns' ] ],
+			]
+		);
+
+		$this->add_responsive_control(
+			'menu_columns',
+			[
+				'label' => esc_html__( 'Columns', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '4',
+				'tablet_default' => '2',
+				'mobile_default' => '1',
+				'options' => array_combine( range( 1, 8 ), array_map( 'strval', range( 1, 8 ) ) ),
+				'selectors' => [ '{{WRAPPER}}' => '--refraction-nav-cols: {{VALUE}};' ],
+				'description' => esc_html__( 'Every top item is a heading with its submenu under it. For a footer, set Mobile Menu > Collapse At to Never.', 'refraction' ),
+				'condition' => [ 'layout' => 'columns' ],
+			]
+		);
+
+		$this->add_control(
+			'items_fill',
+			[
+				'label' => esc_html__( 'Items Width', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'As wide as the words', 'refraction' ),
+					'share' => esc_html__( 'Fill the row', 'refraction' ),
+					'equal' => esc_html__( 'Fill the row, all the same width', 'refraction' ),
+				],
+				'prefix_class' => 'refraction-nav-menu--fill-',
+				'condition' => [ 'layout' => 'horizontal' ],
+			]
+		);
+
+		$this->add_control(
+			'fit',
+			[
+				'label' => esc_html__( 'When It Does Not Fit', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'Goes on a second line', 'refraction' ),
+					'more' => esc_html__( 'The rest goes in a "More" menu', 'refraction' ),
+					'swipe' => esc_html__( 'One line to swipe (top items only)', 'refraction' ),
+				],
+				'prefix_class' => 'refraction-nav-menu--fit-',
+				'render_type' => 'template',
+				'description' => esc_html__( 'With the logo in the middle, "More" is not used.', 'refraction' ),
+				'condition' => [ 'layout' => 'horizontal' ],
+			]
+		);
+
+		$this->add_control(
+			'more_label',
+			[
+				'label' => esc_html__( 'Its Name', 'refraction' ),
+				'type' => Controls_Manager::TEXT,
+				'default' => esc_html__( 'More', 'refraction' ),
+				'condition' => [ 'layout' => 'horizontal', 'fit' => 'more' ],
+			]
+		);
+
+		$this->add_control(
+			'vertical_sub',
+			[
+				'label' => esc_html__( 'Submenus Open', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'Under the item, in the list', 'refraction' ),
+					'right' => esc_html__( 'To the right, on hover', 'refraction' ),
+					'left' => esc_html__( 'To the left, on hover', 'refraction' ),
+				],
+				'prefix_class' => 'refraction-nav-menu--vsub-',
+				'condition' => [ 'layout' => 'vertical' ],
+			]
+		);
+
+		$this->add_responsive_control(
+			'sub_columns',
+			[
+				'label' => esc_html__( 'Submenu Columns', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [ '' => '1', '2' => '2', '3' => '3', '4' => '4' ],
+				'selectors' => [ '{{WRAPPER}}' => '--refraction-nav-sub-cols: {{VALUE}};' ],
+				'description' => esc_html__( 'For long submenus. The items go down the first column, then the next.', 'refraction' ),
+				'condition' => [ 'layout' => 'horizontal' ],
+			]
+		);
+
+		$between = [ 'layout' => [ 'horizontal', 'vertical' ] ];
+
+		$this->add_control(
+			'separator',
+			[
+				'label' => esc_html__( 'Between Items', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'Nothing', 'refraction' ),
+					'line' => esc_html__( 'Line', 'refraction' ),
+					'dot' => esc_html__( 'Dot', 'refraction' ),
+					'slash' => esc_html__( 'Slash', 'refraction' ),
+					'diamond' => esc_html__( 'Diamond', 'refraction' ),
+				],
+				'prefix_class' => 'refraction-nav-menu--sep-',
+				'separator' => 'before',
+				'description' => esc_html__( 'In a vertical menu it is always a line.', 'refraction' ),
+				'condition' => $between,
+			]
+		);
+
+		$this->add_control(
+			'separator_color',
+			[
+				'label' => esc_html__( 'Color', 'refraction' ),
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [ '{{WRAPPER}}' => '--refraction-nav-sep: {{VALUE}};' ],
+				'condition' => $between + [ 'separator!' => '' ],
+			]
+		);
+
+		$this->add_responsive_control(
+			'separator_size',
+			[
+				'label' => esc_html__( 'Size', 'refraction' ),
+				'type' => Controls_Manager::SLIDER,
+				'range' => [ 'px' => [ 'min' => 2, 'max' => 60 ] ],
+				'selectors' => [ '{{WRAPPER}}' => '--refraction-nav-sep-size: {{SIZE}}{{UNIT}};' ],
+				'condition' => [ 'layout' => 'horizontal', 'separator!' => '' ],
+			]
+		);
+
+		$this->add_control(
+			'separator_thickness',
+			[
+				'label' => esc_html__( 'Line Thickness', 'refraction' ),
+				'type' => Controls_Manager::SLIDER,
+				'range' => [ 'px' => [ 'min' => 1, 'max' => 8 ] ],
+				'selectors' => [ '{{WRAPPER}}' => '--refraction-nav-sep-line: {{SIZE}}{{UNIT}};' ],
+				'condition' => $between + [ 'separator' => 'line' ],
+			]
+		);
+
+		$this->end_section();
+	}
+
+	/** Style > Menu Box (0.202.0): the box behind the items of the full menu (not of the opened hamburger menu). */
+	private function register_box_style(): void {
+		$box = '{{WRAPPER}} .refraction-nav-menu__list';
+		$on = [ 'layout!' => 'dropdown', 'menu_box' => 'yes' ];
+
+		$this->style_section( 'style_box', esc_html__( 'Menu Box', 'refraction' ), [ 'layout!' => 'dropdown' ] );
+
+		$this->add_control( 'menu_box', [ 'label' => esc_html__( 'Box Behind The Items', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'return_value' => 'yes', 'prefix_class' => 'refraction-nav-menu--box-', 'description' => esc_html__( 'The logo stays outside it. The opened hamburger menu has its own style.', 'refraction' ) ] );
+		$this->add_control( 'menu_box_fit', [ 'label' => esc_html__( 'Only As Wide As The Items', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'return_value' => 'yes', 'default' => 'yes', 'prefix_class' => 'refraction-nav-menu--boxfit-', 'condition' => [ 'layout' => 'horizontal', 'menu_box' => 'yes' ] ] );
+		$this->add_group_control( Group_Control_Background::get_type(), [ 'name' => 'menu_box_bg', 'types' => [ 'classic', 'gradient' ], 'selector' => $box, 'condition' => $on ] );
+		$this->add_control( 'menu_box_blur', [ 'label' => esc_html__( 'Blur What Is Behind (glass)', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 0, 'max' => 40 ] ], 'selectors' => [ $box => '-webkit-backdrop-filter: blur({{SIZE}}px); backdrop-filter: blur({{SIZE}}px);' ], 'description' => esc_html__( 'With a see-through background color.', 'refraction' ), 'condition' => $on ] );
+		$this->add_responsive_control( 'menu_box_padding', [ 'label' => esc_html__( 'Padding', 'refraction' ), 'type' => Controls_Manager::DIMENSIONS, 'size_units' => [ 'px', 'em' ], 'selectors' => [ $box => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ], 'condition' => $on ] );
+		$this->add_group_control( Group_Control_Border::get_type(), [ 'name' => 'menu_box_border', 'selector' => $box, 'condition' => $on ] );
+		$this->add_responsive_control( 'menu_box_radius', [ 'label' => esc_html__( 'Border Radius', 'refraction' ), 'type' => Controls_Manager::DIMENSIONS, 'size_units' => [ 'px', '%' ], 'selectors' => [ $box => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ], 'condition' => $on ] );
+		$this->add_group_control( Group_Control_Box_Shadow::get_type(), [ 'name' => 'menu_box_shadow', 'selector' => $box, 'condition' => $on ] );
+
+		$this->end_section();
+	}
+
+	/** In Edit Mode always: the settings that need it can be chosen at any moment. On the site see load_animations(). */
+	public function get_script_depends(): array {
+		return \Refraction\Plugin::$instance->preview->is_preview_mode() ? [ 'refraction-anime' ] : [];
+	}
+
 	private function get_menu_options(): array {
 		$options = [];
 
@@ -85,51 +320,6 @@ class Nav_Menu extends Pro_Widget {
 		}
 
 		$this->add_control(
-			'layout',
-			[
-				'label' => esc_html__( 'Layout', 'refraction' ),
-				'type' => Controls_Manager::SELECT,
-				'default' => 'horizontal',
-				'options' => [
-					'horizontal' => esc_html__( 'Horizontal', 'refraction' ),
-					'vertical' => esc_html__( 'Vertical', 'refraction' ),
-					'dropdown' => esc_html__( 'Dropdown (always collapsed)', 'refraction' ),
-				],
-				'prefix_class' => 'refraction-nav-menu--layout-',
-			]
-		);
-
-		$this->add_responsive_control(
-			'align_items',
-			[
-				'label' => esc_html__( 'Align Items', 'refraction' ),
-				'type' => Controls_Manager::CHOOSE,
-				'options' => [
-					'flex-start' => [
-						'title' => esc_html__( 'Start', 'refraction' ),
-						'icon' => 'rficon-h-align-left',
-					],
-					'center' => [
-						'title' => esc_html__( 'Center', 'refraction' ),
-						'icon' => 'rficon-h-align-center',
-					],
-					'flex-end' => [
-						'title' => esc_html__( 'End', 'refraction' ),
-						'icon' => 'rficon-h-align-right',
-					],
-					'space-between' => [
-						'title' => esc_html__( 'Space Between', 'refraction' ),
-						'icon' => 'rficon-h-align-stretch',
-					],
-				],
-				'selectors' => [
-					'{{WRAPPER}} .refraction-nav-menu__list' => 'justify-content: {{VALUE}};',
-				],
-				'condition' => [ 'layout' => 'horizontal' ],
-			]
-		);
-
-		$this->add_control(
 			'depth',
 			[
 				'label' => esc_html__( 'Submenu Levels', 'refraction' ),
@@ -173,8 +363,24 @@ class Nav_Menu extends Pro_Widget {
 			]
 		);
 
+		$this->add_control(
+			'item_desc',
+			[
+				'label' => esc_html__( 'Descriptions', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'Hide', 'refraction' ),
+					'sub' => esc_html__( 'Show in submenus', 'refraction' ),
+					'all' => esc_html__( 'Show on every item', 'refraction' ),
+				],
+				'description' => esc_html__( 'The Description of each menu item. On the Menus screen, turn it on under Screen Options.', 'refraction' ),
+			]
+		);
+
 		$this->end_section();
 
+		$this->register_layout_controls();
 		$this->register_bar_brand_controls();
 
 		$this->content_section( 'section_toggle', esc_html__( 'Mobile Menu', 'refraction' ) );
@@ -352,6 +558,22 @@ class Nav_Menu extends Pro_Widget {
 		);
 
 		$this->add_control(
+			'panel_items_in',
+			[
+				'label' => esc_html__( 'Its items come in', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'All at once', 'refraction' ),
+					'up' => esc_html__( 'One by one, from below', 'refraction' ),
+					'side' => esc_html__( 'One by one, from the side', 'refraction' ),
+					'fade' => esc_html__( 'One by one, fading in', 'refraction' ),
+				],
+				'frontend_available' => true,
+			]
+		);
+
+		$this->add_control(
 			'panel_duration',
 			[
 				'label' => esc_html__( 'Animation Duration', 'refraction' ) . ' (ms)',
@@ -464,6 +686,7 @@ class Nav_Menu extends Pro_Widget {
 		$link_hover = '{{WRAPPER}} .refraction-nav-menu__item:hover > .refraction-nav-menu__link, {{WRAPPER}} .refraction-nav-menu__link:focus-visible';
 		$link_active = '{{WRAPPER}} .current-menu-item > .refraction-nav-menu__link, {{WRAPPER}} .current-menu-ancestor > .refraction-nav-menu__link';
 
+		$this->register_box_style();
 		$this->style_section( 'style_items', esc_html__( 'Menu Items', 'refraction' ) );
 
 		$this->add_group_control(
@@ -523,7 +746,13 @@ class Nav_Menu extends Pro_Widget {
 					'framed' => esc_html__( 'Framed', 'refraction' ),
 					'corners' => esc_html__( 'Corners', 'refraction' ),
 					'brackets' => esc_html__( 'Brackets', 'refraction' ),
+					'wavy' => esc_html__( 'Wavy Line', 'refraction' ),
+					'glide-line' => esc_html__( 'Line that glides from item to item', 'refraction' ),
+					'glide-box' => esc_html__( 'Background that glides from item to item', 'refraction' ),
 					'background' => esc_html__( 'Background Fill', 'refraction' ),
+					'fill-up' => esc_html__( 'Fill from the bottom', 'refraction' ),
+					'fill-side' => esc_html__( 'Fill from the side', 'refraction' ),
+					'fill-center' => esc_html__( 'Fill from the center', 'refraction' ),
 					'pill' => esc_html__( 'Pill', 'refraction' ),
 					'glow' => esc_html__( 'Glow', 'refraction' ),
 					'lift' => esc_html__( 'Lift', 'refraction' ),
@@ -563,6 +792,16 @@ class Nav_Menu extends Pro_Widget {
 		);
 
 		$this->add_control(
+			'pointer_color_b',
+			[
+				'label' => esc_html__( 'Second color (gradient)', 'refraction' ),
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [ '{{WRAPPER}}' => '--refraction-nav-pointer-fill: linear-gradient(90deg, var(--refraction-nav-pointer), {{VALUE}});' ],
+				'condition' => [ 'hover_effect' => [ 'underline', 'overline', 'double', 'strike', 'highlight', 'wavy', 'glide-line', 'glide-box', 'fill-up', 'fill-side', 'fill-center' ] ],
+			]
+		);
+
+		$this->add_control(
 			'pointer_height',
 			[
 				'label' => esc_html__( 'Effect Thickness', 'refraction' ),
@@ -570,11 +809,11 @@ class Nav_Menu extends Pro_Widget {
 				'range' => [ 'px' => [ 'min' => 1, 'max' => 12 ] ],
 				'default' => [ 'size' => 2, 'unit' => 'px' ],
 				'selectors' => [ '{{WRAPPER}}' => '--refraction-nav-pointer-size: {{SIZE}}{{UNIT}};' ],
-				'condition' => [ 'hover_effect' => [ 'underline', 'overline', 'double', 'strike', 'highlight', 'dot', 'framed', 'corners' ] ],
+				'condition' => [ 'hover_effect' => [ 'underline', 'overline', 'double', 'strike', 'highlight', 'dot', 'framed', 'corners', 'wavy', 'glide-line' ] ],
 			]
 		);
 
-		$lines = [ 'hover_effect' => [ 'underline', 'overline', 'double', 'strike', 'highlight' ] ];
+		$lines = [ 'hover_effect' => [ 'underline', 'overline', 'double', 'strike', 'highlight', 'wavy', 'glide-line' ] ];
 
 		$this->add_responsive_control(
 			'pointer_width',
@@ -620,7 +859,7 @@ class Nav_Menu extends Pro_Widget {
 					'em' => [ 'min' => -1, 'max' => 2, 'step' => 0.05 ],
 				],
 				'selectors' => [ '{{WRAPPER}}' => '--refraction-nav-pointer-offset: {{SIZE}}{{UNIT}};' ],
-				'condition' => [ 'hover_effect' => [ 'underline', 'overline', 'double', 'dot' ] ],
+				'condition' => [ 'hover_effect' => [ 'underline', 'overline', 'double', 'dot', 'wavy', 'glide-line' ] ],
 			]
 		);
 
@@ -632,7 +871,7 @@ class Nav_Menu extends Pro_Widget {
 				'size_units' => [ 'px' ],
 				'range' => [ 'px' => [ 'min' => 0, 'max' => 40 ] ],
 				'selectors' => [ '{{WRAPPER}}' => '--refraction-nav-pointer-radius: {{SIZE}}{{UNIT}};' ],
-				'condition' => [ 'hover_effect' => [ 'underline', 'overline', 'double', 'strike', 'highlight', 'framed', 'background' ] ],
+				'condition' => [ 'hover_effect' => [ 'underline', 'overline', 'double', 'strike', 'highlight', 'framed', 'background', 'fill-up', 'fill-side', 'fill-center', 'glide-line', 'glide-box' ] ],
 			]
 		);
 
@@ -642,7 +881,7 @@ class Nav_Menu extends Pro_Widget {
 				'label' => esc_html__( 'Text Color On The Effect', 'refraction' ),
 				'type' => Controls_Manager::COLOR,
 				'selectors' => [ '{{WRAPPER}}' => '--refraction-nav-pointer-text: {{VALUE}};' ],
-				'condition' => [ 'hover_effect' => [ 'background', 'pill' ] ],
+				'condition' => [ 'hover_effect' => [ 'background', 'pill', 'fill-up', 'fill-side', 'fill-center', 'glide-box' ] ],
 			]
 		);
 
@@ -654,6 +893,60 @@ class Nav_Menu extends Pro_Widget {
 				'range' => [ 'px' => [ 'min' => 0, 'max' => 1500, 'step' => 50 ] ],
 				'selectors' => [ '{{WRAPPER}}' => '--refraction-nav-pointer-speed: {{SIZE}}ms;' ],
 				'condition' => [ 'hover_effect!' => 'none' ],
+			]
+		);
+
+		$this->add_control(
+			'effect_current',
+			[
+				'label' => esc_html__( 'Effect on the current page', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'Automatic (lines yes, others no)', 'refraction' ),
+					'yes' => esc_html__( 'Show', 'refraction' ),
+					'no' => esc_html__( 'Do not show', 'refraction' ),
+				],
+				'prefix_class' => 'refraction-nav-menu--current-',
+				'condition' => [ 'hover_effect!' => 'none' ],
+			]
+		);
+
+		$this->add_control(
+			'words_hover',
+			[
+				'label' => esc_html__( 'Words on hover', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'Stay still', 'refraction' ),
+					'roll' => esc_html__( 'Roll up', 'refraction' ),
+					'wave' => esc_html__( 'Letters jump one by one', 'refraction' ),
+					'grow' => esc_html__( 'Grow', 'refraction' ),
+					'up' => esc_html__( 'Move up', 'refraction' ),
+					'side' => esc_html__( 'Move to the side', 'refraction' ),
+					'tilt' => esc_html__( 'Tilt', 'refraction' ),
+				],
+				'prefix_class' => 'refraction-nav-menu--words-',
+				'render_type' => 'template',
+				'separator' => 'before',
+				'description' => esc_html__( 'What the words do, together with the effect above.', 'refraction' ),
+			]
+		);
+
+		$this->add_control(
+			'others_hover',
+			[
+				'label' => esc_html__( 'The other items', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'Stay as they are', 'refraction' ),
+					'fade' => esc_html__( 'Fade', 'refraction' ),
+					'blur' => esc_html__( 'Blur', 'refraction' ),
+					'small' => esc_html__( 'Get smaller', 'refraction' ),
+				],
+				'prefix_class' => 'refraction-nav-menu--others-',
 			]
 		);
 
@@ -675,7 +968,7 @@ class Nav_Menu extends Pro_Widget {
 				'type' => Controls_Manager::SLIDER,
 				'size_units' => [ 'px', 'em' ],
 				'range' => [ 'px' => [ 'max' => 80 ] ],
-				'selectors' => [ '{{WRAPPER}} .refraction-nav-menu__list' => 'gap: {{SIZE}}{{UNIT}};' ],
+				'selectors' => [ '{{WRAPPER}} .refraction-nav-menu__list' => 'gap: {{SIZE}}{{UNIT}};', '{{WRAPPER}}' => '--refraction-nav-gap: {{SIZE}}{{UNIT}};' ],
 			]
 		);
 
@@ -688,6 +981,10 @@ class Nav_Menu extends Pro_Widget {
 				'selectors' => [ $link => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
 			]
 		);
+
+		$this->add_control( 'desc_heading', [ 'label' => esc_html__( 'Descriptions', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category', 'condition' => [ 'item_desc!' => '' ] ] );
+		$this->add_control( 'desc_color', [ 'label' => esc_html__( 'Text Color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ '{{WRAPPER}} .refraction-nav-menu__desc' => 'color: {{VALUE}}; opacity: 1;' ], 'condition' => [ 'item_desc!' => '' ] ] );
+		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'desc_typography', 'selector' => '{{WRAPPER}} .refraction-nav-menu__desc', 'condition' => [ 'item_desc!' => '' ] ] );
 
 		$this->end_section();
 
@@ -851,12 +1148,35 @@ class Nav_Menu extends Pro_Widget {
 					'slide-down' => esc_html__( 'Slide down', 'refraction' ),
 					'zoom' => esc_html__( 'Zoom', 'refraction' ),
 					'flip' => esc_html__( 'Flip down', 'refraction' ),
+					'from-left' => esc_html__( 'Slide from the left', 'refraction' ),
+					'from-right' => esc_html__( 'Slide from the right', 'refraction' ),
+					'pop' => esc_html__( 'Pop', 'refraction' ),
+					'blur' => esc_html__( 'Out of a blur', 'refraction' ),
 					'none' => esc_html__( 'None', 'refraction' ),
 				],
 				'prefix_class' => 'refraction-nav-menu--subanim-',
 				'description' => esc_html__( 'How a submenu opens under its item (side by side menus).', 'refraction' ),
 			]
 		);
+
+		$this->add_control(
+			'sub_items_in',
+			[
+				'label' => esc_html__( 'Its items come in', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'All at once', 'refraction' ),
+					'up' => esc_html__( 'One by one, from below', 'refraction' ),
+					'side' => esc_html__( 'One by one, from the side', 'refraction' ),
+					'fade' => esc_html__( 'One by one, fading in', 'refraction' ),
+				],
+				'frontend_available' => true,
+			]
+		);
+
+		$this->add_control( 'sub_speed', [ 'label' => esc_html__( 'Opening Speed', 'refraction' ) . ' (ms)', 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 0, 'max' => 1200, 'step' => 50 ] ], 'selectors' => [ '{{WRAPPER}}' => '--refraction-nav-sub-speed: {{SIZE}}ms;' ] ] );
+		$this->add_control( 'sub_hold', [ 'label' => esc_html__( 'Stays Open For', 'refraction' ) . ' (ms)', 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 0, 'max' => 1500, 'step' => 50 ] ], 'selectors' => [ '{{WRAPPER}}' => '--refraction-nav-sub-hold: {{SIZE}}ms;' ], 'description' => esc_html__( 'After the pointer leaves, so a slip does not close it.', 'refraction' ) ] );
 
 		$this->add_control( 'sub_cat_panel', [ 'label' => esc_html__( 'Panel', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
 
@@ -1816,6 +2136,8 @@ class Nav_Menu extends Pro_Widget {
 			return;
 		}
 
+		$this->load_animations( $settings );
+
 		$brand_kind = (string) ( $settings['bar_brand'] ?? '' );
 		$brand_html = '' !== $brand_kind ? $this->bar_brand_html( $settings ) : '';
 		$brand_where = in_array( $settings['bar_brand_position'] ?? 'left', [ 'left', 'center', 'right' ], true ) ? $settings['bar_brand_position'] : 'left';
@@ -1828,6 +2150,13 @@ class Nav_Menu extends Pro_Widget {
 			$split_at = (int) ceil( count( $top ) / 2 );
 		}
 
+		$walker = new Nav_Menu_Walker(
+			'icon' === ( $settings['indicator'] ?? '' ) && ! empty( $settings['indicator_icon']['value'] ) ? (string) Icons_Manager::try_get_icon_html( $settings['indicator_icon'], [ 'aria-hidden' => 'true' ] ) : '',
+			$split_at,
+			$split_at ? '<div class="refraction-nav-menu__bar-brand refraction-nav-menu__bar-brand--middle">' . $brand_html . '</div>' : '',
+			[ 'roll' => 'roll' === ( $settings['words_hover'] ?? '' ), 'desc' => (string) ( $settings['item_desc'] ?? '' ) ]
+		);
+
 		$menu_html = wp_nav_menu( [
 			'menu' => $menu_id,
 			'container' => false,
@@ -1835,11 +2164,7 @@ class Nav_Menu extends Pro_Widget {
 			'items_wrap' => '<ul id="%1$s" class="%2$s">%3$s</ul>',
 			'menu_id' => 'refraction-nav-' . $this->get_id(),
 			'depth' => (int) ( $settings['depth'] ?? 0 ),
-			'walker' => new Nav_Menu_Walker(
-				'icon' === ( $settings['indicator'] ?? '' ) && ! empty( $settings['indicator_icon']['value'] ) ? (string) Icons_Manager::try_get_icon_html( $settings['indicator_icon'], [ 'aria-hidden' => 'true' ] ) : '',
-				$split_at,
-				$split_at ? '<div class="refraction-nav-menu__bar-brand refraction-nav-menu__bar-brand--middle">' . $brand_html . '</div>' : ''
-			),
+			'walker' => $walker,
 			'fallback_cb' => false,
 			'echo' => false,
 		] );
@@ -1899,10 +2224,22 @@ class Nav_Menu extends Pro_Widget {
 					</div>
 				<?php endif; ?>
 				<?php echo $menu_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built by wp_nav_menu() with an escaping walker. ?>
+				<?php if ( 'horizontal' === ( $settings['layout'] ?? '' ) && 'more' === ( $settings['fit'] ?? '' ) && ! $split_at ) : ?>
+					<template class="refraction-nav-menu__more"><?php echo $walker->more_item( (string) ( $settings['more_label'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by the walker. ?></template>
+				<?php endif; ?>
 				<?php $this->render_panel_buttons( $settings ); ?>
 			</div>
 		</nav>
 		<?php
+	}
+
+	/** animejs, only for the menus with a setting that moves with it: a menu is on every page. */
+	private function load_animations( array $settings ): void {
+		$moves = 0 === strpos( (string) ( $settings['hover_effect'] ?? '' ), 'glide' ) || 'wave' === ( $settings['words_hover'] ?? '' );
+
+		if ( $moves || ! empty( $settings['sub_items_in'] ) || ! empty( $settings['panel_items_in'] ) ) {
+			wp_enqueue_script( 'refraction-anime' );
+		}
 	}
 
 	/** The logo, title, both, image or text of the menu bar ('' for none), linked to the home page unless switched off. */
