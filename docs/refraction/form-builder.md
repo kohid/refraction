@@ -570,3 +570,28 @@ Check: `scripts/check-form-extras.mjs` (panel, Edit Mode, site, a 390 px touch p
   upload drop area, step title tag, alignment and description style. A Rating saved before stays a dropdown on the site
   until its form is saved again; Look: Dropdown keeps it.
 - Check: `scripts/check-form-steps-fields.mjs` (parts side by side; `--only checks,saved`).
+
+## Layouts of Number, Dropdown, Time, Date and Country (0.201.0)
+
+Content > **Layout**. A field nobody touched looks and works as before.
+
+| Field | Show as | Its own settings |
+|---|---|---|
+| Number | box, buttons, slider | minus and plus (also both at the right, small arrows), jump between numbers, the slider's number and ends |
+| Dropdown | the browser's list, list with a search box, buttons | |
+| Time | clock, dropdown of times, buttons | 12-hour clock, Morning / Afternoon / Evening |
+| Date (single) | calendar, row of days, day / month / year | days in the row, order of the lists, first and last year |
+| Date (any calendar) | | on the page, as wide as the field, months side by side, weeks from Monday |
+| Country | list, buttons | flag, Only these countries, Shown first |
+
+All five: the label's position (above, left, right, per device; at the side it goes above on phones unless the phone has
+its own choice), width, space and height; the box's greatest width, its side, the text in it. Buttons: how many in a row and
+the space between; Style > Buttons (Days) and Style > Slider.
+
+- `Schema::LOOKS` lists the looks per type; `clean_field()` drops a look the field can not have (buttons for Country need
+  Only these countries; the date looks need the single calendar) and fills the limits (`look_limits()`, 40 buttons at most).
+- The field's own `<input>` / `<select>` stays in the form, hidden by the script (`rfb-cp-native`), and keeps the answer:
+  conditions, totals, the summary, kept answers and sending did not change. `initPick()` draws buttons, days and the
+  three lists after it and answers with `input` + `change`; without the script the native box works.
+- The server refuses a country that is not offered (`Schema::countries()`); times, limits and closed days as before.
+- `scripts/check-form-layouts.mjs` checks all of it, on the site, on a phone and in Edit Mode.

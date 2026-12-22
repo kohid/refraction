@@ -269,7 +269,7 @@ async function main() {
 		await v.goto( formPage.url );
 		await v.waitForSelector( 'form[data-rfb-form] .rfb-progress-connected' );
 		check( 'site', 'the site shows the same layout: connected progress, three steps, Continue, and the car icon in place of 1', ( await v.locator( '.rfb-progress-connected li' ).count() ) === 3 && ( await v.locator( 'button.rfb-next .rfb-btn-text' ).textContent() ) === 'Continue' && ( await v.locator( '.rfb-progress-connected li >> nth=0' ).locator( '.rfb-pg-icon svg' ).count() ) === 1 && ( await v.locator( '.rfb-progress-connected li >> nth=1' ).locator( '.rfb-pg-num' ).textContent() ) === '2' );
-		await v.screenshot( { path: join( SHOTS, 'site.png' ), clip: await v.locator( 'form[data-rfb-form]' ).boundingBox() } );
+		await v.locator( 'form[data-rfb-form]' ).screenshot( { path: join( SHOTS, 'site.png' ) } );
 		await v.fill( '[data-rfb-key="name"] input', 'Ann' );
 		await v.click( 'button.rfb-next' );
 		const siteAnim = await v.evaluate( () => { const step = [ ...document.querySelectorAll( '[data-rfb-step]' ) ].find( ( s ) => ! s.hidden ); return step.getAnimations().map( ( a ) => Math.round( a.effect.getTiming().duration ) ); } );

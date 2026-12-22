@@ -833,10 +833,13 @@
 	/** Puts the focus on a control, or on the box around it when focusing the control would open a calendar over it. */
 	function focusOn( el ) {
 		const field = el.closest( '.rfb-field' );
-		const country = el.closest( '[data-rfb-flags]' );
+		const country = el.closest( '[data-rfb-flags], [data-rfb-search]' );
+		const pick = el.closest( '[data-rfb-pick]' );
 		let target = el;
 
-		if ( country && country.querySelector( '.rfb-cp-button' ) ) {
+		if ( pick && pick.rfbFocus && pick.rfbFocus() ) {
+			target = pick.rfbFocus();
+		} else if ( country && country.querySelector( '.rfb-cp-button' ) ) {
 			target = country.querySelector( '.rfb-cp-button' );
 		} else if ( el.matches( '[data-rfb-signature], .rfb-repeater' ) || opensCalendar( el ) ) {
 			target = field || el;
@@ -3073,7 +3076,14 @@
 			return pickedCards( wrapper ).map( ( el ) => el.dataset.rfbTitle || el.value ).join( ', ' );
 		}
 
-		if ( 'select' === type || 'country' === type ) {
+		// A date from a row of days or three lists: the words its script wrote (0.201.0).
+		const worded = wrapper.querySelector( 'input[data-rfb-shown]' );
+
+		if ( worded ) {
+			return worded.dataset.rfbShown;
+		}
+
+		if ( 'select' === type || 'country' === type || ( 'time' === type && wrapper.querySelector( 'select' ) ) ) {
 			const select = wrapper.querySelector( 'select' );
 
 			return select && select.value ? select.options[ select.selectedIndex ].text.trim() : '';
@@ -3305,7 +3315,7 @@
 				let words = fieldName( wrapper ) + ' × ' + n;
 
 				if ( unit ) {
-					words = wrapper.querySelector( '.rfb-num-affix.is-left' ) ? unit.textContent + ' ' + n : n + ' ' + unit.textContent;
+					words = wrapper.querySelector( '.is-left .rfb-num-text' ) ? unit.textContent + ' ' + n : n + ' ' + unit.textContent;
 				}
 
 				return n ? [ { label: words, amount: priceOf( form, wrapper ) } ] : [];
@@ -3805,9 +3815,10 @@
 
 			const min = '' !== input.min ? Number( input.min ) : -Infinity;
 			const max = '' !== input.max ? Number( input.max ) : Infinity;
-			const now = '' === input.value || Number.isNaN( Number( input.value ) ) ? ( min > -Infinity ? min : 0 ) - ( Number( button.dataset.rfbStep ) > 0 ? 1 : -1 ) : Number( input.value );
+			const now = '' === input.value || Number.isNaN( Number( input.value ) ) ? ( min > -Infinity ? min : 0 ) - Number( button.dataset.rfbStep ) : Number( input.value );
 
-			input.value = String( Math.min( max, Math.max( min, now + Number( button.dataset.rfbStep ) ) ) );
+			// Rounded: 0.1 + 0.2 is not 0.3 to a computer.
+			input.value = String( Number( Math.min( max, Math.max( min, now + Number( button.dataset.rfbStep ) ) ).toFixed( 6 ) ) );
 			input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 			input.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 		} );
@@ -3964,7 +3975,9 @@
 	 * opens as one with a flag beside each country, with a search box (a native list can not show pictures). The real
 	 * select stays in the form, so sending, conditions and the summary read it as before.
 	 *
-	 * @param {HTMLElement} holder The .rfb-flag-box with data-rfb-flags.
+	 * A Dropdown shown as a list with a search box (0.201.0, data-rfb-search) is the same list without flags.
+	 *
+	 * @param {HTMLElement} holder The .rfb-flag-box with data-rfb-flags or data-rfb-search.
 	 */
 	function initCountry( holder ) {
 		const select = holder.querySelector( 'select' );
@@ -3972,7 +3985,9 @@
 
 		// A copy of a field that already had its list (the editor draws fields again): start from the plain select.
 		holder.querySelectorAll( '.rfb-cp-button, .rfb-cp-pop' ).forEach( ( el ) => el.remove() );
-		const base = holder.dataset.rfbFlags;
+		const base = holder.dataset.rfbFlags || '';
+		const plain = ! base;
+		const first = Number( holder.dataset.rfbFirst ) || 0;
 		const doc = holder.ownerDocument;
 		const flagUrl = ( code ) => base + code.toLowerCase() + '.svg';
 		const placeholder = select.options[ 0 ] && '' === select.options[ 0 ].value ? select.options[ 0 ].textContent : '';
@@ -4008,9 +4023,10 @@
 		const list = pop.querySelector( '.rfb-cp-list' );
 		const empty = pop.querySelector( '.rfb-cp-empty' );
 		const i18n = holder.closest( '[data-rfb-i18n]' ) ? JSON.parse( holder.closest( '[data-rfb-i18n]' ).dataset.rfbI18n ) : {};
-		search.setAttribute( 'aria-label', i18n.countrySearch || 'Search countries' );
-		search.placeholder = i18n.countrySearch || 'Search countries';
-		empty.textContent = i18n.countryNone || 'No country matches.';
+		const searchText = plain ? i18n.listSearch || 'Search' : i18n.countrySearch || 'Search countries';
+		search.setAttribute( 'aria-label', searchText );
+		search.placeholder = searchText;
+		empty.textContent = plain ? i18n.listNone || 'Nothing matches.' : i18n.countryNone || 'No country matches.';
 
 		// The list (about 250 countries, 750 nodes with their flags) is built the first time it opens, not on page load.
 		const fill = () => {
@@ -4020,13 +4036,14 @@
 
 			const items = doc.createDocumentFragment();
 
-			Array.from( select.options ).filter( ( o ) => '' !== o.value ).forEach( ( o ) => {
+			Array.from( select.options ).filter( ( o ) => '' !== o.value ).forEach( ( o, i ) => {
 				const li = doc.createElement( 'li' );
 				li.className = 'rfb-cp-option';
-				li.id = uid + '-' + o.value;
+				li.id = uid + '-' + ( plain ? i : o.value );
+				li.classList.toggle( 'is-last-first', first === i + 1 );
 				li.setAttribute( 'role', 'option' );
 				li.dataset.value = o.value;
-				li.innerHTML = '<img alt="" loading="lazy" width="22" height="16" src="' + flagUrl( o.value ) + '"><span></span>';
+				li.innerHTML = ( plain ? '' : '<img alt="" loading="lazy" width="22" height="16" src="' + flagUrl( o.value ) + '">' ) + '<span></span>';
 				li.querySelector( 'span' ).textContent = o.textContent;
 				items.appendChild( li );
 			} );
@@ -4057,14 +4074,16 @@
 
 		const show = () => {
 			const code = select.value;
-			const known = /^[A-Z]{2}$/.test( code );
+			const known = plain ? '' !== code : /^[A-Z]{2}$/.test( code );
 
 			button.querySelector( '.rfb-cp-text' ).textContent = known ? select.options[ select.selectedIndex ].textContent : placeholder;
 			button.classList.toggle( 'is-empty', ! known );
 			list.querySelectorAll( '[aria-selected]' ).forEach( ( li ) => li.removeAttribute( 'aria-selected' ) );
 
-			if ( known && list.querySelector( '[data-value="' + code + '"]' ) ) {
-				list.querySelector( '[data-value="' + code + '"]' ).setAttribute( 'aria-selected', 'true' );
+			const chosen = known ? Array.from( list.children ).find( ( li ) => li.dataset.value === code ) : null;
+
+			if ( chosen ) {
+				chosen.setAttribute( 'aria-selected', 'true' );
 			}
 
 			if ( flag ) {
@@ -4083,6 +4102,7 @@
 				li.hidden = '' !== words && ! li.textContent.toLowerCase().includes( words );
 			} );
 			empty.hidden = options().length > 0;
+			list.classList.toggle( 'is-searched', '' !== words );
 			setActive( options()[ 0 ] || null );
 		};
 
@@ -4161,6 +4181,374 @@
 		// A required country left empty: the browser's message points at the button.
 		select.addEventListener( 'invalid', () => button.focus() );
 		select.addEventListener( 'change', show );
+		show();
+	}
+
+	/**
+	 * A Number, Dropdown, Time, Date or Country drawn in another way (0.201.0, Layout > Show as): buttons, a row of days,
+	 * or day, month and year lists. The field's own box or list stays in the form, out of sight, and keeps the answer, so
+	 * sending, conditions, totals, the summary and the kept answers read it as before.
+	 *
+	 * @param {HTMLElement} holder The .rfb-pick around the box.
+	 */
+	function initPick( holder ) {
+		const native = holder.querySelector( 'select[name], input[name]' ) || holder.querySelector( 'select, input' );
+		const doc = holder.ownerDocument;
+		const way = holder.dataset.rfbPick;
+
+		// A copy of a field that was already drawn (the editor draws fields again): start from the box.
+		holder.querySelectorAll( '.rfb-pick-list, .rfb-pick-row, .rfb-pick-parts' ).forEach( ( el ) => el.remove() );
+		native.classList.add( 'rfb-cp-native' );
+		native.tabIndex = -1;
+		native.setAttribute( 'aria-hidden', 'true' );
+
+		const label = native.id ? doc.querySelector( 'label[for="' + native.id + '"]' ) : null;
+
+		if ( label ) {
+			label.id = label.id || native.id + '-label';
+			label.addEventListener( 'click', ( event ) => {
+				if ( ! event.target.closest( '.rfb-tip' ) ) {
+					event.preventDefault();
+					( holder.rfbFocus() || native ).focus();
+				}
+			} );
+		}
+
+		const answer = ( value ) => {
+			native.value = value;
+			native.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+			native.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		};
+		const name = ( el ) => {
+			if ( label ) {
+				el.setAttribute( 'aria-labelledby', label.id );
+			}
+
+			if ( native.hasAttribute( 'aria-describedby' ) ) {
+				el.setAttribute( 'aria-describedby', native.getAttribute( 'aria-describedby' ) );
+			}
+		};
+
+		( 'parts' === way ? drawParts : drawButtons )( { holder, native, doc, way, answer, name } );
+	}
+
+	const dayOf = ( d ) => `${ d.getFullYear() }-${ String( d.getMonth() + 1 ).padStart( 2, '0' ) }-${ String( d.getDate() ).padStart( 2, '0' ) }`;
+	const langOf = ( doc ) => doc.documentElement.lang || undefined;
+
+	/** Whether a day is one the form does not take: a closed weekday, a date that can not be booked, outside the limits. */
+	function dayBlocked( input, day ) {
+		const closed = ( input.dataset.rfbClosed || '' ).split( ',' ).filter( Boolean ).map( Number );
+		const unavailable = input.dataset.rfbUnavailable ? JSON.parse( input.dataset.rfbUnavailable ) : [];
+
+		return closed.includes( new Date( day + 'T12:00:00Z' ).getUTCDay() ) || unavailable.some( ( [ from, to ] ) => day >= from && day <= to ) || ( !! input.min && day < input.min ) || ( !! input.max && day > input.max );
+	}
+
+	/** The words of a chosen day for the Summary: "24 December 2026". */
+	function wordDay( input ) {
+		if ( input.value ) {
+			input.dataset.rfbShown = new Date( input.value + 'T12:00:00' ).toLocaleDateString( langOf( input.ownerDocument ), { day: 'numeric', month: 'long', year: 'numeric' } );
+		} else {
+			delete input.dataset.rfbShown;
+		}
+	}
+
+	/** The choices of a field drawn as buttons: { value, text, price, flag, group, off, day }. */
+	function pickItems( native, holder ) {
+		if ( 'strip' === holder.dataset.rfbPick ) {
+			const today = dayOf( new Date() );
+			const start = new Date( ( native.min && native.min > today ? native.min : today ) + 'T12:00:00' );
+			let count = Number( holder.dataset.rfbDays ) || 14;
+
+			// A day answered before stays in sight.
+			if ( native.value > dayOf( start ) ) {
+				count = Math.min( 90, Math.max( count, nightsBetween( dayOf( start ), native.value ) + 1 ) );
+			}
+
+			return Array.from( { length: count }, ( x, i ) => {
+				const date = new Date( start );
+				date.setDate( start.getDate() + i );
+				const value = dayOf( date );
+
+				return { value, date, off: dayBlocked( native, value ) };
+			} ).filter( ( item ) => ! native.max || item.value <= native.max );
+		}
+
+		if ( 'SELECT' === native.tagName ) {
+			return Array.from( native.options ).filter( ( o ) => '' !== o.value ).map( ( o ) => {
+				const text = o.textContent.trim();
+				const word = o.dataset.rfbLabel || text;
+
+				return {
+					value: o.value,
+					text: word,
+					price: text !== word && text.startsWith( word ) ? text.slice( word.length ).replace( /^\s*—\s*/, '' ) : '',
+					group: 'OPTGROUP' === o.parentElement.tagName ? o.parentElement.label : '',
+					flag: holder.dataset.rfbPickFlags ? holder.dataset.rfbPickFlags + o.value.toLowerCase() + '.svg' : '',
+				};
+			} );
+		}
+
+		const min = Number( native.min );
+		const by = Number( native.step ) || 1;
+		const items = [];
+
+		for ( let i = 0; i < 40 && min + ( i * by ) <= Number( native.max ) + 1e-9; i++ ) {
+			const value = String( Number( ( min + ( i * by ) ).toFixed( 6 ) ) );
+
+			items.push( { value, text: value } );
+		}
+
+		return items;
+	}
+
+	function drawButtons( { holder, native, doc, way, answer, name } ) {
+		const strip = 'strip' === way;
+		const items = pickItems( native, holder );
+		const list = doc.createElement( 'div' );
+		list.className = 'rfb-pick-list';
+		list.setAttribute( 'role', 'radiogroup' );
+		name( list );
+
+		let group = '';
+		let into = list;
+		const buttons = items.map( ( item ) => {
+			if ( ( item.group || '' ) !== group ) {
+				group = item.group || '';
+				const head = doc.createElement( 'span' );
+				head.className = 'rfb-pick-group';
+				head.textContent = group;
+				into = doc.createElement( 'div' );
+				into.className = 'rfb-pick-set';
+				list.append( head, into );
+			}
+
+			const button = doc.createElement( 'button' );
+			button.type = 'button';
+			button.className = 'rfb-pick-btn';
+			button.setAttribute( 'role', 'radio' );
+			button.dataset.value = item.value;
+			button.disabled = !! item.off;
+
+			const part = ( cls, text ) => {
+				const span = doc.createElement( 'span' );
+				span.className = cls;
+				span.textContent = text;
+				button.appendChild( span );
+			};
+
+			if ( item.date ) {
+				const say = ( options ) => item.date.toLocaleDateString( langOf( doc ), options );
+				part( 'rfb-pick-week', say( { weekday: 'short' } ) );
+				part( 'rfb-pick-day', String( item.date.getDate() ) );
+				part( 'rfb-pick-month', say( { month: 'short' } ) );
+				button.setAttribute( 'aria-label', say( { weekday: 'long', day: 'numeric', month: 'long' } ) );
+			} else {
+				if ( item.flag ) {
+					const img = doc.createElement( 'img' );
+					Object.assign( img, { alt: '', src: item.flag, width: 22, height: 16 } );
+					button.appendChild( img );
+				}
+
+				part( 'rfb-pick-text', item.text );
+
+				if ( item.price ) {
+					part( 'rfb-pick-price', item.price );
+				}
+			}
+
+			into.appendChild( button );
+
+			return button;
+		} );
+
+		list.classList.toggle( 'has-sets', !! group );
+
+		const live = () => buttons.filter( ( b ) => ! b.disabled );
+		const chosen = () => buttons.find( ( b ) => 'true' === b.getAttribute( 'aria-checked' ) );
+		const show = () => {
+			buttons.forEach( ( b ) => b.setAttribute( 'aria-checked', String( '' !== native.value && ( b.dataset.value === native.value || ( 'number' === native.type && Number( b.dataset.value ) === Number( native.value ) ) ) ) ) );
+
+			// One stop for the Tab key, the arrows go on from there (as in any list of radios).
+			const stop = chosen() || live()[ 0 ];
+			buttons.forEach( ( b ) => ( b.tabIndex = b === stop ? 0 : -1 ) );
+
+			if ( strip ) {
+				wordDay( native );
+			}
+		};
+
+		holder.rfbFocus = () => chosen() || live()[ 0 ];
+		list.addEventListener( 'click', ( event ) => {
+			const button = event.target.closest( '.rfb-pick-btn' );
+
+			if ( button && ! button.disabled ) {
+				// Pressing the chosen one again lets it go, unless an answer is needed.
+				answer( button === chosen() && ! native.required ? '' : button.dataset.value );
+			}
+		} );
+		list.addEventListener( 'keydown', ( event ) => {
+			const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ event.key ];
+
+			if ( ! by ) {
+				return;
+			}
+
+			event.preventDefault();
+			const all = live();
+			const at = all.indexOf( event.target.closest( '.rfb-pick-btn' ) );
+			const to = all[ ( at + by + all.length ) % all.length ];
+
+			if ( to ) {
+				answer( to.dataset.value );
+				to.focus();
+			}
+		} );
+		native.addEventListener( 'change', show );
+
+		if ( strip ) {
+			drawStrip( holder, native, doc, list, chosen );
+		} else {
+			native.after( list );
+		}
+
+		show();
+	}
+
+	/** The row of days: it is swiped on a phone and has an arrow at each end where there is more to see. */
+	function drawStrip( holder, native, doc, list, chosen ) {
+		const i18n = holder.closest( '[data-rfb-i18n]' ) ? JSON.parse( holder.closest( '[data-rfb-i18n]' ).dataset.rfbI18n ) : {};
+		const row = doc.createElement( 'div' );
+		row.className = 'rfb-pick-row';
+		const arrow = ( by, text ) => {
+			const button = doc.createElement( 'button' );
+			button.type = 'button';
+			button.className = 'rfb-pick-arrow ' + ( by < 0 ? 'is-back' : 'is-on' );
+			button.setAttribute( 'aria-label', text );
+			// The arrow keys already go from day to day.
+			button.tabIndex = -1;
+			button.addEventListener( 'click', () => list.scrollBy( { left: by * list.clientWidth * 0.8, behavior: calm() ? 'auto' : 'smooth' } ) );
+
+			return button;
+		};
+		const back = arrow( -1, i18n.daysBack || 'Earlier days' );
+		const on = arrow( 1, i18n.daysOn || 'Later days' );
+		const ends = () => {
+			back.hidden = list.scrollLeft < 4;
+			on.hidden = list.scrollLeft + list.clientWidth > list.scrollWidth - 4;
+		};
+
+		row.append( back, list, on );
+		native.after( row );
+		list.addEventListener( 'scroll', ends, { passive: true } );
+
+		// Also when a step or a tab with the field opens: until then the row has no width.
+		new ( doc.defaultView.ResizeObserver )( () => {
+			const day = chosen();
+
+			if ( day && list.clientWidth && ( day.offsetLeft < list.scrollLeft || day.offsetLeft + day.offsetWidth > list.scrollLeft + list.clientWidth ) ) {
+				list.scrollLeft = day.offsetLeft - ( list.clientWidth / 2 ) + ( day.offsetWidth / 2 );
+			}
+
+			ends();
+		} ).observe( list );
+	}
+
+	/** Day, month and year lists: the date is the answer once all three are chosen. */
+	function drawParts( { holder, native, doc, answer, name } ) {
+		const i18n = holder.closest( '[data-rfb-i18n]' ) ? JSON.parse( holder.closest( '[data-rfb-i18n]' ).dataset.rfbI18n ) : {};
+		const [ setFrom, setTo ] = holder.dataset.rfbYears.split( '-' ).map( Number );
+		const from = native.min ? Math.max( setFrom, Number( native.min.slice( 0, 4 ) ) ) : setFrom;
+		const to = Math.max( from, native.max ? Math.min( setTo, Number( native.max.slice( 0, 4 ) ) ) : setTo );
+		const row = doc.createElement( 'div' );
+		row.className = 'rfb-pick-parts';
+		row.setAttribute( 'role', 'group' );
+		name( row );
+
+		const lists = {};
+		const make = ( part, title, options ) => {
+			const select = doc.createElement( 'select' );
+			select.className = 'rfb-input rfb-part-' + part;
+			select.setAttribute( 'aria-label', title );
+			[ [ '', title ], ...options ].forEach( ( [ value, text ] ) => select.add( new ( doc.defaultView.Option )( text, value ) ) );
+			lists[ part ] = select;
+		};
+		const two = ( n ) => String( n ).padStart( 2, '0' );
+		make( 'd', i18n.partDay || 'Day', Array.from( { length: 31 }, ( x, i ) => [ two( i + 1 ), String( i + 1 ) ] ) );
+		make( 'm', i18n.partMonth || 'Month', Array.from( { length: 12 }, ( x, i ) => [ two( i + 1 ), new Date( 2024, i, 15 ).toLocaleDateString( langOf( doc ), { month: 'long' } ) ] ) );
+		// The next years first for a booking, the latest ones first for a birthday.
+		const years = Array.from( { length: to - from + 1 }, ( x, i ) => String( from + i ) );
+		make( 'y', i18n.partYear || 'Year', ( from < new Date().getFullYear() - 10 ? years.reverse() : years ).map( ( y ) => [ y, y ] ) );
+		( holder.dataset.rfbOrder || 'dmy' ).split( '' ).forEach( ( part ) => row.appendChild( lists[ part ] ) );
+
+		// 31 February can not be chosen: the days follow the month.
+		const days = () => {
+			const last = lists.m.value ? new Date( Number( lists.y.value ) || 2024, Number( lists.m.value ), 0 ).getDate() : 31;
+
+			Array.from( lists.d.options ).forEach( ( o ) => ( o.hidden = o.disabled = Number( o.value ) > last ) );
+
+			if ( Number( lists.d.value ) > last ) {
+				lists.d.value = String( last );
+			}
+		};
+		let writing = false;
+		const say = () => {
+			const chosen = [ lists.y.value, lists.m.value, lists.d.value ];
+			const some = chosen.filter( Boolean ).length;
+			let message = '';
+
+			if ( some && some < 3 ) {
+				message = i18n.partsAll || 'Choose the day, the month and the year.';
+			} else if ( native.value && ( ! native.min || native.value >= native.min ) && ( ! native.max || native.value <= native.max ) && dayBlocked( native, native.value ) ) {
+				message = i18n.closedDay || 'That day is not available.';
+			}
+
+			native.setCustomValidity( message );
+		};
+
+		row.addEventListener( 'input', ( event ) => event.stopPropagation() );
+		row.addEventListener( 'change', ( event ) => {
+			event.stopPropagation();
+			days();
+			const chosen = [ lists.y.value, lists.m.value, lists.d.value ];
+			writing = true;
+			answer( chosen.every( Boolean ) ? chosen.join( '-' ) : '' );
+			writing = false;
+			say();
+
+			// While someone is still choosing there is nothing to say; a message already there follows the choice.
+			recheck( native );
+		} );
+
+		const show = () => {
+			wordDay( native );
+
+			if ( ! writing ) {
+				[ lists.y.value, lists.m.value, lists.d.value ] = native.value ? native.value.split( '-' ) : [ '', '', '' ];
+				days();
+				say();
+			}
+		};
+
+		native.addEventListener( 'change', show );
+		holder.rfbFocus = () => [ ...row.children ].find( ( el ) => ! el.value ) || row.firstElementChild;
+		native.after( row );
+		show();
+	}
+
+	/** A Number as a slider (0.201.0): its bar fills up to the handle and the number beside it follows. */
+	function initSlide( box ) {
+		const input = box.querySelector( 'input' );
+		const shown = box.querySelector( '.rfb-slide-num' );
+		const show = () => {
+			const min = Number( input.min );
+			const max = Number( input.max );
+
+			shown.textContent = input.value;
+			box.style.setProperty( '--rfb-at', ( max > min ? ( ( Number( input.value ) - min ) / ( max - min ) ) * 100 : 0 ) + '%' );
+		};
+
+		input.addEventListener( 'input', show );
+		input.addEventListener( 'change', show );
 		show();
 	}
 
@@ -4306,9 +4694,14 @@
 			return text;
 		};
 
+		// The calendar's layout (0.201.0).
+		const clock12 = input.hasAttribute( 'data-rfb-clock12' );
+		const wanted = Number( input.dataset.rfbMonths ) || ( isRange ? 2 : 1 );
+		const room = input.hasAttribute( 'data-rfb-inline' ) ? ( input.closest( '.rfb-field' ) || input.parentElement ).clientWidth : view.innerWidth - 40;
+		const months = Math.max( 1, Math.min( wanted, Math.floor( room / 270 ) ) );
 		const formats = {
 			date: 'single' === calendar ? { dateFormat: 'Y-m-d', altFormat: 'j F Y' } : { dateFormat: 'Y-m-d', altFormat: 'j M Y' },
-			time: { dateFormat: 'H:i', altFormat: 'H:i', enableTime: true, noCalendar: true },
+			time: { dateFormat: 'H:i', altFormat: clock12 ? 'h:i K' : 'H:i', enableTime: true, noCalendar: true },
 			datetime: { dateFormat: 'Y-m-d\\TH:i', altFormat: 'j F Y, H:i', enableTime: true },
 		};
 		const config = {
@@ -4317,7 +4710,7 @@
 			altInputClass: input.className,
 			allowInput: true,
 			disableMobile: true,
-			time_24hr: true,
+			time_24hr: ! clock12,
 			monthSelectorType: 'static',
 			minDate: 'time' === kind ? null : input.min || null,
 			maxDate: 'time' === kind ? null : input.max || null,
@@ -4334,9 +4727,9 @@
 			},
 			mode: { range: 'range', flight: 'range', multiple: 'multiple' }[ calendar ] || 'single',
 			conjunction: ', ',
-			locale: { rangeSeparator: ' to ' },
+			locale: { rangeSeparator: ' to ', firstDayOfWeek: input.hasAttribute( 'data-rfb-monday' ) ? 1 : 0 },
 			closeOnSelect: 'multiple' !== calendar,
-			showMonths: ( 'range' === calendar || 'flight' === calendar ) && view.innerWidth >= 720 ? 2 : 1,
+			showMonths: months,
 			inline: input.hasAttribute( 'data-rfb-inline' ),
 			onClose( selected, value, instance ) {
 				// Clicking away clears a range with one day; for a flight that day is a one-way trip: put it back.
@@ -4369,6 +4762,8 @@
 				const styles = view.getComputedStyle( input );
 
 				box.classList.add( 'rfb-fp' );
+				box.style.setProperty( '--rfb-fp-months', months );
+				box.style.setProperty( '--rfb-fp-room', room + 'px' );
 
 				// The calendar opens outside the form: it takes the form's colors and font with it.
 				[ '--rfb-primary', '--rfb-radius', '--rfb-font', '--rfb-ink', '--rfb-muted', '--rfb-form-bg', '--rfb-button-text' ].forEach( ( name ) => {
@@ -4435,7 +4830,9 @@
 		root.querySelectorAll( '[data-rfb-chars-min], [data-rfb-chars]' ).forEach( ( el ) => once( el.closest( '.rfb-field' ) || el ) && initChars( el.closest( '.rfb-field' ) ) );
 		root.querySelectorAll( '.rfb-stars' ).forEach( ( el ) => once( el ) && initStars( el ) );
 		root.querySelectorAll( 'textarea[data-rfb-autogrow]' ).forEach( ( el ) => once( el ) && initAutogrow( el ) );
-		root.querySelectorAll( '[data-rfb-flags]' ).forEach( ( el ) => once( el ) && initCountry( el ) );
+		root.querySelectorAll( '[data-rfb-flags], [data-rfb-search]' ).forEach( ( el ) => once( el ) && initCountry( el ) );
+		root.querySelectorAll( '[data-rfb-pick]' ).forEach( ( el ) => once( el ) && initPick( el ) );
+		root.querySelectorAll( '[data-rfb-slide]' ).forEach( ( el ) => once( el ) && initSlide( el ) );
 		root.querySelectorAll( 'input[data-rfb-picker]' ).forEach( ( el ) => once( el ) && initPicker( el ) );
 		root.querySelectorAll( '[data-rfb-address]' ).forEach( ( el ) => once( el ) && initAddress( el ) );
 		root.querySelectorAll( '[data-rfb-promo]' ).forEach( ( el ) => once( el ) && initPromo( el ) );

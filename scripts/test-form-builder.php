@@ -968,5 +968,23 @@ use Refraction\Modules\FormBuilder\Classes\Editor_Forms as EF;
 $rule = EF::step_rule( [ 'step_if' => 'yes', 'step_if_field' => 'service', 'step_if_op' => 'equals', 'step_if_value' => 'tour' ], 1, 3 );
 t( 'steps: a rule is kept, not for the last step, not without a field, not when off', 'service' === $rule['rules'][0]['field'] && null === EF::step_rule( [ 'step_if' => 'yes', 'step_if_field' => 'service' ], 2, 3 ) && null === EF::step_rule( [ 'step_if' => 'yes' ], 0, 3 ) && null === EF::step_rule( [ 'step_if_field' => 'service' ], 0, 3 ) );
 
+// 0.201.0: other layouts for Number, Dropdown, Time, Date and Country.
+$one = static function ( array $raw ) { return S::clean_field( $raw + [ 'key' => 'x', 'label' => 'X' ] ); };
+$num = $one( [ 'type' => 'number', 'look' => 'buttons' ] );
+t( 'layouts: each type takes its own, others are left out', 'buttons' === $num['look'] && 'slider' === $one( [ 'type' => 'number', 'look' => 'slider' ] )['look'] && '' === $one( [ 'type' => 'number', 'look' => 'strip' ] )['look'] && '' === $one( [ 'type' => 'text', 'look' => 'buttons' ] )['look'] && '' === $one( [ 'type' => 'select', 'options' => 'a' ] )['look'] );
+t( 'layouts: number buttons and slider have limits even when none are set', 1.0 === $num['min'] && 10.0 === $num['max'] && 0.0 === $one( [ 'type' => 'number', 'look' => 'slider' ] )['min'] && 100.0 === $one( [ 'type' => 'number', 'look' => 'slider' ] )['max'] && null === $one( [ 'type' => 'number' ] )['max'] );
+t( 'layouts: number buttons stop at 40, by the jump', 43.0 === $one( [ 'type' => 'number', 'look' => 'buttons', 'min' => 4, 'max' => 900 ] )['max'] && 200.0 === $one( [ 'type' => 'number', 'look' => 'buttons', 'min' => 5, 'max' => 900, 'jump' => 5 ] )['max'] );
+t( 'layouts: a highest below the lowest does not leave an empty row', 20.0 <= $one( [ 'type' => 'number', 'look' => 'buttons', 'min' => 20 ] )['max'] );
+t( 'layouts: minus and plus only with the box, and their two new places', ! $one( [ 'type' => 'number', 'look' => 'slider', 'stepper' => true ] )['stepper'] && 'arrows' === $one( [ 'type' => 'number', 'stepper' => true, 'stepper_look' => 'arrows' ] )['stepper_look'] && 'right' === $one( [ 'type' => 'number', 'stepper' => true, 'stepper_look' => 'right' ] )['stepper_look'] );
+$times = S::times( $one( [ 'type' => 'time', 'look' => 'buttons', 'time_min' => '08:00', 'time_max' => '10:00', 'time_step' => 45 ] ) );
+t( 'layouts: times from the first to the last, by the minutes', [ '08:00', '08:45', '09:30' ] === $times && 48 === count( S::times( $one( [ 'type' => 'time', 'look' => 'list' ] ) ) ) && 288 === count( S::times( $one( [ 'type' => 'time', 'look' => 'list', 'time_step' => 1 ] ) ) ) );
+t( 'layouts: 12-hour times', '12:05 am' === S::clock_text( '00:05', true ) && '12:30 pm' === S::clock_text( '12:30', true ) && '6:00 pm' === S::clock_text( '18:00', true ) && '18:00' === S::clock_text( '18:00', false ) );
+t( 'layouts: a row of days or three lists only for one day', 'strip' === $one( [ 'type' => 'date', 'look' => 'strip' ] )['look'] && '' === $one( [ 'type' => 'date', 'look' => 'strip', 'calendar' => 'range' ] )['look'] );
+t( 'layouts: calendar settings stay in range', 3 === $one( [ 'type' => 'date', 'months' => 9 ] )['months'] && 0 === $one( [ 'type' => 'date' ] )['months'] && 14 === $one( [ 'type' => 'date' ] )['strip_days'] && 'dmy' === $one( [ 'type' => 'date', 'parts_order' => 'zzz' ] )['parts_order'] );
+$near = S::definition( [ 'label' => 'N', 'fields' => [ [ 'key' => 'home', 'label' => 'Home', 'type' => 'country', 'look' => 'buttons', 'country_only' => [ 'ie', 'GB', 'ZZ' ], 'country_first' => [ 'GB', 'FR' ] ] ] ] );
+$home = S::field( $near, 'home' );
+t( 'countries: only some, checked on the server, the first ones first', [ 'GB', 'IE' ] === array_keys( S::countries( $home ) ) && isset( S::validate( $near, [ 'home' => 'FR' ] )['errors']['home'] ) && ! isset( S::validate( $near, [ 'home' => 'ie' ] )['errors']['home'] ) );
+t( 'countries: buttons need a short list, without one the list stays', '' === $one( [ 'type' => 'country', 'look' => 'buttons' ] )['look'] && 'FR' === array_key_first( S::countries( $one( [ 'type' => 'country', 'country_first' => [ 'FR' ] ] ) ) ) && count( S::countries( $one( [ 'type' => 'country', 'country_first' => [ 'FR' ] ] ) ) ) > 200 );
+
 echo "form-builder: $pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

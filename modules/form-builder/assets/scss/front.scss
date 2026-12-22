@@ -314,7 +314,9 @@
 		padding: 8px 14px 12px;
 		border-top: 1px solid #eff2f5;
 
-		button {
+		// Longer than a theme's rule for every button.
+		button.rfb-fp-clear.rfb-fp-clear.rfb-fp-clear,
+		button.rfb-fp-today.rfb-fp-today.rfb-fp-today {
 			padding: 6px 10px;
 			border: 0;
 			border-radius: 8px;
@@ -350,9 +352,9 @@
 		color: var(--rfb-ink, #181c32);
 	}
 
-	// Two months side by side (a stay or a flight on a wide screen).
+	// Months side by side (a stay or a flight on a wide screen, or as many as set).
 	&.multiMonth {
-		width: 640px !important;
+		width: min(calc(var(--rfb-fp-months, 2) * 320px), var(--rfb-fp-room, 100vw)) !important;
 
 		.flatpickr-days {
 			display: flex;
@@ -373,6 +375,13 @@
 	&.inline {
 		margin-top: 8px;
 		box-shadow: 0 0 0 1px var(--rfb-input-border, #e4e6ef);
+	}
+
+	// As wide as the field (0.201.0): the days grow with it.
+	.rfb-cal-full &.inline {
+		--rfb-fp-day: 44px;
+		width: 100% !important;
+		max-width: none;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
@@ -460,6 +469,15 @@ body :where(.rfb-front) {
 	button.rfb-btn.rfb-btn-light.rfb-btn-light,
 	button.rfb-btn.rfb-btn-light-primary.rfb-btn-light-primary {
 		padding: 8px 18px;
+	}
+
+	button.rfb-pick-btn.rfb-pick-btn.rfb-pick-btn {
+		padding: 6px 14px;
+		border-radius: var(--rfb-radius);
+	}
+
+	.rfb-pick-row button.rfb-pick-btn.rfb-pick-btn.rfb-pick-btn {
+		padding: 8px 6px;
 	}
 
 	button.rfb-cp-button.rfb-cp-button.rfb-cp-button {

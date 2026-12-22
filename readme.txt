@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.200.0
+Stable tag: 0.201.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,14 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.201.0 =
+* Number, Dropdown, Time, Date and Country have a Layout section with Show as. Number: buttons or a slider. Dropdown: a list with a search box, or buttons. Time: a dropdown of times, or buttons. Date: a row of days, or day, month and year lists. Country: buttons.
+* All five: label above, at the left or at the right (per device), box width and side, text alignment in the box.
+* Number: jump between numbers, minus and plus both at the right or as small arrows. Time: 12-hour clock, times under Morning, Afternoon and Evening.
+* Date: one to three months side by side, weeks from Monday, calendar as wide as the field. Country: only some countries, some shown first.
+* Style: Buttons, Days and Slider sections.
+* Fixed: a calendar with two months on the page was wider than a narrow form; a theme's button style reached the calendar's Clear and Today.
 
 = 0.200.0 =
 * Steps: a step can show only for some answers; the progress, Next, Back and the required fields follow.

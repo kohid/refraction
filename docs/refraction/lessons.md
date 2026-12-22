@@ -433,3 +433,16 @@ Things that went wrong once and how to get them right the first time. Read this 
   needs its line in that block (front.scss), with its phone paddings and separators; `check-form-steps-fields.mjs`
   applies a harsh theme rule and lists every button it reaches.
 - In a check, move the mouse away before reading a color after a click: the page may scroll another button under it.
+
+## Forms: layouts of a field (0.201.0)
+
+- A `mobile_default` writes CSS for every saved widget, touched or not. When a phone needs another layout only if the
+  desktop one was chosen, use a responsive `prefix_class` (`rfb-lp%s-`) and let the stylesheet decide.
+- The form's "labels at the left" selector weighs ten classes (its `:not()` list): a field's own layout needs `!important`,
+  and must leave out `[hidden]` fields.
+- A grid item with an auto side margin shrinks to its content: give it `width: 100%` with the `max-width`.
+- Scroll snap includes the scroller's padding: without `scroll-padding` the row rests a few pixels on and "back" shows.
+- A calendar on the page measures its field before it chooses how many months fit (270px each), not the window.
+- Sass refuses a mixin inside a mixin (`_controls.scss` is one large mixin): declare it at the top of the file. Read the
+  style build's exit code; when it fails the zip still packs, with the old styles.
+- `setup-menu-test-site.sh` keeps an existing folder's database: a check that needs an empty site needs a new folder.

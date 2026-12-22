@@ -141,6 +141,9 @@ async function main() {
 		check( 'panel', 'a long text has "Grow while typing" and its tallest height', ( await page.locator( '.refraction-control-autogrow:visible' ).count() ) === 1 && ( await page.locator( '.refraction-control-autogrow_max:visible' ).count() ) === 1 );
 		await preview.locator( '.refraction-widget-rfb-field-country' ).click();
 		await page.waitForTimeout( 800 );
+		// In the Layout section since 0.201.0.
+		await page.locator( '.refraction-control-section_layout' ).click();
+		await page.waitForTimeout( 400 );
 		check( 'panel', 'a country field has "Show the flag", on by default', ( await page.locator( '.refraction-control-country_flag:visible input' ).isChecked() ) );
 
 		await page.evaluate( () => $e.route( 'panel/page-settings/settings' ) );

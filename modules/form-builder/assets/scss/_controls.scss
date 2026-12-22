@@ -35,6 +35,34 @@ $rfb-widths: (
 	w40: 40, third: 33.333, w30: 30, w25: 25, w20: 20, w10: 10
 );
 
+// Where a field's label sits (Layout > Position, 0.201.0).
+@mixin rfb-lp-side($cols, $label, $box) {
+	--rfb-lp-lab: #{$label};
+	--rfb-lp-box: #{$box};
+	--rfb-lp-row: 1 / span 6;
+	--rfb-lp-mt: var(--rfb-lp-top, 10px);
+	--rfb-lp-mb: 0;
+	display: grid !important;
+	grid-template-columns: $cols !important;
+	align-items: start;
+	gap: 0 var(--rfb-lp-gap, 16px) !important;
+}
+
+@mixin rfb-lp-left {
+	@include rfb-lp-side(var(--rfb-lp-w, 32%) minmax(0, 1fr), 1, 2);
+}
+
+@mixin rfb-lp-right {
+	@include rfb-lp-side(minmax(0, 1fr) var(--rfb-lp-w, 32%), 2, 1);
+}
+
+@mixin rfb-lp-above {
+	--rfb-lp-row: auto;
+	--rfb-lp-mt: 0;
+	--rfb-lp-mb: 6px;
+	display: block !important;
+}
+
 @mixin rfb-controls {
 	// Defaults for every property the Style tab can change; a form's own style="" overrides them.
 	--rfb-card: #fff;
@@ -2202,7 +2230,8 @@ $rfb-widths: (
 
 		> .rfb-label {
 			grid-column: 1;
-			margin: 10px 0 0;
+			// A field with its own label position (Layout, 0.201.0) says otherwise.
+			margin: var(--rfb-lp-mt, 10px) 0 var(--rfb-lp-mb, 0);
 		}
 
 		> :not(.rfb-label) {
@@ -2514,6 +2543,12 @@ $rfb-widths: (
 		}
 	}
 
+	// A list with a search box and no icon: no room kept for a flag.
+	.rfb-flag-box[data-rfb-search]:not(.has-icon) > button.rfb-cp-button.rfb-cp-button.rfb-cp-button,
+	.rfb-flag-box[data-rfb-search]:not(.has-icon) > .rfb-input {
+		padding-left: 14px;
+	}
+
 	// The country list with flags (frontend.js initCountry): a button that looks like the box, and a list to search.
 	.rfb-cp-native {
 		position: absolute !important;
@@ -2570,6 +2605,7 @@ $rfb-widths: (
 		}
 
 		.rfb-cp-text {
+			flex: 1 1 auto;
 			overflow: hidden;
 			text-overflow: ellipsis;
 			white-space: nowrap;
@@ -2639,6 +2675,13 @@ $rfb-widths: (
 		&[hidden] {
 			display: none;
 		}
+	}
+
+	// The countries shown first (0.201.0) end with a line, until someone searches.
+	.rfb-cp-list:not(.is-searched) > .rfb-cp-option.is-last-first {
+		margin-bottom: 7px;
+		border-radius: 0;
+		box-shadow: 0 4px 0 -3px var(--rfb-input-border), 0 4px 0 -3px color-mix(in srgb, var(--rfb-ink) 20%, transparent);
 	}
 
 	.rfb-cp-empty {
@@ -3783,6 +3826,492 @@ $rfb-widths: (
 			flex: 1 1 auto;
 			background: var(--rfb-form-bg, #fff);
 			font-weight: 500;
+		}
+	}
+
+	// ---- Layout of Number, Dropdown, Time, Date and Country (0.201.0): where the label and the box sit
+	.rfb-lays {
+		> .rfb-label {
+			grid-row: var(--rfb-lp-row, auto);
+			align-self: var(--rfb-lp-align, start);
+			margin-top: var(--rfb-lp-mt, 0);
+		}
+
+		// The form's own "labels at the left" sets these with a very long selector.
+		> .rfb-label {
+			grid-column: var(--rfb-lp-lab, 1) !important;
+		}
+
+		> :not(.rfb-label) {
+			grid-column: var(--rfb-lp-box, 2) !important;
+		}
+	}
+
+	// Layout > Position. !important: the form's own "labels at the left" has a very long selector.
+	.rfb-lp-top .rfb-lays:not([hidden]) {
+		@include rfb-lp-above;
+	}
+
+	.rfb-lp-left .rfb-lays:not([hidden]) {
+		@include rfb-lp-left;
+	}
+
+	.rfb-lp-right .rfb-lays:not([hidden]) {
+		@include rfb-lp-right;
+	}
+
+	@media (max-width: 1024px) {
+		.rfb-lp-tablet-top .rfb-lays:not([hidden]) {
+			@include rfb-lp-above;
+		}
+
+		.rfb-lp-tablet-left .rfb-lays:not([hidden]) {
+			@include rfb-lp-left;
+		}
+
+		.rfb-lp-tablet-right .rfb-lays:not([hidden]) {
+			@include rfb-lp-right;
+		}
+	}
+
+	@media (max-width: 767px) {
+		:is(.rfb-lp-left, .rfb-lp-right, .rfb-lp-tablet-left, .rfb-lp-tablet-right, .rfb-lp-mobile-top) .rfb-lays:not([hidden]) {
+			@include rfb-lp-above;
+		}
+
+		.rfb-lp-mobile-left .rfb-lays:not([hidden]) {
+			@include rfb-lp-left;
+		}
+
+		.rfb-lp-mobile-right .rfb-lays:not([hidden]) {
+			@include rfb-lp-right;
+		}
+	}
+
+	.rfb-lay {
+		// Beside its label (a grid) a side margin would shrink it to its words.
+		width: 100%;
+		max-width: var(--rfb-box-w, none);
+		margin-right: var(--rfb-box-mr, 0);
+		margin-left: var(--rfb-box-ml, 0);
+
+		> .rfb-count {
+			margin-right: var(--rfb-box-mr, 0);
+			margin-left: var(--rfb-box-ml, 0);
+		}
+	}
+
+	// ---- Show as buttons, a row of days, or day, month and year (0.201.0, frontend.js initPick)
+	.rfb-pick {
+		position: relative;
+	}
+
+	.rfb-pick-list,
+	.rfb-pick-set {
+		display: var(--rfb-pk-d, flex);
+		flex-wrap: wrap;
+		gap: var(--rfb-pk-gap, 8px);
+		justify-content: var(--rfb-box-jc, flex-start);
+		grid-template-columns: var(--rfb-pk-cols, none);
+	}
+
+	.rfb-pick-list.has-sets {
+		display: block;
+	}
+
+	.rfb-pick-group {
+		display: block;
+		margin: 14px 0 6px;
+		color: var(--rfb-muted);
+		font-size: 13px;
+		font-weight: 600;
+
+		&:first-child {
+			margin-top: 0;
+		}
+	}
+
+	// Three times the class: a theme's rule for every button does not reach these.
+	button.rfb-pick-btn.rfb-pick-btn.rfb-pick-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		box-sizing: border-box;
+		width: auto;
+		min-width: var(--rfb-pk-w, 44px);
+		max-width: 100%;
+		min-height: var(--rfb-pk-h, var(--rfb-input-height, 42px));
+		margin: 0;
+		padding: 6px 14px;
+		border: var(--rfb-pk-bw, 1px) solid var(--rfb-pk-line, var(--rfb-input-border));
+		border-radius: var(--rfb-radius);
+		background: var(--rfb-pk-bg, var(--rfb-input-bg));
+		box-shadow: none;
+		color: var(--rfb-pk-color, var(--rfb-input-text));
+		cursor: pointer;
+		font-family: inherit;
+		font-size: 14px;
+		font-weight: 600;
+		letter-spacing: normal;
+		line-height: 1.3;
+		text-decoration: none;
+		text-transform: none;
+		transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+
+		@media (hover: hover) {
+			&:hover {
+				border-color: var(--rfb-pk-hover-line, var(--rfb-primary));
+				background: var(--rfb-pk-hover-bg, var(--rfb-pk-bg, var(--rfb-input-bg)));
+				color: var(--rfb-pk-hover-color, var(--rfb-pk-color, var(--rfb-input-text)));
+			}
+		}
+
+		// A theme's own line inside a pressed button (Twenty Twenty-One).
+		&:focus:not(:focus-visible) {
+			outline: 0;
+		}
+
+		&[aria-checked="true"] {
+			border-color: var(--rfb-pk-on-line, var(--rfb-pk-on-bg, var(--rfb-primary)));
+			background: var(--rfb-pk-on-bg, var(--rfb-primary));
+			color: var(--rfb-pk-on-color, var(--rfb-button-text, #fff));
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--rfb-focus, var(--rfb-primary));
+			outline-offset: 2px;
+		}
+
+		&:disabled {
+			opacity: 0.4;
+			cursor: not-allowed;
+			text-decoration: line-through;
+		}
+
+		img {
+			flex: none;
+			width: 22px;
+			height: auto;
+			border-radius: 2px;
+			box-shadow: 0 0 0 1px rgba(16, 24, 40, 0.12);
+		}
+	}
+
+	.rfb-pick-text {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.rfb-pick-price {
+		font-weight: 500;
+		opacity: 0.75;
+		white-space: nowrap;
+	}
+
+	.has-error .rfb-pick-btn.rfb-pick-btn.rfb-pick-btn:not([aria-checked="true"]) {
+		border-color: $rfb-danger;
+	}
+
+	// The words of a Number beside its buttons.
+	.rfb-pick > .rfb-num-text {
+		display: block;
+		margin-top: 6px;
+		color: var(--rfb-muted);
+		font-size: 13px;
+	}
+
+	.rfb-pick.is-left {
+		display: flex;
+		flex-direction: column;
+
+		> .rfb-num-text {
+			order: -1;
+			margin: 0 0 6px;
+		}
+	}
+
+	.rfb-pick-row {
+		position: relative;
+		display: flex;
+		align-items: center;
+
+		.rfb-pick-list {
+			position: relative;
+			display: flex;
+			flex: 1 1 auto;
+			flex-wrap: nowrap;
+			justify-content: flex-start;
+			min-width: 0;
+			// Room for the ring around the day with the focus.
+			margin: -4px;
+			padding: 4px;
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+			// The row rests at 0, not 4px on: today is not under the arrow for earlier days.
+			scroll-padding: 4px;
+			scroll-snap-type: x proximity;
+			scrollbar-width: none;
+
+			&::-webkit-scrollbar {
+				display: none;
+			}
+		}
+
+		button.rfb-pick-btn.rfb-pick-btn.rfb-pick-btn {
+			flex: 0 0 auto;
+			flex-direction: column;
+			gap: 2px;
+			min-width: var(--rfb-pk-w, 64px);
+			min-height: var(--rfb-pk-h, 78px);
+			padding: 8px 6px;
+			scroll-snap-align: start;
+		}
+	}
+
+	.rfb-pick-week,
+	.rfb-pick-month {
+		font-size: 0.86em;
+		font-weight: 500;
+		opacity: 0.75;
+	}
+
+	.rfb-pick-day {
+		font-size: 1.43em;
+		font-weight: 700;
+		line-height: 1.1;
+	}
+
+	button.rfb-pick-arrow.rfb-pick-arrow.rfb-pick-arrow {
+		position: absolute;
+		top: 50%;
+		z-index: 2;
+		display: grid;
+		place-items: center;
+		width: 36px;
+		min-width: 0;
+		height: 36px;
+		min-height: 0;
+		padding: 0;
+		border: 1px solid var(--rfb-input-border);
+		border-radius: 50%;
+		background: var(--rfb-form-bg, #fff);
+		box-shadow: 0 2px 8px rgba(16, 24, 40, 0.16);
+		color: var(--rfb-ink);
+		cursor: pointer;
+		transform: translateY(-50%);
+
+		&::before {
+			content: "";
+			width: 8px;
+			height: 8px;
+			border-top: 2px solid currentColor;
+			border-right: 2px solid currentColor;
+			transform: translateX(-1px) rotate(45deg);
+		}
+
+		&.is-back {
+			left: -8px;
+
+			&::before {
+				transform: translateX(1px) rotate(-135deg);
+			}
+		}
+
+		&.is-on {
+			right: -8px;
+		}
+	}
+
+	// A finger swipes the row: no arrows over the days.
+	@media (hover: none) {
+		.rfb-pick-arrow.rfb-pick-arrow.rfb-pick-arrow.rfb-pick-arrow {
+			display: none;
+		}
+	}
+
+	.rfb-pick-parts {
+		display: flex;
+		gap: var(--rfb-pk-gap, 10px);
+
+		> .rfb-input {
+			flex: 1 1 0;
+			min-width: 0;
+		}
+
+		> .rfb-part-m {
+			flex-grow: 1.5;
+		}
+	}
+
+	// ---- a Number as a slider (0.201.0)
+	.rfb-slide {
+		display: grid;
+		align-items: center;
+		grid-template-columns: var(--rfb-sl-cols, minmax(0, 1fr) auto);
+		gap: 6px 16px;
+		min-height: var(--rfb-input-height, 42px);
+	}
+
+	input.rfb-slide-input.rfb-slide-input {
+		grid-row: var(--rfb-sl-bar-row, 1);
+		grid-column: var(--rfb-sl-bar, 1);
+		width: 100%;
+		min-width: 0;
+		height: 44px;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		box-shadow: none;
+		cursor: pointer;
+		appearance: none;
+
+		&::-webkit-slider-runnable-track {
+			height: var(--rfb-sl-h, 6px);
+			border-radius: 99px;
+			background: linear-gradient(to right, var(--rfb-sl-fill, var(--rfb-primary)) var(--rfb-at, 0%), var(--rfb-sl-track, #{$rfb-gray-300}) var(--rfb-at, 0%));
+		}
+
+		&::-moz-range-track {
+			height: var(--rfb-sl-h, 6px);
+			border-radius: 99px;
+			background: linear-gradient(to right, var(--rfb-sl-fill, var(--rfb-primary)) var(--rfb-at, 0%), var(--rfb-sl-track, #{$rfb-gray-300}) var(--rfb-at, 0%));
+		}
+
+		&::-webkit-slider-thumb {
+			width: var(--rfb-sl-s, 22px);
+			height: var(--rfb-sl-s, 22px);
+			margin-top: calc((var(--rfb-sl-h, 6px) - var(--rfb-sl-s, 22px)) / 2);
+			border: 3px solid #fff;
+			border-radius: 50%;
+			background: var(--rfb-sl-knob, var(--rfb-sl-fill, var(--rfb-primary)));
+			box-shadow: 0 1px 5px rgba(16, 24, 40, 0.35);
+			appearance: none;
+		}
+
+		&::-moz-range-thumb {
+			box-sizing: border-box;
+			width: var(--rfb-sl-s, 22px);
+			height: var(--rfb-sl-s, 22px);
+			border: 3px solid #fff;
+			border-radius: 50%;
+			background: var(--rfb-sl-knob, var(--rfb-sl-fill, var(--rfb-primary)));
+			box-shadow: 0 1px 5px rgba(16, 24, 40, 0.35);
+		}
+
+		&:focus {
+			outline: 0;
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--rfb-focus, var(--rfb-primary));
+			outline-offset: -4px;
+			border-radius: var(--rfb-radius);
+		}
+	}
+
+	.rfb-slide-value {
+		grid-row: var(--rfb-sl-row, 1);
+		grid-column: var(--rfb-sl-col, 2);
+		display: flex;
+		align-items: baseline;
+		gap: 0.35em;
+		color: var(--rfb-ink);
+		font-size: 16px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	// As wide as the longest number, so the bar does not jump while it is dragged.
+	.rfb-slide-num {
+		min-width: calc(var(--rfb-sl-ch, 1) * 1ch);
+		text-align: var(--rfb-sl-num, right);
+	}
+
+	.rfb-slide-ends {
+		grid-row: var(--rfb-sl-ends, 2);
+		grid-column: var(--rfb-sl-bar, 1);
+		display: flex;
+		justify-content: space-between;
+		margin-top: -10px;
+		color: var(--rfb-muted);
+		font-size: 13px;
+	}
+
+	// ---- minus and plus: both at the right, or two small arrows (0.201.0)
+	.rfb-count--right,
+	.rfb-count--arrows {
+		> .rfb-input.rfb-input {
+			flex: 1 1 auto;
+			border-radius: var(--rfb-radius) 0 0 var(--rfb-radius);
+			text-align: left;
+		}
+
+		> .rfb-num-affix.rfb-num-affix {
+			justify-content: flex-start;
+		}
+	}
+
+	.rfb-count--right {
+		> .rfb-input {
+			order: -1;
+		}
+
+		button.rfb-count-btn.rfb-count-btn.rfb-count-btn {
+			border-inline-start-width: 0;
+			border-inline-end-width: 1px;
+
+			&:first-child {
+				border-radius: 0;
+			}
+		}
+	}
+
+	.rfb-count--arrows {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) var(--rfb-step-w, 38px);
+		grid-template-rows: 1fr 1fr;
+
+		> .rfb-input {
+			grid-row: 1 / 3;
+			grid-column: 1;
+		}
+
+		button.rfb-count-btn.rfb-count-btn.rfb-count-btn {
+			display: grid;
+			grid-row: 2;
+			grid-column: 2;
+			place-items: center;
+			min-height: 0;
+			border-inline-start-width: 0;
+			border-inline-end-width: 1px;
+			border-radius: 0 0 var(--rfb-radius) 0;
+			// The sign stays for screen readers' sake in the button's name; the arrow is drawn.
+			font-size: 0;
+
+			&::before {
+				content: "";
+				border: calc(var(--rfb-step-sign, 20px) / 4) solid transparent;
+				border-bottom-width: 0;
+				border-top-color: currentColor;
+			}
+
+			&:last-child {
+				grid-row: 1;
+				border-bottom-width: 0;
+				border-radius: 0 var(--rfb-radius) 0 0;
+
+				&::before {
+					border-top-width: 0;
+					border-bottom: calc(var(--rfb-step-sign, 20px) / 4) solid currentColor;
+				}
+			}
+		}
+
+		@media (max-width: 767px) {
+			grid-template-columns: minmax(0, 1fr) var(--rfb-step-w, 52px);
+			min-height: var(--rfb-step-h, 56px);
 		}
 	}
 

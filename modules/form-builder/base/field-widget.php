@@ -7,6 +7,7 @@ use Refraction\Group_Control_Box_Shadow;
 use Refraction\Group_Control_Typography;
 use Refraction\Modules\FormBuilder\Classes\Answer_Text;
 use Refraction\Modules\FormBuilder\Classes\Conditions;
+use Refraction\Modules\FormBuilder\Classes\Countries;
 use Refraction\Modules\FormBuilder\Classes\Editor_Forms;
 use Refraction\Modules\FormBuilder\Classes\Field_Renderer;
 use Refraction\Modules\FormBuilder\Classes\Money;
@@ -249,18 +250,6 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			$this->add_control( 'time_step', [ 'label' => esc_html__( 'Minutes between choices', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 0, 'max' => 240, 'placeholder' => '15', 'description' => esc_html__( 'For example 15 or 30. 0: any minute.', 'refraction' ) ] );
 		}
 
-		if ( $this->has( 'stepper' ) ) {
-			$this->add_control( 'stepper', [ 'label' => esc_html__( 'Minus and plus buttons', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'description' => esc_html__( 'For counts such as passengers or suitcases (whole numbers).', 'refraction' ) ] );
-			$this->add_control( 'stepper_look', [
-				'label' => esc_html__( 'Buttons look', 'refraction' ),
-				'type' => Controls_Manager::SELECT,
-				'default' => '',
-				'options' => [ '' => esc_html__( 'In the box', 'refraction' ), 'boxed' => esc_html__( 'Grey buttons, full width', 'refraction' ) ],
-				'description' => esc_html__( 'Grey buttons: − and + in grey squares at each end of a full-width box, the number in the middle. Style > Minus and plus buttons changes the colors and sizes.', 'refraction' ),
-				'condition' => [ 'stepper' => 'yes' ],
-			] );
-		}
-
 		if ( $this->has( 'unit' ) ) {
 			// Words beside the number and a price for each (0.154.0): "2 Full Bath", counted by Total amount and Itemization.
 			$this->add_control( 'unit_heading', [ 'label' => esc_html__( 'Words and price', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
@@ -354,6 +343,11 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 		$this->add_control( 'field_help', [ 'label' => esc_html__( 'Help text', 'refraction' ), 'type' => Controls_Manager::TEXT, 'label_block' => true, 'description' => esc_html__( 'Shown under the field.', 'refraction' ) ] );
 
 		$this->end_controls_section();
+
+		if ( isset( Schema::LOOKS[ $this->field_type() ] ) ) {
+			$this->register_layout_controls();
+		}
+
 		$tip = 'hidden' !== $this->field_type();
 
 		if ( $this->is_choice() ) {
@@ -447,14 +441,302 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			] );
 		}
 
+	}
+
+	/**
+	 * Content > Layout (0.201.0) of Number, Dropdown, Time, Date and Country: how the field is answered (Show as), what
+	 * that way needs, and where its label and its box sit.
+	 */
+	private function register_layout_controls(): void {
+		$type = $this->field_type();
+		$ways = [
+			'number' => [
+				'' => esc_html__( 'A box to type in', 'refraction' ),
+				'buttons' => esc_html__( 'Buttons, one for each number', 'refraction' ),
+				'slider' => esc_html__( 'Slider', 'refraction' ),
+			],
+			'select' => [
+				'' => esc_html__( 'The browser\'s list', 'refraction' ),
+				'search' => esc_html__( 'List with a search box', 'refraction' ),
+				'buttons' => esc_html__( 'Buttons, one for each choice', 'refraction' ),
+			],
+			'time' => [
+				'' => esc_html__( 'Clock', 'refraction' ),
+				'list' => esc_html__( 'Dropdown of times', 'refraction' ),
+				'buttons' => esc_html__( 'Buttons, one for each time', 'refraction' ),
+			],
+			'date' => [
+				'' => esc_html__( 'Calendar', 'refraction' ),
+				'strip' => esc_html__( 'Row of days', 'refraction' ),
+				'parts' => esc_html__( 'Day, month and year lists', 'refraction' ),
+			],
+			'country' => [
+				'' => esc_html__( 'List', 'refraction' ),
+				'buttons' => esc_html__( 'Buttons, one for each country', 'refraction' ),
+			],
+		][ $type ];
+		$notes = [
+			'number' => esc_html__( 'Buttons go from Lowest to Highest (1 to 10 when empty, 40 at the most); the slider too (0 to 100 when empty).', 'refraction' ),
+			'time' => esc_html__( 'The list and the buttons go From, Until and by the Minutes between choices (30 when empty).', 'refraction' ),
+			'country' => esc_html__( 'Buttons need Only these countries below; without it the list is shown.', 'refraction' ),
+		];
+
+		$this->start_controls_section( 'section_layout', [ 'label' => esc_html__( 'Layout', 'refraction' ) ] );
+		$this->add_control( 'field_look', [
+			'label' => esc_html__( 'Show as', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => $ways,
+			'description' => $notes[ $type ] ?? '',
+		] + ( 'date' === $type ? [ 'condition' => [ 'calendar' => 'single' ] ] : [] ) );
+
+		if ( 'number' === $type ) {
+			$this->add_control( 'stepper', [ 'label' => esc_html__( 'Minus and plus buttons', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'description' => esc_html__( 'For counts such as passengers or suitcases (whole numbers).', 'refraction' ), 'condition' => [ 'field_look' => '' ] ] );
+			$this->add_control( 'stepper_look', [
+				'label' => esc_html__( 'Buttons look', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'In the box', 'refraction' ),
+					'boxed' => esc_html__( 'Grey buttons, full width', 'refraction' ),
+					'right' => esc_html__( 'Both at the right', 'refraction' ),
+					'arrows' => esc_html__( 'Small arrows at the right', 'refraction' ),
+				],
+				'description' => esc_html__( 'Style > Minus and plus buttons changes the colors and sizes.', 'refraction' ),
+				'condition' => [ 'field_look' => '', 'stepper' => 'yes' ],
+			] );
+			$this->add_control( 'number_jump', [
+				'label' => esc_html__( 'Jump between numbers', 'refraction' ),
+				'type' => Controls_Manager::NUMBER,
+				'min' => 0,
+				'step' => 0.1,
+				'placeholder' => '1',
+				'description' => esc_html__( 'For example 5: 0, 5, 10, 15.', 'refraction' ),
+				'conditions' => [ 'relation' => 'or', 'terms' => [ [ 'name' => 'field_look', 'operator' => '!==', 'value' => '' ], [ 'name' => 'stepper', 'value' => 'yes' ] ] ],
+			] );
+			$this->add_control( 'slide_value', [
+				'label' => esc_html__( 'Number', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'At the right', 'refraction' ),
+					'left' => esc_html__( 'At the left', 'refraction' ),
+					'top' => esc_html__( 'Above', 'refraction' ),
+					'bottom' => esc_html__( 'Below', 'refraction' ),
+				],
+				'selectors_dictionary' => [
+					'left' => '--rfb-sl-num: left; --rfb-sl-row: 1; --rfb-sl-col: 1; --rfb-sl-bar: 2; --rfb-sl-cols: auto minmax(0, 1fr);',
+					'top' => '--rfb-sl-num: left; --rfb-sl-row: 1; --rfb-sl-col: 1; --rfb-sl-bar-row: 2; --rfb-sl-ends: 3; --rfb-sl-cols: minmax(0, 1fr);',
+					'bottom' => '--rfb-sl-num: left; --rfb-sl-row: 3; --rfb-sl-col: 1; --rfb-sl-cols: minmax(0, 1fr);',
+				],
+				'selectors' => [ '{{WRAPPER}}' => '{{VALUE}}' ],
+				'condition' => [ 'field_look' => 'slider' ],
+			] );
+			$this->add_control( 'slide_ends', [ 'label' => esc_html__( 'Show the lowest and highest', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'condition' => [ 'field_look' => 'slider' ] ] );
+		}
+
+		if ( 'time' === $type ) {
+			$this->add_control( 'clock12', [ 'label' => esc_html__( '12-hour clock (6:00 pm)', 'refraction' ), 'type' => Controls_Manager::SWITCHER ] );
+			$this->add_control( 'group_times', [ 'label' => esc_html__( 'Morning, Afternoon, Evening', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'description' => esc_html__( 'The times under these three headings.', 'refraction' ), 'condition' => [ 'field_look!' => '' ] ] );
+		}
+
+		if ( 'date' === $type ) {
+			// A stay, a flight or several days always has its calendar, whatever Show as was before.
+			$drawn = [ 'relation' => 'or', 'terms' => [ [ 'name' => 'field_look', 'value' => '' ], [ 'name' => 'calendar', 'operator' => '!==', 'value' => 'single' ] ] ];
+			$calendar = [ 'condition' => [ 'date_picker' => 'yes' ], 'conditions' => $drawn ];
+			$one = [ 'calendar' => 'single' ];
+			$this->add_control( 'inline', [ 'label' => esc_html__( 'Calendar on the page', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'description' => esc_html__( 'Always open under the box, instead of opening when the box is clicked.', 'refraction' ) ] + $calendar );
+			$this->add_control( 'cal_full', [
+				'label' => esc_html__( 'As wide as the field', 'refraction' ),
+				'type' => Controls_Manager::SWITCHER,
+				'return_value' => 'full',
+				'prefix_class' => 'rfb-cal-',
+				'condition' => [ 'date_picker' => 'yes', 'inline' => 'yes' ],
+				'conditions' => $drawn,
+			] );
+			$this->add_control( 'cal_months', [
+				'label' => esc_html__( 'Months side by side', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [ '' => esc_html__( 'Automatic', 'refraction' ), '1' => '1', '2' => '2', '3' => '3' ],
+				'description' => esc_html__( 'Automatic: two for a stay or a flight, one for the others. Where they do not fit, as on phones, one is shown.', 'refraction' ),
+			] + $calendar );
+			$this->add_control( 'cal_monday', [ 'label' => esc_html__( 'Weeks start on Monday', 'refraction' ), 'type' => Controls_Manager::SWITCHER ] + $calendar );
+			$this->add_control( 'strip_days', [ 'label' => esc_html__( 'How many days', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 3, 'max' => 60, 'placeholder' => '14', 'description' => esc_html__( 'From the first day that can be chosen. Days that can not be booked are greyed out.', 'refraction' ), 'condition' => $one + [ 'field_look' => 'strip' ] ] );
+			$this->add_control( 'parts_order', [
+				'label' => esc_html__( 'Order', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => 'dmy',
+				'options' => [
+					'dmy' => esc_html__( 'Day, month, year', 'refraction' ),
+					'mdy' => esc_html__( 'Month, day, year', 'refraction' ),
+					'ymd' => esc_html__( 'Year, month, day', 'refraction' ),
+				],
+				'condition' => $one + [ 'field_look' => 'parts' ],
+			] );
+			$year = (int) gmdate( 'Y' );
+			$this->add_control( 'year_from', [ 'label' => esc_html__( 'First year', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 1800, 'max' => 2200, 'placeholder' => (string) ( $year - 100 ), 'condition' => $one + [ 'field_look' => 'parts' ] ] );
+			$this->add_control( 'year_to', [ 'label' => esc_html__( 'Last year', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 1800, 'max' => 2200, 'placeholder' => (string) ( $year + 5 ), 'condition' => $one + [ 'field_look' => 'parts' ] ] );
+		}
+
 		if ( 'country' === $type ) {
 			$this->add_control( 'country_flag', [
 				'label' => esc_html__( 'Show the flag', 'refraction' ),
 				'type' => Controls_Manager::SWITCHER,
 				'default' => 'yes',
-				'description' => esc_html__( 'The chosen country\'s flag at the left of the box.', 'refraction' ),
+				'description' => esc_html__( 'The chosen country\'s flag at the left of the box, and one beside each country in the list.', 'refraction' ),
+			] );
+			$countries = [ 'type' => Controls_Manager::SELECT2, 'multiple' => true, 'label_block' => true, 'options' => Countries::all() ];
+			$this->add_control( 'country_only', $countries + [ 'label' => esc_html__( 'Only these countries', 'refraction' ), 'description' => esc_html__( 'Empty: all countries.', 'refraction' ) ] );
+			$this->add_control( 'country_first', $countries + [ 'label' => esc_html__( 'Shown first', 'refraction' ), 'description' => esc_html__( 'At the top of the list, for example the countries most visitors come from.', 'refraction' ) ] );
+		}
+
+		$buttons = 'date' === $type ? [ 'strip', 'parts' ] : [ 'buttons' ];
+
+		if ( 'date' !== $type ) {
+			$this->add_responsive_control( 'pick_columns', [
+				'label' => esc_html__( 'Buttons in a row', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [ '' => esc_html__( 'As many as fit', 'refraction' ) ] + array_combine( range( 1, 10 ), array_map( 'strval', range( 1, 10 ) ) ),
+				'selectors' => [ '{{WRAPPER}}' => '--rfb-pk-cols: repeat({{VALUE}}, minmax(0, 1fr)); --rfb-pk-d: grid;' ],
+				'condition' => [ 'field_look' => 'buttons' ],
 			] );
 		}
+
+		$this->add_responsive_control( 'pick_gap', [
+			'label' => 'date' === $type ? esc_html__( 'Space between', 'refraction' ) : esc_html__( 'Space between the buttons', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 40 ] ],
+			'selectors' => [ '{{WRAPPER}}' => '--rfb-pk-gap: {{SIZE}}{{UNIT}};' ],
+			'condition' => [ 'field_look' => $buttons ],
+		] );
+
+		$this->add_control( 'layout_label_heading', [ 'label' => esc_html__( 'Label', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category', 'condition' => [ 'hide_label' => '' ] ] );
+		$this->add_responsive_control( 'label_place', [
+			'label' => esc_html__( 'Position', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'The form\'s', 'refraction' ),
+				'top' => esc_html__( 'Above the box', 'refraction' ),
+				'left' => esc_html__( 'At the left', 'refraction' ),
+				'right' => esc_html__( 'At the right', 'refraction' ),
+			],
+			// Classes, not a phone default: a field nobody touched keeps the form's own label layout everywhere.
+			'prefix_class' => 'rfb-lp%s-',
+			'description' => esc_html__( 'On phones a label at the side goes above the box, unless the phone has its own choice.', 'refraction' ),
+			'condition' => [ 'hide_label' => '' ],
+		] );
+		$beside = [ 'hide_label' => '', 'label_place' => [ 'left', 'right' ] ];
+		$this->add_responsive_control( 'label_width', [
+			'label' => esc_html__( 'Width', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ '%', 'px' ],
+			'default' => [ 'unit' => '%' ],
+			'range' => [ '%' => [ 'min' => 10, 'max' => 80 ], 'px' => [ 'min' => 60, 'max' => 500 ] ],
+			'selectors' => [ '{{WRAPPER}}' => '--rfb-lp-w: {{SIZE}}{{UNIT}};' ],
+			'condition' => $beside,
+		] );
+		$this->add_responsive_control( 'label_gap', [
+			'label' => esc_html__( 'Space to the box', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 80 ] ],
+			'selectors' => [ '{{WRAPPER}}' => '--rfb-lp-gap: {{SIZE}}{{UNIT}};' ],
+			'condition' => $beside,
+		] );
+		$this->add_control( 'label_middle', [
+			'label' => esc_html__( 'In the middle of the height', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'selectors' => [ '{{WRAPPER}}' => '--rfb-lp-align: center; --rfb-lp-top: 0;' ],
+			'condition' => $beside,
+		] );
+
+		$this->add_control( 'layout_box_heading', [ 'label' => esc_html__( 'Box', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
+		$this->add_responsive_control( 'box_width', [
+			'label' => esc_html__( 'Widest', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', '%' ],
+			'range' => [ 'px' => [ 'min' => 80, 'max' => 1000 ], '%' => [ 'min' => 10, 'max' => 100 ] ],
+			'selectors' => [ '{{WRAPPER}}' => '--rfb-box-w: {{SIZE}}{{UNIT}};' ],
+			'description' => esc_html__( 'Empty: as wide as the field.', 'refraction' ),
+		] );
+		$sides = [
+			'left' => [ 'title' => esc_html__( 'Left', 'refraction' ), 'icon' => 'rficon-h-align-left' ],
+			'center' => [ 'title' => esc_html__( 'Center', 'refraction' ), 'icon' => 'rficon-h-align-center' ],
+			'right' => [ 'title' => esc_html__( 'Right', 'refraction' ), 'icon' => 'rficon-h-align-right' ],
+		];
+		$this->add_responsive_control( 'box_side', [
+			'label' => esc_html__( 'Side', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'options' => $sides,
+			'selectors_dictionary' => [
+				'left' => '--rfb-box-ml: 0; --rfb-box-mr: auto; --rfb-box-jc: flex-start;',
+				'center' => '--rfb-box-ml: auto; --rfb-box-mr: auto; --rfb-box-jc: center;',
+				'right' => '--rfb-box-ml: auto; --rfb-box-mr: 0; --rfb-box-jc: flex-end;',
+			],
+			'selectors' => [ '{{WRAPPER}}' => '{{VALUE}}' ],
+			'description' => esc_html__( 'Where the box or the buttons sit when they are narrower than the field.', 'refraction' ),
+		] );
+		$this->add_responsive_control( 'box_text', [
+			'label' => esc_html__( 'Text in the box', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'options' => [
+				'left' => [ 'title' => esc_html__( 'Left', 'refraction' ), 'icon' => 'rficon-text-align-left' ],
+				'center' => [ 'title' => esc_html__( 'Center', 'refraction' ), 'icon' => 'rficon-text-align-center' ],
+				'right' => [ 'title' => esc_html__( 'Right', 'refraction' ), 'icon' => 'rficon-text-align-right' ],
+			],
+			'selectors_dictionary' => [ 'left' => 'text-align: left; justify-content: flex-start;', 'center' => 'text-align: center; justify-content: center;', 'right' => 'text-align: right; justify-content: flex-end;' ],
+			'selectors' => [ '{{WRAPPER}} .rfb-lay .rfb-input, {{WRAPPER}} .rfb-pick-btn.rfb-pick-btn' => '{{VALUE}}' ],
+			'condition' => [ 'field_look!' => [ 'slider', 'strip' ] ],
+		] );
+		$this->end_controls_section();
+	}
+
+	/** Style (0.201.0): the buttons or days of Show as, and the slider. Each setting is a variable the styles read. */
+	private function register_look_style(): void {
+		$type = $this->field_type();
+		$own = 'date' === $type ? 'strip' : 'buttons';
+		$button = '{{WRAPPER}} button.rfb-pick-btn.rfb-pick-btn.rfb-pick-btn';
+		$this->start_controls_section( 'section_style_pick', [
+			'label' => 'date' === $type ? esc_html__( 'Days', 'refraction' ) : esc_html__( 'Buttons', 'refraction' ),
+			'tab' => Controls_Manager::TAB_STYLE,
+			'condition' => [ 'field_look' => $own ],
+		] );
+		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'pick_typography', 'selector' => $button ] );
+		$this->add_responsive_control( 'pick_height', [ 'label' => esc_html__( 'Height', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 24, 'max' => 160 ] ], 'selectors' => [ '{{WRAPPER}}' => '--rfb-pk-h: {{SIZE}}{{UNIT}};' ] ] );
+		$this->add_responsive_control( 'pick_width', [ 'label' => esc_html__( 'Narrowest', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 24, 'max' => 300 ] ], 'selectors' => [ '{{WRAPPER}}' => '--rfb-pk-w: {{SIZE}}{{UNIT}};' ] ] );
+		$this->add_responsive_control( 'pick_padding', [ 'label' => esc_html__( 'Padding', 'refraction' ), 'type' => Controls_Manager::DIMENSIONS, 'size_units' => [ 'px', 'em' ], 'selectors' => [ $button => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ] ] );
+		$this->add_responsive_control( 'pick_radius', [ 'label' => esc_html__( 'Border radius', 'refraction' ), 'type' => Controls_Manager::DIMENSIONS, 'size_units' => [ 'px', '%' ], 'selectors' => [ $button => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ] ] );
+		$this->add_control( 'pick_border', [ 'label' => esc_html__( 'Border width', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 0, 'max' => 8 ] ], 'selectors' => [ '{{WRAPPER}}' => '--rfb-pk-bw: {{SIZE}}px;' ] ] );
+		$this->start_controls_tabs( 'pick_states' );
+
+		foreach ( [ '' => esc_html__( 'Normal', 'refraction' ), 'hover' => esc_html__( 'Hover', 'refraction' ), 'on' => esc_html__( 'Chosen', 'refraction' ) ] as $state => $title ) {
+			$end = '' === $state ? '' : '_' . $state;
+			$var = '--rfb-pk-' . ( '' === $state ? '' : $state . '-' );
+			$this->start_controls_tab( 'pick_tab' . $end, [ 'label' => $title ] );
+			$this->add_control( 'pick_color' . $end, [ 'label' => esc_html__( 'Text color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ '{{WRAPPER}}' => $var . 'color: {{VALUE}};' ] ] );
+			$this->add_control( 'pick_bg' . $end, [ 'label' => esc_html__( 'Background color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ '{{WRAPPER}}' => $var . 'bg: {{VALUE}};' ] ] );
+			$this->add_control( 'pick_line' . $end, [ 'label' => esc_html__( 'Border color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ '{{WRAPPER}}' => $var . 'line: {{VALUE}};' ] ] );
+			$this->end_controls_tab();
+		}
+
+		$this->end_controls_tabs();
+		$this->end_controls_section();
+
+		if ( 'number' !== $type ) {
+			return;
+		}
+
+		$this->start_controls_section( 'section_style_slide', [ 'label' => esc_html__( 'Slider', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE, 'condition' => [ 'field_look' => 'slider' ] ] );
+		$this->add_control( 'slide_fill', [ 'label' => esc_html__( 'Bar color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ '{{WRAPPER}}' => '--rfb-sl-fill: {{VALUE}};' ] ] );
+		$this->add_control( 'slide_track', [ 'label' => esc_html__( 'Rest of the bar', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ '{{WRAPPER}}' => '--rfb-sl-track: {{VALUE}};' ] ] );
+		$this->add_control( 'slide_knob', [ 'label' => esc_html__( 'Handle color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ '{{WRAPPER}}' => '--rfb-sl-knob: {{VALUE}};' ] ] );
+		$this->add_responsive_control( 'slide_height', [ 'label' => esc_html__( 'Bar height', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 2, 'max' => 30 ] ], 'selectors' => [ '{{WRAPPER}}' => '--rfb-sl-h: {{SIZE}}px;' ] ] );
+		$this->add_responsive_control( 'slide_size', [ 'label' => esc_html__( 'Handle size', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 12, 'max' => 48 ] ], 'selectors' => [ '{{WRAPPER}}' => '--rfb-sl-s: {{SIZE}}px;' ] ] );
+		$this->add_control( 'slide_color', [ 'label' => esc_html__( 'Number color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'separator' => 'before', 'selectors' => [ '{{WRAPPER}} .rfb-slide-value' => 'color: {{VALUE}};' ] ] );
+		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'slide_typography', 'selector' => '{{WRAPPER}} .rfb-slide-value' ] );
+		$this->end_controls_section();
 	}
 
 	/**
@@ -517,7 +799,6 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			$this->add_control( 'min_nights', [ 'label' => esc_html__( 'Fewest nights', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 0, 'max' => 365, 'placeholder' => '1', 'condition' => [ 'calendar' => 'range' ] ] );
 			$this->add_control( 'max_nights', [ 'label' => esc_html__( 'Most nights', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 0, 'max' => 365, 'description' => esc_html__( '0: no limit.', 'refraction' ), 'condition' => [ 'calendar' => 'range' ] ] );
 			$this->add_control( 'max_picks', [ 'label' => esc_html__( 'Most days', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 0, 'max' => 60, 'description' => esc_html__( '0: no limit.', 'refraction' ), 'condition' => [ 'calendar' => 'multiple' ] ] );
-			$this->add_control( 'inline', [ 'label' => esc_html__( 'Calendar on the page', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'description' => esc_html__( 'Always open under the box, instead of opening when the box is clicked.', 'refraction' ), 'condition' => [ 'date_picker' => 'yes' ] ] );
 		}
 
 		$this->add_control( 'no_past', [
@@ -948,6 +1229,10 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			$this->register_input_style();
 		}
 
+		if ( isset( Schema::LOOKS[ $this->field_type() ] ) ) {
+			$this->register_look_style();
+		}
+
 		if ( $this->is_choice() ) {
 			$this->register_choice_style();
 		}
@@ -1015,7 +1300,7 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 		}
 
 		if ( $this->has( 'stepper' ) ) {
-			$on = [ 'stepper' => 'yes' ];
+			$on = [ 'field_look' => '', 'stepper' => 'yes' ];
 			$this->start_controls_section( 'section_style_stepper', [ 'label' => esc_html__( 'Minus and plus buttons', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE, 'condition' => $on ] );
 			$this->add_control( 'step_bg', [ 'label' => esc_html__( 'Background color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ '{{WRAPPER}}' => '--rfb-step-bg: {{VALUE}};' ] ] );
 			$this->add_control( 'step_color', [ 'label' => esc_html__( 'Sign color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ '{{WRAPPER}}' => '--rfb-step-color: {{VALUE}};' ] ] );
@@ -1418,7 +1703,7 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 	protected function register_input_style(): void {
 		$input = '{{WRAPPER}} .rfb-input';
 		// A Rating drawn as stars has no box to style.
-		$this->start_controls_section( 'section_style_input', [ 'label' => esc_html__( 'Input', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] + ( 'rating' === $this->field_type() ? [ 'condition' => [ 'rating_look' => 'list' ] ] : [] ) );
+		$this->start_controls_section( 'section_style_input', [ 'label' => esc_html__( 'Input', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] + ( 'rating' === $this->field_type() ? [ 'condition' => [ 'rating_look' => 'list' ] ] : ( isset( Schema::LOOKS[ $this->field_type() ] ) ? [ 'condition' => [ 'field_look!' => [ 'buttons', 'slider', 'strip' ] ] ] : [] ) ) );
 		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'input_typography', 'selector' => $input ] );
 		$this->add_responsive_control( 'input_height', [
 			'label' => esc_html__( 'Height', 'refraction' ),
@@ -1530,6 +1815,19 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'phone_format' => (string) ( $s['phone_format'] ?? '' ),
 			'phone_pattern' => (string) ( $s['phone_pattern'] ?? '' ),
 			'country_flag' => $yes( 'country_flag' ),
+			'look' => (string) ( $s['field_look'] ?? '' ),
+			'jump' => $s['number_jump'] ?? 0,
+			'slide_ends' => $yes( 'slide_ends' ),
+			'clock12' => $yes( 'clock12' ),
+			'group_times' => $yes( 'group_times' ),
+			'months' => $s['cal_months'] ?? 0,
+			'monday' => $yes( 'cal_monday' ),
+			'strip_days' => $s['strip_days'] ?? 0,
+			'parts_order' => (string) ( $s['parts_order'] ?? '' ),
+			'year_from' => $s['year_from'] ?? 0,
+			'year_to' => $s['year_to'] ?? 0,
+			'country_only' => (array) ( $s['country_only'] ?? [] ),
+			'country_first' => (array) ( $s['country_first'] ?? [] ),
 			'choice_look' => (string) ( $s['choice_look'] ?? 'list' ),
 			'choice_full' => $yes( 'choice_full' ),
 			'choice_columns' => $s['choice_columns'] ?? 0,

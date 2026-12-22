@@ -44,6 +44,16 @@ class Schema {
 	const DAY = 86400;
 
 	/** How a Choice field shows its options (0.92.0): a list, a segmented bar, a filled pill switch, icon tiles, cards or image cards. */
+	/** Other ways to draw a field (0.201.0, Layout > Show as); '' is the field as it always was. */
+	const LOOKS = [
+		'number' => [ 'buttons', 'slider' ],
+		'select' => [ 'search', 'buttons' ],
+		'time' => [ 'list', 'buttons' ],
+		'date' => [ 'strip', 'parts' ],
+		'country' => [ 'buttons' ],
+	];
+	/** The most buttons a Number is drawn with. */
+	const MOST_BUTTONS = 40;
 	const CHOICE_LOOKS = [ 'list', 'segmented', 'pill', 'tiles', 'cards', 'images' ];
 
 	/** The parts of a tile, card or image card and where they sit when the owner places them (0.154.0). */
@@ -402,6 +412,55 @@ class Schema {
 		return $out;
 	}
 
+	/** The lowest and highest of a Number drawn as buttons or a slider: both must be known, and buttons are few. */
+	private static function look_limits( string $look, ?float $min, ?float $max, float $jump ): array {
+		$min = $min ?? ( 'slider' === $look ? 0.0 : 1.0 );
+		$max = $max ?? ( 'slider' === $look ? max( 100.0, $min + 100 * $jump ) : $min + 9 * $jump );
+		$max = max( $min, $max );
+
+		return [ $min, 'buttons' === $look ? min( $max, $min + ( self::MOST_BUTTONS - 1 ) * $jump ) : $max ];
+	}
+
+	/** Known country codes, once each, in the order given. */
+	private static function country_codes( $raw ): array {
+		$raw = is_array( $raw ) ? $raw : explode( ',', (string) $raw );
+		$codes = array_map( static fn( $code ) => strtoupper( trim( is_scalar( $code ) ? (string) $code : '' ) ), $raw );
+
+		return array_values( array_unique( array_filter( $codes, [ Countries::class, 'valid' ] ) ) );
+	}
+
+	/** The countries a Country field offers (0.201.0): all or only some, the ones to show first before the others. */
+	public static function countries( array $field ): array {
+		$all = Countries::all();
+		$list = empty( $field['country_only'] ) ? $all : array_intersect_key( $all, array_flip( $field['country_only'] ) );
+		$first = array_intersect_key( array_flip( $field['country_first'] ?? [] ), $list );
+
+		return array_replace( $first, $list );
+	}
+
+	/** The times a Time drawn as a list or buttons offers (0.201.0): every half hour unless set, 5 minutes at the least. */
+	public static function times( array $field ): array {
+		$minutes = static fn( string $clock ): int => (int) substr( $clock, 0, 2 ) * 60 + (int) substr( $clock, 3, 2 );
+		$from = '' !== $field['time_min'] ? $minutes( $field['time_min'] ) : 0;
+		$to = '' !== $field['time_max'] ? $minutes( $field['time_max'] ) : 1439;
+		$out = [];
+
+		for ( $at = $from, $step = $field['time_step'] > 0 ? max( 5, $field['time_step'] ) : 30; $at <= $to; $at += $step ) {
+			$out[] = sprintf( '%02d:%02d', intdiv( $at, 60 ), $at % 60 );
+		}
+
+		return $out;
+	}
+
+	/** "18:00", or "6:00 pm" with the 12-hour clock. */
+	public static function clock_text( string $time, bool $clock12 ): string {
+		if ( ! $clock12 || ! preg_match( '/^(\d{2}):(\d{2})$/', $time, $m ) ) {
+			return $time;
+		}
+
+		return ( ( (int) $m[1] + 11 ) % 12 + 1 ) . ':' . $m[2] . ' ' . ( (int) $m[1] < 12 ? self::t( 'am' ) : self::t( 'pm' ) );
+	}
+
 	/** Allowed upload extensions (a field picks a subset). */
 	const FILE_TYPES = [ 'jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt', 'zip', 'mp3', 'mp4' ];
 	const LABEL_TAGS = [ 'div', 'p', 'h2', 'h3', 'h4', 'h5', 'h6' ];
@@ -478,6 +537,21 @@ class Schema {
 		$unit_price = 'number' === $type && ! $unit_prices && is_numeric( $raw['unit_price'] ?? null ) && (float) $raw['unit_price'] >= 0 ? round( (float) $raw['unit_price'], 2 ) : null;
 		$layout_text = 'html' === $type ? self::html( $raw['content'] ?? '' ) : ( 'paragraph' === $type ? self::textarea( $raw['content'] ?? '', 2000 ) : self::text( $raw['content'] ?? '', 300 ) );
 
+		$only = 'country' === $type ? self::country_codes( $raw['country_only'] ?? [] ) : [];
+		$look = in_array( $raw['look'] ?? '', self::LOOKS[ $type ] ?? [], true ) ? (string) $raw['look'] : '';
+
+		// A row of days and three lists hold one day; buttons for 250 countries are no use.
+		if ( ( 'date' === $type && 'single' !== ( $raw['calendar'] ?? 'single' ) ) || ( 'country' === $type && ! $only ) ) {
+			$look = '';
+		}
+
+		$jump = 'number' === $type && is_numeric( $raw['jump'] ?? null ) && (float) $raw['jump'] > 0 ? (float) $raw['jump'] : 0.0;
+		$limits = [ self::number_or_null( $raw['min'] ?? null ), self::number_or_null( $raw['max'] ?? null ) ];
+
+		if ( 'number' === $type && '' !== $look ) {
+			$limits = self::look_limits( $look, $limits[0], $limits[1], $jump ?: 1.0 );
+		}
+
 		return [
 			'key' => $key,
 			'label' => '' !== $label ? $label : ( self::types()[ $type ] ?? '' ),
@@ -518,8 +592,22 @@ class Schema {
 			'filter' => ! empty( $raw['filter'] ) && self::has_options( $type ) && 'checkbox' !== $type,
 			'public' => ! empty( $raw['public'] ) && ( self::is_scalar_type( $type ) || 'name' === $type ) && 'hidden' !== $type,
 			'default' => self::text( $raw['default'] ?? '', 255 ),
-			'min' => self::number_or_null( $raw['min'] ?? null ),
-			'max' => self::number_or_null( $raw['max'] ?? null ),
+			'min' => $limits[0],
+			'max' => $limits[1],
+			// Layout (0.201.0): how the field is drawn, and what each way needs.
+			'look' => $look,
+			'jump' => $jump,
+			'slide_ends' => 'slider' === $look && ! empty( $raw['slide_ends'] ),
+			'clock12' => 'time' === $type && ! empty( $raw['clock12'] ),
+			'group_times' => 'time' === $type && ! empty( $raw['group_times'] ),
+			'months' => 'date' === $type ? max( 0, min( 3, (int) ( $raw['months'] ?? 0 ) ) ) : 0,
+			'monday' => in_array( $type, [ 'date', 'datetime' ], true ) && ! empty( $raw['monday'] ),
+			'strip_days' => 'date' === $type && (int) ( $raw['strip_days'] ?? 0 ) > 0 ? max( 3, min( 60, (int) $raw['strip_days'] ) ) : 14,
+			'parts_order' => in_array( $raw['parts_order'] ?? '', [ 'dmy', 'mdy', 'ymd' ], true ) ? (string) $raw['parts_order'] : 'dmy',
+			'year_from' => 'date' === $type ? max( 0, min( 2200, (int) ( $raw['year_from'] ?? 0 ) ) ) : 0,
+			'year_to' => 'date' === $type ? max( 0, min( 2200, (int) ( $raw['year_to'] ?? 0 ) ) ) : 0,
+			'country_only' => $only,
+			'country_first' => 'country' === $type ? self::country_codes( $raw['country_first'] ?? [] ) : [],
 			'content' => $layout_text,
 			'level' => max( 2, min( 6, (int) ( $raw['level'] ?? 3 ) ) ),
 			'conditions' => Conditions::clean( $raw['conditions'] ?? [] ),
@@ -606,8 +694,8 @@ class Schema {
 			'time_min' => in_array( $type, [ 'time', 'datetime' ], true ) ? self::clock( $raw['time_min'] ?? '' ) : '',
 			'time_max' => in_array( $type, [ 'time', 'datetime' ], true ) ? self::clock( $raw['time_max'] ?? '' ) : '',
 			'time_step' => in_array( $type, [ 'time', 'datetime' ], true ) ? max( 0, min( 240, (int) ( $raw['time_step'] ?? 0 ) ) ) : 0,
-			'stepper' => 'number' === $type && ! empty( $raw['stepper'] ),
-			'stepper_look' => 'number' === $type && 'boxed' === ( $raw['stepper_look'] ?? '' ) ? 'boxed' : '',
+			'stepper' => 'number' === $type && '' === $look && ! empty( $raw['stepper'] ),
+			'stepper_look' => 'number' === $type && in_array( $raw['stepper_look'] ?? '', [ 'boxed', 'right', 'arrows' ], true ) ? (string) $raw['stepper_look'] : '',
 			'suggestions' => 'text' === $type ? self::suggestions( $raw['suggestions'] ?? [] ) : [],
 			// Address (0.123.0): the owner's own addresses, typed in or in a .txt / .csv file, suggested while typing.
 			'address_list' => 'address' === $type ? Address::clean_list( $raw['address_list'] ?? [] ) : [],
@@ -1880,7 +1968,7 @@ class Schema {
 			case 'country':
 				$code = strtoupper( $value );
 
-				return Countries::valid( $code )
+				return isset( self::countries( $field )[ $code ] )
 					? $out( $code, false )
 					: $out( $value, false, self::t( 'Choose a country from the list.' ) );
 
@@ -2293,7 +2381,7 @@ class Schema {
 		return trim( function_exists( 'mb_substr' ) ? mb_substr( $value, 0, $max ) : substr( $value, 0, $max ) );
 	}
 
-	private static function number_text( float $number ): string {
+	public static function number_text( float $number ): string {
 		return rtrim( rtrim( number_format( $number, 6, '.', '' ), '0' ), '.' );
 	}
 

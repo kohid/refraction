@@ -165,16 +165,16 @@ I read the docs you listed, the readme changelog, the base classes and each modu
 | `rfb-field-address` | Address | text with a combobox of the owner's own addresses (list or .txt/.csv) | optional "Real addresses (OpenStreetMap)" (Photon, off by default, per field, owner-approved exception); City, State and Zip boxes become separate fields through `part_fields()`; "Only addresses from the list" is checked on submit |
 | `rfb-field-textarea` | Long text | multi-line | Grow while typing (`autogrow`), Tallest; 0.200.0: Lines tall (`text_rows`), Fewest / Most characters, Show the count |
 | `rfb-field-name` | Name | prefix, first, middle, last | `parts`; Icons for first and last box; per-part widths per device |
-| `rfb-field-number` | Number | number | limits, minus/plus stepper (boxed look), words beside the number, price for each or a price table; Price counted by Total and Itemization |
+| `rfb-field-number` | Number | number | limits, minus/plus stepper (boxed look), words beside the number, price for each or a price table; Price counted by Total and Itemization; 0.201.0 Layout: box, buttons, slider; jump; minus/plus also right or arrows (`Schema::LOOKS`, `initPick`), label and box position |
 | `rfb-field-currency` | Amount | money box | currency symbol beside box (opt-in), per-field currency, limits, price period (`per`); live thousands and decimals |
 | `rfb-field-email` | Email | email | Icon in the box |
 | `rfb-field-phone` | Phone | phone | `phone_format` national or international, `phone_pattern` (`#` = digit); without a pattern the script refuses what the server refuses (0.200.0) |
 | `rfb-field-url` | Website | link | placeholder, default, required; `example.com` becomes `https://example.com`, in the script and in `Schema::with_scheme()` (0.200.0) |
-| `rfb-field-country` | Country | country list | flag SVG (flag-icons) and searchable list (`initCountry`), stored as the ISO code |
-| `rfb-field-date` | Date | date | flatpickr calendar; booking calendar types single, range (stay), flight, multiple; notice hours, bookable days ahead, closed weekdays, no past days, unavailable dates; the server re-validates (`validate_booking`) |
-| `rfb-field-time` | Time | time | clock picker; From, Until, Minutes between choices |
+| `rfb-field-country` | Country | country list | flag SVG (flag-icons) and searchable list (`initCountry`), stored as the ISO code; 0.201.0 Layout: list or buttons; Only these countries, Shown first (`Schema::LOOKS`, `initPick`), label and box position |
+| `rfb-field-date` | Date | date | flatpickr calendar; booking calendar types single, range (stay), flight, multiple; notice hours, bookable days ahead, closed weekdays, no past days, unavailable dates; the server re-validates (`validate_booking`); 0.201.0 Layout: calendar (months, Monday, full width), row of days, day/month/year (`Schema::LOOKS`, `initPick`), label and box position |
+| `rfb-field-time` | Time | time | clock picker; From, Until, Minutes between choices; 0.201.0 Layout: clock, dropdown, buttons; 12-hour clock; day parts (`Schema::LOOKS`, `initPick`), label and box position |
 | `rfb-field-datetime` | Date and time | both | combines the date and time limits |
-| `rfb-field-select` | Dropdown | dropdown | per-choice Price (Choice prices) shown or hidden in the list; `value|Label|number` lines |
+| `rfb-field-select` | Dropdown | dropdown | per-choice Price (Choice prices) shown or hidden in the list; `value|Label|number` lines; 0.201.0 Layout: browser's list, search box, buttons (`Schema::LOOKS`, `initPick`), label and box position |
 | `rfb-field-radio` | Choice (one) | radio group | Looks list, segmented, pill, tiles, cards, images; Choice details; Place the parts yourself; Not available when; Changes with the answers |
 | `rfb-field-checkbox` | Choices (many) | checkbox group | same plus a Number field (how many) per choice, price per number table, quantity stored as `key__qty`; 0.200.0: Fewest / Most choices (`picks_min`, `picks_max`; at the most the others are held) |
 | `rfb-field-choice_set` | Choice cards | nested cards (Widget_Nested_Base) | a card repeater, each card has its own container; pick several; cards become free `card` Groups; title and price written by the server |

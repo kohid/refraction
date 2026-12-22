@@ -148,6 +148,10 @@ class Field_Renderer {
 			$classes[] = $field['css_class'];
 		}
 
+		if ( isset( Schema::LOOKS[ $type ] ) ) {
+			$classes[] = 'rfb-lays';
+		}
+
 		if ( '' !== $error ) {
 			$classes[] = 'has-error';
 		}
@@ -293,7 +297,10 @@ class Field_Renderer {
 		} else {
 			$value = null === $value ? $field['default'] : $value;
 			echo '<label class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . ' for="' . esc_attr( $id ) . '">' . self::label_text( $field, $id ) . self::unit_price( $field, $ctx, $value ) . '</label>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			$icon = in_array( $field['type'], [ 'country', 'currency', 'address' ], true ) ? '' : self::field_icon( $field );
+			$icon = in_array( $field['type'], [ 'country', 'currency', 'address' ], true ) || 'search' === ( $field['look'] ?? '' ) ? '' : self::field_icon( $field );
+			// Layout (0.201.0): the box has a width and a side of its own.
+			$lays = isset( Schema::LOOKS[ $type ] );
+			echo $lays ? '<div class="rfb-lay">' : '';
 
 			// An icon at the left of the box (0.93.0): the box keeps its own markup, the icon sits over its padding.
 			if ( '' !== $icon ) {
@@ -305,6 +312,8 @@ class Field_Renderer {
 			if ( '' !== $icon ) {
 				echo '</div>';
 			}
+
+			echo $lays ? '</div>' : '';
 		}
 
 		if ( '' !== $field['help'] ) {
@@ -321,6 +330,7 @@ class Field_Renderer {
 	/** The single input of a plain field. */
 	private static function control( array $field, $value, string $name, string $id, string $required, string $described_attr, array $ctx = [] ): void {
 		$type = $field['type'];
+		$look = $field['look'] ?? '';
 
 		if ( 'currency' === $type ) {
 			self::amount( $field, $value, $name, $id, $required, $described_attr, $ctx );
@@ -338,6 +348,14 @@ class Field_Renderer {
 		}
 
 		if ( 'select' === $type ) {
+			// Buttons, or a list with a search box (0.201.0): the script draws them over this list, which keeps the answer.
+			if ( 'buttons' === $look ) {
+				echo self::pick( 'buttons' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			} elseif ( 'search' === $look ) {
+				$icon = self::field_icon( $field );
+				echo '<div class="rfb-flag-box' . ( '' !== $icon ? ' has-icon' : '' ) . '" data-rfb-search>' . $icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			}
+
 			echo '<select class="rfb-input" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '"' . $required . $described_attr . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			echo '<option value="">' . esc_html( '' !== $field['placeholder'] ? $field['placeholder'] : __( 'Select...', 'refraction' ) ) . '</option>';
 
@@ -350,7 +368,12 @@ class Field_Renderer {
 				echo '<option value="' . esc_attr( $option['value'] ) . '" data-rfb-label="' . esc_attr( $option['label'] ) . '"' . self::number_attr( $option ) . ( '' !== $shown ? ' data-rfb-price="' . esc_attr( (string) $price ) . '"' : '' ) . selected( (string) $value, $option['value'], false ) . '>' . esc_html( $option['label'] . $shown ) . '</option>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			}
 
-			echo '</select>';
+			echo '</select>' . ( '' !== $look ? '</div>' : '' );
+			return;
+		}
+
+		if ( 'time' === $type && '' !== $look ) {
+			self::times( $field, (string) $value, $name, $id, $required . $described_attr );
 			return;
 		}
 
@@ -359,19 +382,29 @@ class Field_Renderer {
 			$code = strtolower( (string) $value );
 			$icon = self::field_icon( $field );
 			$boxed = $flag || '' !== $icon;
+			$list = Schema::countries( $field );
+			$first = count( array_intersect_key( array_flip( $field['country_first'] ?? [] ), $list ) );
 
-			if ( $boxed ) {
+			// An answer given before the list was made shorter stays.
+			if ( isset( Countries::all()[ strtoupper( $code ) ] ) ) {
+				$list += [ strtoupper( $code ) => Countries::all()[ strtoupper( $code ) ] ];
+			}
+
+			if ( 'buttons' === $look ) {
+				$boxed = true;
+				echo self::pick( 'buttons', $flag ? ' data-rfb-pick-flags="' . esc_url( REFRACTION_ASSETS_URL . 'lib/flag-icons/4x3/' ) . '"' : '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			} elseif ( $boxed ) {
 				// The chosen country's flag at the left of the box (bundled SVGs); before one is chosen, the field's icon. With
 				// the flag on, the script also turns the list into one with a flag beside each country (initCountry).
 				$flags = REFRACTION_ASSETS_URL . 'lib/flag-icons/4x3/';
 				$known = $flag && isset( Countries::all()[ strtoupper( $code ) ] );
-				echo '<div class="rfb-flag-box' . ( '' !== $icon ? ' has-icon' : '' ) . '"' . ( $flag ? ' data-rfb-flags="' . esc_url( $flags ) . '"' : '' ) . '>' . $icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
+				echo '<div class="rfb-flag-box' . ( '' !== $icon ? ' has-icon' : '' ) . '"' . ( $flag ? ' data-rfb-flags="' . esc_url( $flags ) . '"' : '' ) . ( $first ? ' data-rfb-first="' . (int) $first . '"' : '' ) . '>' . $icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
 				echo $flag ? '<img class="rfb-flag" alt="" width="24" height="18" src="' . esc_url( $known ? $flags . $code . '.svg' : '' ) . '"' . ( $known ? '' : ' hidden' ) . '>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			}
 
 			echo '<select class="rfb-input" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" autocomplete="country"' . $required . $described_attr . '><option value="">' . esc_html( '' !== $field['placeholder'] ? $field['placeholder'] : __( 'Select a country...', 'refraction' ) ) . '</option>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 
-			foreach ( Countries::all() as $iso => $label ) {
+			foreach ( $list as $iso => $label ) {
 				echo '<option value="' . esc_attr( $iso ) . '"' . selected( strtoupper( (string) $value ), $iso, false ) . '>' . esc_html( $label ) . '</option>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			}
 
@@ -411,7 +444,7 @@ class Field_Renderer {
 		$attributes = '';
 
 		if ( 'number' === $type || 'currency' === $type ) {
-			$attributes .= ' step="' . ( 'currency' === $type ? '0.01' : ( ! empty( $field['stepper'] ) ? '1' : 'any' ) ) . '" inputmode="decimal"';
+			$attributes .= ' step="' . ( 'currency' === $type ? '0.01' : ( ! empty( $field['stepper'] ) || '' !== $look ? Schema::number_text( ! empty( $field['jump'] ) ? $field['jump'] : 1.0 ) : 'any' ) ) . '" inputmode="decimal"';
 			$attributes .= null !== $field['min'] ? ' min="' . esc_attr( (string) $field['min'] ) . '"' : '';
 			$attributes .= null !== $field['max'] ? ' max="' . esc_attr( (string) $field['max'] ) . '"' : '';
 		}
@@ -422,7 +455,7 @@ class Field_Renderer {
 		$known = [ 'email' => 'email', 'url' => 'url', 'phone' => '' === ( $field['phone_pattern'] ?? '' ) ? 'tel' : '' ];
 		$attributes .= ! empty( $known[ $type ] ) ? ' autocomplete="' . $known[ $type ] . '"' : '';
 
-		if ( ! empty( $field['picker'] ) ) {
+		if ( ! empty( $field['picker'] ) && '' === $look ) {
 			// The form's own calendar and clock (bundled flatpickr, frontend.js initPicker); the browser's own is the fallback.
 			$attributes .= ' data-rfb-picker="' . esc_attr( $type ) . '"';
 			wp_enqueue_script( 'flatpickr' );
@@ -460,7 +493,19 @@ class Field_Renderer {
 			$input = str_replace( '<input class="rfb-input"', '<input class="rfb-input" data-rfb-price-each="' . esc_attr( (string) $field['unit_price'] ) . '"', $input );
 		}
 
-		if ( 'number' === $type && '' !== ( $field['affix_text'] ?? '' ) ) {
+		if ( 'slider' === $look ) {
+			$input = self::slider( $field, $input, $value, $id );
+		} elseif ( 'number' === $type && 'buttons' === $look ) {
+			$input = self::pick( 'buttons', '', '' !== $field['affix_text'] && 'left' === $field['affix_side'] ? 'is-left' : '' ) . $input . ( '' !== $field['affix_text'] ? '<span class="rfb-num-text">' . esc_html( $field['affix_text'] ) . '</span>' : '' ) . '</div>';
+		} elseif ( 'strip' === $look ) {
+			$input = self::pick( 'strip', ' data-rfb-days="' . (int) $field['strip_days'] . '"' ) . $input . '</div>';
+		} elseif ( 'parts' === $look ) {
+			$year = (int) Schema::now()->format( 'Y' );
+			$years = [ $field['year_from'] ?: ( empty( $field['no_past'] ) && ! $field['notice_hours'] ? $year - 100 : $year ), $field['year_to'] ?: $year + 5 ];
+			$input = self::pick( 'parts', ' data-rfb-order="' . esc_attr( $field['parts_order'] ) . '" data-rfb-years="' . min( $years ) . '-' . max( $years ) . '"' ) . $input . '</div>';
+		}
+
+		if ( 'number' === $type && '' === $look && '' !== ( $field['affix_text'] ?? '' ) ) {
 			// Words beside the number, inside the box (0.154.0): the box is drawn around both; the number is as wide as it is.
 			$text = '<span class="rfb-num-text" id="' . esc_attr( $id . '-unit' ) . '">' . esc_html( $field['affix_text'] ) . '</span>';
 			$input = str_replace( '<input class="rfb-input"', '<input class="rfb-num-input"', $input );
@@ -470,7 +515,9 @@ class Field_Renderer {
 
 		if ( 'number' === $type && ! empty( $field['stepper'] ) ) {
 			// A minus and a plus button around the box (the script wires them; without it the box still takes a number).
-			$input = '<div class="rfb-count' . ( 'boxed' === ( $field['stepper_look'] ?? '' ) ? ' rfb-count--boxed' : '' ) . '" data-rfb-count><button type="button" class="rfb-count-btn" data-rfb-step="-1" aria-label="' . esc_attr__( 'One less', 'refraction' ) . '" tabindex="-1">&minus;</button>' . $input . '<button type="button" class="rfb-count-btn" data-rfb-step="1" aria-label="' . esc_attr__( 'One more', 'refraction' ) . '" tabindex="-1">+</button></div>';
+			// Full width in grey, both at the right, or small arrows at the right (0.201.0).
+			$by = Schema::number_text( ! empty( $field['jump'] ) ? $field['jump'] : 1.0 );
+			$input = '<div class="rfb-count' . ( '' !== ( $field['stepper_look'] ?? '' ) ? ' rfb-count--' . esc_attr( $field['stepper_look'] ) : '' ) . '" data-rfb-count><button type="button" class="rfb-count-btn" data-rfb-step="-' . esc_attr( $by ) . '" aria-label="' . esc_attr__( 'One less', 'refraction' ) . '" tabindex="-1">&minus;</button>' . $input . '<button type="button" class="rfb-count-btn" data-rfb-step="' . esc_attr( $by ) . '" aria-label="' . esc_attr__( 'One more', 'refraction' ) . '" tabindex="-1">+</button></div>';
 		}
 
 		echo $input; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
@@ -486,6 +533,59 @@ class Field_Renderer {
 		}
 
 		echo self::chars_count( $field, (string) $value ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Numbers only.
+	}
+
+	/** The start of a field the script draws in another way (0.201.0, frontend.js initPick); its box keeps the answer. */
+	private static function pick( string $look, string $attributes = '', string $class = '' ): string {
+		return '<div class="rfb-pick is-' . $look . ( '' !== $class ? ' ' . $class : '' ) . '" data-rfb-pick="' . $look . '"' . $attributes . '>';
+	}
+
+	/** A Time as a dropdown of times or buttons (0.201.0), in Morning, Afternoon and Evening when asked. */
+	private static function times( array $field, string $value, string $name, string $id, string $attributes ): void {
+		$times = Schema::times( $field );
+
+		if ( preg_match( '/^\d{2}:\d{2}$/', $value ) && ! in_array( $value, $times, true ) ) {
+			$times[] = $value;
+			sort( $times );
+		}
+
+		$groups = [ '' => $times ];
+
+		if ( ! empty( $field['group_times'] ) ) {
+			$groups = array_filter( [
+				__( 'Morning', 'refraction' ) => array_filter( $times, static fn( $time ) => $time < '12:00' ),
+				__( 'Afternoon', 'refraction' ) => array_filter( $times, static fn( $time ) => $time >= '12:00' && $time < '17:00' ),
+				__( 'Evening', 'refraction' ) => array_filter( $times, static fn( $time ) => $time >= '17:00' ),
+			] );
+		}
+
+		$html = '<select class="rfb-input" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '"' . $attributes . '><option value="">' . esc_html__( 'Select a time...', 'refraction' ) . '</option>';
+
+		foreach ( $groups as $label => $list ) {
+			$html .= '' !== $label ? '<optgroup label="' . esc_attr( $label ) . '">' : '';
+
+			foreach ( $list as $time ) {
+				$html .= '<option value="' . esc_attr( $time ) . '"' . selected( $value, $time, false ) . '>' . esc_html( Schema::clock_text( $time, ! empty( $field['clock12'] ) ) ) . '</option>';
+			}
+
+			$html .= '' !== $label ? '</optgroup>' : '';
+		}
+
+		$html .= '</select>';
+		echo 'buttons' === $field['look'] ? self::pick( 'buttons' ) . $html . '</div>' : $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
+	}
+
+	/** A Number as a slider (0.201.0): the number beside it, its words, and the lowest and highest under it. */
+	private static function slider( array $field, string $input, $value, string $id ): string {
+		$number = is_numeric( $value ) ? max( $field['min'], min( $field['max'], (float) $value ) ) : $field['min'];
+		$at = $field['max'] > $field['min'] ? round( ( $number - $field['min'] ) / ( $field['max'] - $field['min'] ) * 100, 2 ) : 0;
+		$input = (string) preg_replace( [ '/class="rfb-input"/', '/type="number"/', '/ value="[^"]*"/', '/ placeholder="[^"]*"/', '/ inputmode="decimal"/' ], [ 'class="rfb-slide-input"', 'type="range"', ' value="' . Schema::number_text( $number ) . '"', '', '' ], $input, 1 );
+		$words = '' !== $field['affix_text'] ? '<span class="rfb-num-text">' . esc_html( $field['affix_text'] ) . '</span>' : '';
+		$shown = '<span class="rfb-slide-num">' . esc_html( Schema::number_text( $number ) ) . '</span>';
+
+		return '<div class="rfb-slide" data-rfb-slide style="--rfb-at:' . $at . '%;--rfb-sl-ch:' . max( strlen( Schema::number_text( $field['min'] ) ), strlen( Schema::number_text( $field['max'] ) ) ) . '">' . $input
+			. '<output class="rfb-slide-value' . ( 'left' === $field['affix_side'] ? ' is-left' : '' ) . '" for="' . esc_attr( $id ) . '">' . ( 'left' === $field['affix_side'] ? $words . $shown : $shown . $words ) . '</output>'
+			. ( ! empty( $field['slide_ends'] ) ? '<span class="rfb-slide-ends" aria-hidden="true"><span>' . esc_html( Schema::number_text( $field['min'] ) ) . '</span><span>' . esc_html( Schema::number_text( $field['max'] ) ) . '</span></span>' : '' ) . '</div>';
 	}
 
 	/** The fewest and most characters of a Text or Long text (0.200.0). */
@@ -547,7 +647,7 @@ class Field_Renderer {
 	private static function field_icon( array $field, string $key = 'icon' ): string {
 		$icon = $field[ $key ] ?? null;
 
-		if ( empty( $icon ) || ( 'number' === $field['type'] && ! empty( $field['stepper'] ) ) ) {
+		if ( empty( $icon ) || ( 'number' === $field['type'] && ! empty( $field['stepper'] ) ) || in_array( $field['look'] ?? '', [ 'buttons', 'slider', 'strip', 'parts' ], true ) ) {
 			return '';
 		}
 
@@ -786,6 +886,9 @@ class Field_Renderer {
 			}
 
 			$out .= ! empty( $field['inline'] ) ? ' data-rfb-inline' : '';
+			// The calendar's layout (0.201.0): months side by side, weeks from Monday.
+			$out .= ! empty( $field['months'] ) ? ' data-rfb-months="' . (int) $field['months'] . '"' : '';
+			$out .= ! empty( $field['monday'] ) ? ' data-rfb-monday' : '';
 			$out .= '' !== $limits['max_date'] ? ' max="' . esc_attr( 'date' === $type ? $limits['max_date'] : $limits['max_date'] . 'T23:59' ) . '"' : '';
 			$out .= $field['closed_days'] ? ' data-rfb-closed="' . esc_attr( implode( ',', $field['closed_days'] ) ) . '"' : '';
 		}
@@ -794,6 +897,7 @@ class Field_Renderer {
 			$out .= 'time' === $type && '' !== $field['time_min'] ? ' min="' . esc_attr( $field['time_min'] ) . '"' : '';
 			$out .= 'time' === $type && '' !== $field['time_max'] ? ' max="' . esc_attr( $field['time_max'] ) . '"' : '';
 			$out .= '' !== $field['time_min'] || '' !== $field['time_max'] ? ' data-rfb-hours="' . esc_attr( ( '' !== $field['time_min'] ? $field['time_min'] : '00:00' ) . '-' . ( '' !== $field['time_max'] ? $field['time_max'] : '23:59' ) ) . '"' : '';
+			$out .= ! empty( $field['clock12'] ) ? ' data-rfb-clock12' : '';
 			$out .= $field['time_step'] > 0 ? ' step="' . (int) ( $field['time_step'] * 60 ) . '"' : '';
 		}
 
