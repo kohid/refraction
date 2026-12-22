@@ -84,6 +84,45 @@ class Phone_Showcase extends Widget_Base {
 		];
 	}
 
+	/** @var string[] Highlight Words parts with no words of their own (their texts may change in place). */
+	private $plain_parts = [];
+
+	/**
+	 * Editor data binding for one text: typing in its setting changes the text in place (escaped, new lines kept)
+	 * instead of drawing the whole widget again on the server, so the step being looked at and the motion stay. An
+	 * emptied text still draws the widget again (its element goes, as on the site), and a part with highlighted words
+	 * is never bound (the highlight comes from the server).
+	 *
+	 * @param string $setting  Setting (or repeater field) name.
+	 * @param string $part     Highlight Words part key, or '' for text that is never highlighted.
+	 * @param string $repeater Repeater name for a row's field.
+	 * @param int    $index    The row's position (from 1).
+	 */
+	private function bind( string $setting, string $part = '', string $repeater = '', int $index = 0 ): string {
+		if ( '' !== $part && ! in_array( $part, $this->plain_parts, true ) ) {
+			return '';
+		}
+
+		$attr = '' === $repeater
+			? ' data-binding-type="content"'
+			: sprintf( ' data-binding-type="repeater-item" data-binding-repeater-name="%s" data-binding-index="%d"', esc_attr( $repeater ), $index );
+
+		return $attr . ' data-binding-setting="' . esc_attr( $setting ) . '" data-binding-config="' . esc_attr( wp_json_encode( [ $setting => [ 'editType' => 'lines', 'emptyRenders' => true ] ] ) ) . '"';
+	}
+
+	/**
+	 * The parts whose texts may be bound: none while the old whole-widget word lists are filled.
+	 *
+	 * @param array $s Settings.
+	 */
+	private static function plain_parts( array $s ): array {
+		if ( '' !== trim( (string) ( $s['rf_hl_words'] ?? '' ) ) || '' !== trim( (string) ( $s['rf_hl_desc'] ?? '' ) ) ) {
+			return [];
+		}
+
+		return array_values( array_filter( array_keys( self::highlight_parts() ), fn( $key ) => '' === trim( (string) ( $s[ 'rf_hl_part_' . $key ] ?? '' ) ) ) );
+	}
+
 	public function get_title() {
 		return esc_html__( 'Phone Showcase', 'refraction' );
 	}
@@ -1536,8 +1575,8 @@ class Phone_Showcase extends Widget_Base {
 			$icon = $this->icon( $s[ $key . '_icon' ] ?? [] );
 			$small = trim( (string) ( $s[ $key . '_small' ] ?? '' ) );
 			$words = '' !== $small
-				? '<span class="rf-showcase__button-words"><span class="rf-showcase__button-small">' . esc_html( $small ) . '</span><span class="rf-showcase__button-text">' . esc_html( $text ) . '</span></span>'
-				: '<span>' . esc_html( $text ) . '</span>';
+				? '<span class="rf-showcase__button-words"><span class="rf-showcase__button-small"' . $this->bind( $key . '_small', 'buttons' ) . '>' . esc_html( $small ) . '</span><span class="rf-showcase__button-text"' . $this->bind( $key . '_text', 'buttons' ) . '>' . esc_html( $text ) . '</span></span>'
+				: '<span' . $this->bind( $key . '_text', 'buttons' ) . '>' . esc_html( $text ) . '</span>';
 
 			$position = (string) ( $s[ $key . '_icon_position' ] ?? '' );
 
@@ -1591,6 +1630,8 @@ class Phone_Showcase extends Widget_Base {
 			return;
 		}
 
+		$this->plain_parts = self::plain_parts( $s );
+
 		$devices = self::devices();
 		$device = isset( $devices[ $s['device'] ?? '' ] ) || 'custom' === ( $s['device'] ?? '' ) ? $s['device'] : 'island';
 		$colors = self::colors();
@@ -1627,16 +1668,16 @@ class Phone_Showcase extends Widget_Base {
 
 			if ( '' !== $label ) {
 				$label_icon = $this->icon( $s['label_icon'] ?? [] );
-				echo '<p class="rf-showcase__label">' . ( '' !== $label_icon ? '<span class="rf-showcase__label-badge">' . $label_icon . '</span>' : '' ) . '<span>' . esc_html( $label ) . '</span></p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon markup from the icons manager.
+				echo '<p class="rf-showcase__label">' . ( '' !== $label_icon ? '<span class="rf-showcase__label-badge">' . $label_icon . '</span>' : '' ) . '<span' . $this->bind( 'label', 'label' ) . '>' . esc_html( $label ) . '</span></p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon markup from the icons manager.
 			}
 
 			if ( '' !== $heading ) {
 				$tag = Utils::validate_html_tag( $s['heading_tag'] ?? 'h2' );
-				printf( '<%1$s class="rf-showcase__heading">%2$s</%1$s>', $tag, nl2br( esc_html( $heading ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Validated tag, escaped text.
+				printf( '<%1$s class="rf-showcase__heading"%3$s>%2$s</%1$s>', $tag, nl2br( esc_html( $heading ) ), $this->bind( 'heading', 'heading' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Validated tag, escaped text.
 			}
 
 			if ( '' !== $description ) {
-				echo '<p class="rf-showcase__description">' . nl2br( esc_html( $description ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped text.
+				echo '<p class="rf-showcase__description"' . $this->bind( 'description', 'description' ) . '>' . nl2br( esc_html( $description ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped text.
 			}
 
 			echo '</div>';
@@ -1648,7 +1689,7 @@ class Phone_Showcase extends Widget_Base {
 			$active = 0 === $i;
 
 			printf(
-				'<button type="button" class="rf-showcase__step refraction-repeater-item-%1$s%2$s" role="tab" id="%3$s-tab-%4$d" aria-selected="%5$s" aria-controls="%3$s-screen" tabindex="%6$s" data-step="%4$d"><span class="rf-showcase__badge"><span class="rf-showcase__icon">%7$s</span><span class="rf-showcase__number">%8$d</span></span><span class="rf-showcase__words"><span class="rf-showcase__title">%9$s</span>%10$s</span><svg class="rf-showcase__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="rf-showcase__timer" aria-hidden="true"></span></button>',
+				'<button type="button" class="rf-showcase__step refraction-repeater-item-%1$s%2$s" role="tab" id="%3$s-tab-%4$d" aria-selected="%5$s" aria-controls="%3$s-screen" tabindex="%6$s" data-step="%4$d"><span class="rf-showcase__badge"><span class="rf-showcase__icon">%7$s</span><span class="rf-showcase__number">%8$d</span></span><span class="rf-showcase__words"><span class="rf-showcase__title"%11$s>%9$s</span>%10$s</span><svg class="rf-showcase__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="rf-showcase__timer" aria-hidden="true"></span></button>',
 				esc_attr( $step['_id'] ?? '' ),
 				$active ? ' is-active' : '',
 				esc_attr( $id ),
@@ -1658,7 +1699,8 @@ class Phone_Showcase extends Widget_Base {
 				$this->icon( $step['icon'] ?? [] ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon markup from the icons manager.
 				(int) $i + 1,
 				esc_html( (string) ( $step['title'] ?? '' ) ),
-				'' !== trim( (string) ( $step['text'] ?? '' ) ) ? '<span class="rf-showcase__text">' . esc_html( $step['text'] ) . '</span>' : ''
+				'' !== trim( (string) ( $step['text'] ?? '' ) ) ? '<span class="rf-showcase__text"' . $this->bind( 'text', 'step_text', 'steps', $i + 1 ) . '>' . esc_html( $step['text'] ) . '</span>' : '',
+				$this->bind( 'title', 'step_title', 'steps', $i + 1 ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in bind().
 			);
 		}
 
@@ -1700,7 +1742,7 @@ class Phone_Showcase extends Widget_Base {
 				0 === $i ? '' : ' aria-hidden="true"',
 				'' !== $url
 					? '<img src="' . esc_url( $url ) . '" alt="' . esc_attr( $alt ) . '"' . ( 0 === $i ? '' : ' loading="lazy"' ) . ' decoding="async" />'
-					: '<span class="rf-phone__placeholder"><span class="rf-phone__placeholder-n">' . ( (int) $i + 1 ) . '</span><span>' . esc_html( $alt ) . '</span></span>'
+					: '<span class="rf-phone__placeholder"><span class="rf-phone__placeholder-n">' . ( (int) $i + 1 ) . '</span><span' . $this->bind( 'title', '', 'steps', $i + 1 ) . '>' . esc_html( $alt ) . '</span></span>'
 			);
 		}
 
@@ -1712,7 +1754,7 @@ class Phone_Showcase extends Widget_Base {
 		echo '</div>';
 
 		// Floating cards.
-		foreach ( array_slice( array_values( array_filter( (array) ( $s['cards'] ?? [] ), 'is_array' ) ), 0, self::MAX_CARDS ) as $card ) {
+		foreach ( array_slice( array_values( array_filter( (array) ( $s['cards'] ?? [] ), 'is_array' ) ), 0, self::MAX_CARDS ) as $n => $card ) {
 			$step = max( 0, min( self::MAX_STEPS, (int) ( $card['step'] ?? 0 ) ) );
 			$stars = max( 0, min( 5, (int) ( $card['stars'] ?? 0 ) ) );
 			$icon = $this->icon( $card['icon'] ?? [] );
@@ -1724,8 +1766,8 @@ class Phone_Showcase extends Widget_Base {
 				$step ? ' data-step="' . ( $step - 1 ) . '"' : '',
 				'' !== $icon ? '<span class="rf-showcase__card-icon">' . $icon . '</span>' : '', // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				$stars ? '<span class="rf-showcase__stars" role="img" aria-label="' . esc_attr( sprintf( /* translators: %d: stars. */ _n( '%d star', '%d stars', $stars, 'refraction' ), $stars ) ) . '">' . str_repeat( '★', $stars ) . '</span>' : '',
-				esc_html( (string) ( $card['title'] ?? '' ) ),
-				'' !== trim( (string) ( $card['text'] ?? '' ) ) ? '<span class="rf-showcase__card-text">' . esc_html( $card['text'] ) . '</span>' : ''
+				'<span' . $this->bind( 'title', 'cards', 'cards', $n + 1 ) . '>' . esc_html( (string) ( $card['title'] ?? '' ) ) . '</span>',
+				'' !== trim( (string) ( $card['text'] ?? '' ) ) ? '<span class="rf-showcase__card-text"' . $this->bind( 'text', 'cards', 'cards', $n + 1 ) . '>' . esc_html( $card['text'] ) . '</span>' : ''
 			);
 		}
 

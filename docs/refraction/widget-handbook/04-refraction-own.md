@@ -710,6 +710,7 @@ Facts that apply to all widgets:
 - **Children:** none. It is not nested; steps and cards are repeater rows.
 - **Drawing:**
   - PHP `render()` only. The widget is `Phone_Showcase` in `modules/interactions/widgets/phone-showcase.php`, and I found no `content_template`.
+  - Typing in a text (Label, Heading, Description, a step's Title and Description, a card's title and text, the button texts) changes only that text in the editor, through data bindings (`bind()`: `data-binding-*` attributes, `editType` `lines` = escaped with new lines kept). Before 0.197.0 every letter drew the whole widget again on the server and the preview jumped back to step 1. An emptied text, a part with Highlight Words, a text changed together with another setting, and every other setting still draw it again.
   - Script `phone-showcase.js` (`phone-showcase-frontend`, registered as `refraction-phone-showcase`). Steps are `role="tablist"`/`tab` with `aria-selected`, and the screen is their `tabpanel`. Click, arrow keys, Home and End change the step. A tap inside the phone shows the next step.
   - Screens before the current one get `is-past`. Autoplay shows a timing line, pauses while hovered or focused, off screen and in a hidden tab, and never runs for reduced motion (which also stops the floating).
   - The 13 device frames are CSS and scale as one piece (container query units).
@@ -722,6 +723,7 @@ Facts that apply to all widgets:
   - `scripts/check-box-style.mjs`: step icon colors.
   - `scripts/check-blob-morph-grain.mjs`: Deco Blob and Grain.
 - **Pitfalls:**
+  - A widget drawn only by PHP `render()` is drawn again on the server for every setting change; for texts add data bindings (see Drawing), or the preview reloads on each letter.
   - A Global Color picked on a repeater item did nothing in the preview before 0.74.0 (the parser used the element's `__globals__`).
   - Repeater items saved without the editor have no `_id`, so every default card sat on top of each other until 0.177.2. `Control_Repeater::get_value()` now gives `rd<index>`.
   - Set the style on the part's own class, not a shared one.

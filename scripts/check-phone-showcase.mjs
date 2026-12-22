@@ -435,6 +435,47 @@ async function main() {
 		} );
 		check( 'editor', 'the preview draws it and a click on a step works there; up to 20 steps, 14 device choices (13 and my own frame), up to 100 cards', ed.phone && 2 === ed.at && 20 === panel.max && 14 === panel.devices && 100 === panel.cards, JSON.stringify( [ ed, panel ] ) );
 
+		// 0.197.0: typing in a text setting changes only that text: no server render, the widget is not drawn again,
+		// the step being looked at stays; HTML is shown as typed and new lines break. An emptied text or a style change
+		// in the same edit still draws the widget again.
+		let serverRenders = 0;
+		e.on( 'request', ( req ) => {
+			if ( /admin-ajax\.php/.test( req.url() ) && /render_widget/.test( req.postData() || '' ) ) {
+				serverRenders++;
+			}
+		} );
+		const textState = () => frame.evaluate( () => {
+			const root = document.querySelector( '[data-id="ps01"]' );
+			const q = ( sel ) => root.querySelector( sel );
+			return { kept: !! q( '.rf-showcase' )?.rfMark, at: [ ...root.querySelectorAll( '.rf-showcase__step' ) ].findIndex( ( x ) => x.classList.contains( 'is-active' ) ), heading: q( '.rf-showcase__heading' )?.innerHTML, description: q( '.rf-showcase__description' )?.innerHTML, step2: q( '.rf-showcase__step[data-step="1"] .rf-showcase__title' )?.textContent, step2text: q( '.rf-showcase__step[data-step="1"] .rf-showcase__text' )?.textContent, step3: q( '.rf-showcase__step[data-step="2"] .rf-showcase__title' )?.textContent, shot3: q( '.rf-phone__shot[data-step="2"] .rf-phone__placeholder' )?.textContent, card: q( '.rf-showcase__card.refraction-repeater-item-cd2 .rf-showcase__card-text' )?.textContent, button: q( '.rf-showcase__button--primary' )?.textContent.trim(), label: !! q( '.rf-showcase__label' ) };
+		} );
+		const typeText = async ( fn ) => {
+			await frame.evaluate( () => {
+				document.querySelector( '[data-id="ps01"] .rf-showcase' ).rfMark = 1;
+			} );
+			const before = serverRenders;
+			await e.evaluate( fn );
+			await sleep( 1500 );
+			return { renders: serverRenders - before, ...( await textState() ) };
+		};
+		const tHeading = await typeText( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'ps01' ), settings: { heading: 'Ride <b>now</b>\nor later' } } ) );
+		check( 'editor', 'typing the Heading changes only the heading: no server render, the widget stays, step 3 stays shown, HTML shown as typed, a new line breaks', 0 === tHeading.renders && tHeading.kept && 2 === tHeading.at && /^Ride &lt;b&gt;now&lt;\/b&gt;<br>\s*or later$/.test( tHeading.heading || '' ), JSON.stringify( tHeading ) );
+		const tDesc = await typeText( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'ps01' ), settings: { description: 'Any time, day or night.' } } ) );
+		check( 'editor', 'typing the Description changes it in place too', 0 === tDesc.renders && tDesc.kept && 2 === tDesc.at && 'Any time, day or night.' === tDesc.description, JSON.stringify( tDesc ) );
+		const tStep = await typeText( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'ps01' ).repeaters.steps.children[ 2 ], settings: { title: 'Pick a car' } } ) );
+		check( 'editor', 'typing a step\'s Title (a repeater row) changes its title and the phone\'s placeholder screen in place, step 3 stays shown', 0 === tStep.renders && tStep.kept && 2 === tStep.at && 'Pick a car' === tStep.step3 && /Pick a car/.test( tStep.shot3 || '' ) && 'Step 2' === tStep.step2, JSON.stringify( tStep ) );
+		const tStepText = await typeText( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'ps01' ).repeaters.steps.children[ 1 ], settings: { text: 'Choose the size.' } } ) );
+		check( 'editor', 'typing a step\'s Description changes it in place (the second text of the same row)', 0 === tStepText.renders && tStepText.kept && 'Choose the size.' === tStepText.step2text, JSON.stringify( tStepText ) );
+		const tCard = await typeText( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'ps01' ).repeaters.cards.children[ 1 ], settings: { text: 'Grooming, 11:00 AM' } } ) );
+		check( 'editor', 'typing a floating card\'s text changes it in place', 0 === tCard.renders && tCard.kept && 'Grooming, 11:00 AM' === tCard.card, JSON.stringify( tCard ) );
+		const tButton = await typeText( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'ps01' ), settings: { button_text: 'Open the demo' } } ) );
+		check( 'editor', 'typing a button\'s text changes it in place', 0 === tButton.renders && tButton.kept && 'Open the demo' === tButton.button, JSON.stringify( tButton ) );
+		const tEmpty = await typeText( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'ps01' ), settings: { description: '' } } ) );
+		check( 'editor', 'emptying a text draws the widget again, so the empty part goes away as on the site', tEmpty.renders > 0 && ! tEmpty.kept && undefined === tEmpty.description, JSON.stringify( tEmpty ) );
+		const tMixed = await typeText( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'ps01' ), settings: { heading: 'Mixed edit', heading_tag: 'h3' } } ) );
+		const mixedTag = await frame.evaluate( () => document.querySelector( '[data-id="ps01"] .rf-showcase__heading' )?.tagName );
+		check( 'editor', 'a text and another setting changed together still draw the widget again (the heading tag takes effect)', tMixed.renders > 0 && 'H3' === mixedTag && 'Mixed edit' === tMixed.heading, JSON.stringify( { tMixed, mixedTag } ) );
+
 		// 0.134.0: Phone On The chosen at 1024 shows at once in the 1024 preview only.
 		const side = () => frame.evaluate( () => {
 			const root = document.querySelector( '[data-id="ps01"]' );

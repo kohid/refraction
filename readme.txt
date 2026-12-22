@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.196.0
+Stable tag: 0.197.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.197.0 =
+* Phone Showcase: typing in a text (label, heading, description, step titles and descriptions, card texts, button texts) now changes only that text in Edit Mode, without drawing the whole widget again on the server or jumping back to the first step.
+* Editor: texts linked to their setting (data bindings) all update in place, not only the first one, and a text changed together with another setting still redraws the element.
 
 = 0.196.0 =
 * Shape Mask, Clip background only: with the shape's own Background Color set, the container now keeps its Background Color around the shape and only the picture moves into the shape, so both colours can be changed and seen in Edit Mode and on the site. Without it, the whole background still fills the shape.

@@ -816,59 +816,73 @@ BaseElementView = BaseContainer.extend( {
 			return false;
 		}
 
-		let changed = false;
-
+		// Every binding the change concerns is updated (not only the first one, which left a row's second text, or a
+		// second copy of a title, to a full render), and the change counts as handled only when each changed setting
+		// was handled, so a text edited together with another setting still renders.
 		const renderDataBinding = async ( dataBinding ) => {
 			const { bindingSetting, bindingConfig } = dataBinding.dataset;
 			// BindingSetting is kept for backward compatibility, should be removed once two versions from ED-17823 has been merged
 			// And use only the bindingConfig which contains all the needed information
 			const bindingSettings = bindingSetting.split( ' ' ); // Multiple binding settings can appear
-			const config = JSON.parse( bindingConfig );
-			let isChangeHandled = false;
+			const config = bindingConfig ? JSON.parse( bindingConfig ) : {};
+			const handled = [];
 
 			for await ( const currentChange of this.bindingChangesGenerator( settings, bindingSettings, config ) ) {
 				const { key, value } = currentChange;
 
-				if ( 'string' === typeof value ) {
-					this.renderDataBoundChange( value, dataBinding.el, config[ key ] );
-					isChangeHandled = true;
+				// An emptied text whose element the widget leaves out when empty: render, so it goes as on the site.
+				if ( 'string' !== typeof value || ( config[ key ]?.emptyRenders && '' === value.trim() ) ) {
+					continue;
 				}
+
+				this.renderDataBoundChange( value, dataBinding.el, config[ key ] );
+				handled.push( key );
 			}
 
-			return isChangeHandled;
+			return handled;
 		};
+
+		const jobs = [];
 
 		for ( const dataBinding of dataBindings ) {
 			switch ( dataBinding.dataset.bindingType ) {
 				case 'repeater-item': {
-					const repeater = this.container.repeaters[ dataBinding.dataset.bindingRepeaterName ];
+					const repeater = this.container.repeaters?.[ dataBinding.dataset.bindingRepeaterName ];
 
-					if ( ! repeater ) {
+					// A change of the element's own settings is never a repeater row's.
+					if ( ! repeater || ! settings.attributes?._id ) {
 						break;
 					}
 
 					const container = repeater.children.find( ( i ) => i.id === settings.attributes._id );
 
 					if ( ( container?.parent?.children.indexOf( container ) + 1 ) === parseInt( dataBinding.dataset.bindingIndex ) ) {
-						changed = renderDataBinding( dataBinding );
-					} else if ( dataBindings.indexOf( dataBinding ) + 1 === this.getRepeaterItemActiveIndex() ) {
-						changed = this.tryHandleDynamicCoverSettings( dataBinding, settings );
+						jobs.push( renderDataBinding( dataBinding ) );
+					} else if ( dataBindings.indexOf( dataBinding ) + 1 === this.getRepeaterItemActiveIndex() && this.tryHandleDynamicCoverSettings( dataBinding, settings ) ) {
+						return true;
 					}
 				}
 					break;
 
 				case 'content': {
-					changed = renderDataBinding( dataBinding );
+					jobs.push( renderDataBinding( dataBinding ) );
 				}
 					break;
 			}
-
-			if ( changed ) {
-				break;
-			}
 		}
 
-		return changed;
+		if ( ! jobs.length ) {
+			return false;
+		}
+
+		// Read now: the model's list of changed settings is replaced by the next change.
+		const changed = Object.entries( settings.changed || {} ).flatMap( ( [ key, value ] ) => ( '__dynamic__' === key ? Object.keys( value || {} ) : [ key ] ) );
+
+		return Promise.all( jobs ).then( ( lists ) => {
+			const handled = new Set( lists.flat() );
+
+			return changed.length > 0 && changed.every( ( key ) => handled.has( key ) );
+		} ).catch( () => false );
 	},
 
 	async * bindingChangesGenerator( settings, bindingSettings, config ) {
@@ -902,6 +916,11 @@ BaseElementView = BaseContainer.extend( {
 				break;
 			case 'text':
 				element.innerHTML = change;
+				break;
+			// Plain text, escaped, new lines as line breaks (what esc_html() and nl2br() give on the site).
+			case 'lines':
+				element.textContent = change;
+				element.innerHTML = element.innerHTML.replace( /\r?\n/g, '<br>\n' );
 				break;
 			// Backward compatibility should be deleted once two versions from ED-17823 has been merged
 			default:
@@ -1366,8 +1385,9 @@ BaseElementView = BaseContainer.extend( {
 	},
 
 	getRepeaterItemActiveIndex() {
-		return this.getContainer().renderer.view.model.changed.editSettings.changed.activeItemIndex ||
-			this.getContainer().renderer.view.model.changed.editSettings.attributes.activeItemIndex;
+		const editSettings = this.getContainer().renderer?.view?.model?.changed?.editSettings;
+
+		return editSettings?.changed?.activeItemIndex || editSettings?.attributes?.activeItemIndex;
 	},
 
 	tryHandleDynamicCoverSettings( dataBinding, settings ) {

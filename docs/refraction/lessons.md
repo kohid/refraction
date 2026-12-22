@@ -342,3 +342,23 @@ Things that went wrong once and how to get them right the first time. Read this 
 - Mark a state for a script with a CSS variable set by the control's own selector on the layer the script reads
   (`--rf-mask-own-bg` on the fill), not on the wrapper: custom properties inherit, so a wrapper value would leak into
   nested containers. The layer must be in the DOM before the script reads its computed style.
+
+## Typing in a PHP-only widget redraws it on the server (0.197.0)
+
+- A widget with no `content_template` is drawn again by an AJAX `render_widget` on every setting change, texts
+  included: the preview flickers, its script starts again (Phone Showcase jumped back to step 1). For texts, add the
+  editor's data bindings to the element that shows the text: `data-binding-type` (`content`, or `repeater-item` with
+  `data-binding-repeater-name` and the row's 1-based `data-binding-index`), `data-binding-setting` and
+  `data-binding-config` (`{"<setting>":{"editType":"lines","emptyRenders":true}}`). `lines` writes the text escaped
+  with new lines as `<br>`, like `esc_html()` + `nl2br()`; `emptyRenders` draws the widget again for an emptied text so
+  an element the widget leaves out when empty goes as on the site.
+- The core's `renderDataBindings()` used to stop at the first binding it tried, so only one bound text per change
+  could ever update in place (a row's second text, or a second copy of a title, still redrew everything), and it
+  counted a change as handled even when another setting changed with it. Since 0.197.0 it updates every binding the
+  change concerns and renders unless every changed setting was handled. Measure with a marker property on the
+  widget's root and a count of `render_widget` requests (`check-phone-showcase.mjs`).
+- Don't bind a part that Highlight Words wraps on the server: the in-place text would drop the highlight.
+- The live site's own sign-in plugin (community-business-directory) sends limited accounts from `wp-admin` to the home
+  page, so the MCP `open_editor` link signs in but the editor itself cannot open there for the Claude account; check
+  Edit Mode on a local copy of the page made from `get_page` instead.
+
