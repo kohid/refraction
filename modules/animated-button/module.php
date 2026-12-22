@@ -27,6 +27,7 @@ class Module extends BaseModule {
 
 		add_action( 'refraction/frontend/after_register_styles', [ $this, 'register_styles' ] );
 		add_action( 'refraction/editor/after_enqueue_scripts', [ $this, 'editor_scripts' ] );
+		add_action( 'refraction/editor/after_enqueue_styles', [ $this, 'editor_styles' ] );
 	}
 
 	/** Edit Mode: the "Controls" list of Steps widgets and picking one on the page (assets/js/editor.js, 0.164.0). */
@@ -35,6 +36,11 @@ class Module extends BaseModule {
 
 		wp_enqueue_script( 'refraction-animated-button-editor', REFRACTION_ASSETS_URL . 'js/animated-button-editor' . $min . '.js', [ 'wp-i18n' ], REFRACTION_VERSION, true );
 		wp_set_script_translations( 'refraction-animated-button-editor', 'refraction' );
+	}
+
+	/** The designs' pictures in the panel: two in a row, named, in a box of their own that scrolls. */
+	public function editor_styles() {
+		wp_add_inline_style( 'refraction-editor', '.rf-ab-designs .refraction-visual-choice-choices{max-height:318px;overflow-y:auto;overscroll-behavior:contain;padding:2px;scrollbar-width:thin}.refraction-control.rf-ab-designs .refraction-visual-choice-element input:not(:checked)+.refraction-visual-choice-label{display:block;opacity:1}.rf-ab-designs .refraction-visual-choice-label{display:block}.rf-ab-designs .refraction-visual-choice-label img{display:block;width:100%;height:auto;border-radius:3px}.rf-ab-designs .refraction-visual-choice-label .refraction-screen-only{position:static;display:block;width:auto;height:auto;margin:5px 0 3px;overflow:visible;clip:auto;clip-path:none;font-size:11px;line-height:1.3;text-align:center}' );
 	}
 
 	/** `assets/scss/frontend.scss` is built to `/assets/css/widget-animated-button.min.css`. */

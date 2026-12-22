@@ -31,7 +31,7 @@ Module `modules/animated-button` (0.162.0), widget `refraction-animated-button`.
 
 ## Settings
 
-Content > Button: Design, Text (dynamic tags), Text after a click and Back after (Paper plane), **Acts as** (0.163.0: a link or a button; Steps: Back; Steps: Next; Form: Submit, see below), **Controls** (0.164.0: which Steps widget, see below), Link (empty: a `button type=button` that plays its click; not offered while it acts as a form button), Icon (the design's own, one you choose, or none; 0.164.0: every design takes a chosen icon, the 13 without one of their own have none until one is chosen), Alignment (per device: left, center, right, full width), Button ID, **Show the hover look in Edit Mode** (to see and set the hover look while editing; visitors never see it unless they point or tap).
+Content > Button: Design (0.199.0: pictures of the 22 designs, the button above and pointed at below), Text (dynamic tags), Text after a click and Back after (Paper plane), **Acts as** (0.163.0: a link or a button; Steps: Back; Steps: Next; Form: Submit, see below), **Controls** (0.164.0: which Steps widget, see below), Link (empty: a `button type=button` that plays its click; not offered while it acts as a form button), Icon (the design's own, one you choose, or none; 0.164.0: every design takes a chosen icon, the 13 without one of their own have none until one is chosen), Alignment (per device: left, center, right, full width), Button ID, **Show the hover look in Edit Mode** (to see and set the hover look while editing; visitors never see it unless they point or tap).
 
 Style (0.163.0; every color and size left empty keeps the design's own):
 
@@ -70,6 +70,30 @@ Circle arrow has no section of its own: its look is the button color (Normal / H
 
 0.162.0's "Effect colors 1-3" (`c1`-`c3`) became each design's named colors (`<design>_c1`...), which write the same `--ab-c1`...; the old settings are kept as hidden controls so pages saved with them keep their colors.
 
+## 0.199.0: review of the widget
+
+Fixed:
+
+- **A theme's button colors no longer take over.** Twenty Twenty-One styles `button:not(:hover):not(:active):not(.has-background)`, heavier than the designs, so a button without a link lost its colors. Every selector on the button now repeats its class (`$own` in `frontend.scss`, three times; `BTN` in the widget's selectors, four times, so the panel stays above the designs). **A new rule on `.rf-ab__btn` must use them.** Site Settings > Buttons hover colors do not change a design either.
+- Invert sweep: the sweep passes over the text, so the text turns round too (it was white on white); "Covers with its color" goes under the text, which takes the button's color (or the hover text color).
+- Phone: a long text wraps in every design (the two wipes were one line; their filled copy is now uncovered with a clip, `--ab-wiped`, so it has the same lines as the text); Paper plane breaks between words; Smallest width never passes the screen (`min(…, 100vw - 3rem)`).
+- Typography (capitals, letter spacing) reaches Nebula glow and Space; a chosen icon in Space is white like its text.
+- No text: only the icon, in the middle, and **Name for screen readers** (`aria_label`).
+- The keyboard focus ring is blue (`--ab-focus`), not the text's color.
+- Edit Mode: a typed text changes in place (`bind()`, no server call), except in Paper plane, whose letters are elements of their own, and when the text becomes empty or stops being empty.
+- Form: Submit plays or shows it is busy only when the form is really being sent (a `submit` event nobody stopped): Paper plane and Icon cycle play their click, the others show a turning ring (`.is-busy`, `aria-busy`); a second press does not send twice; back on the page it is ready again.
+
+Added:
+
+- **Play the click, then open the link** (Paper plane and Icon cycle, on by default): a plain click on a link to another page waits until the click has been seen (0.9 / 0.65 s). Not for a new tab, a place on the same page, a modified click, reduced motion or Edit Mode.
+- **Icon cycle: its own icons**: the three that take turns on hover and the one after a click.
+- **Click effect** (every design): Ripple or Sparks, and its color.
+- **Button on hover**: Follows the pointer (a mouse only) and Stays put (not the design's own move either).
+
+The pictures are made from the widget itself: `node scripts/make-animated-button-pictures.mjs --site DIR --port N` after a design's look changes, then build again.
+
+Check: `scripts/check-animated-button-more.mjs` (a heavy theme stylesheet, contrast of the hovered text read from the pixels, phone, forms, links, effects, Edit Mode, the pictures). Saved page: `check-edit-and-site.mjs --preset buttons`.
+
 ## Acting as a Steps widget's Back, Next or Submit (0.163.0)
 
 Put Animated Buttons in a form (anywhere in it, for example in a row after the Steps widget) and set **Acts as** to Steps: Back, Steps: Next or Form: Submit. With all their own settings, they take the place of the Steps widget's own buttons:
@@ -87,7 +111,7 @@ Check: `scripts/check-animated-button-steps.mjs` (Edit Mode, the panel note, and
 
 Markup (`widgets/animated-button.php`): `div.rf-ab.rf-ab-design-<key>` > `span.rf-ab__wrap` > `a|button.rf-ab__btn.rf-ab--<key>` > the design's parts (`rf-ab__text`, `__fill`, `__shape`, `__layers`, `__stars`, `__wipe`, letters...). The Style tab writes `--ab-*` variables on `.rf-ab`; each design reads them with its own fallbacks.
 
-Hover looks are CSS (`assets/scss/frontend.scss`), written once per design with the `on()` mixin: `:hover` only under `(hover: hover)`, plus `.is-on` (set by the script for a moment on a tap or pen press), `:focus-visible` (keyboard), and the Edit Mode switch (`.refraction-editor-active .rf-ab-preview-hover-yes`). Times are `calc(<design's> * var(--ab-speed, 1))`. A repeated class (`.rf-ab__btn.rf-ab__btn`) resets what themes put on every button and link. Reduced motion: no animation and no transition.
+Hover looks are CSS (`assets/scss/frontend.scss`), written once per design with the `on()` mixin: `:hover` only under `(hover: hover)`, plus `.is-on` (set by the script for a moment on a tap or pen press), `:focus-visible` (keyboard), and the Edit Mode switch (`.refraction-editor-active .rf-ab-preview-hover-yes`). Times are `calc(<design's> * var(--ab-speed, 1))`. A repeated class (`$own`, see 0.199.0) resets what themes put on every button and link. Reduced motion: no animation and no transition.
 
 The script (`assets/js/frontend/handlers/animated-button.js`) adds `.is-on` on touch and plays the clicks with animejs: Paper plane (letters fall away, plane flies, trail, "Sent" letters and check come in, read out in a live region; then back, the plane landing) and Icon cycle (the check pops). Edit Mode draws the widget on the server (no `content_template`), so a design chosen in the panel shows at once; colors and sizes are CSS variables and change without a redraw.
 

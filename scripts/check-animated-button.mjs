@@ -198,9 +198,11 @@ async function main() {
 		} );
 		check( 'site', 'Icon: twice the text size, red, before the text', Math.abs( icon.w - ( 2 * icon.size ) ) < 2 && 'rgb(255, 0, 0)' === icon.color && icon.before, JSON.stringify( icon ) );
 		check( 'site', 'Asks for attention: pulses; Shine "all the time" runs without hover', 'rf-ab-attn-pulse' === icon.attn && 'rf-ab-shine' === icon.shine, JSON.stringify( icon ) );
-		await btn( 'abs0003' ).scrollIntoViewIfNeeded();
+		// This button never stands still (it pulses) and themes scroll smoothly: the pointer goes there once the page rests.
+		await p.evaluate( () => document.querySelector( '.refraction-element-abs0003' ).scrollIntoView( { block: 'center', behavior: 'instant' } ) );
 		await sleep( 300 );
-		await btn( 'abs0003' ).hover();
+		const pulsing = await btn( 'abs0003' ).boundingBox();
+		await p.mouse.move( pulsing.x + ( pulsing.width / 2 ), pulsing.y + ( pulsing.height / 2 ) );
 		await sleep( 1300 );
 		const rise = await css( 'abs0003', '.rf-ab__icon', ( i ) => ( { y: new DOMMatrix( getComputedStyle( i ).transform ).m42, tr: getComputedStyle( i ).transform, hover: i.closest( '.rf-ab__btn' ).matches( ':hover' ), on: i.closest( '.rf-ab__btn' ).className, wrap: i.closest( '.refraction-element' ).className, transition: getComputedStyle( i ).transition } ) );
 		check( 'site', 'Icon motion: moves up on hover (by the distance set)', rise.y < -5, JSON.stringify( rise ) );
@@ -321,10 +323,10 @@ async function main() {
 		} );
 		await sleep( 1200 );
 		const vis = ( id ) => ed.locator( `.refraction-control-${ id }:visible` ).count().then( ( n ) => n > 0 );
-		const options = await ed.locator( '.refraction-control-design select option' ).count();
+		const options = await ed.locator( '.refraction-control-design input[type="radio"]' ).count();
 		check( 'panel', 'Design: 22 designs', 22 === options, String( options ) );
 		check( 'panel', 'Soft fill: an icon can be chosen (0.164.0), no text after a click', await vis( 'icon_mode' ) && ! await vis( 'text_done' ) );
-		await ed.locator( '.refraction-control-design select' ).selectOption( 'plane' );
+		await ed.locator( '.refraction-control-design input[value="plane"] + label' ).click();
 		await sleep( 2500 );
 		check( 'panel', 'Paper plane: the icon, the text after a click and when it comes back', await vis( 'icon_mode' ) && await vis( 'text_done' ) && await vis( 'back_after' ) );
 		check( 'edit mode', 'a design chosen in the panel shows at once', 1 === await pv.locator( '.refraction-element-ab00001 .rf-ab--plane' ).count() );
@@ -347,7 +349,7 @@ async function main() {
 		await sleep( 1000 );
 		await ed.locator( '.refraction-tab-control-style a, .refraction-tab-control-style' ).first().click();
 		await sleep( 800 );
-		const sections = await ed.evaluate( () => Array.from( document.querySelectorAll( '.refraction-control-type-section' ) ).filter( ( s ) => s.offsetParent ).map( ( s ) => s.textContent.trim() ) );
+		const sections = await ed.evaluate( () => Array.from( document.querySelectorAll( '.refraction-control-type-section' ) ).filter( ( s ) => s.offsetParent ).map( ( s ) => ( s.querySelector( '.refraction-panel-heading-title' ) || s ).firstChild.textContent.trim() ) );
 		check( 'panel', 'Style: Button, Border and corners, Gradient border, Effect and motion and "Design: Soft fill" only (no Icon until one is chosen)', sections.includes( 'Design: Soft fill' ) && sections.includes( 'Border and corners' ) && sections.includes( 'Gradient border' ) && sections.includes( 'Effect and motion' ) && ! sections.some( ( t ) => /^Design: (?!Soft fill)/.test( t ) ) && ! sections.includes( 'Icon' ), sections.join( ' | ' ) );
 		await ed.locator( '.refraction-control-section_design_soft_fill' ).click();
 		await sleep( 600 );

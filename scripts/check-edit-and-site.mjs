@@ -413,6 +413,15 @@ const PRESETS = {
 			];
 		},
 	},
+	// 0.199.0: Animated Button (its texts bound for in-place editing) beside the core Button.
+	buttons: {
+		type: 'page',
+		elements: () => [
+			widget( 'button', { text: 'Core button', link: { url: '#core' } }, '.refraction-button', [], [ 'Core button' ] ),
+			...[ 'soft-fill', 'outline-wipe', 'gradient-border', 'plane', 'nebula' ].map( ( design ) => widget( 'refraction-animated-button', { design, text: `Book ${ design }` }, `.rf-ab--${ design }`, [], 'plane' === design ? [] : [ [ 'outline-wipe', 'nebula' ].includes( design ) ? `BOOK ${ design.toUpperCase() }` : `Book ${ design }` ] ) ),
+			widget( 'refraction-animated-button', { design: 'icon-cycle', text: '', aria_label: 'Pay' }, '.rf-ab__btn.is-bare .rf-ab__icon' ),
+		],
+	},
 	// Content Text (0.186.0-ui.3) and Content (0.190.0) beside the core widgets whose styles they share.
 	text: {
 		type: 'page',

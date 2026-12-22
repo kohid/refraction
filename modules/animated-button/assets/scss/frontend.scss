@@ -6,6 +6,12 @@
 // (a tap on a touch screen, set by the script), keyboard focus, or "Show the hover look" in Edit Mode. What a click
 // plays (Paper plane, Icon cycle) is the script's, with animejs.
 
+// Themes and Site Settings style every button and link, some with selectors as heavy as three classes and a tag
+// (Twenty Twenty-One: button:not(:hover):not(:active):not(.has-text-color)), which took over the designs' colors.
+// Every selector on the button repeats its class, so the designs win; the widget's own CSS selectors (BTN in
+// widgets/animated-button.php) repeat it as often, so the panel still wins over the designs.
+$own: ".rf-ab__btn.rf-ab__btn.rf-ab__btn";
+
 // A design's own time, times the Effect speed.
 @function t($s) {
 	@return calc(#{$s} * var(--ab-speed, 1));
@@ -14,14 +20,14 @@
 // The hover look of a design.
 @mixin on($d) {
 	@media (hover: hover) {
-		.rf-ab .rf-ab--#{$d}:hover {
+		.rf-ab .rf-ab--#{$d}#{$own}:hover {
 			@content;
 		}
 	}
 
-	.rf-ab .rf-ab--#{$d}.is-on,
-	.rf-ab .rf-ab--#{$d}:focus-visible,
-	.refraction-editor-active .rf-ab-preview-hover-yes .rf-ab .rf-ab--#{$d} {
+	.rf-ab .rf-ab--#{$d}#{$own}.is-on,
+	.rf-ab .rf-ab--#{$d}#{$own}:focus-visible,
+	.refraction-editor-active .rf-ab-preview-hover-yes .rf-ab .rf-ab--#{$d}#{$own} {
 		@content;
 	}
 }
@@ -40,9 +46,9 @@
 	max-width: 100%;
 }
 
-// Themes and kits style every button and link (backgrounds, borders, hover colors, uppercase): a repeated class
-// puts them back, and each design (one class more specific) sets its own.
-.rf-ab__btn.rf-ab__btn {
+// What themes and kits put on every button and link (backgrounds, borders, uppercase) is put back; each design, as
+// specific and later, sets its own.
+.rf-ab .rf-ab__btn#{$own} {
 	position: relative;
 	display: inline-flex;
 	flex: 1 1 auto;
@@ -51,7 +57,9 @@
 	gap: 0.6em;
 	box-sizing: border-box;
 	max-width: 100%;
-	min-width: var(--ab-min-w, 0);
+	// Never wider than the screen, whatever the setting says.
+	min-width: min(var(--ab-min-w, 0px), 100vw - 3rem);
+	overflow-wrap: anywhere;
 	margin: 0;
 	padding: var(--ab-pad, 0.8em 1.6em);
 	border: 0;
@@ -74,7 +82,8 @@
 	touch-action: manipulation;
 
 	&:focus-visible {
-		outline: 2px solid var(--ab-c1, currentColor);
+		// Seen on light and dark pages alike: the text color is often white, on a white page.
+		outline: 2px solid var(--ab-focus, #2563eb);
 		outline-offset: 4px;
 	}
 }
@@ -129,8 +138,8 @@
 }
 
 // ------------------------------------------------------------------ 1 Soft fill: a soft raised pill, a fill grows.
-.rf-ab .rf-ab--soft-fill {
-	min-width: var(--ab-min-w, 9em);
+.rf-ab .rf-ab--soft-fill#{$own} {
+	min-width: min(var(--ab-min-w, 9em), 100vw - 3rem);
 	min-height: 3em;
 	padding: var(--ab-pad, 0 2em);
 	border-radius: var(--ab-radius, 30em);
@@ -186,7 +195,7 @@
 	}
 }
 
-.rf-ab .rf-ab--angled {
+.rf-ab .rf-ab--angled#{$own} {
 	padding: var(--ab-pad, 0.85em 2.2em);
 	border: 1px solid var(--ab-bg, #0e1822);
 	border-radius: var(--ab-radius, 0);
@@ -259,7 +268,7 @@
 }
 
 // ------------------------------------------------------------------ 3 Icon cycle: icons take turns; a click shows a check.
-.rf-ab .rf-ab--icon-cycle {
+.rf-ab .rf-ab--icon-cycle#{$own} {
 	padding: var(--ab-pad, 0.75em 1.5em);
 	border-radius: var(--ab-radius, 0.5em);
 	background: var(--ab-bg, #1a1a1a);
@@ -301,6 +310,12 @@
 	.rf-ab__cycle {
 		opacity: 0;
 		visibility: hidden;
+	}
+
+	.rf-ab__cycle .rf-ab__icon--own {
+		width: 1em;
+		height: 1em;
+		font-size: 1.5em;
 	}
 
 	.rf-ab__check {
@@ -371,7 +386,7 @@
 }
 
 // ------------------------------------------------------------------ 4 Color bloom: three circles bloom, the text rolls.
-.rf-ab .rf-ab--bloom {
+.rf-ab .rf-ab--bloom#{$own} {
 	min-height: 3.5em;
 	padding: var(--ab-pad, 0 2em);
 	border-radius: var(--ab-radius, 9999px);
@@ -465,8 +480,8 @@
 }
 
 // ------------------------------------------------------------------ 5 Invert sweep: a circle sweeps over and turns the colors round.
-.rf-ab .rf-ab--invert-sweep {
-	min-width: var(--ab-min-w, 8.2em);
+.rf-ab .rf-ab--invert-sweep#{$own} {
+	min-width: min(var(--ab-min-w, 8.2em), 100vw - 3rem);
 	min-height: 2.5em;
 	padding: var(--ab-pad, 0.6em 1.4em);
 	overflow: hidden;
@@ -486,6 +501,8 @@
 		border-radius: 50%;
 		background: var(--ab-c1, #fff);
 		mix-blend-mode: var(--ab-blend, difference);
+		// Over the text, so it turns the text's color too; "Covers with its color" goes under it.
+		z-index: var(--ab-sweep-z, 3);
 		pointer-events: none;
 		transition: transform t(0.3s), border-radius t(0.3s);
 	}
@@ -500,6 +517,8 @@
 }
 
 @include on(invert-sweep) {
+	color: var(--ab-cover-text, var(--ab-text, #fff));
+
 	&::before {
 		border-radius: 0;
 		transform: translate(var(--ab-sweep-move, 100%), -50%);
@@ -507,13 +526,15 @@
 }
 
 // ------------------------------------------------------------------ 6 Nebula glow: a glow turns round the edge, stars drift.
-.rf-ab .rf-ab--nebula {
+.rf-ab .rf-ab--nebula#{$own} {
 	padding: var(--ab-pad, 0.9em 2em);
 	overflow: hidden;
 	isolation: isolate;
 	border-radius: var(--ab-radius, 0.75em);
 	background: var(--ab-bg, #0c0c14);
 	color: var(--ab-text, #fff);
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
 	box-shadow: 0 0.5em 1.5em -0.5em color-mix(in srgb, var(--ab-c1, #8553f4) 45%, transparent);
 	transition: transform t(0.2s) cubic-bezier(0.25, 0.46, 0.45, 0.94);
 
@@ -546,8 +567,6 @@
 		display: flex;
 		align-items: center;
 		gap: 0.75em;
-		letter-spacing: 0.05em;
-		text-transform: uppercase;
 	}
 
 	.rf-ab__icon,
@@ -603,8 +622,8 @@
 }
 
 // ------------------------------------------------------------------ 7 Arrow reveal: the text moves over for a » that fades in.
-.rf-ab .rf-ab--arrow-reveal {
-	min-width: var(--ab-min-w, 8.2em);
+.rf-ab .rf-ab--arrow-reveal#{$own} {
+	min-width: min(var(--ab-min-w, 8.2em), 100vw - 3rem);
 	padding: var(--ab-pad, 1em);
 	border-radius: var(--ab-radius, 4px);
 	background: var(--ab-bg, #3d405b);
@@ -642,7 +661,7 @@
 }
 
 // ------------------------------------------------------------------ 8 Slide fill: a color slides across, the text changes color.
-.rf-ab .rf-ab--slide-fill {
+.rf-ab .rf-ab--slide-fill#{$own} {
 	padding: var(--ab-pad, 1.1em 1.6em);
 	overflow: hidden;
 	border-radius: var(--ab-radius, 5px);
@@ -684,7 +703,7 @@
 }
 
 // ------------------------------------------------------------------ 9 Growing pill: the round mark grows under the text.
-.rf-ab .rf-ab--pill-grow {
+.rf-ab .rf-ab--pill-grow#{$own} {
 	min-height: var(--ab-pill, 2.8em);
 	padding: var(--ab-pad, 0.6em 1.1em);
 	border-radius: var(--ab-radius, 3em);
@@ -735,7 +754,7 @@
 }
 
 // ------------------------------------------------------------------ 10 Glow orb: a blurred color orb turns behind the text.
-.rf-ab .rf-ab--glow-orb {
+.rf-ab .rf-ab--glow-orb#{$own} {
 	padding: var(--ab-pad, 0.95em 1.9em);
 	overflow: hidden;
 	isolation: isolate;
@@ -784,7 +803,7 @@
 }
 
 // ------------------------------------------------------------------ 11 Running border: a color band runs round the edge.
-.rf-ab .rf-ab--gradient-border {
+.rf-ab .rf-ab--gradient-border#{$own} {
 	padding: var(--ab-edge, 0.19em);
 	overflow: hidden;
 	isolation: isolate;
@@ -836,7 +855,7 @@
 }
 
 // ------------------------------------------------------------------ 12 Circle arrow: a bright pill, its round arrow nudges forward.
-.rf-ab .rf-ab--circle-arrow {
+.rf-ab .rf-ab--circle-arrow#{$own} {
 	padding: var(--ab-pad, 0.6em 1.25em);
 	border: 1px solid transparent;
 	border-radius: var(--ab-radius, 100px);
@@ -872,7 +891,7 @@
 // ------------------------------------------------------------------ 13 Rainbow text: a turning rainbow edge, colors run through the text.
 $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--ab-c3, #feca57), #ff9ff3, var(--ab-c1, #ff6b6b);
 
-.rf-ab .rf-ab--rainbow {
+.rf-ab .rf-ab--rainbow#{$own} {
 	padding: var(--ab-pad, 1em 2em);
 	overflow: hidden;
 	isolation: isolate;
@@ -936,7 +955,7 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 }
 
 // ------------------------------------------------------------------ 14 Gradient glow: a thin gradient edge that glows on hover.
-.rf-ab .rf-ab--gradient-glow {
+.rf-ab .rf-ab--gradient-glow#{$own} {
 	padding: var(--ab-pad, 0.9em 1.6em);
 	isolation: isolate;
 	border-radius: var(--ab-radius, 10px);
@@ -980,8 +999,8 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 }
 
 // ------------------------------------------------------------------ 15 Paper plane: the letters wave; a click sends the plane off.
-.rf-ab .rf-ab--plane {
-	min-width: var(--ab-min-w, 12.5em);
+.rf-ab .rf-ab--plane#{$own} {
+	min-width: min(var(--ab-min-w, 12.5em), 100vw - 3rem);
 	min-height: 4.25em;
 	padding: var(--ab-pad, 1.1em 1.6em);
 	border-radius: var(--ab-radius, 14px);
@@ -1074,6 +1093,12 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 		justify-content: center;
 	}
 
+	// A word stays whole at the end of a line; one longer than the button still breaks.
+	.rf-ab__whole {
+		display: flex;
+		flex-wrap: wrap;
+	}
+
 	.rf-ab__letter {
 		display: block;
 	}
@@ -1113,7 +1138,7 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 	}
 }
 
-.rf-ab .rf-ab--plane:active {
+.rf-ab .rf-ab--plane#{$own}:active {
 	transform: scale(1);
 }
 
@@ -1133,7 +1158,7 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 }
 
 // ------------------------------------------------------------------ 16 Shine: a streak of light runs across.
-.rf-ab .rf-ab--shine {
+.rf-ab .rf-ab--shine#{$own} {
 	padding: var(--ab-pad, 0.5em 1.25em);
 	overflow: hidden;
 	border: 3px solid rgba(255, 255, 255, 0.3);
@@ -1195,7 +1220,7 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 }
 
 // ------------------------------------------------------------------ 17 Gradient ring: a gradient edge lights up, the text steps forward.
-.rf-ab .rf-ab--gradient-ring {
+.rf-ab .rf-ab--gradient-ring#{$own} {
 	padding: var(--ab-edge, 2px);
 	border-radius: var(--ab-radius, 0.75em);
 	background: color-mix(in srgb, var(--ab-bg, #030712) 75%, #fff 12%);
@@ -1255,8 +1280,8 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 }
 
 // ------------------------------------------------------------------ 18 Stacked shadow: lifts, with two colored layers under it.
-.rf-ab .rf-ab--stack-shadow {
-	min-width: var(--ab-min-w, 8.2em);
+.rf-ab .rf-ab--stack-shadow#{$own} {
+	min-width: min(var(--ab-min-w, 8.2em), 100vw - 3rem);
 	min-height: 2.5em;
 	padding: var(--ab-pad, 0.55em 1.4em);
 	border-radius: var(--ab-radius, 5px);
@@ -1280,14 +1305,17 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 }
 
 // ------------------------------------------------------------------ 19 Space: stars drift past inside a glowing edge.
-.rf-ab .rf-ab--space {
-	min-width: var(--ab-min-w, 13em);
+.rf-ab .rf-ab--space#{$own} {
+	min-width: min(var(--ab-min-w, 13em), 100vw - 3rem);
 	min-height: 3em;
 	padding: var(--ab-pad, 0.6em 1.6em);
 	overflow: hidden;
 	isolation: isolate;
 	border: double var(--ab-edge, 4px) transparent;
 	border-radius: var(--ab-radius, 5em);
+	color: var(--ab-text, #fff);
+	letter-spacing: 0.26em;
+	text-transform: uppercase;
 	background-image: linear-gradient(var(--ab-bg, #212121), var(--ab-bg, #212121)), linear-gradient(137.48deg, var(--ab-c1, #ffdb3b) 10%, var(--ab-c2, #fe53bb) 45%, var(--ab-c3, #8f51ea) 67%, var(--ab-c4, #0044ff) 87%);
 	background-size: 300% 300%;
 	background-origin: border-box;
@@ -1298,9 +1326,7 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 	.rf-ab__text {
 		color: var(--ab-text, #fff);
 		font-size: 0.75em;
-		letter-spacing: 0.35em;
 		text-shadow: 0 0 4px #fff;
-		text-transform: uppercase;
 	}
 
 	.rf-ab__stars {
@@ -1408,8 +1434,8 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 }
 
 // ------------------------------------------------------------------ 20 Gold shimmer: the gold edge shimmers across.
-.rf-ab .rf-ab--gold {
-	min-width: var(--ab-min-w, 8.75em);
+.rf-ab .rf-ab--gold#{$own} {
+	min-width: min(var(--ab-min-w, 8.75em), 100vw - 3rem);
 	min-height: 2.5em;
 	padding: var(--ab-pad, 0.6em 1.6em);
 	overflow: hidden;
@@ -1440,7 +1466,15 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 }
 
 // ------------------------------------------------------------------ 21 Outline wipe: outlined letters fill with a glowing color.
-.rf-ab .rf-ab--outline-wipe {
+// The filled copy lies on the text, as large as it, and is uncovered from the left (a clip, not a width: a text on
+// several lines keeps its lines). --ab-wiped, how far, also moves the bar at its edge.
+@property --ab-wiped {
+	syntax: "<percentage>";
+	inherits: true;
+	initial-value: 0%;
+}
+
+.rf-ab .rf-ab--outline-wipe#{$own} {
 	padding: var(--ab-pad, 0);
 	border-radius: var(--ab-radius, 0);
 	color: transparent;
@@ -1448,7 +1482,6 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 	font-weight: 700;
 	letter-spacing: 0.1em;
 	text-transform: uppercase;
-	white-space: nowrap;
 	background: var(--ab-bg, transparent);
 	-webkit-text-stroke: var(--ab-stroke, 1px) var(--ab-text, rgba(29, 29, 31, 0.6));
 
@@ -1459,35 +1492,51 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 		-webkit-text-stroke: 0;
 	}
 
+	.rf-ab__text,
 	.rf-ab__wipe {
+		display: block;
+		padding-inline: 0.35em;
+	}
+
+	.rf-ab__filled {
 		position: absolute;
-		inset: var(--ab-pad, 0);
+		inset: 0;
 		z-index: 3;
-		box-sizing: border-box;
-		width: 0;
-		overflow: hidden;
-		border-right: var(--ab-bar, 0.19em) solid var(--ab-c1, #37ff8b);
+		transition: --ab-wiped t(0.5s), filter t(0.5s);
+
+		&::after {
+			content: "";
+			position: absolute;
+			top: 0;
+			bottom: 0;
+			left: max(0%, var(--ab-wiped) - var(--ab-bar, 0.19em));
+			width: var(--ab-bar, 0.19em);
+			background: var(--ab-c1, #37ff8b);
+		}
+	}
+
+	.rf-ab__wipe {
 		color: var(--ab-c1, #37ff8b);
 		-webkit-text-stroke: var(--ab-stroke, 1px) var(--ab-c1, #37ff8b);
-		transition: width t(0.5s), filter t(0.5s);
+		clip-path: inset(0 calc(100% - var(--ab-wiped)) 0 0);
 	}
 }
 
 @include on(outline-wipe) {
-	.rf-ab__wipe {
-		width: 100%;
+	.rf-ab__filled {
+		--ab-wiped: 100%;
+
 		filter: drop-shadow(0 0 var(--ab-glow, 23px) var(--ab-c1, #37ff8b));
 	}
 }
 
 // ------------------------------------------------------------------ 22 Underline wipe: the text fills from the left, a line draws under it.
-.rf-ab .rf-ab--underline-wipe {
+.rf-ab .rf-ab--underline-wipe#{$own} {
 	gap: 0.5em;
 	padding: var(--ab-pad, 0.2em 0);
 	background: var(--ab-bg, transparent);
 	color: var(--ab-text, #111);
 	font-size: 20px;
-	white-space: nowrap;
 
 	&::after {
 		content: "";
@@ -1503,10 +1552,9 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 	.rf-ab__wipe {
 		position: absolute;
 		inset: 0;
-		width: 0;
-		overflow: hidden;
+		clip-path: inset(0 100% 0 0);
 		color: var(--ab-text-h, var(--ab-c1, #c84747));
-		transition: width t(0.3s) ease-out;
+		transition: clip-path t(0.3s) ease-out;
 	}
 
 	.rf-ab__icon,
@@ -1519,9 +1567,12 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 }
 
 @include on(underline-wipe) {
-	&::after,
-	.rf-ab__wipe {
+	&::after {
 		width: 100%;
+	}
+
+	.rf-ab__wipe {
+		clip-path: inset(0);
 	}
 
 	.rf-ab__icon,
@@ -1536,14 +1587,14 @@ $rainbow: var(--ab-c1, #ff6b6b), #4ecdc4, var(--ab-c2, #45b7d1), #96ceb4, var(--
 // The hover look of every design inside a wrapper with a setting's class ($scope: .rf-ab-icon-up), or of all ('').
 @mixin hovered($scope: "") {
 	@media (hover: hover) {
-		#{$scope} .rf-ab .rf-ab__btn:hover {
+		#{$scope} .rf-ab .rf-ab__btn#{$own}:hover {
 			@content;
 		}
 	}
 
-	#{$scope} .rf-ab .rf-ab__btn.is-on,
-	#{$scope} .rf-ab .rf-ab__btn:focus-visible,
-	.refraction-editor-active #{$scope}.rf-ab-preview-hover-yes .rf-ab .rf-ab__btn {
+	#{$scope} .rf-ab .rf-ab__btn#{$own}.is-on,
+	#{$scope} .rf-ab .rf-ab__btn#{$own}:focus-visible,
+	.refraction-editor-active #{$scope}.rf-ab-preview-hover-yes .rf-ab .rf-ab__btn#{$own} {
 		@content;
 	}
 }
@@ -1568,7 +1619,7 @@ $ab-motions: (
 );
 
 @each $name, $move in $ab-motions {
-	.rf-ab-icon-#{$name} .rf-ab .rf-ab__btn :is(#{$ab-icon}) {
+	.rf-ab-icon-#{$name} .rf-ab .rf-ab__btn#{$own} :is(#{$ab-icon}) {
 		transform: none;
 		transition: transform t(0.4s) ease, color t(0.3s) ease;
 	}
@@ -1606,12 +1657,12 @@ $ab-eases: (
 
 @each $name, $ease in $ab-eases {
 	.rf-ab-ease-#{$name}.rf-ab-ease-#{$name} .rf-ab {
-		.rf-ab__btn,
-		.rf-ab__btn::before,
-		.rf-ab__btn::after,
-		.rf-ab__btn *,
-		.rf-ab__btn *::before,
-		.rf-ab__btn *::after {
+		.rf-ab__btn#{$own},
+		.rf-ab__btn#{$own}::before,
+		.rf-ab__btn#{$own}::after,
+		.rf-ab__btn#{$own} *,
+		.rf-ab__btn#{$own} *::before,
+		.rf-ab__btn#{$own} *::after {
 			transition-timing-function: $ease;
 		}
 	}
@@ -1648,6 +1699,11 @@ $ab-moves: (
 	}
 }
 
+// "Stays put": not the design's own move either (many lift or grow themselves).
+@include hovered(".rf-ab-move-none") {
+	transform: none;
+}
+
 .rf-ab-press-shrink .rf-ab .rf-ab__wrap:active {
 	scale: 0.94;
 	transition-duration: t(0.1s);
@@ -1666,6 +1722,11 @@ $ab-attention: pulse, wobble, bounce, shake;
 	.rf-ab-attn-#{$name} .rf-ab__wrap {
 		animation: rf-ab-attn-#{$name} var(--ab-attn, 3s) ease-in-out infinite;
 	}
+}
+
+// The script moves the same box while it follows the pointer.
+.rf-ab-move-magnet .rf-ab__wrap:hover {
+	animation: none;
 }
 
 @media (hover: hover) {
@@ -1813,6 +1874,91 @@ $ab-attention: pulse, wobble, bounce, shake;
 	}
 }
 
+// ------------------------------------------------------------------ 0.199.0: no text, clicks, sending
+
+// No text: only the icon, in the middle.
+.rf-ab .rf-ab__btn.is-bare#{$own} {
+	:is(.rf-ab__text:not(:has(.rf-ab__icon)), .rf-ab__words, .rf-ab__label, .rf-ab__roll, .rf-ab__word) {
+		display: none;
+	}
+
+	.rf-ab__state {
+		padding: 0;
+	}
+
+	.rf-ab__plane {
+		position: relative;
+	}
+
+	:is(.rf-ab__icon, .rf-ab__icon--own) {
+		margin: 0;
+	}
+}
+
+// Click effect: a ripple inside the button, from where it was clicked.
+.rf-ab .rf-ab__ripple {
+	position: absolute;
+	inset: 0;
+	z-index: 3;
+	overflow: hidden;
+	border-radius: inherit;
+	pointer-events: none;
+
+	span {
+		position: absolute;
+		border-radius: 50%;
+		background: var(--ab-fx, rgba(255, 255, 255, 0.55));
+	}
+}
+
+// Click effect: sparks. On the page, not in the button: designs cut off what leaves them, and fixed, so a button at
+// the edge of a phone never makes the page wider.
+.rf-ab-spark {
+	position: fixed;
+	z-index: 99999;
+	width: 7px;
+	height: 7px;
+	margin: -3.5px 0 0 -3.5px;
+	border-radius: 50%;
+	pointer-events: none;
+}
+
+// Its form is being sent: a ring turns over the faded text.
+.rf-ab .rf-ab__btn.is-busy#{$own} {
+	cursor: progress;
+
+	:is(.rf-ab__text, .rf-ab__roll, .rf-ab__label, .rf-ab__filled, .rf-ab__icon, .rf-ab__icon--own, .rf-ab__icons, .rf-ab__word) {
+		opacity: 0.35;
+	}
+
+	// The Running border's text box is also its face: it stays, its words fade.
+	.rf-ab__text:has(.rf-ab__words) {
+		opacity: 1;
+	}
+
+	.rf-ab__words {
+		opacity: 0.35;
+	}
+}
+
+.rf-ab .rf-ab__spinner {
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+	width: 1.25em;
+	height: 1.25em;
+	margin: auto;
+	box-sizing: border-box;
+	border: 0.16em solid currentColor;
+	border-right-color: transparent;
+	border-radius: 50%;
+	// Dark on a light button, light on a dark one, whatever its hover color is at the moment.
+	color: #fff;
+	mix-blend-mode: difference;
+	animation: rf-ab-turn 0.8s linear infinite;
+	pointer-events: none;
+}
+
 // Acting as a Steps widget's Back, Next or Submit (0.163.0): the form's script puts .rf-ab-step-off on the widget on
 // the steps where it does not show. In Edit Mode it stays there, faded, so it can still be clicked and edited.
 .rf-ab-step-off {
@@ -1827,25 +1973,24 @@ $ab-attention: pulse, wobble, bounce, shake;
 }
 
 // ------------------------------------------------------------------ phones: nothing wider than the screen.
-// The wipes cover the text letter for letter, so their text stays on one line: on a phone it is smaller instead.
 @media (max-width: 767px) {
-	.rf-ab .rf-ab--outline-wipe {
+	.rf-ab .rf-ab--outline-wipe#{$own} {
 		font-size: min(32px, 7.5vw);
 	}
 
-	.rf-ab .rf-ab--underline-wipe {
+	.rf-ab .rf-ab--underline-wipe#{$own} {
 		font-size: min(20px, 5vw);
 	}
 }
 
 // Reduced motion: no turning, drifting or running; a hover look shows at once.
 @media (prefers-reduced-motion: reduce) {
-	.rf-ab .rf-ab__btn,
-	.rf-ab .rf-ab__btn *,
-	.rf-ab .rf-ab__btn::before,
-	.rf-ab .rf-ab__btn::after,
-	.rf-ab .rf-ab__btn *::before,
-	.rf-ab .rf-ab__btn *::after,
+	.rf-ab .rf-ab__btn#{$own},
+	.rf-ab .rf-ab__btn#{$own} *,
+	.rf-ab .rf-ab__btn#{$own}::before,
+	.rf-ab .rf-ab__btn#{$own}::after,
+	.rf-ab .rf-ab__btn#{$own} *::before,
+	.rf-ab .rf-ab__btn#{$own} *::after,
 	.rf-ab .rf-ab__wrap {
 		animation: none !important;
 		transition-duration: 0.01ms !important;

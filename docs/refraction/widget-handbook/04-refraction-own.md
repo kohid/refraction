@@ -251,7 +251,7 @@ Facts that apply to all widgets:
 
 ### Animated Button `refraction-animated-button` — animated-button
 - **What it is:** one button with 22 designs after Uiverse.io and CodePen references (MIT). Each design has its own markup and hover effect.
-- **Introduced:** 0.162.0; 0.163.0 and 0.164.0 added the settings for all designs.
+- **Introduced:** 0.162.0; 0.163.0 and 0.164.0 added the settings for all designs; 0.199.0 reviewed it (theme colors, phones, forms, in-place typing) and added the design pictures, Click effect, Follows the pointer, Icon cycle's own icons and the wait before a link opens.
 - **Owner requests answered:**
   - 22 reference designs.
   - Per-design settings and global settings.

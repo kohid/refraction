@@ -390,3 +390,21 @@ Things that went wrong once and how to get them right the first time. Read this 
   (`grid-container.js`); test them in a grid.
 - For a change in `modules/*/assets` or `assets/dev` alone, `build-scripts.mjs` and `build-styles.mjs` side by side,
   then `build-release.mjs --skip-build`, take about a minute instead of five.
+
+## Buttons, themes and what a check really sees (0.199.0)
+
+- A theme's rule for `button` can weigh three classes and more (`button:not(:hover):not(:active):not(.has-background)` is
+  (0,3,1)). A widget that draws its own `<button>` repeats its class in every selector, designs and panel alike, and is
+  checked as a button **and** as a link: only the button was wrong.
+- "It changes on hover" is not "it can be read on hover": Invert sweep's text was white on white for months while its
+  check passed. Read the contrast from a screenshot; blend modes and layers never show in a computed color.
+- A copy laid over a text (a wipe) is uncovered with `clip-path`, not with `width`: a narrower box wraps differently.
+- A form's click is not its sending: listen to `submit` on the document and look at `defaultPrevented`.
+- `min(0, 100vw - 3rem)` is invalid CSS and the whole rule is dropped: the zero needs a unit (`0px`).
+- `refraction-anime` publishes only the animejs parts listed in `assets/dev/js/frontend/vendors-anime.js`; an import that
+  is not listed is `undefined` at run time, with no build error. Add it there.
+- Text checks with `innerText` see capitals where the CSS has `text-transform: uppercase`.
+- Playwright's `hover()` on a button that never stands still, on a theme with smooth scrolling, can miss it: scroll with
+  `behavior: 'instant'`, then move the mouse to its middle.
+- A check that holds a page's own form post open also holds Playwright's `evaluate()`: answer it with 204 after a while
+  and let the page record what it showed.

@@ -91,6 +91,12 @@ class Animated_Button extends Widget_Base {
 	/** Designs whose edge is drawn by the design itself (a gradient, a glow or a face): the Border settings leave them. */
 	const EDGE_DESIGNS = [ 'nebula', 'gradient-border', 'rainbow', 'gradient-glow', 'plane', 'gradient-ring', 'space', 'outline-wipe', 'underline-wipe' ];
 
+	/**
+	 * The button in a control's selector: its class repeated as often as in frontend.scss ($own), where that keeps
+	 * themes that style every button away from the designs; the panel's settings stay above the designs.
+	 */
+	const BTN = '.rf-ab__btn.rf-ab__btn.rf-ab__btn.rf-ab__btn';
+
 	/** What the Steps widget's Back, Next and Submit are, when an Animated Button acts as one (0.163.0). */
 	const STEP_ROLES = [ 'back', 'next', 'submit' ];
 
@@ -101,8 +107,8 @@ class Animated_Button extends Widget_Base {
 	 * @param string $part What inside the button, or '' for the button.
 	 */
 	private static function hover( string $part = '' ): string {
-		$btn = '{{WRAPPER}} .rf-ab .rf-ab__btn';
-		$states = [ $btn . ':hover', $btn . '.is-on', $btn . ':focus-visible', '.refraction-editor-active {{WRAPPER}}.rf-ab-preview-hover-yes .rf-ab .rf-ab__btn' ];
+		$btn = '{{WRAPPER}} .rf-ab ' . self::BTN;
+		$states = [ $btn . ':hover', $btn . '.is-on', $btn . ':focus-visible', '.refraction-editor-active {{WRAPPER}}.rf-ab-preview-hover-yes .rf-ab ' . self::BTN ];
 		$parts = '' === $part ? [ '' ] : array_map( 'trim', explode( ',', $part ) );
 		$out = [];
 
@@ -179,7 +185,7 @@ class Animated_Button extends Widget_Base {
 				[ 'c1', esc_html__( 'Sweep color', 'refraction' ), 'color', '--ab-c1' ],
 				[ 'blend', esc_html__( 'The sweep', 'refraction' ), 'select', '', [
 					'' => [ esc_html__( 'Turns the colors round', 'refraction' ), '' ],
-					'cover' => [ esc_html__( 'Covers with its color', 'refraction' ), '--ab-blend: normal;' ],
+					'cover' => [ esc_html__( 'Covers with its color', 'refraction' ), '--ab-blend: normal; --ab-sweep-z: 1; --ab-cover-text: var(--ab-text-h, var(--ab-bg, #0f0f0f));' ],
 					'soft' => [ esc_html__( 'Softly turns the colors', 'refraction' ), '--ab-blend: exclusion;' ],
 				] ],
 				[ 'from', esc_html__( 'The sweep comes from', 'refraction' ), 'select', '', [
@@ -371,15 +377,20 @@ class Animated_Button extends Widget_Base {
 		$designs = [];
 
 		foreach ( self::DESIGNS as $key => $design ) {
-			$designs[ $key ] = $design[0];
+			$designs[ $key ] = [ 'title' => $design[0], 'image' => REFRACTION_ASSETS_URL . 'images/animated-button/' . $key . '.webp' ];
 		}
 
 		$this->start_controls_section( 'section_button', [ 'label' => esc_html__( 'Button', 'refraction' ) ] );
 		$this->add_control( 'design', [
 			'label' => esc_html__( 'Design', 'refraction' ),
-			'type' => Controls_Manager::SELECT,
+			'type' => Controls_Manager::VISUAL_CHOICE,
 			'default' => 'soft-fill',
 			'options' => $designs,
+			'columns' => 2,
+			'toggle' => false,
+			'label_block' => true,
+			'classes' => 'rf-ab-designs',
+			'description' => esc_html__( 'Above: the button. Below: pointed at.', 'refraction' ),
 			'frontend_available' => true,
 		] );
 		$this->add_control( 'text', [
@@ -388,6 +399,14 @@ class Animated_Button extends Widget_Base {
 			'default' => esc_html__( 'Get started', 'refraction' ),
 			'dynamic' => [ 'active' => true ],
 			'label_block' => true,
+		] );
+		$this->add_control( 'aria_label', [
+			'label' => esc_html__( 'Name for screen readers', 'refraction' ),
+			'type' => Controls_Manager::TEXT,
+			'dynamic' => [ 'active' => true ],
+			'label_block' => true,
+			'description' => esc_html__( 'With no text the button shows only its icon: say here what it does.', 'refraction' ),
+			'condition' => [ 'text' => '' ],
 		] );
 		$this->add_control( 'text_done', [
 			'label' => esc_html__( 'Text after a click', 'refraction' ),
@@ -446,6 +465,14 @@ class Animated_Button extends Widget_Base {
 			'description' => esc_html__( 'Empty: a button that plays its click (Paper plane, Icon cycle) and does nothing else.', 'refraction' ),
 			'condition' => [ 'step_role' => '' ],
 		] );
+		$this->add_control( 'link_wait', [
+			'label' => esc_html__( 'Play the click, then open the link', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'description' => esc_html__( 'Less than a second. Off: the link opens at once and the click is not seen.', 'refraction' ),
+			'condition' => [ 'step_role' => '', 'design' => [ 'plane', 'icon-cycle' ] ],
+			'frontend_available' => true,
+		] );
 		$this->add_control( 'icon_mode', [
 			'label' => esc_html__( 'Icon', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
@@ -467,6 +494,22 @@ class Animated_Button extends Widget_Base {
 			'label_block' => false,
 			'condition' => [ 'icon_mode' => 'custom' ],
 		] );
+
+		foreach ( [
+			'cycle_icon_1' => esc_html__( 'On hover, icon 1', 'refraction' ),
+			'cycle_icon_2' => esc_html__( 'On hover, icon 2', 'refraction' ),
+			'cycle_icon_3' => esc_html__( 'On hover, icon 3', 'refraction' ),
+			'check_icon' => esc_html__( 'After a click', 'refraction' ),
+		] as $name => $label ) {
+			$this->add_control( $name, [
+				'label' => $label,
+				'type' => Controls_Manager::ICONS,
+				'skin' => 'inline',
+				'label_block' => false,
+				'condition' => [ 'design' => 'icon-cycle' ],
+			] );
+		}
+
 		$this->add_responsive_control( 'align', [
 			'label' => esc_html__( 'Alignment', 'refraction' ),
 			'type' => Controls_Manager::CHOOSE,
@@ -488,6 +531,7 @@ class Animated_Button extends Widget_Base {
 		$this->add_control( 'button_id', [
 			'label' => esc_html__( 'Button ID', 'refraction' ),
 			'type' => Controls_Manager::TEXT,
+			'dynamic' => [ 'active' => true ],
 			'description' => esc_html__( 'For a link to it or a script: letters, numbers, - and _.', 'refraction' ),
 			'separator' => 'before',
 		] );
@@ -505,13 +549,13 @@ class Animated_Button extends Widget_Base {
 	/** Style tab: the button, its border, its icon, its animation, and the chosen design's own settings. */
 	private function register_style_controls(): void {
 		$box = '{{WRAPPER}} .rf-ab';
-		$btn = '{{WRAPPER}} .rf-ab .rf-ab__btn';
+		$btn = '{{WRAPPER}} .rf-ab ' . self::BTN;
 
 		// ---------------------------------------------------------------- Button: text, colors, size, shadow.
 		$this->start_controls_section( 'section_style', [ 'label' => esc_html__( 'Button', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
 		$this->add_group_control( Group_Control_Typography::get_type(), [
 			'name' => 'typography',
-			'selector' => '{{WRAPPER}} .rf-ab__btn',
+			'selector' => '{{WRAPPER}} ' . self::BTN,
 			'description' => esc_html__( 'The size scales the whole button.', 'refraction' ),
 		] );
 
@@ -569,7 +613,7 @@ class Animated_Button extends Widget_Base {
 		] );
 		$this->add_group_control( Group_Control_Box_Shadow::get_type(), [
 			'name' => 'shadow',
-			'selector' => '{{WRAPPER}} .rf-ab__btn',
+			'selector' => '{{WRAPPER}} ' . self::BTN,
 		] );
 		$this->end_controls_section();
 
@@ -633,7 +677,7 @@ class Animated_Button extends Widget_Base {
 		$this->end_controls_section();
 
 		// ---------------------------------------------------------------- Icon.
-		$icons = '{{WRAPPER}} .rf-ab .rf-ab__btn :is(' . self::ICON_PARTS . ')';
+		$icons = $btn . ' :is(' . self::ICON_PARTS . ')';
 		$this->start_controls_section( 'section_style_icon', [
 			'label' => esc_html__( 'Icon', 'refraction' ),
 			'tab' => Controls_Manager::TAB_STYLE,
@@ -659,7 +703,7 @@ class Animated_Button extends Widget_Base {
 			'range' => [ 'em' => [ 'min' => 0.3, 'max' => 4, 'step' => 0.05 ], 'px' => [ 'min' => 6, 'max' => 80 ] ],
 			// The size is the icon's font size and its box 1em: an em size is of the text's size, once.
 			'description' => esc_html__( 'Empty: the design\'s own.', 'refraction' ),
-			'selectors' => [ $icons . ', {{WRAPPER}} .rf-ab .rf-ab__btn :is(.rf-ab__rest, .rf-ab__cycle) :is(.rf-ab__icon, .rf-ab__icon--own), {{WRAPPER}} .rf-ab .rf-ab__btn :is(.rf-ab__rest, .rf-ab__cycle)' => 'font-size: {{SIZE}}{{UNIT}}; width: 1em; height: 1em;' ],
+			'selectors' => [ $icons . ', ' . $btn . ' :is(.rf-ab__rest, .rf-ab__cycle) :is(.rf-ab__icon, .rf-ab__icon--own), ' . $btn . ' :is(.rf-ab__rest, .rf-ab__cycle)' => 'font-size: {{SIZE}}{{UNIT}}; width: 1em; height: 1em;' ],
 		] );
 		$this->add_responsive_control( 'icon_gap', [
 			'label' => esc_html__( 'Space to the text', 'refraction' ),
@@ -757,12 +801,15 @@ class Animated_Button extends Widget_Base {
 			'default' => '',
 			'options' => [
 				'' => esc_html__( 'The design\'s own', 'refraction' ),
+				'none' => esc_html__( 'Stays put', 'refraction' ),
 				'lift' => esc_html__( 'Lifts', 'refraction' ),
 				'grow' => esc_html__( 'Grows', 'refraction' ),
 				'lift-grow' => esc_html__( 'Lifts and grows', 'refraction' ),
 				'shrink' => esc_html__( 'Shrinks', 'refraction' ),
 				'tilt' => esc_html__( 'Tilts', 'refraction' ),
+				'magnet' => esc_html__( 'Follows the pointer', 'refraction' ),
 			],
+			'frontend_available' => true,
 			'prefix_class' => 'rf-ab-move-',
 			'separator' => 'before',
 		] );
@@ -776,6 +823,24 @@ class Animated_Button extends Widget_Base {
 				'push' => esc_html__( 'Pushes down', 'refraction' ),
 			],
 			'prefix_class' => 'rf-ab-press-',
+		] );
+		$this->add_control( 'click_fx', [
+			'label' => esc_html__( 'Click effect', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'None', 'refraction' ),
+				'ripple' => esc_html__( 'Ripple', 'refraction' ),
+				'burst' => esc_html__( 'Sparks', 'refraction' ),
+			],
+			'description' => esc_html__( 'Click the button on the page to see it.', 'refraction' ),
+			'frontend_available' => true,
+		] );
+		$this->add_control( 'click_fx_color', [
+			'label' => esc_html__( 'Click effect color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ $box => '--ab-fx: {{VALUE}};' ],
+			'condition' => [ 'click_fx!' => '' ],
 		] );
 		$this->add_control( 'attention', [
 			'label' => esc_html__( 'Asks for attention', 'refraction' ),
@@ -948,13 +1013,20 @@ class Animated_Button extends Widget_Base {
 	}
 
 	/** The Icon cycle's icons that take turns, and the check a click shows. */
-	private static function cycle_icons(): string {
-		$icon = static fn( string $class, string $d ) => '<svg class="rf-ab__cycle ' . $class . '" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="' . $d . '"></path></svg>';
+	private static function cycle_icons( array $s ): string {
+		$icon = static function ( string $class, string $d, string $setting ) use ( $s ) {
+			if ( ! empty( $s[ $setting ]['value'] ) ) {
+				return '<span class="rf-ab__cycle ' . $class . '" aria-hidden="true"><span class="rf-ab__icon--own">' . Icons_Manager::try_get_icon_html( $s[ $setting ], [ 'aria-hidden' => 'true' ] ) . '</span></span>';
+			}
 
-		return $icon( 'is-1', 'M20,8H4V6H20M20,18H4V12H20M20,4H4C2.89,4 2,4.89 2,6V18C2,19.11 2.89,20 4,20H20C21.11,20 22,19.11 22,18V6C22,4.89 21.11,4 20,4Z' )
-			. $icon( 'is-2', 'M2,17H22V21H2V17M6.25,7H9V6H6V3H18V6H15V7H17.75L19,17H5L6.25,7M9,10H15V8H9V10M9,13H15V11H9V13Z' )
-			. $icon( 'is-3', 'M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z' )
-			. $icon( 'is-4 rf-ab__check', 'M9,16.17L4.83,12L3.41,13.41L9,19L21,7L19.59,5.59L9,16.17Z' );
+			return '<svg class="rf-ab__cycle ' . $class . '" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="' . $d . '"></path></svg>';
+		};
+
+
+		return $icon( 'is-1', 'M20,8H4V6H20M20,18H4V12H20M20,4H4C2.89,4 2,4.89 2,6V18C2,19.11 2.89,20 4,20H20C21.11,20 22,19.11 22,18V6C22,4.89 21.11,4 20,4Z', 'cycle_icon_1' )
+			. $icon( 'is-2', 'M2,17H22V21H2V17M6.25,7H9V6H6V3H18V6H15V7H17.75L19,17H5L6.25,7M9,10H15V8H9V10M9,13H15V11H9V13Z', 'cycle_icon_2' )
+			. $icon( 'is-3', 'M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z', 'cycle_icon_3' )
+			. $icon( 'is-4 rf-ab__check', 'M9,16.17L4.83,12L3.41,13.41L9,19L21,7L19.59,5.59L9,16.17Z', 'check_icon' );
 	}
 
 	/** One span per letter (Paper plane), read by screen readers as one word. */
@@ -962,20 +1034,38 @@ class Animated_Button extends Widget_Base {
 		$out = '';
 		$i = $from;
 
-		foreach ( preg_split( '//u', $text, -1, PREG_SPLIT_NO_EMPTY ) as $char ) {
-			$out .= '<span class="rf-ab__letter" style="--i:' . $i++ . '">' . ( ' ' === $char ? '&nbsp;' : esc_html( $char ) ) . '</span>';
+		foreach ( preg_split( '/( )/u', $text, -1, PREG_SPLIT_NO_EMPTY | PREG_SPLIT_DELIM_CAPTURE ) as $word ) {
+			$letters = '';
+
+			foreach ( preg_split( '//u', $word, -1, PREG_SPLIT_NO_EMPTY ) as $char ) {
+				$letters .= '<span class="rf-ab__letter" style="--i:' . $i++ . '">' . ( ' ' === $char ? '&nbsp;' : esc_html( $char ) ) . '</span>';
+			}
+
+			// A word's letters stay together at the end of a line.
+			$out .= ' ' === $word ? $letters : '<span class="rf-ab__whole">' . $letters . '</span>';
 		}
 
 		return $out;
+	}
+
+	/**
+	 * The attributes that let Edit Mode write a typed text straight into the element, without drawing the button on
+	 * the server again. Not for an empty text: the button then has another shape and is drawn again.
+	 *
+	 * @param string $raw The text.
+	 */
+	private static function bind( string $raw ): string {
+		return '' === $raw ? '' : ' data-binding-type="content" data-binding-setting="text" data-binding-config="' . esc_attr( wp_json_encode( [ 'text' => [ 'editType' => 'lines', 'emptyRenders' => true ] ] ) ) . '"';
 	}
 
 	/** The parts inside the button for a design. */
 	private function inner( string $design, array $s ): string {
 		$raw = trim( (string) ( $s['text'] ?? '' ) );
 		$text = esc_html( $raw );
-		$label = '<span class="rf-ab__text">' . $text . '</span>';
+		$bind = self::bind( $raw );
+		$label = '<span class="rf-ab__text"' . $bind . '>' . $text . '</span>';
 		$icon = $this->icon( $s, $design );
-		$copy = '<span class="rf-ab__copy" aria-hidden="true">' . $text . '</span>';
+		$copy = '<span class="rf-ab__copy" aria-hidden="true"' . $bind . '>' . $text . '</span>';
 
 		switch ( $design ) {
 			case 'soft-fill':
@@ -986,19 +1076,19 @@ class Animated_Button extends Widget_Base {
 			case 'stack-shadow':
 			case 'arrow-reveal':
 				// The Running border's face is its text box: a chosen icon goes in it.
-				return '<span class="rf-ab__fill" aria-hidden="true"></span>' . ( 'gradient-border' === $design && $icon ? '<span class="rf-ab__text">' . $text . $icon . '</span>' : $label . $icon );
+				return '<span class="rf-ab__fill" aria-hidden="true"></span>' . ( 'gradient-border' === $design && $icon ? '<span class="rf-ab__text"><span class="rf-ab__words"' . $bind . '>' . $text . '</span>' . $icon . '</span>' : $label . $icon );
 			case 'angled':
 				return '<span class="rf-ab__shape" aria-hidden="true"></span>' . $label . $icon;
 			case 'icon-cycle':
-				return $label . '<span class="rf-ab__icons">' . ( $icon ? '<span class="rf-ab__rest">' . $icon . '</span>' : '' ) . self::cycle_icons() . '</span>';
+				return $label . '<span class="rf-ab__icons">' . ( $icon ? '<span class="rf-ab__rest">' . $icon . '</span>' : '' ) . self::cycle_icons( $s ) . '</span>';
 			case 'bloom':
-				return '<span class="rf-ab__bg" aria-hidden="true"><span class="rf-ab__layers"><span class="rf-ab__layer is-1"></span><span class="rf-ab__layer is-2"></span><span class="rf-ab__layer is-3"></span></span></span><span class="rf-ab__roll"><span class="rf-ab__text">' . $text . '</span>' . $copy . '</span>' . $icon;
+				return '<span class="rf-ab__bg" aria-hidden="true"><span class="rf-ab__layers"><span class="rf-ab__layer is-1"></span><span class="rf-ab__layer is-2"></span><span class="rf-ab__layer is-3"></span></span></span><span class="rf-ab__roll"><span class="rf-ab__text"' . $bind . '>' . $text . '</span>' . $copy . '</span>' . $icon;
 			case 'nebula':
 				return '<span class="rf-ab__stars" aria-hidden="true"></span><span class="rf-ab__content">' . $label . $icon . '</span>';
 			case 'glow-orb':
 				return '<span class="rf-ab__orb" aria-hidden="true"><span></span></span>' . $label . $icon;
 			case 'rainbow':
-				return '<span class="rf-ab__text rf-ab__gtext">' . $text . '</span>' . $icon;
+				return '<span class="rf-ab__text rf-ab__gtext"' . $bind . '>' . $text . '</span>' . $icon;
 			case 'plane':
 				$done = trim( (string) ( $s['text_done'] ?? '' ) );
 				$check = '<svg class="rf-ab__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 22.75C6.07 22.75 1.25 17.93 1.25 12C1.25 6.07 6.07 1.25 12 1.25C17.93 1.25 22.75 6.07 22.75 12C22.75 17.93 17.93 22.75 12 22.75ZM12 2.75C6.9 2.75 2.75 6.9 2.75 12C2.75 17.1 6.9 21.25 12 21.25C17.1 21.25 21.25 17.1 21.25 12C21.25 6.9 17.1 2.75 12 2.75Z"></path><path fill="currentColor" d="M10.5795 15.5801C10.3795 15.5801 10.1895 15.5001 10.0495 15.3601L7.21945 12.5301C6.92945 12.2401 6.92945 11.7601 7.21945 11.4701C7.50945 11.1801 7.98945 11.1801 8.27945 11.4701L10.5795 13.7701L15.7195 8.6301C16.0095 8.3401 16.4895 8.3401 16.7795 8.6301C17.0695 8.9201 17.0695 9.4001 16.7795 9.6901L11.1095 15.3601C10.9695 15.5001 10.7795 15.5801 10.5795 15.5801Z"></path></svg>';
@@ -1010,12 +1100,11 @@ class Animated_Button extends Widget_Base {
 			case 'gradient-ring':
 				return '<span class="rf-ab__ring" aria-hidden="true"></span><span class="rf-ab__content">' . $label . $icon . '</span>';
 			case 'space':
-				return '<span class="rf-ab__stars" aria-hidden="true"><span></span></span><span class="rf-ab__glow" aria-hidden="true"><span></span><span></span></span><strong class="rf-ab__text">' . $text . '</strong>' . $icon;
+				return '<span class="rf-ab__stars" aria-hidden="true"><span></span></span><span class="rf-ab__glow" aria-hidden="true"><span></span><span></span></span><strong class="rf-ab__text"' . $bind . '>' . $text . '</strong>' . $icon;
 			case 'outline-wipe':
-				// A space on each side, as in the text: the wipe's bar starts before the first letter.
-				return '<span class="rf-ab__text">&nbsp;' . $text . '&nbsp;</span><span class="rf-ab__wipe" aria-hidden="true">&nbsp;' . $text . '&nbsp;</span>' . $icon;
+				return '<span class="rf-ab__label"><span class="rf-ab__text"' . $bind . '>' . $text . '</span><span class="rf-ab__filled" aria-hidden="true"><span class="rf-ab__wipe"' . $bind . '>' . $text . '</span></span></span>' . $icon;
 			case 'underline-wipe':
-				return '<span class="rf-ab__label"><span class="rf-ab__text">' . $text . '</span><span class="rf-ab__wipe" aria-hidden="true">' . $text . '</span></span>' . $icon;
+				return '<span class="rf-ab__label"><span class="rf-ab__text"' . $bind . '>' . $text . '</span><span class="rf-ab__wipe" aria-hidden="true"' . $bind . '>' . $text . '</span></span>' . $icon;
 		}
 
 		// invert-sweep, pill-grow, circle-arrow, shine, stack-shadow...: the text, then the icon.
@@ -1030,6 +1119,16 @@ class Animated_Button extends Widget_Base {
 		$tag = '' !== $url ? 'a' : 'button';
 
 		$this->add_render_attribute( 'button', 'class', [ 'rf-ab__btn', 'rf-ab--' . $design ] );
+
+		// No text: only the icon, and a name for those who cannot see it.
+		if ( '' === trim( (string) ( $s['text'] ?? '' ) ) ) {
+			$name = trim( (string) ( $s['aria_label'] ?? '' ) );
+			$this->add_render_attribute( 'button', 'class', 'is-bare' );
+
+			if ( '' !== $name ) {
+				$this->add_render_attribute( 'button', 'aria-label', $name );
+			}
+		}
 
 		if ( 'a' === $tag ) {
 			$this->add_link_attributes( 'button', $s['link'] );

@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.198.0
+Stable tag: 0.199.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,15 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.199.0 =
+* Animated Button: Design is a set of pictures, each design as it is and pointed at.
+* Animated Button: new Click effect (Ripple, Sparks), Button on hover: Follows the pointer and Stays put, and own icons for Icon cycle.
+* Animated Button: with a link, Paper plane and Icon cycle play their click before the page opens (can be switched off).
+* Animated Button: as a form's Submit it says "Sent", or shows that it is busy, only when the form is really being sent, and does not send twice.
+* Animated Button: fixed the colors some themes put over the designs, Invert sweep's text that could not be read on hover, long texts and wide buttons that ran off a phone, letter settings in Nebula glow and Space, and the focus ring.
+* Animated Button: with no text the icon is in the middle, and the button can have a name for screen readers.
+* Animated Button: typing its text in Edit Mode changes only the text, without drawing the button again.
 
 = 0.198.0 =
 * Edit Mode: Publish shows that it is working. A line runs around the button, its arrow moves and a note says "Publishing…"; then it turns green with a tick, "Published", or red, "Not saved", when the site refuses the save. Save draft and Ctrl + S show it too.
