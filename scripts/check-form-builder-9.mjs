@@ -131,7 +131,7 @@ async function main() {
 		check( 'builder', 'Refraction > Builder offers a new form in the page editor', !! newHref && newHref.includes( 'template_type=rfb-form' ) );
 		const t0 = Date.now();
 		await page.goto( newHref, { timeout: 120000 } );
-		await page.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '.refraction-panel-category' ), null, { timeout: 120000 } );
+		await page.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '.refraction-panel-category' ) && Object.keys( refraction.widgetsCache.heading?.controls || {} ).length, null, { timeout: 120000 } );
 		check( 'editor', 'the new Form page opens in the editor (no loop, no error)', page.url().includes( 'action=refraction' ) && Date.now() - t0 < 60000, page.url() );
 		await page.waitForTimeout( 2500 );
 

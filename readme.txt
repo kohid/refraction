@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.199.0
+Stable tag: 0.200.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,19 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.200.0 =
+* Steps: a step can show only for some answers; the progress, Next, Back and the required fields follow.
+* Steps: new Go on after a choice, Keep the answers after a reload, title HTML tag, alignment and description style.
+* Forms: messages show under each field that needs attention, not only in the browser's bubble on the first one.
+* Rating: stars (or the dropdown). File upload: a drop area with the list of files. Text and Long text: fewest and most characters with a count; Long text: lines tall. Choices (many): fewest and most.
+* Fixed: Enter in the country or address list also went to the next step; a calendar opened by itself on a new step; on phones the progress was scrolled out of view after Next.
+* Fixed: a required Yes / No, a wrong phone number and too few repeater rows were noticed only after sending; "example.com" was refused as a website.
+* Fixed: in rows added to a Repeater the calendar, country list, signature pad and phone pattern did not work.
+* Fixed: pressing Submit twice sent the form twice.
+* Fixed: a field with the same key as a step's title was renamed, so rules about it never matched (new forms).
+* Fixed: a theme's button colors, paddings and corners on the form's own buttons (Account tabs, step sidebar and accordion, tabs, country box, minus and plus, Clear signature, row remove); the File upload's description was missing.
+* Fixed: with the Twenty Twenty-One theme the Picture height of choice cards did nothing and the cards grew very tall.
 
 = 0.199.0 =
 * Animated Button: Design is a set of pictures, each design as it is and pointed at.

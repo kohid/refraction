@@ -103,7 +103,7 @@ async function main() {
 		await ed.goto( BUILDER );
 		await ed.goto( await ed.locator( 'a:has-text("New form")' ).first().getAttribute( 'href' ), { timeout: 120000 } );
 		await editorReady( ed );
-		await ed.waitForFunction( () => document.querySelector( '.refraction-panel-category' ), null, { timeout: 120000 } );
+		await ed.waitForFunction( () => document.querySelector( '.refraction-panel-category' ) && Object.keys( refraction.widgetsCache.heading?.controls || {} ).length, null, { timeout: 120000 } );
 		await sleep( 2500 );
 		await ed.evaluate( async () => {
 			const add = ( container, model ) => $e.run( 'document/elements/create', { container, model, options: { edit: false } } );

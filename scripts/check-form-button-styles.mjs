@@ -100,7 +100,7 @@ async function main() {
 		await page.goto( BUILDER );
 		const newHref = await page.locator( 'a:has-text("New form")' ).first().getAttribute( 'href' );
 		await page.goto( newHref, { timeout: 120000 } );
-		await page.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '.refraction-panel-category' ), null, { timeout: 120000 } );
+		await page.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '.refraction-panel-category' ) && Object.keys( refraction.widgetsCache.heading?.controls || {} ).length, null, { timeout: 120000 } );
 		await page.waitForTimeout( 2500 );
 
 		await page.evaluate( async () => {
@@ -230,8 +230,10 @@ async function main() {
 		check( 'repeater', 'Remove: pink background, red cross, 4px corners', rm.backgroundColor === 'rgb(255, 228, 230)' && rm.color === 'rgb(190, 18, 60)' && rm.borderTopLeftRadius === '4px', JSON.stringify( rm ) );
 
 		await v.fill( '[data-rfb-key="name"] input', 'Ann' );
+		await v.locator( '.rfb-rep-row input' ).first().fill( 'Bea' ); // one guest is asked for (0.200.0)
 		await next.click();
-		await v.waitForTimeout( 300 );
+		await v.mouse.move( 0, 0 ); // the page may have scrolled Back under the pointer
+		await v.waitForTimeout( 500 );
 		const back = v.locator( 'button.rfb-back' );
 		const bk = await css( back, [ 'backgroundColor', 'color', 'paddingTop' ] );
 		check( 'back', 'Back reads "Previous", Warning amber, Extra Small', ( await back.locator( '.rfb-btn-text' ).textContent() ) === 'Previous' && bk.backgroundColor === 'rgb(184, 106, 0)' && bk.color === 'rgb(255, 255, 255)' && bk.paddingTop === '10px', JSON.stringify( bk ) );

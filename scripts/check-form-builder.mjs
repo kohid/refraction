@@ -316,7 +316,7 @@ async function main() {
 			await visitor.fill( '#rfb-values-email', 'bad' );
 			await visitor.click( '.rfb-form button[type=submit]' );
 			await sleep( 700 );
-			check( `form ${ theme }`, 'the page script stops an incomplete form before it is sent', ! /rfb_e=/.test( visitor.url() ) && ( await visitor.locator( '.rfb-front .rfb-error' ).count() ) === 0 );
+			check( `form ${ theme }`, 'the page script stops an incomplete form before it is sent, and says so under the field', ! /rfb_e=/.test( visitor.url() ) && ( await visitor.locator( '.rfb-field:has( #rfb-values-email ) .rfb-error' ).textContent() ).length > 5 );
 			await submit( visitor, { name: '', email: 'bad', service: 'Consultation', date: '2027-01-02', time: '09:00' }, { wait: true, native: true } );
 			const publicErrors = await visitor.$$eval( '.rfb-front .rfb-error', ( els ) => els.map( ( e ) => e.textContent ) );
 			check( `form ${ theme }`, 'validation errors are shown to the visitor', publicErrors.length >= 2 && ( await visitor.$( '.rfb-alert-error[role=alert]' ) ) !== null, publicErrors.join( '|' ) );

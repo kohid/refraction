@@ -166,6 +166,62 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			$this->add_control( 'file_max_files', [ 'label' => esc_html__( 'Max files', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 1, 'max' => 10, 'default' => 1, 'description' => esc_html__( 'Uploads are private: only administrators can download them.', 'refraction' ) ] );
 		}
 
+		if ( 'file' === $this->field_type() ) {
+			// The drop area (0.200.0).
+			$this->add_control( 'file_look', [
+				'label' => esc_html__( 'Look', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'separator' => 'before',
+				'options' => [ '' => esc_html__( 'The browser\'s button', 'refraction' ), 'drop' => esc_html__( 'Drop area', 'refraction' ) ],
+				'description' => esc_html__( 'Drop area: files can be dropped on it or chosen, one after another; each is listed with its size and a button to take it out.', 'refraction' ),
+			] );
+			$this->add_control( 'file_text', [ 'label' => esc_html__( 'Words in the area', 'refraction' ), 'type' => Controls_Manager::TEXT, 'label_block' => true, 'placeholder' => esc_html__( 'Drop files here, or choose them', 'refraction' ), 'condition' => [ 'file_look' => 'drop' ] ] );
+		}
+
+		if ( 'rating' === $this->field_type() ) {
+			$this->add_control( 'rating_look', [
+				'label' => esc_html__( 'Look', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => 'stars',
+				'options' => [ 'stars' => esc_html__( 'Stars', 'refraction' ), 'list' => esc_html__( 'Dropdown', 'refraction' ) ],
+			] );
+		}
+
+		if ( $this->has( 'chars' ) ) {
+			// How much can be written (0.200.0).
+			$this->add_control( 'chars_heading', [ 'label' => 'textarea' === $this->field_type() ? esc_html__( 'Height and length', 'refraction' ) : esc_html__( 'Length', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
+
+			if ( 'textarea' === $this->field_type() ) {
+				$this->add_control( 'text_rows', [ 'label' => esc_html__( 'Lines tall', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 2, 'max' => 30, 'placeholder' => '4' ] );
+				$this->add_control( 'autogrow', [
+					'label' => esc_html__( 'Grow while typing', 'refraction' ),
+					'type' => Controls_Manager::SWITCHER,
+					'description' => esc_html__( 'The box gets taller as the text gets longer, instead of scrolling.', 'refraction' ),
+				] );
+				$this->add_responsive_control( 'autogrow_max', [
+					'label' => esc_html__( 'Tallest', 'refraction' ),
+					'type' => Controls_Manager::SLIDER,
+					'size_units' => [ 'px', 'vh' ],
+					'range' => [ 'px' => [ 'min' => 80, 'max' => 1000 ], 'vh' => [ 'min' => 10, 'max' => 100 ] ],
+					'selectors' => [ '{{WRAPPER}} textarea.rfb-input' => 'max-height: {{SIZE}}{{UNIT}};' ],
+					'description' => esc_html__( 'Empty: no limit. Past it, the box scrolls.', 'refraction' ),
+					'condition' => [ 'autogrow' => 'yes' ],
+				] );
+			}
+
+			$this->add_control( 'chars_min', [ 'label' => esc_html__( 'Fewest characters', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 0, 'max' => 5000, 'description' => esc_html__( 'Checked once something is written. Empty: no limit.', 'refraction' ) ] );
+			$this->add_control( 'chars_max', [ 'label' => esc_html__( 'Most characters', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 0, 'max' => 'textarea' === $this->field_type() ? 5000 : 255 ] );
+			$this->add_control( 'chars_count', [ 'label' => esc_html__( 'Show the count', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'description' => esc_html__( 'Under the box, while typing: 12 / 200.', 'refraction' ) ] );
+		}
+
+		if ( 'checkbox' === $this->field_type() ) {
+			// How many choices (0.200.0).
+			$this->add_control( 'picks_heading', [ 'label' => esc_html__( 'How many choices', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
+			$this->add_control( 'picks_min', [ 'label' => esc_html__( 'Fewest', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 0, 'max' => 50, 'description' => esc_html__( 'Checked once one is picked; Required asks for one at all. Empty: no limit.', 'refraction' ) ] );
+			$this->add_control( 'picks_max', [ 'label' => esc_html__( 'Most', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 0, 'max' => 50, 'description' => esc_html__( 'Once that many are picked the others can not be, until one is let go.', 'refraction' ) ] );
+		}
+
 		if ( $this->has( 'pad' ) ) {
 			$this->add_control( 'sig_height', [ 'label' => esc_html__( 'Pad height (px)', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 100, 'max' => 400, 'default' => 180 ] );
 		}
@@ -367,23 +423,6 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 				'type' => Controls_Manager::SWITCHER,
 				'default' => 'yes',
 				'description' => esc_html__( 'The form\'s own calendar and clock, in its colors, with Clear and Today. Off: the browser\'s own picker.', 'refraction' ),
-			] );
-		}
-
-		if ( 'textarea' === $type ) {
-			$this->add_control( 'autogrow', [
-				'label' => esc_html__( 'Grow while typing', 'refraction' ),
-				'type' => Controls_Manager::SWITCHER,
-				'description' => esc_html__( 'The box gets taller as the text gets longer, instead of scrolling.', 'refraction' ),
-			] );
-			$this->add_responsive_control( 'autogrow_max', [
-				'label' => esc_html__( 'Tallest', 'refraction' ),
-				'type' => Controls_Manager::SLIDER,
-				'size_units' => [ 'px', 'vh' ],
-				'range' => [ 'px' => [ 'min' => 80, 'max' => 1000 ], 'vh' => [ 'min' => 10, 'max' => 100 ] ],
-				'selectors' => [ '{{WRAPPER}} textarea.rfb-input' => 'max-height: {{SIZE}}{{UNIT}};' ],
-				'description' => esc_html__( 'Empty: no limit. Past it, the box scrolls.', 'refraction' ),
-				'condition' => [ 'autogrow' => 'yes' ],
 			] );
 		}
 
@@ -893,7 +932,7 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'range' => [ 'px' => [ 'min' => 0, 'max' => 40 ] ],
 			'selectors' => [ '{{WRAPPER}} .rfb-label' => 'margin-bottom: {{SIZE}}{{UNIT}};' ],
 		] );
-		$mark = '{{WRAPPER}} .rfb-label.is-required::after';
+		$mark = '{{WRAPPER}} .rfb-label.is-required::after, {{WRAPPER}} .rfb-switch-text.is-required::after';
 		$this->add_control( 'required_heading', [ 'label' => esc_html__( 'Required mark', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before' ] );
 		$this->add_control( 'required_color', [ 'label' => esc_html__( 'Color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $mark => 'color: {{VALUE}};' ] ] );
 		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'required_typography', 'selector' => $mark ] );
@@ -911,6 +950,12 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 
 		if ( $this->is_choice() ) {
 			$this->register_choice_style();
+		}
+
+		if ( 'rating' === $this->field_type() ) {
+			$this->register_stars_style();
+		} elseif ( 'file' === $this->field_type() ) {
+			$this->register_drop_style();
 		}
 
 		if ( in_array( $this->field_type(), Schema::ICON_TYPES, true ) ) {
@@ -1345,9 +1390,35 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 		$this->end_controls_section();
 	}
 
+	/** Style > Stars (0.200.0). */
+	private function register_stars_style(): void {
+		$this->start_controls_section( 'section_style_stars', [ 'label' => esc_html__( 'Stars', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE, 'condition' => [ 'rating_look' => 'stars' ] ] );
+		$this->add_control( 'star_on', [ 'label' => esc_html__( 'Picked color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ '{{WRAPPER}}' => '--rfb-star-on: {{VALUE}};' ] ] );
+		$this->add_control( 'star_off', [ 'label' => esc_html__( 'Not picked color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ '{{WRAPPER}}' => '--rfb-star-off: {{VALUE}};' ] ] );
+		$this->add_responsive_control( 'star_size', [ 'label' => esc_html__( 'Size', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 16, 'max' => 80 ] ], 'selectors' => [ '{{WRAPPER}}' => '--rfb-star-size: {{SIZE}}{{UNIT}};' ] ] );
+		$this->add_responsive_control( 'star_gap', [ 'label' => esc_html__( 'Space between', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 0, 'max' => 40 ] ], 'selectors' => [ '{{WRAPPER}}' => '--rfb-star-gap: {{SIZE}}{{UNIT}};' ] ] );
+		$this->end_controls_section();
+	}
+
+	/** Style > Drop area (0.200.0). */
+	private function register_drop_style(): void {
+		$area = '{{WRAPPER}} .rfb-drop';
+		$this->start_controls_section( 'section_style_drop', [ 'label' => esc_html__( 'Drop area', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE, 'condition' => [ 'file_look' => 'drop' ] ] );
+		$this->add_control( 'drop_bg', [ 'label' => esc_html__( 'Background color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $area => 'background-color: {{VALUE}};' ] ] );
+		$this->add_control( 'drop_color', [ 'label' => esc_html__( 'Text color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $area => 'color: {{VALUE}};' ] ] );
+		$this->add_control( 'drop_icon_color', [ 'label' => esc_html__( 'Icon color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ '{{WRAPPER}} .rfb-drop-icon' => 'color: {{VALUE}};' ] ] );
+		$this->add_responsive_control( 'drop_icon_size', [ 'label' => esc_html__( 'Icon size', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 12, 'max' => 90 ] ], 'selectors' => [ '{{WRAPPER}} .rfb-drop-icon' => 'font-size: {{SIZE}}{{UNIT}};' ] ] );
+		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'drop_typography', 'selector' => '{{WRAPPER}} .rfb-drop-text' ] );
+		$this->add_responsive_control( 'drop_height', [ 'label' => esc_html__( 'Height', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 60, 'max' => 400 ] ], 'selectors' => [ $area => 'min-height: {{SIZE}}{{UNIT}};' ] ] );
+		$this->add_group_control( Group_Control_Border::get_type(), [ 'name' => 'drop_border', 'selector' => $area ] );
+		$this->add_responsive_control( 'drop_radius', [ 'label' => esc_html__( 'Border radius', 'refraction' ), 'type' => Controls_Manager::DIMENSIONS, 'size_units' => [ 'px', '%' ], 'selectors' => [ $area => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ] ] );
+		$this->end_controls_section();
+	}
+
 	protected function register_input_style(): void {
 		$input = '{{WRAPPER}} .rfb-input';
-		$this->start_controls_section( 'section_style_input', [ 'label' => esc_html__( 'Input', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
+		// A Rating drawn as stars has no box to style.
+		$this->start_controls_section( 'section_style_input', [ 'label' => esc_html__( 'Input', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] + ( 'rating' === $this->field_type() ? [ 'condition' => [ 'rating_look' => 'list' ] ] : [] ) );
 		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'input_typography', 'selector' => $input ] );
 		$this->add_responsive_control( 'input_height', [
 			'label' => esc_html__( 'Height', 'refraction' ),
@@ -1414,6 +1485,15 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'accept' => (array) ( $s['file_accept'] ?? [] ),
 			'max_size' => $s['file_max_size'] ?? 5,
 			'max_files' => $s['file_max_files'] ?? 1,
+			'file_look' => (string) ( $s['file_look'] ?? '' ),
+			'file_text' => (string) ( $s['file_text'] ?? '' ),
+			'rating_look' => (string) ( $s['rating_look'] ?? '' ),
+			'chars_min' => $s['chars_min'] ?? 0,
+			'chars_max' => $s['chars_max'] ?? 0,
+			'chars_count' => $yes( 'chars_count' ),
+			'rows' => $s['text_rows'] ?? 0,
+			'picks_min' => $s['picks_min'] ?? 0,
+			'picks_max' => $s['picks_max'] ?? 0,
 			'sig_height' => $s['sig_height'] ?? 180,
 			'required' => $yes( 'field_required' ),
 			'placeholder' => (string) ( $s['placeholder'] ?? '' ),

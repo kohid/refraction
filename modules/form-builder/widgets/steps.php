@@ -5,6 +5,7 @@ use Refraction\Controls_Manager;
 use Refraction\Group_Control_Typography;
 use Refraction\Icons_Manager;
 use Refraction\Modules\FormBuilder\Base\Field_Settings;
+use Refraction\Modules\FormBuilder\Classes\Conditions;
 use Refraction\Modules\FormBuilder\Classes\Editor_Forms;
 use Refraction\Modules\FormBuilder\Classes\Form_Buttons;
 use Refraction\Modules\FormBuilder\Classes\Shortcodes;
@@ -24,6 +25,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Steps extends Widget_Nested_Base {
 
 	use Field_Settings;
+
+	/** What a step's title can be (0.200.0). */
+	const TITLE_TAGS = [ 'h2', 'h3', 'h4', 'h5', 'h6', 'div', 'p' ];
 
 	public function get_name() {
 		return Editor_Forms::STEPS;
@@ -132,19 +136,28 @@ class Steps extends Widget_Nested_Base {
 		$step->add_control( 'step_title', [ 'label' => esc_html__( 'Step title', 'refraction' ), 'type' => Controls_Manager::TEXT, 'default' => esc_html__( 'Step', 'refraction' ), 'label_block' => true ] );
 		$step->add_control( 'step_description', [ 'label' => esc_html__( 'Description', 'refraction' ), 'type' => Controls_Manager::TEXT, 'label_block' => true ] );
 		$step->add_control( 'step_icon', [ 'label' => esc_html__( 'Icon', 'refraction' ), 'type' => Controls_Manager::ICONS, 'skin' => 'inline', 'label_block' => false, 'exclude_inline_options' => [ 'svg' ], 'description' => esc_html__( 'Shown in place of the step\'s number: in the progress, the sidebar and the accordion. Empty: the number.', 'refraction' ) ] );
+		// A step only for some answers (0.200.0): one rule, with a field asked in an earlier step.
+		$step->add_control( 'step_if', [ 'label' => esc_html__( 'Show only for some answers', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'separator' => 'before', 'description' => esc_html__( 'Otherwise the step is skipped: left out of the progress, and its fields are not asked for. The last step always shows.', 'refraction' ) ] );
+		$step->add_control( 'step_if_field', [ 'label' => esc_html__( 'Field key', 'refraction' ), 'type' => Controls_Manager::TEXT, 'placeholder' => 'service', 'description' => esc_html__( 'The Field key of a field in an earlier step (Advanced > Records table).', 'refraction' ), 'condition' => [ 'step_if' => 'yes' ] ] );
+		$step->add_control( 'step_if_op', [ 'label' => esc_html__( 'Condition', 'refraction' ), 'type' => Controls_Manager::SELECT, 'default' => 'equals', 'options' => Conditions::operators(), 'condition' => [ 'step_if' => 'yes' ] ] );
+		$step->add_control( 'step_if_value', [ 'label' => esc_html__( 'Value', 'refraction' ), 'type' => Controls_Manager::TEXT, 'condition' => [ 'step_if' => 'yes', 'step_if_op!' => [ 'empty', 'not_empty' ] ] ] );
 		$this->add_control( 'steps', [
 			'label' => esc_html__( 'Steps', 'refraction' ),
 			'type' => Control_Nested_Repeater::CONTROL_TYPE,
 			'fields' => $step->get_controls(),
 			'default' => [ [ 'step_title' => esc_html__( 'Step 1', 'refraction' ) ], [ 'step_title' => esc_html__( 'Step 2', 'refraction' ) ] ],
-			'title_field' => '{{{ step_title }}}',
+			'title_field' => '{{ step_title }}',
 			'button_text' => esc_html__( 'Add step', 'refraction' ),
 		] );
 		$this->add_control( 'steps_hint', [
 			'type' => Controls_Manager::RAW_HTML,
-			'raw' => esc_html__( 'Drop the fields of each step into its box. Back and Next texts and the progress display are in the form settings (the cog). The Submit button shows on the last step (Back, Next and Submit buttons); a Submit button widget placed in the form takes its place.', 'refraction' ),
+			'raw' => esc_html__( 'Drop the fields of each step into its box. The progress is in Layout and progress; the texts of Back, Next and Submit are in Back, Next and Submit buttons (empty: the form settings\' own). Submit shows on the last step; a Submit button widget placed in the form takes its place.', 'refraction' ),
 			'content_classes' => 'refraction-descriptor',
 		] );
+		// How the form behaves between steps (0.200.0), on the site only.
+		$this->add_control( 'steps_visit_heading', [ 'label' => esc_html__( 'For the visitor', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
+		$this->add_control( 'auto_next', [ 'label' => esc_html__( 'Go on after a choice', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'description' => esc_html__( 'On a step with one question to pick from (Choice, Rating), picking an answer goes to the next step. Works on the site, not in the editor.', 'refraction' ) ] );
+		$this->add_control( 'keep_answers', [ 'label' => esc_html__( 'Keep the answers after a reload', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'description' => esc_html__( 'In the visitor\'s own browser, until the form is sent or the tab is closed. Not kept: files, signatures and passwords.', 'refraction' ) ] );
 		$this->end_controls_section();
 
 		// How the steps are laid out and how the progress shows (0.98.0).
@@ -324,9 +337,22 @@ class Steps extends Widget_Nested_Base {
 		$this->end_controls_section();
 
 		$this->start_controls_section( 'section_style_steps', [ 'label' => esc_html__( 'Step titles', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
+		$this->add_control( 'step_title_tag', [ 'label' => esc_html__( 'HTML Tag', 'refraction' ), 'type' => Controls_Manager::SELECT, 'default' => 'h3', 'options' => array_combine( self::TITLE_TAGS, array_map( 'strtoupper', self::TITLE_TAGS ) ) ] );
+		$this->add_responsive_control( 'step_head_align', [
+			'label' => esc_html__( 'Alignment', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'options' => [
+				'start' => [ 'title' => esc_html__( 'Start', 'refraction' ), 'icon' => 'rficon-text-align-left' ],
+				'center' => [ 'title' => esc_html__( 'Center', 'refraction' ), 'icon' => 'rficon-text-align-center' ],
+				'end' => [ 'title' => esc_html__( 'End', 'refraction' ), 'icon' => 'rficon-text-align-right' ],
+			],
+			'selectors' => [ '{{WRAPPER}} .rfb-step-head' => 'text-align: {{VALUE}};' ],
+		] );
 		$this->add_control( 'step_title_color', [ 'label' => esc_html__( 'Title color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ '{{WRAPPER}} .rfb-step-title' => 'color: {{VALUE}};' ] ] );
 		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'step_title_typography', 'selector' => '{{WRAPPER}} .rfb-step-title' ] );
 		$this->add_responsive_control( 'step_gap', [ 'label' => esc_html__( 'Space under the title', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 0, 'max' => 60 ] ], 'selectors' => [ '{{WRAPPER}} .rfb-step-head' => 'margin-bottom: {{SIZE}}{{UNIT}};' ] ] );
+		$this->add_control( 'step_desc_color', [ 'label' => esc_html__( 'Description color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'separator' => 'before', 'selectors' => [ '{{WRAPPER}} .rfb-step-head .rfb-description' => 'color: {{VALUE}};' ] ] );
+		$this->add_group_control( Group_Control_Typography::get_type(), [ 'name' => 'step_desc_typography', 'label' => esc_html__( 'Description typography', 'refraction' ), 'selector' => '{{WRAPPER}} .rfb-step-head .rfb-description' ] );
 		$this->end_controls_section();
 
 		// Progress on top (0.159.0): where it sits and how the numbered steps look, as variables the script's markup reads.
@@ -570,14 +596,24 @@ class Steps extends Widget_Nested_Base {
 		$buttons .= self::animation_attributes( $settings );
 		$buttons .= '' !== trim( (string) ( $settings['side_heading'] ?? '' ) ) ? ' data-rfb-side-heading="' . esc_attr( $settings['side_heading'] ) . '"' : '';
 
+		$buttons .= 'yes' === ( $settings['auto_next'] ?? '' ) ? ' data-rfb-auto-next' : '';
+		$buttons .= 'yes' === ( $settings['keep_answers'] ?? '' ) ? ' data-rfb-keep' : '';
+		$tag = in_array( $settings['step_title_tag'] ?? 'h3', self::TITLE_TAGS, true ) ? $settings['step_title_tag'] : 'h3';
+
 		echo '<div class="rfb-steps rfb-layout-' . esc_attr( $layout ) . '" data-rfb-steps' . $buttons . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
 
 		foreach ( $steps as $i => $step ) {
 			$title = (string) ( $step['step_title'] ?? '' );
 			$description = (string) ( $step['step_description'] ?? '' );
 			$icon = ! empty( $step['step_icon']['value'] ) ? (string) Icons_Manager::try_get_icon_html( $step['step_icon'], [ 'aria-hidden' => 'true' ] ) : '';
-			echo '<section class="rfb-step" data-rfb-step data-rfb-title="' . esc_attr( $title ) . '" data-rfb-description="' . esc_attr( $description ) . '" data-rfb-icon="' . esc_attr( $icon ) . '"><div class="rfb-step-head rfb-t-step"><h3 class="rfb-step-title">' . esc_html( $title ) . '</h3>' . ( '' !== $description ? '<p class="rfb-description">' . esc_html( $description ) . '</p>' : '' ) . '</div>';
+			echo '<section class="rfb-step" data-rfb-step data-rfb-title="' . esc_attr( $title ) . '" data-rfb-description="' . esc_attr( $description ) . '" data-rfb-icon="' . esc_attr( $icon ) . '"><div class="rfb-step-head rfb-t-step"><' . $tag . ' class="rfb-step-title">' . esc_html( $title ) . '</' . $tag . '>' . ( '' !== $description ? '<p class="rfb-description">' . esc_html( $description ) . '</p>' : '' ) . '</div>';
+
+			// A step only for some answers (0.200.0): its content carries the rule, so the script turns its fields off, and the
+			// steps leave out a step whose content is hidden (frontend.js initSteps).
+			$rule = Editor_Forms::step_rule( (array) $step, $i, count( $steps ) );
+			echo $rule ? '<div class="rfb-step-if" data-rfb-cond="' . esc_attr( (string) wp_json_encode( $rule ) ) . '">' : '';
 			$this->print_child( $i );
+			echo $rule ? '</div>' : '';
 
 			// The Submit button in the last step: the script puts Back beside it there and shows it on that step only.
 			if ( count( $steps ) - 1 === $i && $this->has_own_submit( $settings ) ) {
@@ -608,6 +644,9 @@ class Steps extends Widget_Nested_Base {
 			return { title: step.step_title || '', description: step.step_description || '', icon: rfbIcon( step.step_icon ) };
 		} );
 		var rfbLayout = _.contains( [ 'top', 'sidebar', 'accordion' ], settings.step_layout ) ? settings.step_layout : 'top';
+		var rfbTag = _.contains( <?php echo wp_json_encode( self::TITLE_TAGS ); ?>, settings.step_title_tag ) ? settings.step_title_tag : 'h3';
+		var rfbOps = <?php echo wp_json_encode( Conditions::operators() ); ?>;
+		var rfbOnlyWhen = <?php echo wp_json_encode( /* translators: %s: a rule, such as "service is Tour". */ __( 'Shows only when %s', 'refraction' ) ); ?>;
 		var rfbButtons = '';
 		_.each( [ 'back', 'next', 'submit' ], function( which ) {
 			var icon = rfbIcon( settings[ which + '_icon' ] );
@@ -626,7 +665,8 @@ class Steps extends Widget_Nested_Base {
 		<div class="rfb-steps rfb-steps-editor rfb-layout-{{ rfbLayout }}" data-rfb-steps-preview data-rfb-layout="{{ rfbLayout }}" data-rfb-progress-style="{{ 'accordion' === rfbLayout ? '' : ( settings.step_progress || '' ) }}"<# if ( 'yes' === settings.step_counter && 'accordion' !== rfbLayout ) { #> data-rfb-counter<# } #> data-rfb-side-heading="{{ settings.side_heading || '' }}"<# if ( 'yes' === settings.submit_show ) { #> data-rfb-submit-show<# } #><# if ( settings.step_animation ) { var rfbSize = function( key, fallback ) { return settings[ key ] && '' !== settings[ key ].size && undefined !== settings[ key ].size ? settings[ key ].size : fallback; }; #> data-rfb-anim="{{ settings.step_animation }}" data-rfb-anim-ms="{{ rfbSize( 'step_animation_ms', 350 ) }}" data-rfb-anim-delay="{{ rfbSize( 'step_animation_delay', 0 ) }}" data-rfb-anim-ease="{{ settings.step_animation_ease || 'smooth' }}" data-rfb-anim-distance="{{ rfbSize( 'step_animation_distance', 48 ) }}" data-rfb-anim-stagger="{{ rfbSize( 'step_animation_stagger', 0 ) }}"<# } #> data-rfb-meta="{{ JSON.stringify( rfbMeta ) }}" data-rfb-i18n="<?php echo esc_attr( (string) wp_json_encode( Shortcodes::step_i18n() ) ); ?>"{{{ rfbButtons }}}>
 			<# _.each( settings.steps, function( step, index ) { #>
 			<div class="rfb-step-slot">
-				<div class="rfb-step-head rfb-t-step"><span class="rfb-step-number">{{{ index + 1 }}}</span><h3 class="rfb-step-title">{{{ step.step_title }}}</h3><# if ( step.step_description ) { #><p class="rfb-description">{{ step.step_description }}</p><# } #></div>
+				<div class="rfb-step-head rfb-t-step"><span class="rfb-step-number">{{{ index + 1 }}}</span><{{{ rfbTag }}} class="rfb-step-title">{{ step.step_title }}</{{{ rfbTag }}}><# if ( step.step_description ) { #><p class="rfb-description">{{ step.step_description }}</p><# } #></div>
+				<# if ( 'yes' === step.step_if && step.step_if_field && index < settings.steps.length - 1 ) { #><p class="rfb-step-if-note">{{ rfbOnlyWhen.replace( '%s', [ step.step_if_field, rfbOps[ step.step_if_op || 'equals' ], _.contains( [ 'empty', 'not_empty' ], step.step_if_op ) ? '' : step.step_if_value ].join( ' ' ).trim() ) }}</p><# } #>
 			</div>
 			<# } ); #>
 		</div>

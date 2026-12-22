@@ -98,7 +98,7 @@ async function main() {
 		await page.goto( BUILDER );
 		const newHref = await page.locator( 'a:has-text("New form")' ).first().getAttribute( 'href' );
 		await page.goto( newHref, { timeout: 120000 } );
-		await page.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '.refraction-panel-category' ), null, { timeout: 120000 } );
+		await page.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '.refraction-panel-category' ) && Object.keys( refraction.widgetsCache.heading?.controls || {} ).length, null, { timeout: 120000 } );
 		await page.waitForTimeout( 2000 );
 
 		await page.evaluate( () => {
@@ -135,6 +135,9 @@ async function main() {
 		await page.click( '.refraction-panel-navigation-tab:has-text("Content")' );
 		await preview.locator( '.refraction-widget-rfb-field-textarea' ).first().click();
 		await page.waitForTimeout( 800 );
+		// Its height settings are one group (0.200.0).
+		await page.locator( '.rf-acc__head', { hasText: 'Height and length' } ).click();
+		await page.waitForTimeout( 400 );
 		check( 'panel', 'a long text has "Grow while typing" and its tallest height', ( await page.locator( '.refraction-control-autogrow:visible' ).count() ) === 1 && ( await page.locator( '.refraction-control-autogrow_max:visible' ).count() ) === 1 );
 		await preview.locator( '.refraction-widget-rfb-field-country' ).click();
 		await page.waitForTimeout( 800 );

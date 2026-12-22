@@ -448,3 +448,151 @@ $rfb-btn-types: (
 		}
 	}
 }
+
+// A theme's rules for every button (Twenty Twenty-One: `button:not(...):not(...):not(...)`, 0,3,1) painted these dark, so
+// the chosen Account tab could not be told from the others (0.200.0). :where() adds no weight: a widget's own Style
+// settings (0,4,0 and up) still win over this. `body` breaks the tie with a theme stylesheet that comes later.
+body :where(.rfb-front) {
+	button.rfb-btn.rfb-btn.rfb-btn {
+		border-radius: var(--rfb-radius);
+	}
+
+	button.rfb-btn.rfb-btn-light.rfb-btn-light,
+	button.rfb-btn.rfb-btn-light-primary.rfb-btn-light-primary {
+		padding: 8px 18px;
+	}
+
+	button.rfb-cp-button.rfb-cp-button.rfb-cp-button {
+		border-radius: var(--rfb-radius);
+	}
+
+	button.rfb-account-tab.rfb-account-tab.rfb-account-tab {
+		padding: 6px 10px;
+		border: 0;
+		border-radius: var(--rfb-acct-tab-radius, 7px);
+		background: var(--rfb-acct-normal-bg, transparent);
+		color: var(--rfb-acct-normal-color, #fff);
+		font: inherit;
+		font-weight: 600;
+		line-height: 1.2;
+
+		@media (hover: hover) {
+			&:where(:hover) {
+				background: var(--rfb-acct-hover-bg, rgba(255, 255, 255, 0.12));
+				color: var(--rfb-acct-hover-color, var(--rfb-acct-normal-color, #fff));
+			}
+		}
+
+		&:where(.is-active) {
+			background: var(--rfb-acct-active-bg, #a7d38c);
+			color: var(--rfb-acct-active-color, #133222);
+		}
+	}
+
+	button.rfb-promo-remove.rfb-promo-remove.rfb-promo-remove {
+		padding: 4px 6px;
+		border: 0;
+		background: none;
+		color: var(--rfb-promo-remove, var(--rfb-muted));
+		font-size: 13px;
+	}
+
+	button.rfb-link-btn.rfb-link-btn.rfb-link-btn {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--rfb-primary);
+		font-size: 13px;
+	}
+
+	button.rfb-rep-remove.rfb-rep-remove.rfb-rep-remove {
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--rfb-muted);
+		font-size: 20px;
+		line-height: 1;
+
+		&:where(:hover, :focus-visible) {
+			background: $rfb-danger-light;
+			color: $rfb-danger;
+		}
+	}
+
+	button.rfb-side-step.rfb-side-step.rfb-side-step {
+		padding: 8px;
+		border: 0;
+		border-radius: var(--rfb-radius);
+		background: transparent;
+		color: var(--rfb-muted);
+		font: inherit;
+
+		&:where(:hover:not(:disabled), :focus-visible) {
+			background: color-mix(in srgb, var(--rfb-ink) 6%, transparent);
+		}
+
+		&:where(.is-current > *) {
+			background: var(--rfb-form-bg, #fff);
+		}
+
+		&:where(.is-current > *, .is-visited > *, .is-done > *) {
+			color: var(--rfb-pg-text, var(--rfb-ink));
+		}
+
+		@media (max-width: 767px) {
+			padding: var(--rfb-sm-step-pad, 8px);
+
+			&:where(.is-current > *) {
+				background: var(--rfb-sm-current-bg, var(--rfb-form-bg, #fff));
+			}
+		}
+	}
+
+	button.rfb-acc-step.rfb-acc-step.rfb-acc-step {
+		padding: 22px 24px;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+		color: var(--rfb-pg-text, var(--rfb-ink));
+		font: inherit;
+
+		&:where(.rfb-step + *, .rfb-acc-step + *) {
+			border-top: 1px solid color-mix(in srgb, var(--rfb-ink) 8%, transparent);
+		}
+
+		@media (max-width: 767px) {
+			padding: 16px;
+		}
+	}
+
+	button.rfb-tab.rfb-tab.rfb-tab {
+		padding: 10px 16px;
+		border: 0;
+		border-bottom: 2px solid transparent;
+		border-radius: 0;
+		background: none;
+		color: var(--rfb-muted);
+		font: inherit;
+		font-weight: 600;
+
+		&:where(:hover) {
+			color: var(--rfb-ink);
+		}
+
+		&:where([aria-selected="true"]) {
+			border-bottom-color: var(--rfb-primary);
+			color: var(--rfb-primary);
+		}
+
+		&:where(.rfb-tabs-pills > .rfb-tablist > *) {
+			border: 0;
+			border-radius: 999px;
+		}
+
+		&:where(.rfb-tabs-pills > .rfb-tablist > [aria-selected="true"]) {
+			background: var(--rfb-primary);
+			color: #fff;
+		}
+	}
+}

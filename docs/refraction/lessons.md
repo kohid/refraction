@@ -408,3 +408,28 @@ Things that went wrong once and how to get them right the first time. Read this 
   `behavior: 'instant'`, then move the mouse to its middle.
 - A check that holds a page's own form post open also holds Playwright's `evaluate()`: answer it with 204 after a while
   and let the page record what it showed.
+
+## Forms: Enter, focus, rows and names (0.200.0)
+
+- A form's `keydown` for Enter must look at `event.defaultPrevented`: a list inside a field had already used the key.
+- Focusing a date box opens its calendar. Anything that moves the focus by itself (a new step, a new row, a message) goes
+  through `focusOn()` / `opensCalendar()`; on a touch screen focus the section, or the keyboard covers it.
+- `checkValidity()` fires `invalid`, and listeners may move the focus on it. To only look, read `el.validity.valid`.
+- Markup cloned from a template needs every `init*` the page got at load. Keep one `setUp( root, form )` for both.
+- Two things that share one name space (steps and fields share the keys) rename each other without a word. Give the one
+  nobody refers to a prefix, and leave saved names alone: records are stored under them.
+- Theme button rules weigh (0,3,1) and theme input rules add margins. A `<button>` drawn as something else (the country
+  box, minus and plus) needs its background, color, border AND padding set at that weight, but below a widget's own
+  style settings (0,4,0).
+- Twenty Twenty-One writes `style="width:100%;height:73%;max-width:..."` into every `wp_get_attachment_image()`. No
+  stylesheet beats it. A picture whose size is a setting is printed without it (`Field_Renderer::picture()`). When a rule
+  matches and still does nothing, look at the element's `style` attribute first: a list of stylesheet rules leaves it out.
+- Editor checks: `refraction.widgetsCache[ type ].controls` is an empty OBJECT until the settings arrive (about 3 s), so
+  a truthy test waits for nothing. Wait for `Object.keys( ... ).length`. A widget added before that has no settings at
+  all (blank panel, "reading 'children'"). People cannot do it: the panel is locked until then.
+- Run the form checks on Twenty Twenty-One too, not only on the block theme. `check-form-builder.mjs` needs an empty site.
+- `body :where(.rfb-front) button.rfb-x.rfb-x.rfb-x` (0,3,2) is the weight for a form button's look: above a theme's
+  `button:not():not():not()` (0,3,1) whatever the order, below a widget's settings (0,4,0). A new `<button>` in a form
+  needs its line in that block (front.scss), with its phone paddings and separators; `check-form-steps-fields.mjs`
+  applies a harsh theme rule and lists every button it reaches.
+- In a check, move the mouse away before reading a color after a click: the page may scroll another button under it.

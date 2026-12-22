@@ -710,13 +710,160 @@
 		}
 	}
 
-	/** Shows the browser's own message on a control, after opening whatever hides it. */
-	function report( bad ) {
-		if ( bad.nodeType ) {
-			reveal( bad );
+	const formTexts = ( el ) => {
+		const form = el.closest( '[data-rfb-form]' );
+
+		return form && form.dataset.rfbI18n ? JSON.parse( form.dataset.rfbI18n ) : {};
+	};
+
+	/** A website typed the way people say it ("example.com/tours") gets https:// (Schema::with_scheme() does the same). */
+	function tidyUrl( input ) {
+		const value = input.value.trim();
+
+		if ( /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?::\d+)?(?:[/?#]\S*)?$/i.test( value ) ) {
+			input.value = 'https://' + value;
+		}
+	}
+
+	/** A repeater's rows with an answer in them; the server drops the others. */
+	const filledRows = ( repeater ) => Array.from( repeater.querySelectorAll( '.rfb-rows > .rfb-rep-row' ) ).filter( ( row ) => Array.from( row.querySelectorAll( 'input, select, textarea' ) ).some( ( el ) => {
+		if ( el.disabled || ! el.name ) {
+			return false;
 		}
 
-		bad.reportValidity();
+		return [ 'checkbox', 'radio' ].includes( el.type ) ? el.checked : '' !== el.value && '0' !== el.value;
+	} ) ).length;
+
+	/**
+	 * What is wrong in a form, a step or a field (0.200.0), in reading order: each control the browser refuses, each
+	 * required signature not drawn, and each repeater with too few rows.
+	 *
+	 * @param {Element} root
+	 * @return {{el: Element, message: string}[]} The control (or the pad, or the repeater) and what to say.
+	 */
+	function problems( root ) {
+		root.querySelectorAll( 'input[type=url]' ).forEach( tidyUrl );
+
+		// validity, not checkValidity(): that one tells the page, and the country list takes the focus on it.
+		const list = Array.from( root.querySelectorAll( 'input, select, textarea' ) ).filter( ( el ) => el.willValidate && ! el.validity.valid ).map( ( el ) => ( { el, message: el.validationMessage } ) );
+
+		root.querySelectorAll( '[data-rfb-signature]' ).forEach( ( pad ) => isMissing( pad ) && list.push( { el: pad, message: '' } ) );
+		( root.matches( '.rfb-field' ) ? root.querySelectorAll( ':scope > .rfb-repeater' ) : root.querySelectorAll( '.rfb-repeater' ) ).forEach( ( repeater ) => {
+			const least = Number( repeater.dataset.rfbMin ) || 0;
+
+			if ( least && ! repeater.closest( '[data-rfb-cond][hidden], .rfb-is-disabled' ) && filledRows( repeater ) < least ) {
+				list.push( { el: repeater, message: sprintf( formTexts( repeater ).addRows || 'Add at least %d.', least ) } );
+			}
+		} );
+
+		return list.sort( ( a, b ) => ( a.el.compareDocumentPosition( b.el ) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1 ) );
+	}
+
+	/** Says a field's message under it, in place of the one it had (the server's too). */
+	function markField( { el, message } ) {
+		if ( el.matches( '[data-rfb-signature]' ) ) {
+			el.parentElement.querySelector( '.rfb-sig-error' ).hidden = false;
+			return;
+		}
+
+		const field = el.closest( '.rfb-field' );
+
+		if ( ! field ) {
+			return;
+		}
+
+		if ( ! el.matches( '.rfb-repeater' ) ) {
+			el.setAttribute( 'aria-invalid', 'true' );
+		}
+
+		// Two controls of one field (first and last name): the first one's message.
+		if ( field.rfbTold ) {
+			return;
+		}
+
+		clearField( field, true );
+
+		const p = document.createElement( 'p' );
+
+		p.className = 'rfb-error rfb-error-live';
+		p.id = 'rfb-told-' + Math.random().toString( 36 ).slice( 2, 9 );
+		p.textContent = message;
+		field.appendChild( p );
+		field.classList.add( 'has-error' );
+		field.rfbTold = { p, el, described: el.getAttribute( 'aria-describedby' ) };
+		el.setAttribute( 'aria-describedby', ( ( field.rfbTold.described || '' ) + ' ' + p.id ).trim() );
+	}
+
+	/** Takes a field's message away. */
+	function clearField( field, keepMarks ) {
+		field.classList.remove( 'has-error' );
+		Array.from( field.querySelectorAll( '.rfb-error:not(.rfb-file-error):not(.rfb-sig-error)' ) ).filter( ( p ) => p.closest( '.rfb-field' ) === field ).forEach( ( p ) => p.remove() );
+
+		if ( field.rfbTold ) {
+			if ( field.rfbTold.described ) {
+				field.rfbTold.el.setAttribute( 'aria-describedby', field.rfbTold.described );
+			} else {
+				field.rfbTold.el.removeAttribute( 'aria-describedby' );
+			}
+
+			field.rfbTold = null;
+		}
+
+		if ( ! keepMarks ) {
+			field.querySelectorAll( '[aria-invalid]' ).forEach( ( el ) => el.closest( '.rfb-field' ) === field && el.removeAttribute( 'aria-invalid' ) );
+		}
+	}
+
+	/** While someone answers: a field that was refused is looked at again, and its message goes or changes. */
+	function recheck( target ) {
+		for ( let field = target.closest( '.rfb-field' ); field; field = field.parentElement && field.parentElement.closest( '.rfb-field' ) ) {
+			if ( ! field.classList.contains( 'has-error' ) ) {
+				continue;
+			}
+
+			const own = problems( field ).filter( ( { el } ) => el.closest( '.rfb-field' ) === field );
+
+			clearField( field );
+			own.forEach( markField );
+		}
+	}
+
+	const opensCalendar = ( el ) => !! el._flatpickr || !! el.closest( '[data-rfb-type=date], [data-rfb-type=time], [data-rfb-type=datetime]' );
+
+	/** Puts the focus on a control, or on the box around it when focusing the control would open a calendar over it. */
+	function focusOn( el ) {
+		const field = el.closest( '.rfb-field' );
+		const country = el.closest( '[data-rfb-flags]' );
+		let target = el;
+
+		if ( country && country.querySelector( '.rfb-cp-button' ) ) {
+			target = country.querySelector( '.rfb-cp-button' );
+		} else if ( el.matches( '[data-rfb-signature], .rfb-repeater' ) || opensCalendar( el ) ) {
+			target = field || el;
+			target.tabIndex = -1;
+		}
+
+		target.focus( { preventScroll: true } );
+
+		const at = ( field || el ).getBoundingClientRect();
+
+		if ( at.top < 60 || at.bottom > window.innerHeight - 20 ) {
+			( field || el ).scrollIntoView( { block: at.height > window.innerHeight * 0.7 ? 'start' : 'center', behavior: calm() ? 'auto' : 'smooth' } );
+		}
+	}
+
+	const calm = () => !! window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+
+	/**
+	 * Shows every message of a form or step under its field and goes to the first one (0.200.0; before, the browser's
+	 * bubble on the first one only).
+	 *
+	 * @param {{el: Element, message: string}[]} list problems().
+	 */
+	function tell( list ) {
+		list.forEach( markField );
+		reveal( list[ 0 ].el );
+		focusOn( list[ 0 ].el );
 	}
 
 	/**
@@ -728,13 +875,41 @@
 	 */
 	function initNeedOne( set, form ) {
 		const i18n = form.dataset.rfbI18n ? JSON.parse( form.dataset.rfbI18n ) : {};
+		const needOne = set.hasAttribute( 'data-rfb-need-one' );
+		// Fewest and most choices (0.200.0).
+		const [ least, most ] = ( set.dataset.rfbPicks || '0-0' ).split( '-' ).map( Number );
 		const boxes = () => Array.from( set.querySelectorAll( 'input[type=checkbox]' ) ).filter( ( box ) => ! box.disabled && ! box.closest( '.rfb-cc-content' ) );
 		const sync = () => {
 			const all = boxes();
-			const none = ! all.some( ( box ) => box.checked );
+			const picked = all.filter( ( box ) => box.checked ).length;
+			let message = needOne && ! picked ? i18n.pickOne || 'Please choose at least one.' : '';
 
-			all.forEach( ( box, i ) => box.setCustomValidity( none && 0 === i ? ( i18n.pickOne || 'Please choose at least one.' ) : '' ) );
+			if ( picked && picked < least ) {
+				message = sprintf( i18n.pickMin || 'Please choose at least %d.', least );
+			}
+
+			all.forEach( ( box, i ) => box.setCustomValidity( 0 === i ? message : '' ) );
 		};
+		/** At the most, the others can not be picked. After the rules (applyConditions), which turn boxes on and off too. */
+		const hold = () => {
+			const all = Array.from( set.querySelectorAll( 'input[type=checkbox]' ) ).filter( ( box ) => ! box.closest( '.rfb-cc-content' ) );
+			const full = all.filter( ( box ) => box.checked ).length >= most;
+
+			all.forEach( ( box ) => {
+				if ( full && ! box.checked && ! box.disabled ) {
+					box.disabled = true;
+					box.rfbHeld = true;
+				} else if ( ! full && box.rfbHeld ) {
+					box.disabled = !! box.closest( '.is-off, [data-rfb-cond][hidden], .rfb-is-disabled' );
+					box.rfbHeld = false;
+				}
+			} );
+		};
+
+		if ( most ) {
+			set.rfbHold = hold;
+			hold();
+		}
 
 		set.addEventListener( 'change', sync );
 		form.addEventListener( 'reset', () => window.setTimeout( sync ) );
@@ -857,9 +1032,9 @@
 			rows.querySelectorAll( '[data-rfb-remove]' ).forEach( ( button ) => ( button.hidden = count <= Math.max( min, 1 ) ) );
 		};
 
-		add.addEventListener( 'click', () => {
+		const addRow = () => {
 			if ( rows.children.length >= max ) {
-				return;
+				return null;
 			}
 
 			const holder = document.createElement( 'div' );
@@ -869,14 +1044,27 @@
 			const row = holder.firstElementChild;
 
 			rows.appendChild( row );
-			row.querySelectorAll( 'input[data-rfb-amount]' ).forEach( ( input ) => initAmount( input, form ) );
 			sync();
-			applyConditions( form );
+
+			return row;
+		};
+
+		// The answers kept in the browser put their rows back before the fields are set up (initKeep).
+		repeater.rfbAddRow = addRow;
+		add.addEventListener( 'click', () => {
+			const row = addRow();
+
+			if ( ! row ) {
+				return;
+			}
+
+			setUp( row, form );
+			form.rfbUpdate();
 
 			const first = row.querySelector( 'input:not([type=hidden]), select, textarea' );
 
 			if ( first ) {
-				first.focus();
+				focusOn( first );
 			}
 		} );
 
@@ -886,7 +1074,8 @@
 			if ( remove && repeater.contains( remove ) && rows.children.length > Math.max( min, 1 ) ) {
 				remove.closest( '.rfb-rep-row' ).remove();
 				sync();
-				applyConditions( form );
+				form.rfbUpdate();
+				repeater.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 				add.focus();
 			}
 		} );
@@ -897,9 +1086,16 @@
 	// ---------------------------------------------------------------- files
 
 	function initFile( input ) {
-		const error = input.parentElement.querySelector( '.rfb-file-error' );
+		const error = input.closest( '.rfb-field' ).querySelector( '.rfb-file-error' );
 		const i18n = input.closest( '[data-rfb-form]' ) && input.closest( '[data-rfb-form]' ).dataset.rfbI18n ? JSON.parse( input.closest( '[data-rfb-form]' ).dataset.rfbI18n ) : {};
 		const accepted = ( input.dataset.rfbAccept || '' ).split( ',' ).filter( Boolean );
+
+		const area = input.closest( '[data-rfb-drop]' );
+
+		if ( area && window.DataTransfer ) {
+			initDrop( input, area, error, i18n, accepted );
+			return;
+		}
 
 		input.addEventListener( 'change', () => {
 			let message = '';
@@ -928,16 +1124,88 @@
 		} );
 	}
 
+	/**
+	 * The drop area (0.200.0): files chosen or dropped one after another add up; each is listed with its size and a
+	 * button to take it out. The list is what the file input sends.
+	 */
+	function initDrop( input, area, error, i18n, accepted ) {
+		const list = area.parentElement.querySelector( '.rfb-drop-files' );
+		const most = Number( input.dataset.rfbMaxFiles ) || 1;
+		let kept = [];
+
+		const size = ( bytes ) => ( bytes < 1048576 ? Math.max( 1, Math.round( bytes / 1024 ) ) + ' KB' : ( bytes / 1048576 ).toFixed( 1 ) + ' MB' );
+		const draw = () => {
+			const data = new DataTransfer();
+
+			kept.forEach( ( file ) => data.items.add( file ) );
+			input.files = data.files;
+			list.textContent = '';
+			list.hidden = ! kept.length;
+			kept.forEach( ( file, i ) => {
+				const li = document.createElement( 'li' );
+				const name = document.createElement( 'span' );
+				const weight = document.createElement( 'span' );
+				const remove = document.createElement( 'button' );
+
+				li.className = 'rfb-drop-file';
+				name.className = 'rfb-drop-name';
+				name.textContent = file.name;
+				weight.className = 'rfb-drop-size';
+				weight.textContent = size( file.size );
+				remove.type = 'button';
+				remove.className = 'rfb-icon-btn rfb-drop-remove';
+				remove.innerHTML = '&times;';
+				remove.setAttribute( 'aria-label', sprintf( i18n.removeFile || 'Remove %s', file.name ) );
+				remove.addEventListener( 'click', () => {
+					kept.splice( i, 1 );
+					draw();
+					error.hidden = true;
+					input.dispatchEvent( new CustomEvent( 'change', { bubbles: true, detail: 'rfb' } ) );
+					input.focus();
+				} );
+				li.append( name, weight, remove );
+				list.appendChild( li );
+			} );
+		};
+		const take = ( files ) => {
+			let message = '';
+
+			files.forEach( ( file ) => {
+				const known = kept.some( ( other ) => other.name === file.name && other.size === file.size );
+
+				if ( accepted.length && ! accepted.includes( file.name.split( '.' ).pop().toLowerCase() ) ) {
+					message = message || sprintf( i18n.badType || '%s is not allowed.', file.name );
+				} else if ( file.size > Number( input.dataset.rfbMaxSize ) ) {
+					message = message || sprintf( i18n.tooBig || '%s is too large.', file.name );
+				} else if ( 1 === most ) {
+					kept = [ file ];
+				} else if ( ! known && kept.length >= most ) {
+					message = message || sprintf( i18n.tooMany || 'At most %d files.', most );
+				} else if ( ! known ) {
+					kept.push( file );
+				}
+			} );
+			draw();
+			error.textContent = message;
+			error.hidden = '' === message;
+		};
+
+		input.addEventListener( 'change', ( event ) => 'rfb' !== event.detail && take( Array.from( input.files ) ) );
+		[ 'dragenter', 'dragover' ].forEach( ( name ) => area.addEventListener( name, ( event ) => {
+			event.preventDefault();
+			area.classList.add( 'is-over' );
+		} ) );
+		[ 'dragleave', 'drop' ].forEach( ( name ) => area.addEventListener( name, () => area.classList.remove( 'is-over' ) ) );
+		area.addEventListener( 'drop', ( event ) => {
+			event.preventDefault();
+			take( Array.from( event.dataTransfer ? event.dataTransfer.files : [] ) );
+			input.dispatchEvent( new CustomEvent( 'change', { bubbles: true, detail: 'rfb' } ) );
+		} );
+	}
+
 	// ---------------------------------------------------------------- signature pad
 
 	const isMissing = ( box ) => box.hasAttribute( 'data-rfb-required' ) && ! box._rfbDrawn && ! box.closest( '[hidden]' );
-
-	function showSignatureError( box ) {
-		const error = box.parentElement.querySelector( '.rfb-sig-error' );
-
-		error.hidden = false;
-		box.scrollIntoView( { block: 'center', behavior: 'smooth' } );
-	}
 
 	function initSignature( box ) {
 		const canvas = box.querySelector( 'canvas' );
@@ -1184,13 +1452,31 @@
 		box.prepend( nav );
 
 		return {
-			update( current, reached ) {
+			// skipped: whether a step is left out for these answers (0.200.0).
+			update( current, reached, skipped = () => false ) {
+				let number = 0;
+				let ahead = false;
+
 				ol.querySelectorAll( 'li' ).forEach( ( li, i ) => {
+					li.hidden = skipped( i );
+
+					if ( li.hidden ) {
+						return;
+					}
+
+					number++;
+
+					if ( ! li.classList.contains( 'has-icon' ) ) {
+						li.querySelector( '.rfb-pg-num' ).textContent = String( number );
+					}
+
 					li.classList.toggle( 'is-current', i === current );
 					// Done: before the current step. Visited further on: can be clicked, but not ticked.
 					li.classList.toggle( 'is-done', i < current );
 					li.classList.toggle( 'is-visited', i > current && i <= reached );
-					li.querySelector( 'button' ).disabled = i > reached + 1;
+					// The next step can be clicked, the ones after it not yet.
+					li.querySelector( 'button' ).disabled = i > reached && ahead;
+					ahead = ahead || i > reached;
 					li.querySelector( 'button' ).setAttribute( 'aria-current', i === current ? 'step' : 'false' );
 				} );
 
@@ -1242,16 +1528,33 @@
 		} );
 
 		return {
-			update( current ) {
+			update( current, skipped = () => false ) {
+				const total = steps.filter( ( step, i ) => ! skipped( i ) ).length;
+				let number = 0;
+				let ahead = false;
+
 				heads.forEach( ( head, i ) => {
+					head.hidden = skipped( i );
+
+					if ( head.hidden ) {
+						return;
+					}
+
+					number++;
+
+					if ( head.querySelector( '.rfb-acc-step-icon.is-number' ) ) {
+						head.querySelector( '.rfb-acc-step-icon' ).textContent = String( number );
+					}
+
 					const state = i < current ? 'done' : ( i === current && 'now' ) || 'todo';
 					const status = { done: i18n.stepDone || 'Completed', now: i18n.stepNow || 'In progress', todo: i18n.stepTodo || 'Not started' }[ state ];
-					const sideTop = { done: i18n.stepAllSet || 'All set!', now: sprintf( i18n.step || 'Step %1$d of %2$d', i + 1, steps.length ), todo: '' }[ state ];
+					const sideTop = { done: i18n.stepAllSet || 'All set!', now: sprintf( i18n.step || 'Step %1$d of %2$d', number, total ), todo: '' }[ state ];
 					const sideSub = { done: i18n.stepChange || 'Change if needed', now: i18n.stepFill || 'Fill in the details', todo: '' }[ state ];
 
 					head.className = 'rfb-acc-step is-' + state;
 					head.setAttribute( 'aria-expanded', i === current ? 'true' : 'false' );
-					head.disabled = i > current + 1;
+					head.disabled = i > current && ahead;
+					ahead = ahead || i > current;
 					head.querySelector( '.rfb-acc-status' ).textContent = status;
 					head.querySelector( '.rfb-acc-step-side strong' ).textContent = sideTop;
 					head.querySelector( '.rfb-acc-step-side span' ).textContent = sideSub;
@@ -1473,7 +1776,13 @@
 		const box = steps[ 0 ].closest( '[data-rfb-steps]' );
 		const layout = box && box.dataset.rfbLayout ? box.dataset.rfbLayout : 'top';
 		const style = 'accordion' === layout ? 'none' : ( box && box.dataset.rfbProgressStyle ) || form.dataset.rfbProgress || 'steps';
+		// A step whose rule does not match these answers is left out (0.200.0): applyConditions() hid what is in it.
+		const skipped = ( i ) => !! steps[ i ].querySelector( ':scope > .rfb-step-if[hidden]' );
+		const live = () => steps.map( ( step, i ) => i ).filter( ( i ) => ! skipped( i ) );
+		const after = ( i ) => live().find( ( n ) => n > i );
+		const before = ( i ) => live().reverse().find( ( n ) => n < i );
 		const titles = steps.map( ( step, i ) => step.dataset.rfbTitle || sprintf( i18n.step || 'Step %1$d of %2$d', i + 1, steps.length ) );
+		const counts = [];
 		let current = 0;
 		let reached = 0;
 		// The first step shows without the transition.
@@ -1481,40 +1790,67 @@
 
 		form.classList.add( 'rfb-multistep' );
 
-		const progress = buildProgress( style, titles, i18n, steps.map( ( step ) => step.dataset.rfbIcon || '' ) );
-
-		if ( progress ) {
-			steps[ 0 ].parentNode.insertBefore( progress.el, steps[ 0 ] );
-		}
-
 		// Each step's count ("Step 1/6") above its title.
 		if ( box && box.hasAttribute( 'data-rfb-counter' ) ) {
 			steps.forEach( ( step, i ) => {
 				const head = step.querySelector( '.rfb-step-head' );
-				const count = document.createElement( 'p' );
-
-				count.className = 'rfb-step-count';
-				count.textContent = sprintf( i18n.stepShort || 'Step %1$d/%2$d', i + 1, steps.length );
 
 				if ( head ) {
-					head.prepend( count );
+					counts[ i ] = document.createElement( 'p' );
+					counts[ i ].className = 'rfb-step-count';
+					head.prepend( counts[ i ] );
 				}
 			} );
 		}
 
+		let progress = null;
+		let drawn = '';
+
+		/** The progress and the counts for the steps these answers need; drawn again only when those change. */
+		const follow = () => {
+			const list = live();
+
+			if ( list.join() !== drawn ) {
+				const old = progress;
+
+				drawn = list.join();
+				progress = buildProgress( style, list.map( ( i ) => titles[ i ] ), i18n, list.map( ( i ) => steps[ i ].dataset.rfbIcon || '' ) );
+
+				if ( progress && old ) {
+					old.el.replaceWith( progress.el );
+				} else if ( progress ) {
+					steps[ 0 ].parentNode.insertBefore( progress.el, steps[ 0 ] );
+				}
+
+				list.forEach( ( i, at ) => counts[ i ] && ( counts[ i ].textContent = sprintf( i18n.stepShort || 'Step %1$d/%2$d', at + 1, list.length ) ) );
+			}
+
+			if ( progress ) {
+				progress.update( Math.max( 0, list.indexOf( current ) ) );
+			}
+
+			if ( side ) {
+				side.update( current, reached, skipped );
+			}
+
+			if ( accordion ) {
+				accordion.update( current, skipped );
+			}
+		};
+
 		// A step clicked in the sidebar or the accordion: back at once, forward only through the checks.
 		const goTo = ( index ) => {
 			for ( let i = current; i < index; i++ ) {
-				const bad = firstInvalid( steps[ i ] );
+				const bad = skipped( i ) ? [] : problems( steps[ i ] );
 
-				if ( bad ) {
+				if ( bad.length ) {
 					show( i, false );
-					report( bad );
+					tell( bad );
 					return;
 				}
 			}
 
-			if ( index <= reached + 1 ) {
+			if ( index <= reached || index === after( reached ) ) {
 				show( index, true );
 			}
 		};
@@ -1555,7 +1891,7 @@
 			if ( started && previous !== current ) {
 				animateStep( steps[ current ], look ? look.dataset : {}, current > previous ? 1 : -1 );
 			}
-			back.hidden = 0 === current;
+			back.hidden = undefined === before( current );
 
 			// On the last step Back sits next to the Submit button placed in that step.
 			( current === steps.length - 1 && lastActions ? lastActions : submit ).prepend( back );
@@ -1568,57 +1904,71 @@
 
 			reached = Math.max( reached, current );
 
-			if ( progress ) {
-				progress.update( current );
-			}
-
-			if ( side ) {
-				side.update( current, reached );
-			}
-
 			// The accordion keeps Back and Next inside the open step.
 			if ( accordion ) {
 				if ( ! ( current === steps.length - 1 && lastActions ) ) {
 					steps[ current ].append( submit );
 				}
-
-				accordion.update( current );
 			}
+
+			follow();
 
 			if ( focus ) {
-				const target = steps[ current ].querySelector( 'input:not([type=hidden]):not(:disabled), select:not(:disabled), textarea:not(:disabled)' );
-
-				steps[ current ].scrollIntoView( { block: 'nearest', behavior: 'smooth' } );
-
-				if ( target ) {
-					target.focus( { preventScroll: true } );
-				}
+				arrive();
 			}
+
+			form.dispatchEvent( new CustomEvent( 'rfb-step', { detail: current } ) );
 		};
 
-		/** First invalid visible control in a step, after showing a message; null when the step is fine. */
-		const firstInvalid = ( step ) => {
-			const field = Array.from( step.querySelectorAll( 'input, select, textarea' ) ).find( ( el ) => ! el.disabled && 'hidden' !== el.type && ! el.checkValidity() );
-			const pad = Array.from( step.querySelectorAll( '[data-rfb-signature]' ) ).find( isMissing );
+		/**
+		 * At a new step: its top (the progress, or the accordion's header) comes into view, and the focus goes to its
+		 * first box; to the step itself on a touch screen, where a focused box brings up the keyboard, and when that box
+		 * would open a calendar or a list over the step (0.200.0).
+		 */
+		const arrive = () => {
+			const step = steps[ current ];
+			const top = ( accordion && step.previousElementSibling ) || ( side && box ) || ( progress && progress.el ) || step;
+			const at = top.getBoundingClientRect().top;
 
-			return field || ( pad ? { reportValidity: () => showSignatureError( pad ) } : null );
+			if ( at < 0 || at > window.innerHeight * 0.6 ) {
+				top.style.scrollMarginTop = '24px';
+				top.scrollIntoView( { block: 'start', behavior: calm() ? 'auto' : 'smooth' } );
+			}
+
+			const first = step.querySelector( 'input:not([type=hidden]):not(:disabled), select:not(:disabled), textarea:not(:disabled)' );
+			const touch = !! window.matchMedia && window.matchMedia( '(pointer: coarse)' ).matches;
+
+			if ( first && ! touch && ! opensCalendar( first ) && ! first.closest( '[data-rfb-flags]' ) ) {
+				first.focus( { preventScroll: true } );
+			} else {
+				step.tabIndex = -1;
+				step.focus( { preventScroll: true } );
+			}
 		};
 
 		next.addEventListener( 'click', () => {
-			const bad = firstInvalid( steps[ current ] );
+			const bad = problems( steps[ current ] );
 
-			if ( bad ) {
-				report( bad );
+			if ( bad.length ) {
+				tell( bad );
 				return;
 			}
 
-			show( current + 1, true );
+			show( after( current ), true );
 		} );
 
-		back.addEventListener( 'click', () => show( current - 1, true ) );
+		back.addEventListener( 'click', () => show( before( current ), true ) );
+
+		// The answers can bring a step in or leave it out (after init()'s own listener, which applies the rules).
+		form.addEventListener( 'rfb-updated', follow );
+
+		if ( box && box.hasAttribute( 'data-rfb-auto-next' ) ) {
+			goOnByItself( form, () => ( current < steps.length - 1 ? steps[ current ] : null ), next );
+		}
 
 		form.addEventListener( 'keydown', ( event ) => {
-			if ( 'Enter' === event.key && current < steps.length - 1 && ! [ 'TEXTAREA', 'BUTTON' ].includes( event.target.tagName ) ) {
+			// An Enter that already did something (picked from the country or address list) stays on the step (0.200.0).
+			if ( 'Enter' === event.key && ! event.defaultPrevented && current < steps.length - 1 && ! [ 'TEXTAREA', 'BUTTON' ].includes( event.target.tagName ) ) {
 				event.preventDefault();
 				next.click();
 			}
@@ -1627,12 +1977,12 @@
 		form.addEventListener( 'submit', ( event ) => {
 			// Every step must be valid before the server sees it; jump to the first one that is not.
 			for ( let i = 0; i < steps.length; i++ ) {
-				const bad = firstInvalid( steps[ i ] );
+				const bad = skipped( i ) ? [] : problems( steps[ i ] );
 
-				if ( bad ) {
+				if ( bad.length ) {
 					event.preventDefault();
 					show( i, false );
-					report( bad );
+					tell( bad );
 					return;
 				}
 			}
@@ -1640,8 +1990,137 @@
 
 		const withError = steps.findIndex( ( step ) => step.querySelector( '.has-error' ) );
 
-		show( withError > -1 ? withError : 0, withError > -1 );
+		// After a reload the step the visitor was on, when the form keeps the answers.
+		const kept = Math.min( steps.length - 1, form.rfbKeptStep || 0 );
+
+		show( withError > -1 ? withError : ( skipped( kept ) ? 0 : kept ), withError > -1 );
 		started = true;
+	}
+
+	/**
+	 * Go on after a choice (0.200.0): on a step with one question to pick from, picking with the mouse or a finger goes
+	 * to the next step. Not with the arrow keys, which pass over every choice on the way to the wanted one.
+	 *
+	 * @param {HTMLFormElement}   form
+	 * @param {Function}          step The step in view, null on the last.
+	 * @param {HTMLButtonElement} next The Next button.
+	 */
+	function goOnByItself( form, step, next ) {
+		let pressed = 0;
+		let timer = 0;
+
+		form.addEventListener( 'pointerup', () => ( pressed = Date.now() ) );
+		form.addEventListener( 'change', ( event ) => {
+			window.clearTimeout( timer );
+
+			if ( 'radio' !== event.target.type || Date.now() - pressed > 500 ) {
+				return;
+			}
+
+			// A moment to see the pick; by then the rules have shown or hidden what depends on it.
+			timer = window.setTimeout( () => {
+				const at = step();
+				const questions = at ? Array.from( at.querySelectorAll( '.rfb-field' ) ).filter( ( field ) => field.offsetParent && ! field.parentElement.closest( '.rfb-field' ) && field.querySelector( 'input, select, textarea' ) ) : [];
+				const more = 1 === questions.length ? Array.from( questions[ 0 ].querySelectorAll( 'input:not([type=hidden]), select, textarea' ) ).some( ( el ) => 'radio' !== el.type && ! el.disabled && el.offsetParent ) : true;
+
+				if ( ! more && questions[ 0 ].contains( event.target ) ) {
+					next.click();
+				}
+			}, 350 );
+		} );
+	}
+
+	/**
+	 * Keep the answers after a reload (0.200.0): in this browser tab only (sessionStorage), until the form is sent. Files,
+	 * signatures and passwords are not kept. The answers go back into the plain boxes before any of them is set up.
+	 */
+	function initKeep( form ) {
+		if ( ! form.querySelector( '[data-rfb-keep]' ) ) {
+			return;
+		}
+
+		const key = 'rfb-keep:' + form.id + ':' + window.location.pathname + ( new URLSearchParams( window.location.search ).get( 'page_id' ) || '' );
+		const store = ( value ) => {
+			try {
+				if ( null === value ) {
+					window.sessionStorage.removeItem( key );
+				} else {
+					window.sessionStorage.setItem( key, JSON.stringify( value ) );
+				}
+			} catch ( e ) {}
+		};
+		const controls = () => Array.from( form.querySelectorAll( 'input[name^="values["], select[name^="values["], textarea[name^="values["]' ) ).filter( ( el ) => ! [ 'file', 'password' ].includes( el.type ) && ! el.hasAttribute( 'data-rfb-sig-value' ) );
+		const repeaters = () => Array.from( form.querySelectorAll( '.rfb-repeater' ) );
+		// A row's number in the names has holes once rows were removed: kept as its place in the list.
+		const placeOf = ( el ) => {
+			const row = el.closest( '.rfb-rep-row' );
+			const at = row ? Array.prototype.indexOf.call( row.parentElement.children, row ) : 0;
+
+			return row ? el.name.replace( /^(values\[[^\]]+\]\[)[^\]]*\]/, '$1' + at + ']' ) : el.name;
+		};
+		let state = null;
+
+		try {
+			state = JSON.parse( window.sessionStorage.getItem( key ) || 'null' );
+		} catch ( e ) {}
+
+		// Back from the server with messages: the answers are its own. Sent and not refused: start afresh.
+		const refused = !! form.querySelector( '.has-error' ) || /[?&]rfb_e=/.test( window.location.search );
+
+		if ( state && state.sent && ! refused ) {
+			state = null;
+			store( null );
+		}
+
+		if ( state && ! refused ) {
+			repeaters().forEach( ( repeater, i ) => {
+				while ( repeater.querySelector( '.rfb-rows' ).children.length < ( ( state.rows || [] )[ i ] || 0 ) && repeater.rfbAddRow() ) {} // eslint-disable-line no-empty
+			} );
+			controls().forEach( ( el ) => {
+				const values = ( state.values || {} )[ placeOf( el ) ];
+
+				if ( [ 'checkbox', 'radio' ].includes( el.type ) ) {
+					el.checked = !! values && values.includes( el.value );
+				} else if ( values ) {
+					el.value = values[ 0 ];
+				}
+			} );
+			form.rfbKeptStep = state.step || 0;
+		}
+
+		let step = form.rfbKeptStep || 0;
+		let timer = 0;
+		const save = () => {
+			const values = {};
+
+			controls().forEach( ( el ) => {
+				if ( ! [ 'checkbox', 'radio' ].includes( el.type ) || el.checked ) {
+					( values[ placeOf( el ) ] = values[ placeOf( el ) ] || [] ).push( el.value );
+				}
+			} );
+			store( { step, rows: repeaters().map( ( r ) => r.querySelector( '.rfb-rows' ).children.length ), values } );
+		};
+		const later = () => {
+			window.clearTimeout( timer );
+			timer = window.setTimeout( save, 200 );
+		};
+
+		form.addEventListener( 'input', later );
+		form.addEventListener( 'change', later );
+		form.addEventListener( 'rfb-step', ( event ) => {
+			step = event.detail;
+
+			// Not on the first look: opening the form stores nothing.
+			if ( step || state ) {
+				later();
+			}
+		} );
+		window.addEventListener( 'pagehide', () => timer && ! form.rfbSending && save() );
+		form.rfbSent = () => {
+			window.clearTimeout( timer );
+			timer = 0;
+			store( { sent: true } );
+		};
 	}
 
 	// ---------------------------------------------------------------- Steps in the editor's preview (0.100.0)
@@ -3408,6 +3887,64 @@
 		}
 	}
 
+	/** A phone box without a pattern (0.200.0): what the server refuses is said before sending (Schema::clean_value()). */
+	function initPlainPhone( input, i18n ) {
+		const check = () => {
+			const value = input.value.trim();
+
+			input.setCustomValidity( '' === value || /^[0-9+()\-.\s]{5,30}$/.test( value ) ? '' : i18n.badPhone || 'Enter a valid phone number.' );
+		};
+
+		input.addEventListener( 'input', check );
+		check();
+	}
+
+	/** The fewest characters of a Text or Long text, and the count under it (0.200.0); the most is the box's own maxlength. */
+	function initChars( field ) {
+		const input = field && field.querySelector( 'input.rfb-input, textarea.rfb-input' );
+
+		if ( ! input ) {
+			return;
+		}
+
+		const out = field.querySelector( '[data-rfb-chars]' );
+		const least = Number( input.dataset.rfbCharsMin ) || 0;
+		const sync = () => {
+			const length = Array.from( input.value ).length;
+
+			input.setCustomValidity( length && length < least ? sprintf( formTexts( input ).charsMin || 'Please write at least %d characters.', least ) : '' );
+
+			if ( out ) {
+				out.textContent = length + ( input.maxLength > 0 ? ' / ' + input.maxLength : '' );
+				out.classList.toggle( 'is-full', input.maxLength > 0 && length >= input.maxLength );
+			}
+		};
+
+		input.addEventListener( 'input', sync );
+		sync();
+	}
+
+	/** Stars (0.200.0): pressing the picked star again takes the rating back, unless it is required. */
+	function initStars( box ) {
+		let was = box.querySelector( 'input:checked' );
+
+		box.addEventListener( 'click', ( event ) => {
+			const input = event.target;
+
+			if ( 'radio' !== input.type ) {
+				return;
+			}
+
+			if ( input === was && ! input.required ) {
+				input.checked = false;
+				was = null;
+				input.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+			} else {
+				was = input;
+			}
+		} );
+	}
+
 	/** A long text that grows with what is typed (0.93.0), up to its max-height (Style: Tallest), then scrolls. */
 	function initAutogrow( box ) {
 		const fit = () => {
@@ -3894,6 +4431,9 @@
 		const once = ( el ) => ! el.rfbEnhanced && ( el.rfbEnhanced = true );
 
 		root.querySelectorAll( 'input[data-rfb-phone]' ).forEach( ( el ) => once( el ) && initPhone( el ) );
+		root.querySelectorAll( 'input[type=url]' ).forEach( ( el ) => once( el ) && el.addEventListener( 'blur', () => tidyUrl( el ) ) );
+		root.querySelectorAll( '[data-rfb-chars-min], [data-rfb-chars]' ).forEach( ( el ) => once( el.closest( '.rfb-field' ) || el ) && initChars( el.closest( '.rfb-field' ) ) );
+		root.querySelectorAll( '.rfb-stars' ).forEach( ( el ) => once( el ) && initStars( el ) );
 		root.querySelectorAll( 'textarea[data-rfb-autogrow]' ).forEach( ( el ) => once( el ) && initAutogrow( el ) );
 		root.querySelectorAll( '[data-rfb-flags]' ).forEach( ( el ) => once( el ) && initCountry( el ) );
 		root.querySelectorAll( 'input[data-rfb-picker]' ).forEach( ( el ) => once( el ) && initPicker( el ) );
@@ -4561,6 +5101,38 @@
 
 	// ---------------------------------------------------------------- boot
 
+	/**
+	 * Sets up the fields in a form, or in a row its visitor just added (0.200.0: before, a new row got its amounts only,
+	 * so its calendar, country list, signature pad and buttons were dead).
+	 *
+	 * @param {Element}         root The form or the row.
+	 * @param {HTMLFormElement} form
+	 */
+	function setUp( root, form ) {
+		const i18n = formTexts( form );
+
+		root.querySelectorAll( 'input[type=file][data-rfb-max-size]' ).forEach( initFile );
+		root.querySelectorAll( '[data-rfb-signature]' ).forEach( initSignature );
+		root.querySelectorAll( 'input[data-rfb-amount]' ).forEach( ( input ) => initAmount( input, form ) );
+		root.querySelectorAll( '[data-rfb-accordion]' ).forEach( initAccordion );
+		root.querySelectorAll( '[data-rfb-tabs]' ).forEach( initTabs );
+		root.querySelectorAll( '.rfb-cards' ).forEach( initCards );
+		root.querySelectorAll( '[data-rfb-need-one], [data-rfb-picks]' ).forEach( ( set ) => initNeedOne( set, form ) );
+		root.querySelectorAll( '[data-rfb-type=phone] input[type=tel]:not([data-rfb-phone])' ).forEach( ( input ) => initPlainPhone( input, i18n ) );
+		enhance( root );
+		root.querySelectorAll( 'input[data-rfb-closed], input[data-rfb-hours]' ).forEach( ( input ) => initWhen( input, form ) );
+	}
+
+	/** While the form is on its way (0.200.0): its buttons rest and Submit turns, so a second press sends nothing. */
+	function sending( form, on ) {
+		form.rfbSending = on;
+		form.classList.toggle( 'is-sending', on );
+		form.querySelectorAll( '.rfb-submit, .rfb-back, button[type=submit]' ).forEach( ( button ) => {
+			button.toggleAttribute( 'aria-disabled', on );
+			button.classList.toggle( 'is-sending', on && ! button.matches( '.rfb-back' ) );
+		} );
+	}
+
 	function init( form ) {
 		if ( form.rfbReady ) {
 			return;
@@ -4569,15 +5141,8 @@
 		form.rfbReady = true;
 		refreshToken( form );
 		form.querySelectorAll( '.rfb-repeater' ).forEach( ( repeater ) => initRepeater( repeater, form ) );
-		form.querySelectorAll( 'input[type=file][data-rfb-max-size]' ).forEach( initFile );
-		form.querySelectorAll( '[data-rfb-signature]' ).forEach( initSignature );
-		form.querySelectorAll( 'input[data-rfb-amount]' ).forEach( ( input ) => initAmount( input, form ) );
-		form.querySelectorAll( '[data-rfb-accordion]' ).forEach( initAccordion );
-		form.querySelectorAll( '[data-rfb-tabs]' ).forEach( initTabs );
-		form.querySelectorAll( '.rfb-cards' ).forEach( initCards );
-		form.querySelectorAll( '[data-rfb-need-one]' ).forEach( ( set ) => initNeedOne( set, form ) );
-		enhance( form );
-		form.querySelectorAll( 'input[data-rfb-closed], input[data-rfb-hours]' ).forEach( ( input ) => initWhen( input, form ) );
+		initKeep( form );
+		setUp( form, form );
 
 		const update = () => {
 			applyConditions( form );
@@ -4585,10 +5150,14 @@
 			applyTotals( form );
 			applySummary( form );
 			applyItemization( form );
+			form.querySelectorAll( '[data-rfb-picks]' ).forEach( ( set ) => set.rfbHold && set.rfbHold() );
+			form.dispatchEvent( new Event( 'rfb-updated' ) );
 		};
 
 		form.addEventListener( 'input', update );
 		form.addEventListener( 'change', update );
+		form.addEventListener( 'input', ( event ) => recheck( event.target ) );
+		form.addEventListener( 'change', ( event ) => recheck( event.target ) );
 		form.rfbUpdate = update;
 		update();
 		initSteps( form );
@@ -4599,17 +5168,30 @@
 				return;
 			}
 
-			const bad = Array.from( form.querySelectorAll( 'input, select, textarea' ) ).find( ( el ) => ! el.disabled && 'hidden' !== el.type && ! el.checkValidity() );
-			const pad = Array.from( form.querySelectorAll( '[data-rfb-signature]' ) ).find( isMissing );
+			const bad = problems( form );
 
-			if ( bad ) {
+			if ( bad.length ) {
 				event.preventDefault();
-				report( bad );
-			} else if ( pad ) {
-				event.preventDefault();
-				showSignatureError( pad );
+				tell( bad );
+				return;
 			}
+
+			if ( form.rfbSending ) {
+				event.preventDefault();
+				return;
+			}
+
+			sending( form, true );
+
+			if ( form.rfbSent ) {
+				form.rfbSent();
+			}
+
+			// The page did not change after all (a lost connection): it can be sent again.
+			window.setTimeout( () => sending( form, false ), 45000 );
 		} );
+		// Back to this page with the browser's Back button.
+		window.addEventListener( 'pageshow', ( event ) => event.persisted && sending( form, false ) );
 	}
 
 	const boot = () => {

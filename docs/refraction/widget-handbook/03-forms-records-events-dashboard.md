@@ -161,34 +161,34 @@ I read the docs you listed, the readme changelog, the base classes and each modu
 
 | slug | title | what it does | notable settings / Refraction behaviour |
 |---|---|---|---|
-| `rfb-field-text` | Text | single line | features: placeholder, default, required, suggestions (datalist from own list); Icon in the box |
+| `rfb-field-text` | Text | single line | features: placeholder, default, required, suggestions (datalist from own list); Icon in the box; 0.200.0: Fewest / Most characters, Show the count (`chars_*`) |
 | `rfb-field-address` | Address | text with a combobox of the owner's own addresses (list or .txt/.csv) | optional "Real addresses (OpenStreetMap)" (Photon, off by default, per field, owner-approved exception); City, State and Zip boxes become separate fields through `part_fields()`; "Only addresses from the list" is checked on submit |
-| `rfb-field-textarea` | Long text | multi-line | Grow while typing (`autogrow`), Tallest |
+| `rfb-field-textarea` | Long text | multi-line | Grow while typing (`autogrow`), Tallest; 0.200.0: Lines tall (`text_rows`), Fewest / Most characters, Show the count |
 | `rfb-field-name` | Name | prefix, first, middle, last | `parts`; Icons for first and last box; per-part widths per device |
 | `rfb-field-number` | Number | number | limits, minus/plus stepper (boxed look), words beside the number, price for each or a price table; Price counted by Total and Itemization |
 | `rfb-field-currency` | Amount | money box | currency symbol beside box (opt-in), per-field currency, limits, price period (`per`); live thousands and decimals |
 | `rfb-field-email` | Email | email | Icon in the box |
-| `rfb-field-phone` | Phone | phone | `phone_format` national or international, `phone_pattern` (`#` = digit) |
-| `rfb-field-url` | Website | link | placeholder, default, required |
+| `rfb-field-phone` | Phone | phone | `phone_format` national or international, `phone_pattern` (`#` = digit); without a pattern the script refuses what the server refuses (0.200.0) |
+| `rfb-field-url` | Website | link | placeholder, default, required; `example.com` becomes `https://example.com`, in the script and in `Schema::with_scheme()` (0.200.0) |
 | `rfb-field-country` | Country | country list | flag SVG (flag-icons) and searchable list (`initCountry`), stored as the ISO code |
 | `rfb-field-date` | Date | date | flatpickr calendar; booking calendar types single, range (stay), flight, multiple; notice hours, bookable days ahead, closed weekdays, no past days, unavailable dates; the server re-validates (`validate_booking`) |
 | `rfb-field-time` | Time | time | clock picker; From, Until, Minutes between choices |
 | `rfb-field-datetime` | Date and time | both | combines the date and time limits |
 | `rfb-field-select` | Dropdown | dropdown | per-choice Price (Choice prices) shown or hidden in the list; `value|Label|number` lines |
 | `rfb-field-radio` | Choice (one) | radio group | Looks list, segmented, pill, tiles, cards, images; Choice details; Place the parts yourself; Not available when; Changes with the answers |
-| `rfb-field-checkbox` | Choices (many) | checkbox group | same plus a Number field (how many) per choice, price per number table, quantity stored as `key__qty` |
+| `rfb-field-checkbox` | Choices (many) | checkbox group | same plus a Number field (how many) per choice, price per number table, quantity stored as `key__qty`; 0.200.0: Fewest / Most choices (`picks_min`, `picks_max`; at the most the others are held) |
 | `rfb-field-choice_set` | Choice cards | nested cards (Widget_Nested_Base) | a card repeater, each card has its own container; pick several; cards become free `card` Groups; title and price written by the server |
-| `rfb-field-toggle` | Yes / No | switch | default, required |
-| `rfb-field-rating` | Rating | stars | features: required, input |
+| `rfb-field-toggle` | Yes / No | switch | default, required; a required one is checked by the browser and shows the mark (0.200.0) |
+| `rfb-field-rating` | Rating | stars | features: required, input; 0.200.0: Look Stars (default: five radios, `.rfb-stars`) or Dropdown; Style > Stars |
 | `rfb-field-hidden` | Hidden field | fixed value, URL param, page URL, referrer, user id/email, date | no tooltip; never use it for anything that must be trusted |
 | `rfb-field-total` | Total amount | computed amount | formula (parser mirrored in PHP and JS, no `eval`), "Other formulas when...", or "Add up the picked prices" (`sum_prices`, `sum_keys`); never typed; server recomputes |
 | `rfb-field-promo` | Promo code | Apply and Remove buttons | codes kept server-side, one code checked per AJAX call (rate limited); lowers Totals and adds an Itemization discount line; the server checks again on submit |
 | `rfb-field-account` | Account | Guest / Create account / Sign in tabs | creates a WP user or signs in; AJAX sign-in without page reload; fills and locks details (`readonly`); top level only; passwords never saved |
-| `rfb-field-file` | File upload | uploads | allowed types, size, number; private folder, admin-only download; not inside a Repeater |
+| `rfb-field-file` | File upload | uploads | allowed types, size, number; private folder, admin-only download; not inside a Repeater; 0.200.0: Look Drop area (`file_look`, `initDrop()`): files add up, each listed with its size and Remove; Style > Drop area |
 | `rfb-field-signature` | Signature | canvas pad | PNG decoded strictly on the server; needs JS; not in a Repeater |
 | `rfb-field-group` | Group | nested container (`Nested_Field`) | answers stored under the group; label tag |
-| `rfb-field-repeater` | Repeater | nested rows | min and max rows; Add and Remove buttons use `Form_Buttons`; the `__INDEX__` template; no uploads inside |
-| `rfb-steps` | Steps | nested widget: one container per step | layouts top, sidebar, accordion; 10 progress looks; Back, Next and Submit buttons (`Form_Buttons`); step transitions (animation); sidebar on phones options |
+| `rfb-field-repeater` | Repeater | nested rows | min and max rows; Add and Remove buttons use `Form_Buttons`; the `__INDEX__` template; no uploads inside; a row added by the visitor is set up like the first (`setUp( row, form )`, 0.200.0); the fewest rows are checked in the page |
+| `rfb-steps` | Steps | nested widget: one container per step | layouts top, sidebar, accordion; 10 progress looks; Back, Next and Submit buttons (`Form_Buttons`); step transitions (animation); sidebar on phones options; 0.200.0: per step "Show only for some answers" (`step_if*`, `Editor_Forms::step_rule()`), Go on after a choice, Keep the answers after a reload, title HTML Tag, alignment and description style |
 | `rfb-badge` | Badge | pill text | in a card shows nothing special; styles only |
 | `rfb-price` | Price | a price in the form's currency | in a Choice card shows the card's price and period; else its own amount |
 | `rfb-summary` | Summary | answers so far | filled by the script; leaves out hidden fields, uploads, tooltips; stores nothing |

@@ -139,7 +139,8 @@ $rfb-widths: (
 		text-transform: uppercase;
 	}
 
-	.rfb-label.is-required::after {
+	.rfb-label.is-required::after,
+	.rfb-switch-text.is-required::after {
 		margin-left: 3px;
 		color: var(--rfb-error);
 		content: '*';
@@ -425,7 +426,8 @@ $rfb-widths: (
 	}
 
 	// A required mark written on the field (0.122.0), for example "(Required)".
-	.rfb-label.is-required[data-rfb-mark]::after {
+	.rfb-label.is-required[data-rfb-mark]::after,
+	.rfb-switch-text.is-required[data-rfb-mark]::after {
 		content: attr(data-rfb-mark);
 	}
 
@@ -437,8 +439,16 @@ $rfb-widths: (
 		white-space: nowrap;
 	}
 
+	// margin: a theme's space around inputs and labels (Twenty Twenty-One: 2px at the sides, 20px under one in a
+	// fieldset) moved the boxes out of line and opened gaps inside a field (0.200.0).
+	.rfb-name-part .rfb-sublabel,
+	.rfb-switch {
+		margin: 0;
+	}
+
 	.rfb-input {
 		display: block;
+		margin: 0;
 		width: 100%;
 		min-height: var(--rfb-input-height);
 		padding: 9px 14px;
@@ -514,6 +524,11 @@ $rfb-widths: (
 		input {
 			margin: 0;
 		}
+	}
+
+	// The words beside a switch are its label: the labels' size (0.200.0; they were the theme's body size).
+	.rfb-switch-text {
+		font-size: var(--rfb-label-size);
 	}
 
 	.rfb-switch {
@@ -1067,6 +1082,233 @@ $rfb-widths: (
 
 	.rfb-file {
 		padding-top: 10px;
+	}
+
+	// ---- 0.200.0: the drop area. The file input lies over it, unseen: a click, a tap, the keyboard and a drop reach it.
+	.rfb-drop {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		min-height: 120px;
+		padding: 20px;
+		border: 1px dashed color-mix(in srgb, var(--rfb-ink) 32%, transparent);
+		border-radius: var(--rfb-radius);
+		background: var(--rfb-input-bg);
+		color: var(--rfb-ink);
+		text-align: center;
+		transition: border-color 0.15s, background-color 0.15s;
+
+		&:hover,
+		&.is-over {
+			border-color: var(--rfb-primary);
+		}
+
+		&.is-over {
+			border-style: solid;
+			background: color-mix(in srgb, var(--rfb-primary) 8%, var(--rfb-input-bg));
+		}
+
+		&:focus-within {
+			outline: 2px solid var(--rfb-focus, var(--rfb-primary));
+			outline-offset: 2px;
+		}
+
+		input.rfb-file.rfb-file {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			min-height: 0;
+			margin: 0;
+			opacity: 0;
+			cursor: pointer;
+		}
+	}
+
+	.has-error .rfb-drop {
+		border-color: var(--rfb-error);
+	}
+
+	.rfb-drop-icon {
+		color: var(--rfb-primary);
+		font-size: 28px;
+	}
+
+	.rfb-drop-text {
+		font-size: 14px;
+		font-weight: 500;
+	}
+
+	.rfb-drop-files.rfb-drop-files {
+		margin: 8px 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.rfb-drop-file {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin: 0;
+		padding: 2px 0;
+		border-bottom: 1px solid color-mix(in srgb, var(--rfb-ink) 10%, transparent);
+		font-size: 13px;
+	}
+
+	.rfb-drop-name {
+		flex: 1 1 auto;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.rfb-drop-size {
+		flex: none;
+		color: var(--rfb-muted);
+	}
+
+	button.rfb-drop-remove.rfb-drop-remove.rfb-drop-remove {
+		flex: none;
+		width: 40px;
+		height: 40px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--rfb-radius);
+		background: transparent;
+		color: var(--rfb-muted);
+		cursor: pointer;
+		font-size: 20px;
+		line-height: 1;
+
+		&:hover {
+			color: var(--rfb-error);
+		}
+	}
+
+	// ---- 0.200.0: a Rating as stars. Five radios; every star up to the picked (or pointed at) one is lit.
+	.rfb-stars {
+		display: inline-flex;
+		gap: var(--rfb-star-gap, 0);
+		margin-inline-start: -4px;
+	}
+
+	.rfb-star {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 40px;
+		min-height: 40px;
+		margin: 0;
+		padding: 4px;
+		border-radius: var(--rfb-radius);
+		color: var(--rfb-star-off, color-mix(in srgb, var(--rfb-ink) 22%, transparent));
+		cursor: pointer;
+		font-size: var(--rfb-star-size, 32px);
+		line-height: 1;
+
+		svg {
+			display: block;
+			width: 1em;
+			height: 1em;
+			transition: color 0.15s;
+		}
+
+		input {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			margin: 0;
+			opacity: 0;
+			cursor: pointer;
+		}
+
+		&:has(input:checked),
+		&:has(~ .rfb-star input:checked) {
+			color: var(--rfb-star-on, #f5a623);
+		}
+
+		&:has(input:focus-visible) {
+			outline: 2px solid var(--rfb-focus, var(--rfb-primary));
+			outline-offset: -2px;
+		}
+	}
+
+	// Pointing shows what a click would give.
+	@media (hover: hover) {
+		.rfb-stars:hover .rfb-star {
+			color: var(--rfb-star-off, color-mix(in srgb, var(--rfb-ink) 22%, transparent));
+		}
+
+		.rfb-stars:hover .rfb-star:hover,
+		.rfb-stars:hover .rfb-star:has(~ .rfb-star:hover) {
+			color: var(--rfb-star-on, #f5a623);
+		}
+	}
+
+	// ---- 0.200.0: the count of characters under a text.
+	.rfb-chars {
+		display: block;
+		margin: 4px 0 0;
+		color: var(--rfb-muted);
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+		text-align: end;
+
+		&.is-full {
+			color: var(--rfb-error);
+		}
+	}
+
+	// ---- 0.200.0: what a step only for some answers holds, and the editor's note about it.
+	.rfb-step-if {
+		flex: 1 1 100%;
+		min-width: 0;
+	}
+
+	.rfb-step-if-note {
+		margin: 0 0 10px;
+		color: var(--rfb-muted);
+		font-size: 12px;
+	}
+
+	// The step and the fields that take the focus themselves are not controls: no ring.
+	.rfb-step:focus,
+	.rfb-field:focus {
+		outline: none;
+	}
+
+	// ---- 0.200.0: the form is on its way.
+	.is-sending {
+		pointer-events: none;
+	}
+
+	.rfb-btn.is-sending::after {
+		content: "";
+		flex: none;
+		width: 1em;
+		height: 1em;
+		border: 2px solid currentColor;
+		border-top-color: transparent;
+		border-radius: 50%;
+		animation: rfb-sending 0.8s linear infinite;
+	}
+
+	@keyframes rfb-sending {
+		to {
+			transform: rotate(1turn);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.rfb-btn.is-sending::after {
+			animation-duration: 3s;
+		}
 	}
 
 	// ---- multi-step progress
@@ -2283,6 +2525,26 @@ $rfb-widths: (
 		pointer-events: none;
 	}
 
+	// The country box is a button that looks like the other boxes: a theme's button colors do not reach it (0.200.0).
+	button.rfb-cp-button.rfb-cp-button.rfb-cp-button {
+		border-color: var(--rfb-input-border);
+		border-style: solid;
+		border-width: var(--rfb-border-width);
+		background: var(--rfb-input-bg);
+		color: var(--rfb-input-text);
+		font-weight: inherit;
+		// The flag's (or the icon's) room, as in .rfb-flag-box > .rfb-input.
+		padding: 9px 14px 9px calc(var(--rfb-icon-left, 14px) + var(--rfb-icon-size, 18px) + var(--rfb-icon-gap, 10px));
+
+		&.is-empty {
+			color: $rfb-gray-500;
+		}
+	}
+
+	.rfb-flag-box:not(.has-icon):has(.rfb-flag[hidden]) > button.rfb-cp-button.rfb-cp-button.rfb-cp-button {
+		padding-left: 14px;
+	}
+
 	.rfb-cp-button {
 		display: flex;
 		align-items: center;
@@ -3436,6 +3698,40 @@ $rfb-widths: (
 				margin: 0;
 				appearance: none;
 			}
+		}
+	}
+
+	// A theme's button colors and paddings (Twenty Twenty-One: (0,3,1)) would paint − and + and squeeze the number
+	// (0.200.0). A widget's own style settings weigh more than this and still win.
+	button.rfb-count-btn.rfb-count-btn.rfb-count-btn {
+		min-width: 0;
+		padding: 0;
+		border-color: var(--rfb-qty-border, var(--rfb-input-border));
+		border-style: solid;
+		border-width: 1px;
+		background: var(--rfb-qty-btn-bg, var(--rfb-step-bg, var(--rfb-input-bg)));
+		color: var(--rfb-qty-btn-color, var(--rfb-step-color, var(--rfb-ink)));
+
+		&:first-child {
+			border-inline-end-width: 0;
+		}
+
+		&:last-child {
+			border-inline-start-width: 0;
+		}
+
+		&:hover {
+			background: var(--rfb-qty-btn-hover-bg, var(--rfb-step-hover-bg, var(--rfb-qty-btn-bg, var(--rfb-step-bg, var(--rfb-input-bg)))));
+			color: var(--rfb-qty-btn-hover-color, var(--rfb-step-hover-color, var(--rfb-primary)));
+		}
+	}
+
+	.rfb-count--boxed button.rfb-count-btn.rfb-count-btn.rfb-count-btn {
+		border-color: var(--rfb-step-bg, #eef0f4);
+		background: var(--rfb-step-bg, #eef0f4);
+
+		&:hover {
+			background: var(--rfb-step-hover-bg, var(--rfb-step-bg, #eef0f4));
 		}
 	}
 

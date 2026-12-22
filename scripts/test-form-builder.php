@@ -950,5 +950,23 @@ t( 'form buttons: type, size and hover animation classes, unknown values left ou
 t( 'form buttons: the button ID is cleaned, empty gives no attribute', ' id="book-nowx"' === FB::id_attribute( [ 'css_id' => 'book-now"><x' ], '' ) && '' === FB::id_attribute( [ 'add_css_id' => '' ], 'add' ) );
 t( 'form buttons: setting names are the prefix and the name, none for Submit', 'typography' === FB::name( '', 'typography' ) && 'back_color_hover' === FB::name( 'back', 'color_hover' ) );
 
+// 0.200.0: characters, how many choices, looks, websites without https://, steps only for some answers.
+$limits = S::definition( [ 'label' => 'L', 'fields' => [
+	[ 'key' => 'note', 'label' => 'Note', 'type' => 'textarea', 'chars_min' => 5, 'chars_max' => 8, 'rows' => 99 ],
+	[ 'key' => 'pick', 'label' => 'Pick', 'type' => 'checkbox', 'options' => "a\nb\nc", 'picks_min' => 2, 'picks_max' => 2 ],
+	[ 'key' => 'site', 'label' => 'Site', 'type' => 'url' ],
+] ] );
+$said = function ( array $input, string $key ) use ( $limits ) { return isset( S::validate( $limits, $input )['errors'][ $key ] ); };
+t( 'characters: too few and too many are refused, empty is not', $said( [ 'note' => 'abc' ], 'note' ) && $said( [ 'note' => 'abcdefghi' ], 'note' ) && ! $said( [ 'note' => 'abcdef' ], 'note' ) && ! $said( [], 'note' ) );
+t( 'characters: accents and line breaks count once', ! $said( [ 'note' => "éééé\r\nééé" ], 'note' ) );
+t( 'choices: fewer and more than allowed are refused, none is not', $said( [ 'pick' => [ 'a' ] ], 'pick' ) && $said( [ 'pick' => [ 'a', 'b', 'c' ] ], 'pick' ) && ! $said( [ 'pick' => [ 'a', 'c' ] ], 'pick' ) && ! $said( [], 'pick' ) );
+t( 'website: example.com gets https://, words and other schemes stay refused', 'https://example.com/a' === S::validate( $limits, [ 'site' => 'example.com/a' ] )['values']['site'] && $said( [ 'site' => 'my site' ], 'site' ) && $said( [ 'site' => 'javascript:alert(1)' ], 'site' ) );
+t( 'long text: lines tall between 2 and 30, 4 when not set', 30 === S::field( $limits, 'note' )['rows'] && 4 === S::clean_field( [ 'label' => 'A', 'type' => 'textarea' ] )['rows'] );
+t( 'rating: a saved one without a look stays a dropdown', 'list' === S::clean_field( [ 'label' => 'A', 'type' => 'rating' ] )['rating_look'] && 'stars' === S::clean_field( [ 'label' => 'A', 'type' => 'rating', 'rating_look' => 'stars' ] )['rating_look'] );
+require_once $root . '/modules/form-builder/classes/editor-forms.php';
+use Refraction\Modules\FormBuilder\Classes\Editor_Forms as EF;
+$rule = EF::step_rule( [ 'step_if' => 'yes', 'step_if_field' => 'service', 'step_if_op' => 'equals', 'step_if_value' => 'tour' ], 1, 3 );
+t( 'steps: a rule is kept, not for the last step, not without a field, not when off', 'service' === $rule['rules'][0]['field'] && null === EF::step_rule( [ 'step_if' => 'yes', 'step_if_field' => 'service' ], 2, 3 ) && null === EF::step_rule( [ 'step_if' => 'yes' ], 0, 3 ) && null === EF::step_rule( [ 'step_if_field' => 'service' ], 0, 3 ) );
+
 echo "form-builder: $pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

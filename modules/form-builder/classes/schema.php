@@ -499,6 +499,18 @@ class Schema {
 			'currency' => in_array( $type, [ 'currency', 'total', 'select', 'radio', 'checkbox', 'number' ], true ) ? self::text( $raw['currency'] ?? '', 6 ) : '',
 			// What a required field shows after its label (0.122.0); '' is the usual *.
 			'required_mark' => self::text( $raw['required_mark'] ?? '', 40 ),
+			// How many characters a Text or Long text takes, the count under it, and how tall a Long text is (0.200.0).
+			'chars_min' => in_array( $type, [ 'text', 'textarea' ], true ) ? max( 0, min( 5000, (int) ( $raw['chars_min'] ?? 0 ) ) ) : 0,
+			'chars_max' => in_array( $type, [ 'text', 'textarea' ], true ) ? max( 0, min( 'text' === $type ? 255 : 5000, (int) ( $raw['chars_max'] ?? 0 ) ) ) : 0,
+			'chars_count' => in_array( $type, [ 'text', 'textarea' ], true ) && ! empty( $raw['chars_count'] ),
+			'rows' => 'textarea' === $type && (int) ( $raw['rows'] ?? 0 ) > 0 ? max( 2, min( 30, (int) $raw['rows'] ) ) : 4,
+			// How many choices a Choices (many) takes (0.200.0); 0: any number.
+			'picks_min' => 'checkbox' === $type ? max( 0, min( count( $options ), (int) ( $raw['picks_min'] ?? 0 ) ) ) : 0,
+			'picks_max' => 'checkbox' === $type ? max( 0, min( count( $options ), (int) ( $raw['picks_max'] ?? 0 ) ) ) : 0,
+			// A Rating as stars and an upload as a drop area (0.200.0); without a look, the dropdown and the plain button.
+			'rating_look' => 'rating' === $type && 'stars' === ( $raw['rating_look'] ?? '' ) ? 'stars' : 'list',
+			'file_look' => 'file' === $type && 'drop' === ( $raw['file_look'] ?? '' ) ? 'drop' : '',
+			'file_text' => 'file' === $type ? self::text( $raw['file_text'] ?? '', 120 ) : '',
 			'placeholder' => self::text( $raw['placeholder'] ?? '', 120 ) ?: ( 'signature' === $type ? self::t( 'Sign here' ) : '' ),
 			'help' => self::text( $raw['help'] ?? '', 200 ),
 			'width' => in_array( $raw['width'] ?? '', self::WIDTHS, true ) ? $raw['width'] : 'full',
@@ -1740,6 +1752,15 @@ class Schema {
 				$stored = array_merge( $stored, array_fill( 0, $many, $value ) );
 			}
 
+			// Fewest and most choices (0.200.0): how many different ones; an empty answer is Required's business.
+			if ( $picked && count( $picked ) < (int) ( $field['picks_min'] ?? 0 ) ) {
+				return $out( $stored, false, sprintf( self::t( 'Please choose at least %d.' ), $field['picks_min'] ) );
+			}
+
+			if ( ! empty( $field['picks_max'] ) && count( $picked ) > $field['picks_max'] ) {
+				return $out( $stored, false, sprintf( self::t( 'Please choose at most %d.' ), $field['picks_max'] ) );
+			}
+
 			return $out( $stored, ! $stored );
 		}
 
@@ -1760,6 +1781,19 @@ class Schema {
 		}
 
 		switch ( $type ) {
+			case 'text':
+			case 'textarea':
+				// A browser counts a line break as one character; posted text has two for it.
+				$length = mb_strlen( str_replace( "\r\n", "\n", $value ) );
+
+				if ( $length < (int) ( $field['chars_min'] ?? 0 ) ) {
+					return $out( $value, false, sprintf( self::t( 'Please write at least %d characters.' ), $field['chars_min'] ) );
+				}
+
+				return ! empty( $field['chars_max'] ) && $length > $field['chars_max']
+					? $out( $value, false, sprintf( self::t( 'Please write at most %d characters.' ), $field['chars_max'] ) )
+					: $out( $value, false );
+
 			case 'number':
 			case 'currency':
 			case 'rating':
@@ -1815,6 +1849,7 @@ class Schema {
 					: $out( $value, false, self::t( 'Enter a valid phone number.' ) );
 
 			case 'url':
+				$value = self::with_scheme( $value );
 				$scheme = strtolower( (string) parse_url( $value, PHP_URL_SCHEME ) );
 
 				return false !== filter_var( $value, FILTER_VALIDATE_URL ) && in_array( $scheme, [ 'http', 'https' ], true )
@@ -1857,6 +1892,11 @@ class Schema {
 		}
 
 		return $out( $value, false );
+	}
+
+	/** A website typed the way people say it ("example.com/tours") with https:// before it (0.200.0); the form's script does the same. */
+	public static function with_scheme( string $value ): string {
+		return 1 === preg_match( '/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?::\d+)?(?:[\/?#]\S*)?$/i', $value ) ? 'https://' . $value : $value;
 	}
 
 	/** "Now" in the site's time zone; tests set it. */

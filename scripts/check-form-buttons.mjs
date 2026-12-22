@@ -99,7 +99,7 @@ async function main() {
 		await page.goto( BUILDER );
 		const newHref = await page.locator( 'a:has-text("New form")' ).first().getAttribute( 'href' );
 		await page.goto( newHref, { timeout: 120000 } );
-		await page.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '.refraction-panel-category' ), null, { timeout: 120000 } );
+		await page.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '.refraction-panel-category' ) && Object.keys( refraction.widgetsCache.heading?.controls || {} ).length, null, { timeout: 120000 } );
 		await page.waitForTimeout( 2500 );
 
 		// Steps > [ step 1: a name and a Guests repeater; step 2: an email and the submit button ]
@@ -170,6 +170,8 @@ async function main() {
 		check( 'repeater', 'a row added by the button has the same remove button', ( await v.locator( '.rfb-rep-remove .rfb-btn-icon:has(svg)' ).count() ) === 2 );
 
 		await v.fill( '[data-rfb-key="name"] input', 'Ann' );
+		// The guests need one row filled in (0.200.0: Next says so, as the server did).
+		await v.locator( '.rfb-rep-row input' ).first().fill( 'Bea' );
 		await next.click();
 		await v.waitForTimeout( 300 );
 		const back = v.locator( 'button.rfb-back' );

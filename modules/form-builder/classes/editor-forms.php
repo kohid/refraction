@@ -241,11 +241,15 @@ class Editor_Forms {
 			}
 
 			if ( self::STEPS === $type ) {
-				foreach ( array_values( (array) ( $element['settings']['steps'] ?? [] ) ) as $i => $step ) {
+				$list = array_values( (array) ( $element['settings']['steps'] ?? [] ) );
+
+				foreach ( $list as $i => $step ) {
+					// A step shown only for some answers (0.200.0): its fields are not asked for while it is left out.
+					$rule = self::step_rule( (array) $step, $i, count( $list ) );
 					$marker = [ 'type' => 'step', 'label' => (string) ( $step['step_title'] ?? '' ), 'description' => (string) ( $step['step_description'] ?? '' ), 'hide_label' => false, 'label_tag' => 'h3' ];
 					$marker['key'] = $key( $element['id'] . '-' . $i, $marker );
 					$fields[] = $marker;
-					$fields = array_merge( $fields, self::collect( (array) ( $children[ $i ]['elements'] ?? [] ), $key, $inner ) );
+					$fields = array_merge( $fields, self::collect( (array) ( $children[ $i ]['elements'] ?? [] ), $key, $rule ? array_merge( $inner, [ $rule ] ) : $inner ) );
 				}
 
 				continue;
@@ -255,6 +259,26 @@ class Editor_Forms {
 		}
 
 		return $fields;
+	}
+
+	/**
+	 * When a step shows (0.200.0): its rule as cleaned conditions, null when it always does. The last step always shows:
+	 * it holds Submit.
+	 *
+	 * @param array $step One row of the Steps widget's Steps.
+	 */
+	public static function step_rule( array $step, int $index, int $count ): ?array {
+		if ( 'yes' !== ( $step['step_if'] ?? '' ) || $index >= $count - 1 ) {
+			return null;
+		}
+
+		$rule = Conditions::clean( [
+			'enabled' => true,
+			'action' => 'show',
+			'rules' => [ [ 'field' => (string) ( $step['step_if_field'] ?? '' ), 'op' => (string) ( $step['step_if_op'] ?? 'equals' ), 'value' => (string) ( $step['step_if_value'] ?? '' ) ] ],
+		] );
+
+		return $rule['enabled'] ? $rule : null;
 	}
 
 	/** The Steps widget's name. */
@@ -296,6 +320,10 @@ class Editor_Forms {
 			// "email", Zip Code "zip_code", so the Account field fills it in; a field keeps the key it was saved with.
 			$hint = (string) ( $raw['key_hint'] ?? '' );
 			$hint = '' !== $hint ? $hint : Account::key_hint( $raw );
+			// A step is no field, but a new one titled "Service" took the key "service" from the field named so, which
+			// became "service_2" and no rule about "service" ever matched (0.200.0). Saved steps keep theirs: the fields
+			// after them, and their records, are stored under the names they got then.
+			$hint = 'step' === ( $raw['type'] ?? '' ) ? 'step_' . $label : $hint;
 			$base = Schema::key( '' !== (string) ( $raw['key'] ?? '' ) ? $raw['key'] : ( $keys[ $element_id ] ?? ( '' !== $hint ? $hint : ( '' !== $label ? $label : $raw['type'] ) ) ) );
 			$base = '' === $base ? 'field' : $base;
 			$key = $base;

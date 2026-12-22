@@ -113,7 +113,7 @@ async function main() {
 		await page.goto( BUILDER );
 		const newHref = await page.locator( 'a:has-text("New form")' ).first().getAttribute( 'href' );
 		await page.goto( newHref, { timeout: 120000 } );
-		await page.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '.refraction-panel-category' ), null, { timeout: 120000 } );
+		await page.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '.refraction-panel-category' ) && Object.keys( refraction.widgetsCache.heading?.controls || {} ).length, null, { timeout: 120000 } );
 		await page.waitForTimeout( 2000 );
 
 		await page.evaluate( ( a ) => {
@@ -213,7 +213,7 @@ async function main() {
 		await v.waitForTimeout( 200 );
 		const shown = await f( 'pickup' ).locator( '.rfb-address-option' ).allTextContents();
 		check( 'site', 'typing "Inver" lists the four Inver... places, not Nairn', shown.length === 4 && shown.every( ( a ) => a.startsWith( 'Inver' ) ) && ( await f( 'pickup' ).locator( 'input' ).getAttribute( 'aria-expanded' ) ) === 'true', shown.join( ' | ' ) );
-		await v.screenshot( { path: join( SHOTS, 'site-suggestions.png' ), clip: await v.locator( 'form' ).boundingBox() } );
+		await v.screenshot( { path: join( SHOTS, 'site-suggestions.png' ), clip: await v.locator( 'form[data-rfb-form]' ).boundingBox() } );
 		await f( 'pickup' ).locator( 'input' ).press( 'ArrowDown' );
 		await f( 'pickup' ).locator( 'input' ).press( 'ArrowDown' );
 		const activeId = await f( 'pickup' ).locator( 'input' ).getAttribute( 'aria-activedescendant' );

@@ -21,6 +21,29 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Field_Renderer {
 
+	/**
+	 * A library picture without the theme's own inline size (0.200.0): Twenty Twenty-One writes width and height into every
+	 * picture's style, which no stylesheet beats, so Picture height did nothing there and the cards grew as tall as the page.
+	 *
+	 * @param int    $id
+	 * @param string $size
+	 * @param array  $attr
+	 * @return string
+	 */
+	private static function picture( $id, $size, array $attr ) {
+		$plain = static function ( $attributes ) {
+			unset( $attributes['style'] );
+
+			return $attributes;
+		};
+
+		add_filter( 'wp_get_attachment_image_attributes', $plain, PHP_INT_MAX );
+		$html = wp_get_attachment_image( $id, $size, false, $attr );
+		remove_filter( 'wp_get_attachment_image_attributes', $plain, PHP_INT_MAX );
+
+		return $html;
+	}
+
 	/** The title of a step, group or repeater in the tag the owner chose (div, p, h2 to h6); hidden titles stay for screen readers. */
 	public static function heading( array $field, string $class ): string {
 		$tag = in_array( $field['label_tag'], Schema::LABEL_TAGS, true ) ? $field['label_tag'] : 'div';
@@ -238,6 +261,8 @@ class Field_Renderer {
 		} elseif ( in_array( $type, [ 'radio', 'checkbox' ], true ) ) {
 			// Required (0.147.0): a radio list is checked by the browser; a checkbox list needs one ticked (frontend.js).
 			$need_one = $field['required'] && 'checkbox' === $type ? ' data-rfb-need-one' : '';
+			// Fewest and most choices (0.200.0): the script says when there are too few and holds the others at the most.
+			$need_one .= ! empty( $field['picks_min'] ) || ! empty( $field['picks_max'] ) ? ' data-rfb-picks="' . (int) $field['picks_min'] . '-' . (int) $field['picks_max'] . '"' : '';
 			echo '<fieldset class="rfb-choice"' . $need_one . $described_attr . '><legend class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . '>' . self::label_text( $field, $id ) . '</legend>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			$value = null === $value ? ( 'checkbox' === $type ? [] : $field['default'] ) : $value;
 			$picked = array_map( 'strval', array_filter( (array) $value, 'is_scalar' ) );
@@ -264,7 +289,7 @@ class Field_Renderer {
 		} elseif ( 'toggle' === $type ) {
 			$value = null === $value ? $field['default'] : $value;
 			echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="0">';
-			echo '<label class="rfb-switch" for="' . esc_attr( $id ) . '"><input type="checkbox" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="1"' . checked( '1' === (string) $value, true, false ) . $described_attr . '><span class="rfb-switch-track" aria-hidden="true"></span><span class="rfb-switch-text">' . self::label_text( $field, $id ) . '</span></label>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<label class="rfb-switch" for="' . esc_attr( $id ) . '"><input type="checkbox" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="1"' . checked( '1' === (string) $value, true, false ) . $required . $described_attr . '><span class="rfb-switch-track" aria-hidden="true"></span><span class="rfb-switch-text' . ( $field['required'] ? ' is-required' : '' ) . '"' . self::mark( $field ) . '>' . self::label_text( $field, $id ) . '</span></label>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		} else {
 			$value = null === $value ? $field['default'] : $value;
 			echo '<label class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . ' for="' . esc_attr( $id ) . '">' . self::label_text( $field, $id ) . self::unit_price( $field, $ctx, $value ) . '</label>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -308,7 +333,7 @@ class Field_Renderer {
 		}
 
 		if ( 'textarea' === $type ) {
-			echo '<textarea class="rfb-input" rows="4" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" placeholder="' . esc_attr( $field['placeholder'] ) . '"' . ( ! empty( $field['autogrow'] ) ? ' data-rfb-autogrow' : '' ) . $required . $described_attr . '>' . esc_textarea( (string) $value ) . '</textarea>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<textarea class="rfb-input" rows="' . (int) ( $field['rows'] ?? 4 ) . '" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" placeholder="' . esc_attr( $field['placeholder'] ) . '"' . ( ! empty( $field['autogrow'] ) ? ' data-rfb-autogrow' : '' ) . self::chars_attributes( $field ) . $required . $described_attr . '>' . esc_textarea( (string) $value ) . '</textarea>' . self::chars_count( $field, (string) $value ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			return;
 		}
 
@@ -354,6 +379,20 @@ class Field_Renderer {
 			return;
 		}
 
+		if ( 'rating' === $type && 'stars' === ( $field['rating_look'] ?? '' ) ) {
+			// Five radios drawn as stars (0.200.0): arrow keys, screen readers and the browser's checks work as for any choice.
+			echo '<div class="rfb-stars" role="radiogroup" id="' . esc_attr( $id ) . '" aria-label="' . esc_attr( $field['label'] ) . '"' . $described_attr . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+
+			for ( $stars = 1; $stars <= 5; $stars++ ) {
+				/* translators: %d: how many stars. */
+				$words = sprintf( _n( '%d star', '%d stars', $stars, 'refraction' ), $stars );
+				echo '<label class="rfb-star"><input type="radio" name="' . esc_attr( $name ) . '" value="' . (int) $stars . '"' . checked( (string) $value, (string) $stars, false ) . $required . '><svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z"/></svg><span class="screen-reader-text">' . esc_html( $words ) . '</span></label>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			}
+
+			echo '</div>';
+			return;
+		}
+
 		if ( 'rating' === $type ) {
 			echo '<select class="rfb-input" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '"' . $required . $described_attr . '><option value="">' . esc_html__( 'No rating', 'refraction' ) . '</option>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 
@@ -377,7 +416,11 @@ class Field_Renderer {
 			$attributes .= null !== $field['max'] ? ' max="' . esc_attr( (string) $field['max'] ) . '"' : '';
 		}
 
-		$attributes .= self::when_attributes( $field );
+		$attributes .= self::when_attributes( $field ) . self::chars_attributes( $field );
+
+		// What the browser can fill in by itself (0.200.0; a phone had it only with a pattern).
+		$known = [ 'email' => 'email', 'url' => 'url', 'phone' => '' === ( $field['phone_pattern'] ?? '' ) ? 'tel' : '' ];
+		$attributes .= ! empty( $known[ $type ] ) ? ' autocomplete="' . $known[ $type ] . '"' : '';
 
 		if ( ! empty( $field['picker'] ) ) {
 			// The form's own calendar and clock (bundled flatpickr, frontend.js initPicker); the browser's own is the fallback.
@@ -441,6 +484,18 @@ class Field_Renderer {
 
 			echo '</datalist>';
 		}
+
+		echo self::chars_count( $field, (string) $value ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Numbers only.
+	}
+
+	/** The fewest and most characters of a Text or Long text (0.200.0). */
+	private static function chars_attributes( array $field ): string {
+		return ( ! empty( $field['chars_min'] ) ? ' data-rfb-chars-min="' . (int) $field['chars_min'] . '"' : '' ) . ( ! empty( $field['chars_max'] ) ? ' maxlength="' . (int) $field['chars_max'] . '"' : '' );
+	}
+
+	/** The count of characters under the box ("3 / 20"), kept by the script while typing (0.200.0). */
+	private static function chars_count( array $field, string $value ): string {
+		return empty( $field['chars_count'] ) ? '' : '<span class="rfb-chars" data-rfb-chars>' . mb_strlen( str_replace( "\r\n", "\n", $value ) ) . ( $field['chars_max'] ? ' / ' . (int) $field['chars_max'] : '' ) . '</span>';
 	}
 
 	/** A Number field's price beside its label: "$25 each" (0.154.0), or the price of the number in the box (0.155.0). */
@@ -564,7 +619,7 @@ class Field_Renderer {
 
 		// Image cards show the choice's picture (decorative: the name says what it is).
 		if ( $with_image && $extra['image'] && wp_attachment_is_image( $extra['image'] ) ) {
-			$out .= '<span class="rfb-opt-media">' . wp_get_attachment_image( $extra['image'], 'medium_large', false, [ 'alt' => '', 'loading' => 'lazy', 'class' => 'rfb-opt-img' ] ) . '</span>';
+			$out .= '<span class="rfb-opt-media">' . self::picture( $extra['image'], 'medium_large', [ 'alt' => '', 'loading' => 'lazy', 'class' => 'rfb-opt-img' ] ) . '</span>';
 		}
 
 		if ( $extra['icon'] ) {
@@ -1127,7 +1182,7 @@ class Field_Renderer {
 		$multiple = $field['max_files'] > 1 ? ' multiple' : '';
 		$hint = sprintf( /* translators: 1: extensions, 2: size in MB, 3: file count. */ __( '%1$s, up to %2$s MB each, %3$d at most.', 'refraction' ), strtoupper( implode( ', ', $field['accept'] ) ), rtrim( rtrim( number_format( $field['max_size'], 1, '.', '' ), '0' ), '.' ), $field['max_files'] );
 
-		echo '<label class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . ' for="' . esc_attr( $id ) . '">' . self::label_text( $field, $id ) . '</label>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<label class="' . esc_attr( $label_class ) . '"' . self::mark( $field ) . ' for="' . esc_attr( $id ) . '">' . self::label_text( $field, $id ) . '</label>' . self::description( $field, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 
 		if ( $existing ) {
 			echo '<ul class="rfb-files">';
@@ -1140,7 +1195,13 @@ class Field_Renderer {
 			echo '</ul>';
 		}
 
+		// The drop area (0.200.0): the file input lies over it, so a click, a tap, the keyboard and a drop all reach it.
+		$drop = 'drop' === ( $field['file_look'] ?? '' );
+		$words = '' !== ( $field['file_text'] ?? '' ) ? $field['file_text'] : ( $field['max_files'] > 1 ? __( 'Drop files here, or choose them', 'refraction' ) : __( 'Drop a file here, or choose one', 'refraction' ) );
+
+		echo $drop ? '<div class="rfb-drop" data-rfb-drop><svg class="rfb-drop-icon" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M12 15.5V4.5M7.5 8.5L12 4l4.5 4.5M4.5 15v3.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V15"/></svg><span class="rfb-drop-text">' . esc_html( $words ) . '</span>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
 		echo '<input class="rfb-input rfb-file" type="file" id="' . esc_attr( $id ) . '" name="' . esc_attr( Uploads::input_name( $path ) ) . '[]" accept="' . esc_attr( $accept ) . '"' . $multiple . ( $existing ? '' : $required ) . $described_attr . ' data-rfb-max-size="' . esc_attr( (string) (int) ( $field['max_size'] * 1024 * 1024 ) ) . '" data-rfb-max-files="' . (int) $field['max_files'] . '" data-rfb-accept="' . esc_attr( implode( ',', $field['accept'] ) ) . '">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo $drop ? '</div><ul class="rfb-drop-files" aria-live="polite" hidden></ul>' : '';
 		echo '<p class="rfb-help rfb-file-hint">' . esc_html( $hint ) . '</p><p class="rfb-error rfb-file-error" role="alert" hidden></p>';
 	}
 
@@ -1230,7 +1291,7 @@ class Field_Renderer {
 			return '';
 		}
 
-		$img = wp_get_attachment_image( $field['image_id'], $field['image_size'], false, [ 'class' => 'rfb-image-el', 'alt' => '' !== $field['image_alt'] ? $field['image_alt'] : (string) get_post_meta( $field['image_id'], '_wp_attachment_image_alt', true ), 'loading' => 'lazy' ] );
+		$img = self::picture( $field['image_id'], $field['image_size'], [ 'class' => 'rfb-image-el', 'alt' => '' !== $field['image_alt'] ? $field['image_alt'] : (string) get_post_meta( $field['image_id'], '_wp_attachment_image_alt', true ), 'loading' => 'lazy' ] );
 
 		if ( '' === $img ) {
 			return '';

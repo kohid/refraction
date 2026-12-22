@@ -104,7 +104,7 @@ async function main() {
 		check( 'admin', 'the Builder has no old designer links', ( await page.locator( 'a[href*="view=new"], a[href*="view=design"]' ).count() ) === 0 );
 		const newHref = await page.locator( 'a:has-text("New form")' ).first().getAttribute( 'href' );
 		await page.goto( newHref, { timeout: 120000 } );
-		const ready = () => page.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '.refraction-panel-category' ), null, { timeout: 120000 } );
+		const ready = () => page.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '.refraction-panel-category' ) && Object.keys( refraction.widgetsCache.heading?.controls || {} ).length, null, { timeout: 120000 } );
 		await ready();
 		await page.waitForTimeout( 2500 );
 		const tiles = await page.$$eval( '.refraction-panel-category', ( els ) => [ ...els[ 0 ].querySelectorAll( '.refraction-element' ) ].map( ( e ) => e.textContent.trim() ) );

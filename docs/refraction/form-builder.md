@@ -540,3 +540,33 @@ Check: `scripts/check-form-extras.mjs` (panel, Edit Mode, site, a 390 px touch p
   `city`, `state`, `zip_code`, `country`; other Addresses `pickup_city`... (`key_hint` on the part fields). Fields keep
   the keys they were saved with.
 - Check: `scripts/check-form-account-signin.mjs`; tests in `scripts/test-form-builder.php`.
+
+## Steps and fields reviewed (0.200.0)
+
+- **A step only for some answers**: in a step's row, "Show only for some answers" with a Field key, a condition and a
+  value (`step_if`, `step_if_field`, `step_if_op`, `step_if_value`). `Editor_Forms::step_rule()` cleans it (never for the
+  last step: it holds Submit). On the server it is one more guard of every field in the step, so a left-out step's
+  required fields are not asked for. On the page the step's content is wrapped in `.rfb-step-if[data-rfb-cond]`;
+  `initSteps()` treats a step whose wrapper is hidden as skipped: Next, Back, the progress, the sidebar, the accordion
+  and "Step 1/6" leave it out. Edit Mode keeps the step in view, with a line that says when it shows.
+- **Long text**: Lines tall, Grow while typing, Tallest and the characters are one group, "Height and length".
+- **Pictures** (choice cards, Image) are printed without the theme's inline size (`Field_Renderer::picture()`).
+- **Go on after a choice** (`auto_next`, `goOnByItself()`): one question to pick from on the step, picked with the
+  pointer. Arrow keys never go on.
+- **Keep the answers after a reload** (`keep_answers`, `initKeep()`): `sessionStorage`, this tab only, until the form is
+  sent. Files, signatures and passwords are not kept. The values go back before `setUp()`, so every field starts from
+  them as if the server had written them.
+- **Messages**: `problems( root )` lists what is wrong (controls by `validity`, signatures, repeaters with too few rows);
+  `tell()` writes each message under its field (`.rfb-error-live`, `aria-invalid`, `aria-describedby`) and goes to the
+  first; `recheck()` takes it away while the visitor answers. The browser's bubble is not used any more.
+- **Arriving at a step** (`arrive()`): the progress comes into view when it is not; the focus goes to the first box, but
+  to the step itself on a touch screen or when that box would open a calendar or a list.
+- **Setting up**: `setUp( root, form )` prepares the fields of the form, and of a row the visitor adds.
+- **Sending**: after the checks pass the form is marked `is-sending`; a second press does nothing.
+- **Keys**: a new step's key is `step_<title>`. Before, a step titled "Service" took the key `service`, the field with
+  that key became `service_2`, and no rule about `service` matched. Forms saved before keep their keys (their records
+  are stored under them): there, use the key shown in the records table.
+- New settings: Text and Long text length and count, Long text lines, Choices (many) fewest and most, Rating stars,
+  upload drop area, step title tag, alignment and description style. A Rating saved before stays a dropdown on the site
+  until its form is saved again; Look: Dropdown keeps it.
+- Check: `scripts/check-form-steps-fields.mjs` (parts side by side; `--only checks,saved`).

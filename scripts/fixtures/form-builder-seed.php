@@ -45,6 +45,20 @@ switch ( $action ) {
 		$out = [ 'id' => $id, 'url' => get_permalink( $id ) ];
 		break;
 
+	case 'form': // A Form page made of the given elements, and a page that shows it (spec: title, slug, elements, settings).
+		wp_set_current_user( 1 );
+		$doc = \Refraction\Plugin::$instance->documents->create( 'rfb-form', [ 'post_title' => $spec['title'], 'post_status' => 'publish' ] );
+		$doc->save( [ 'elements' => $spec['elements'], 'settings' => ( $spec['settings'] ?? [] ) + [ 'post_status' => 'publish', 'rfb_min_seconds' => 0, 'rfb_hourly_limit' => 0 ] ] );
+		$slug = (string) get_post_meta( $doc->get_main_id(), '_rfb_collection', true );
+		$id = wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => $spec['title'], 'post_name' => $spec['slug'], 'post_content' => '[refraction_form collection="' . $slug . '"]' ] );
+		$out = [ 'doc' => $doc->get_main_id(), 'collection' => $slug, 'url' => get_permalink( $id ) ];
+		break;
+
+	case 'count': // How many records a collection has, and the newest one's values.
+		$ids = get_posts( [ 'post_type' => Records::POST_TYPE, 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'orderby' => 'ID', 'order' => 'DESC', 'meta_key' => Records::META_TYPE, 'meta_value' => $spec['collection'] ] );
+		$out = [ 'count' => count( $ids ), 'values' => $ids ? ( $records->get( (int) $ids[0], $spec['collection'] )['values'] ?? null ) : null ];
+		break;
+
 	case 'user': // A user with a role.
 		$id = username_exists( $spec['login'] ) ?: wp_create_user( $spec['login'], $spec['pass'], $spec['login'] . '@example.com' );
 		( new WP_User( $id ) )->set_role( $spec['role'] );

@@ -122,7 +122,7 @@ async function main() {
 		await page.goto( BUILDER );
 		const href = await page.locator( 'a:has-text("New form")' ).first().getAttribute( 'href' );
 		await page.goto( href, { timeout: 120000 } );
-		await page.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '.refraction-panel-category' ), null, { timeout: 120000 } );
+		await page.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '.refraction-panel-category' ) && Object.keys( refraction.widgetsCache.heading?.controls || {} ).length, null, { timeout: 120000 } );
 		await page.waitForTimeout( 2500 );
 		await page.evaluate( async () => {
 			const add = ( container, model ) => $e.run( 'document/elements/create', { container, model, options: { edit: false } } );

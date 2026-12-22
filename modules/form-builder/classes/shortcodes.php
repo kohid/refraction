@@ -406,6 +406,14 @@ class Shortcodes {
 		$i18n = self::step_i18n() + [
 			'required' => __( 'This field is required.', 'refraction' ),
 			'pickOne' => __( 'Please choose at least one.', 'refraction' ),
+			/* translators: %d: how many choices. */
+			'pickMin' => __( 'Please choose at least %d.', 'refraction' ),
+			/* translators: %d: how many characters. */
+			'charsMin' => __( 'Please write at least %d characters.', 'refraction' ),
+			'badPhone' => __( 'Enter a valid phone number.', 'refraction' ),
+			/* translators: %d: how many rows. */
+			'addRows' => __( 'Add at least %d.', 'refraction' ),
+			'removeFile' => __( 'Remove %s', 'refraction' ),
 			'countrySearch' => __( 'Search countries', 'refraction' ),
 			'pickerClear' => __( 'Clear', 'refraction' ),
 			'pickerToday' => __( 'Today', 'refraction' ),
