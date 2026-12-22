@@ -12,6 +12,8 @@ body.rf-er {
 	--rf-er-chrome: #1e2230;
 	--rf-er-chrome-ink: #c9cdd8;
 	--rf-er-act: #b8287f;
+	--rf-er-ok: #1b7f4d;
+	--rf-er-bad: #c0332b;
 	--rf-er-sel: #3d7bf7;
 	--rf-er-canvas: #eceef3;
 	--rf-er-radius: 8px;
@@ -368,6 +370,128 @@ body.rf-er {
 		background: rgba(255, 255, 255, 0.1);
 		color: rgba(255, 255, 255, 0.45);
 		cursor: default;
+	}
+}
+
+// Publish at work: publishing.js sets data-state (saving, done, failed) and moves the parts.
+.rf-er-publish-wrap {
+	position: relative;
+}
+
+.rf-er-publish {
+	transition: background-color 0.2s;
+
+	&__art {
+		display: none;
+		width: 15px;
+		height: 15px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	&__tick {
+		stroke-dasharray: 1;
+	}
+
+	&__ring {
+		position: absolute;
+		inset: -3px;
+		width: calc(100% + 6px);
+		height: calc(100% + 6px);
+		overflow: visible;
+		fill: none;
+		stroke: #fff;
+		stroke-width: 2;
+		stroke-linecap: round;
+		opacity: 0;
+		transition: opacity 0.2s;
+		pointer-events: none;
+
+		rect {
+			x: 1px;
+			y: 1px;
+			width: calc(100% - 2px);
+			height: calc(100% - 2px);
+			rx: 10px;
+			stroke-dasharray: 26 74;
+		}
+	}
+
+	&[data-state] {
+
+		> i {
+			display: none;
+		}
+
+		// The note says it; the tooltip would sit on top of it.
+		&::after {
+			display: none;
+		}
+	}
+
+	&[data-state] &__art {
+		display: block;
+	}
+
+	&[data-state="saving"] {
+		cursor: progress;
+	}
+
+	&[data-state="saving"] &__ring {
+		opacity: 1;
+	}
+
+	&[data-state="done"] {
+		background: var(--rf-er-ok);
+	}
+
+	&[data-state="failed"] {
+		background: var(--rf-er-bad);
+	}
+
+	&:not([data-state="saving"]) &__tray,
+	&:not([data-state="saving"]) &__arrow,
+	&:not([data-state="done"]) &__tick,
+	&:not([data-state="failed"]) &__cross {
+		display: none;
+	}
+}
+
+.rf-er-publish-note {
+	position: absolute;
+	z-index: 31;
+	inset-inline-start: calc(100% + 12px);
+	top: 50%;
+	padding: 9px 14px;
+	border-radius: 8px;
+	background: #b8287f; // Not --rf-er-act: white words on the dark theme's pale pink are hard to read.
+	box-shadow: 0 6px 20px rgba(10, 12, 20, 0.28);
+	color: #fff;
+	font: 600 13px/1.2 var(--e-a-font-family);
+	white-space: nowrap;
+	pointer-events: none;
+	opacity: 0;
+	transform: translate(-6px, -50%);
+	transition: opacity 0.18s, transform 0.18s, background-color 0.2s;
+
+	&.is-shown {
+		opacity: 1;
+		transform: translate(0, -50%);
+	}
+
+	&[data-state="done"] {
+		background: var(--rf-er-ok);
+	}
+
+	&[data-state="failed"] {
+		background: var(--rf-er-bad);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
 	}
 }
 

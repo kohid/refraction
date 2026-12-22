@@ -44,7 +44,12 @@ class Module extends BaseModule {
 	public function enqueue_scripts() {
 		$min = Utils::is_script_debug() ? '' : '.min';
 
-		wp_enqueue_script( self::HANDLE, REFRACTION_ASSETS_URL . 'js/editor-refresh' . $min . '.js', [ 'refraction-editor', 'wp-i18n' ], REFRACTION_VERSION, true );
+		// The site registers animejs on its own pages only (Frontend::register_scripts()); Publish moves with it here.
+		if ( ! wp_script_is( 'refraction-anime', 'registered' ) ) {
+			wp_register_script( 'refraction-anime', REFRACTION_ASSETS_URL . 'js/vendors-anime' . $min . '.js', [], REFRACTION_VERSION, true );
+		}
+
+		wp_enqueue_script( self::HANDLE, REFRACTION_ASSETS_URL . 'js/editor-refresh' . $min . '.js', [ 'refraction-editor', 'refraction-anime', 'wp-i18n' ], REFRACTION_VERSION, true );
 		wp_set_script_translations( self::HANDLE, 'refraction' );
 	}
 

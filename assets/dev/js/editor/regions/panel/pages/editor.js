@@ -249,7 +249,7 @@ EditorView = ControlsStack.extend( {
 	 * whose open settings sit inside the frame, one group is open at a time (clicking the open one closes it), so the only tabs left in the panel are
 	 * the state tabs (Normal / Hover / Active...). Only sections with GROUP_MIN_CONTROLS or more top-level settings that
 	 * make at least two groups; headings inside inner tabs or popovers do not split. The group open is kept per element
-	 * type and section.
+	 * type and section. A section registered with 'groups' => false is never split (Advanced > Layout, 0.198.0).
 	 */
 	groupSection() {
 		const $container = this.$childViewContainer || this.$el;
@@ -258,6 +258,11 @@ EditorView = ControlsStack.extend( {
 		$container.find( '.rf-group-off, .rf-group-heading, .rf-group-in' ).removeClass( 'rf-group-off rf-group-heading rf-group-in rf-group-end' );
 
 		if ( ! this.activeSection ) {
+			return;
+		}
+
+		// A section registered with 'groups' => false stays one plain list; its headings show as headings.
+		if ( false === this.collection.findWhere( { name: this.activeSection } )?.get( 'groups' ) ) {
 			return;
 		}
 

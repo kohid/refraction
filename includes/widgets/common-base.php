@@ -305,6 +305,7 @@ class Widget_Common_Base extends Widget_Base {
 			[
 				'label' => esc_html__( 'Layout', 'refraction' ),
 				'tab' => Controls_Manager::TAB_ADVANCED,
+				'groups' => false, // Every setting at once, no General / Grid Item boxes.
 			]
 		);
 

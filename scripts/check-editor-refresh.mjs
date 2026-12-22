@@ -455,6 +455,128 @@ async function main() {
 		check( 'add', 'leaving Site Settings from the rail closes it (the page is edited again, no back arrow)', await p.evaluate( () => 'kit' !== refraction.documents.getCurrent().config.type && ! document.querySelector( '#refraction-panel-header-kit-back' )?.offsetParent ) );
 		await p.screenshot( { path: join( SHOTS, '9-add.png' ) } );
 
+		// 0.198.0: Publish shows that it is working, then that it is done (or not), beside and on the button.
+		const pub = () => p.evaluate( () => {
+			const b = document.querySelector( '.rf-er-publish' );
+			const note = document.querySelector( '.rf-er-publish-note' );
+			const arrow = b.querySelector( '.rf-er-publish__arrow' );
+			return {
+				state: b.dataset.state || '',
+				busy: b.getAttribute( 'aria-busy' ),
+				label: b.querySelector( '.rf-er-publish__label' ).textContent,
+				bg: getComputedStyle( b ).backgroundColor,
+				note: note?.textContent || '',
+				role: note?.getAttribute( 'role' ),
+				noteShown: !! note && Number( getComputedStyle( note ).opacity ) > 0.9 && note.getBoundingClientRect().left >= b.getBoundingClientRect().right,
+				ring: b.querySelector( '.rf-er-publish__ring rect' )?.style.strokeDashoffset || '',
+				arrow: arrow ? getComputedStyle( arrow ).transform : '',
+				iconOnTop: b.querySelector( '.rf-er-publish__art' )?.getBoundingClientRect().bottom <= b.querySelector( '.rf-er-publish__label' ).getBoundingClientRect().top + 1,
+				height: b.offsetHeight,
+				fits: b.querySelector( '.rf-er-publish__label' ).scrollWidth <= b.querySelector( '.rf-er-publish__label' ).clientWidth,
+			};
+		} );
+		// Every save waits until it is let go, or is refused.
+		let letGo = [];
+		let refuse = false;
+		await p.route( /admin-ajax\.php/, async ( route ) => {
+			if ( ! /save_builder/.test( route.request().postData() || '' ) ) {
+				return route.continue();
+			}
+			await new Promise( ( done ) => letGo.push( done ) );
+			return refuse ? route.fulfill( { status: 500, body: 'no' } ) : route.continue();
+		} );
+		const release = async () => {
+			// The editor sends its requests in batches, a moment after the save starts.
+			for ( let i = 0; i < 50 && ! letGo.length; i++ ) {
+				await sleep( 100 );
+			}
+			letGo.forEach( ( done ) => done() );
+			letGo = [];
+		};
+		const edit = ( title ) => p.evaluate( ( t ) => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'erhead1' ), settings: { title: t } } ), title );
+		const PUB = { x: 0, y: 740, width: 300, height: 160 };
+		const until = ( state ) => p.waitForFunction( ( want ) => want === ( document.querySelector( '.rf-er-publish' ).dataset.state || '' ), state, { timeout: 15000 } ).catch( () => {} );
+
+		await edit( 'Published once' );
+		await sleep( 600 );
+		await p.click( '.rf-er-publish' );
+		await until( 'saving' );
+		await sleep( 500 );
+		const busy1 = await pub();
+		await p.screenshot( { path: join( SHOTS, '11-publishing.png' ), clip: PUB } );
+		await sleep( 230 );
+		const busy2 = await pub();
+		check( 'publish', 'while it saves the button is busy and a note beside it says so', 'saving' === busy1.state && 'true' === busy1.busy && busy1.noteShown && 'status' === busy1.role && /^Publishing/.test( busy1.note ) && busy1.fits && busy1.iconOnTop, JSON.stringify( busy1 ) );
+		check( 'publish', 'the line around the button and its arrow keep moving', '' !== busy1.ring && busy1.ring !== busy2.ring && busy1.arrow !== busy2.arrow, JSON.stringify( [ busy1, busy2 ] ) );
+		await release();
+		await until( 'done' );
+		await sleep( 500 );
+		const done = await pub();
+		await p.screenshot( { path: join( SHOTS, '12-published.png' ), clip: PUB } );
+		check( 'publish', 'then it turns green with a tick and says Published', 'done' === done.state && 'false' === done.busy && 'Published' === done.note && done.bg !== busy1.bg, JSON.stringify( done ) );
+		await until( '' );
+		await sleep( 400 );
+		const rest = await pub();
+		check( 'publish', 'and goes back to its usual look by itself', '' === rest.state && ! rest.noteShown && 'Publish' === rest.label && Math.abs( rest.height - busy1.height ) <= 1, JSON.stringify( rest ) );
+
+		await edit( 'Refused' );
+		await sleep( 600 );
+		refuse = true;
+		await p.click( '.rf-er-publish' );
+		await until( 'saving' );
+		await sleep( 200 );
+		await release();
+		await until( 'failed' );
+		await sleep( 500 );
+		// The refusal itself is reported by the browser as a rejected request ("Object"): expected here, only once.
+		if ( errors.includes( 'Object' ) ) {
+			errors.splice( errors.indexOf( 'Object' ), 1 );
+		}
+		const failed = await pub();
+		await p.screenshot( { path: join( SHOTS, '13-failed.png' ), clip: PUB } );
+		check( 'publish', 'a save the site refuses never shows as done: it says it was not saved', 'failed' === failed.state && /not saved/i.test( failed.note ) && failed.bg !== done.bg, JSON.stringify( failed ) );
+		refuse = false;
+
+		// The timed autosave stays quiet; Save draft, asked for, says so.
+		await until( '' );
+		await edit( 'Autosaved' );
+		p.evaluate( () => {
+			$e.run( 'document/save/auto' );
+		} );
+		await sleep( 700 );
+		const auto = await pub();
+		await release();
+		await sleep( 1500 );
+		check( 'publish', 'the timed autosave does not touch the button', '' === auto.state && ! auto.noteShown, JSON.stringify( auto ) );
+		await edit( 'A draft' );
+		p.evaluate( () => {
+			$e.run( 'document/save/draft' );
+		} );
+		await until( 'saving' );
+		await sleep( 400 );
+		const draft = await pub();
+		await release();
+		await until( 'done' );
+		await sleep( 300 );
+		const drafted = await pub();
+		check( 'publish', 'Save draft says Saving draft, then Draft saved', /^Saving draft/.test( draft.note ) && 'Draft saved' === drafted.note, JSON.stringify( [ draft, drafted ] ) );
+		await until( '' );
+
+		await p.emulateMedia( { reducedMotion: 'reduce' } );
+		await edit( 'Calm' );
+		await sleep( 500 );
+		await p.click( '.rf-er-publish' );
+		await until( 'saving' );
+		await sleep( 400 );
+		const calm1 = await pub();
+		await sleep( 250 );
+		const calm2 = await pub();
+		await release();
+		await until( 'done' );
+		check( 'publish', 'with reduced motion nothing moves, the note still tells', calm1.noteShown && calm1.ring === calm2.ring && calm1.arrow === calm2.arrow, JSON.stringify( [ calm1, calm2 ] ) );
+		await p.emulateMedia( { reducedMotion: 'no-preference' } );
+		await p.unroute( /admin-ajax\.php/ );
+
 		// A smaller window still fits (no sideways scroll).
 		await p.setViewportSize( { width: 1100, height: 760 } );
 		await sleep( 800 );

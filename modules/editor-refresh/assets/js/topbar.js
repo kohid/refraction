@@ -10,6 +10,7 @@
  *   pressed, so saving works exactly as before.
  */
 import { el } from './dom';
+import { isSaving, isShowing, withProgress } from './publishing';
 import { devices, current, reach, iconOf } from './devices';
 
 const { __ } = wp.i18n;
@@ -292,6 +293,10 @@ export function railFoot() {
 		class: 'rf-er-publish',
 		'data-rail': 'publish',
 		onclick: () => {
+			if ( isSaving() ) {
+				return;
+			}
+
 			const hidden = hiddenPublish();
 
 			if ( hidden ) {
@@ -317,6 +322,8 @@ export function railFoot() {
 		] ),
 	}, el( 'i', { class: 'rficon-ellipsis-h', 'aria-hidden': 'true' } ) );
 
+	const progress = withProgress( publish, syncPublish );
+
 	syncPublish();
 
 	// The hidden top bar changes its button as the page is edited and saved; follow it.
@@ -326,11 +333,18 @@ export function railFoot() {
 		new MutationObserver( syncPublish ).observe( top, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [ 'disabled', 'class' ] } );
 	}
 
-	return [ preview, publish, more ];
+	return [ preview, progress, more ];
 }
 
 function syncPublish() {
 	if ( ! publish ) {
+		return;
+	}
+
+	// While it shows a save the button keeps its look; it is read again when that is over.
+	if ( isShowing() ) {
+		publish.disabled = false;
+
 		return;
 	}
 

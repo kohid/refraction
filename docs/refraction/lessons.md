@@ -376,3 +376,17 @@ Things that went wrong once and how to get them right the first time. Read this 
   after the script has started: the openings made while starting (a default first tab) would overwrite the value
   it is about to read.
 
+## Editor saves, hooks and the panel's groups (0.198.0)
+
+- `new ( class extends $e.modules.hookUI.After {} )()` does nothing by itself: call `.register()` on it (or
+  `$e.hooks.registerUIAfter( hook )`). Component hooks are registered by `importHooks()`, which hides this.
+- A save on a published page asked for with Save draft has the status `autosave`, the same as the timed one: tell them
+  apart by the `document/save/draft` command that ran just before, and match the end of a save by its `args` object.
+- `refraction-anime` is not registered on the editor page. A script that lists an unregistered dependency is silently
+  not printed: register it first.
+- The editor sends requests in batches a moment after the command: a check that holds a save must wait until the
+  request has arrived before letting it go.
+- The Grid Item settings (Advanced > Layout) are hidden unless the element is inside a grid container
+  (`grid-container.js`); test them in a grid.
+- For a change in `modules/*/assets` or `assets/dev` alone, `build-scripts.mjs` and `build-styles.mjs` side by side,
+  then `build-release.mjs --skip-build`, take about a minute instead of five.

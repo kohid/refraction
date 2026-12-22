@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.197.1
+Stable tag: 0.198.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.198.0 =
+* Edit Mode: Publish shows that it is working. A line runs around the button, its arrow moves and a note says "Publishing…"; then it turns green with a tick, "Published", or red, "Not saved", when the site refuses the save. Save draft and Ctrl + S show it too.
+* Edit Mode: Advanced > Layout is one plain list again, without the General and Grid Item boxes. The Grid Item settings show under their heading for elements inside a grid.
 
 = 0.197.1 =
 * Dynamic Tabs: typing a tab's title, subtitle or badge changes only that text in Edit Mode; the tabs are not drawn again and the open tab stays open, as an accordion too. The indicator follows a title that got longer.

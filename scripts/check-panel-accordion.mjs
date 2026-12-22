@@ -90,6 +90,7 @@ async function main() {
 		const doc = page( 'Panel accordion', [
 			box( 'fs', { rf_fs: 'yes', rf_fs_color_1: '', rf_fs_color_2: '', rf_fs_color_3: '', rf_fs_color_4: '', __globals__: globals, min_height: { unit: 'px', size: 320 } }, [] ),
 			box( 'b2', {}, [ { id: 'ib', elType: 'widget', widgetType: 'image-box', settings: { title_text: 'Airport Transfers', description_text: 'Reliable transfers.' }, elements: [] } ] ),
+			box( 'gr', { container_type: 'grid' }, [ { id: 'gh', elType: 'widget', widgetType: 'heading', settings: { title: 'In a grid' }, elements: [] }, box( 'gc', {}, [], true ) ] ),
 			box( 'b3', {}, [ { id: 'ps', elType: 'widget', widgetType: 'refraction-phone-showcase', settings: { autoplay: '', cards: [ { _id: 'cd1', title: 'Rated 4.9', text: 'By 2,000 riders' } ] }, elements: [] } ] ),
 		] );
 
@@ -203,6 +204,26 @@ async function main() {
 		const tabs = await a.evaluate( () => [ ...document.querySelectorAll( '.refraction-control-type-tab' ) ].filter( ( t ) => t.offsetParent ).map( ( t ) => t.textContent.trim() ).join( ',' ) );
 		check( 'panel', 'inside the Box group, Normal / Hover are still tabs', 'Normal,Hover' === tabs, tabs );
 		await a.screenshot( { path: join( SHOTS, 'panel-states.png' ), clip: await panelClip() } );
+
+		// 0.198.0: Advanced > Layout is not an accordion, for widgets and containers: its settings show at once. The
+		// Grid Item settings are for elements inside a grid; there they follow under their heading.
+		for ( const [ id, name, section, first, last, grid ] of [
+			[ 'ib', 'a widget', '_section_style', '_margin', '_z_index', false ],
+			[ 'b2', 'a container', 'section_layout', 'margin', 'z_index', false ],
+			[ 'gh', 'a widget in a grid', '_section_style', '_margin', '_z_index', true ],
+			[ 'gc', 'a container in a grid', 'section_layout', 'margin', 'z_index', true ],
+		] ) {
+			await open( id, 'Advanced', section );
+			const flat = await a.evaluate( ( [ c, d ] ) => ( {
+				boxes: [ ...document.querySelectorAll( '.rf-section-groups' ) ].filter( ( h ) => h.offsetParent ).length,
+				first: !! document.querySelector( `.refraction-control-${ c }` )?.offsetParent,
+				last: !! document.querySelector( `.refraction-control-${ d }` )?.offsetParent,
+				heading: [ ...document.querySelectorAll( '.refraction-control-type-heading' ) ].filter( ( h ) => h.offsetParent ).map( ( h ) => h.textContent.trim() ),
+				span: [ ...document.querySelectorAll( '.refraction-control-grid_column, .refraction-control-_grid_column' ) ].some( ( h ) => h.offsetParent ),
+			} ), [ first, last ] );
+			check( 'panel', `Advanced > Layout of ${ name }: no General / Grid Item boxes, every setting shows at once`, 0 === flat.boxes && flat.first && flat.last && grid === flat.span && grid === flat.heading.includes( 'Grid Item' ), JSON.stringify( flat ) );
+			await a.screenshot( { path: join( SHOTS, `panel-layout-${ id }.png` ), clip: await panelClip() } );
+		}
 
 		// Content / Style tabs inside a floating card stay tabs.
 		await open( 'ps', 'Content', 'section_cards' );
