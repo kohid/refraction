@@ -158,6 +158,7 @@ Facts that apply to all widgets:
   - Placeholder is the `.rf-dt__panels`.
 - **Drawing:**
   - PHP `render()` and `content_template()`. For Posts and Categories the template is an empty `data-remote` frame, and the editor script asks `render_widget` (debounced, last answer wins) and runs the handler on the HTML.
+  - Typing a tab's Title, Subtitle or Badge changes only that text in the editor (template data bindings, `bind()` in `content_template()`; the title also feeds the dropdown's `<option>`), so the tab bar is not drawn again and the open tab, in every layout including the accordion, stays open. Before 0.197.1 every letter drew the whole widget again and the script started over. An emptied text, an icon or any other setting still draws it again. The script also watches each tab's width, so the indicator follows a title that grew. A tab opened by a click in the preview is kept as the editor's `activeItemIndex` (`remember()`, quietly, only after start-up), so a change that does draw it again keeps that tab open instead of going back to the first.
   - Handler `assets/js/frontend/handlers/dynamic-tabs.js` with animejs.
   - Reduced motion: short fade, no autoplay, no indicator motion, no entrance. Without the script the first panel shows.
   - Editor script entry `dynamic-tabs`: the tab picked in the panel opens, and changed transitions and indicator replay.

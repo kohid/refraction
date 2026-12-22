@@ -172,6 +172,8 @@ export default class DynamicTabs extends Base {
 		}
 
 		this.open( Math.min( first, this.count() - 1 ), { quiet: true } );
+		// From now on a tab opened is the one to keep (the openings above, while starting, are not).
+		this.started = true;
 		root.classList.add( 'is-ready' );
 		this.intro();
 		this.autoplay();
@@ -335,7 +337,9 @@ export default class DynamicTabs extends Base {
 			// Only a new width, or tabs of a new size, place the tabs and the indicator again. The content's height
 			// changes on every frame of a tab change (smooth height): reacting to it stopped the indicator's motion
 			// and snapped it to the end.
-			const sizes = () => [ root.offsetWidth, this.track ? this.track.offsetWidth : 0, this.track ? this.track.offsetHeight : 0 ].join();
+			// A tab's own width counts too: a title typed in the editor (changed in place) can widen one tab
+			// without changing the row's size.
+			const sizes = () => [ root.offsetWidth, this.track ? this.track.offsetWidth : 0, this.track ? this.track.offsetHeight : 0, ...( this.tabs || [] ).map( ( tab ) => tab.offsetWidth ) ].join();
 
 			this.sizes = sizes();
 			this.resized = new ResizeObserver( () => {
@@ -354,6 +358,8 @@ export default class DynamicTabs extends Base {
 			if ( this.track ) {
 				this.resized.observe( this.track );
 			}
+
+			( this.tabs || [] ).forEach( ( tab ) => this.resized.observe( tab ) );
 		}
 	}
 
@@ -443,6 +449,7 @@ export default class DynamicTabs extends Base {
 		};
 
 		this.active = to;
+		this.remember( to );
 
 		this.tabs.forEach( ( tab, i ) => {
 			const on = i === to;
@@ -1126,6 +1133,24 @@ export default class DynamicTabs extends Base {
 				}, 60 );
 			} );
 			this.mutations.observe( this.box, { childList: true } );
+		}
+	}
+
+	/**
+	 * In the editor, the tab opened in the preview is kept as the editor's open item (quietly), so a setting that draws
+	 * the widget again (a new subtitle, an icon, a style) opens the same tab, not the first one.
+	 *
+	 * @param {number} index The open tab (-1: none, in the accordion).
+	 */
+	remember( index ) {
+		if ( ! this.isEdit || ! this.started || index < 0 || 'manual' !== this.elements.root?.dataset.source ) {
+			return;
+		}
+
+		const editSettings = refractionFrontend.config.elements.editSettings?.[ this.getModelCID() ];
+
+		if ( editSettings && editSettings.get( 'activeItemIndex' ) !== index + 1 ) {
+			editSettings.set( 'activeItemIndex', index + 1, { silent: true } );
 		}
 	}
 

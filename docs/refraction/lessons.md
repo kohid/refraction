@@ -362,3 +362,17 @@ Things that went wrong once and how to get them right the first time. Read this 
   page, so the MCP `open_editor` link signs in but the editor itself cannot open there for the Claude account; check
   Edit Mode on a local copy of the page made from `get_page` instead.
 
+## A JS template is not enough: typing still redraws the widget (0.197.1)
+
+- A widget with a `content_template()` does not call the server when a text changes, but it is still drawn again
+  from the template on every letter: its front-end script starts over, so whatever the visitor-side state was (the
+  open tab, an accordion item, a slide) goes back to the start. Dynamic Tabs did this in every layout. Add the same
+  data bindings to the template's text elements (a template `bind( key, index )` helper writing the attributes); a
+  text drawn twice (a tab title and its dropdown option) gets a binding on each copy.
+- A text changed in place can change an element's size without a redraw: a script that measures (an indicator
+  under the open tab) must watch those elements, not only the row around them.- A tab or item opened by a click in the preview is not known to the editor: after a redraw the front-end script
+  asks the editor's `activeItemIndex` and goes back to the first. Write it back quietly
+  (`refractionFrontend.config.elements.editSettings[ cid ].set( 'activeItemIndex', n, { silent: true } )`), but only
+  after the script has started: the openings made while starting (a default first tab) would overwrite the value
+  it is about to read.
+

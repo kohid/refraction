@@ -1197,6 +1197,9 @@ class Dynamic_Tabs extends Widget_Nested_Base {
 		const items = 'manual' === source ? ( settings.tabs || [] ) : [];
 		const base = 'rf-dt-' + view.getID();
 		const label = settings.nav_label || 'Tabs';
+		// Typing a tab's title, subtitle or badge changes only that text (the editor's data bindings), so the widget is
+		// not drawn again and the open tab stays open. An emptied text draws it again (its element goes).
+		const bind = ( key, index ) => 'data-binding-type="repeater-item" data-binding-repeater-name="tabs" data-binding-setting="' + key + '" data-binding-index="' + ( index + 1 ) + '" data-binding-config="' + _.escape( JSON.stringify( { [ key ]: { editType: 'lines', emptyRenders: true } } ) ) + '"';
 		#>
 		<div class="rf-dt" data-source="{{ source }}" data-base="{{ base }}"<# if ( 'manual' !== source ) { #> data-remote="1"<# } #>>
 			<div class="rf-dt__nav">
@@ -1210,10 +1213,10 @@ class Dynamic_Tabs extends Widget_Nested_Base {
 							<span class="rf-dt__inner">
 								<# if ( iconHtml ) { #><span class="rf-dt__icon" aria-hidden="true">{{{ iconHtml }}}</span><# } #>
 								<span class="rf-dt__text">
-									<span class="rf-dt__title">{{ item.tab_title }}</span>
-									<# if ( item.tab_subtitle ) { #><span class="rf-dt__sub">{{ item.tab_subtitle }}</span><# } #>
+									<span class="rf-dt__title" {{{ bind( 'tab_title', index ) }}}>{{ item.tab_title }}</span>
+									<# if ( item.tab_subtitle ) { #><span class="rf-dt__sub" {{{ bind( 'tab_subtitle', index ) }}}>{{ item.tab_subtitle }}</span><# } #>
 								</span>
-								<# if ( item.tab_badge ) { #><span class="rf-dt__badge">{{ item.tab_badge }}</span><# } #>
+								<# if ( item.tab_badge ) { #><span class="rf-dt__badge" {{{ bind( 'tab_badge', index ) }}}>{{ item.tab_badge }}</span><# } #>
 							</span>
 							<span class="rf-dt__arrow" aria-hidden="true"></span>
 							<span class="rf-dt__timer" aria-hidden="true"></span>
@@ -1223,7 +1226,7 @@ class Dynamic_Tabs extends Widget_Nested_Base {
 				</div>
 				<# if ( items.length ) { #>
 					<select class="rf-dt__select" aria-label="{{ label }}">
-						<# _.each( items, ( item, index ) => { #><option value="{{ index }}">{{ item.tab_title }}</option><# } ); #>
+						<# _.each( items, ( item, index ) => { #><option value="{{ index }}" {{{ bind( 'tab_title', index ) }}}>{{ item.tab_title }}</option><# } ); #>
 					</select>
 				<# } #>
 			</div>

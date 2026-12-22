@@ -508,8 +508,47 @@ async function main() {
 		const accTitle = await ed.evaluate( () => document.querySelector( '#refraction-panel-header-title' )?.textContent?.trim() );
 		await pv.locator( '.refraction-element-dtma001' ).screenshot( { path: join( SHOTS, 'editor-accordion-editing.png' ) } );
 		check( 'edit mode', 'the accordion: a widget inside the open tab can be picked to edit, and its tab stays open', 1 === accEdit.active && '1' === accEdit.shown.join() && /Heading/.test( accTitle || '' ), JSON.stringify( { before: accBefore.active, active: accEdit.active, shown: accEdit.shown, accTitle } ) );
+		// 0.197.1: typing a tab's title, subtitle or badge changes only that text; the widget is not drawn again, so
+		// the open tab (here the accordion's second) stays open. Emptying a text still draws it again.
+		const typeInTab = async ( settings ) => {
+			await pv.locator( '.refraction-element-dtma001 .rf-dt' ).first().evaluate( ( root ) => {
+				root.rfMark = 1;
+			} );
+			for ( const [ key, value ] of Object.entries( settings ) ) {
+				for ( let n = 1; n <= value.length; n++ ) {
+					await ed.evaluate( ( [ k, v ] ) => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'dtma001' ).repeaters.tabs.children[ 1 ], settings: { [ k ]: v } } ), [ key, value.slice( 0, n ) ] );
+					await sleep( 40 );
+				}
+			}
+			await sleep( 900 );
+			return {
+				...( await est( 'dtma001' ) ),
+				kept: await pv.locator( '.refraction-element-dtma001 .rf-dt' ).first().evaluate( ( root ) => !! root.rfMark ),
+				texts: await pv.locator( '.refraction-element-dtma001 .rf-dt__tab' ).nth( 1 ).evaluate( ( t ) => ( { sub: t.querySelector( '.rf-dt__sub' )?.textContent, badge: t.querySelector( '.rf-dt__badge' )?.textContent } ) ),
+				option: await pv.locator( '.refraction-element-dtma001 .rf-dt__select option' ).nth( 1 ).textContent(),
+			};
+		};
+		await ed.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'dtma001' ).repeaters.tabs.children[ 1 ], settings: { tab_subtitle: 'Sub', tab_badge: 'New' } } ) );
+		await sleep( 1200 );
+		if ( 1 !== ( await est( 'dtma001' ) ).active ) {
+			await pv.locator( '.refraction-element-dtma001 .rf-dt__tab' ).nth( 1 ).click();
+			await sleep( 1200 );
+		}
+		let typed = await typeInTab( { tab_title: 'Second <b>tab</b>' } );
+		check( 'edit mode', 'the accordion: typing a tab\'s title changes only that title (and its dropdown option); the widget stays and the open tab stays open', typed.kept && 1 === typed.active && '1' === typed.shown.join() && 'Second <b>tab</b>' === typed.titles[ 1 ] && 'Second <b>tab</b>' === typed.option, JSON.stringify( typed ) );
+		typed = await typeInTab( { tab_subtitle: 'Opens below', tab_badge: 'Hot' } );
+		check( 'edit mode', 'the accordion: typing its subtitle and badge changes them in place too', typed.kept && 1 === typed.active && 'Opens below' === typed.texts.sub && 'Hot' === typed.texts.badge, JSON.stringify( typed ) );
+		await ed.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'dtma001' ).repeaters.tabs.children[ 1 ], settings: { tab_subtitle: '' } } ) );
+		await sleep( 1200 );
+		typed = { ...( await est( 'dtma001' ) ), sub: await pv.locator( '.refraction-element-dtma001 .rf-dt__tab' ).nth( 1 ).evaluate( ( t ) => !! t.querySelector( '.rf-dt__sub' ) ) };
+		check( 'edit mode', 'emptying the subtitle draws the tab again without it', ! typed.sub, JSON.stringify( typed ) );
+
 		await set( 'dtma001', { layout: 'tabs' } );
 		await sleep( 800 );
+		await pv.locator( '.refraction-element-dtma001 .rf-dt__tab' ).nth( 1 ).click();
+		await sleep( 1200 );
+		typed = await typeInTab( { tab_title: 'Tab two' } );
+		check( 'edit mode', 'tabs: typing a tab\'s title changes it in place; the open tab stays open and the indicator fits its new width', typed.kept && 1 === typed.active && 'Tab two' === typed.titles[ 1 ] && typed.ind && Math.abs( typed.ind.w - typed.tabs[ 1 ].w ) <= 2 && Math.abs( typed.ind.l - typed.tabs[ 1 ].l ) <= 2, JSON.stringify( typed ) );
 
 		await ed.evaluate( () => {
 			$e.run( 'document/repeater/insert', { container: refraction.getContainer( 'dtma001' ), name: 'tabs', model: { tab_title: 'Added tab' } } );
@@ -537,6 +576,14 @@ async function main() {
 		const fresh = await ed.evaluate( ( id ) => ( { items: refraction.getContainer( id ).settings.get( 'tabs' ).length, children: refraction.getContainer( id ).children.length } ), created );
 		s = await est( created );
 		check( 'edit mode', 'a new Dynamic Tabs starts with three tabs, each with its container, the first open', 3 === fresh.items && 3 === fresh.children && '0' === s.shown.join(), JSON.stringify( [ fresh, s.shown ] ) );
+
+		// 0.197.1: a setting that draws the tabs again (here a first subtitle) keeps the tab opened in the preview.
+		await pv.locator( `.refraction-element-${ created } .rf-dt__tab` ).nth( 1 ).click();
+		await sleep( 1200 );
+		await ed.evaluate( ( id ) => $e.run( 'document/elements/settings', { container: refraction.getContainer( id ).repeaters.tabs.children[ 1 ], settings: { tab_subtitle: 'Now with a subtitle' } } ), created );
+		await sleep( 1500 );
+		s = await est( created );
+		check( 'edit mode', 'a change that draws the tabs again keeps the tab opened in the preview open (not back to the first)', 1 === s.active && '1' === s.shown.join(), JSON.stringify( s.shown ) );
 
 		await ed.evaluate( ( id ) => {
 			$e.run( 'document/elements/select', { container: refraction.getContainer( id ) } );
