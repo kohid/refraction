@@ -514,3 +514,21 @@ Things that went wrong once and how to get them right the first time. Read this 
   text is taller than the shade, and its first line is lost on a pale picture (Blog Posts' Mosaic).
 - `getCurrentPageView().render()` called from a check leaves the panel drawing the old tab's sections after the next tab
   click: click section headings instead.
+
+## Scrolling (0.204.0-foundation.4)
+
+- A switcher that defaults to `yes` saves `''` when it is turned off, never `'no'`: `'no' !== $value` keeps it on for ever. Use
+  `'yes' === ( $settings[ $key ] ?? 'yes' )`, and test the pure class with `''`, not with `'no'` (that test passed for months).
+- `getBoundingClientRect()` of a sticky or translated section is not its place in the page: anything that scrolls to
+  sections reads `data-rf-door-top`.
+- A check of two moving containers must also look at every other point of the screen (`elementFromPoint` on a grid): the
+  container after the next one showed through while both measured ones were in the right place.
+- A `position: sticky` element is no use as a scroll snap target: snap to invisible marks at the flow places.
+- `perspective()` in fixed pixels looks right at one width only: make it a share of the element's own width.
+- A slider's `placeholder` does not show in the panel: give it a real `default`.
+- An effect of the page's scroll is shown in the editor by running the site's own script for a moment
+  (`mount()` that returns its undo), never by a second imitation of it.
+- A check that opens the editor must not wait for `#refraction-panel` to be visible: the editor opens with Structure docked in
+  its place, so the wait passes only when it is quick enough to catch the panel before that. Wait for it `attached`, then select.
+- A check that is cut off at its time limit leaves its data on the test site, and its next run fails on it (Custom Fonts: 4 files
+  for 2): look at what is left before calling it a fault, and run long checks in parts (`--only`).

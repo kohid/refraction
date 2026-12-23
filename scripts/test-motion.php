@@ -227,5 +227,13 @@ t( 'page scroll: dots off when switched off, and only for sections', false === P
 $ps = PS::normalize( [ 'rf_page_scroll' => 'smooth', 'rf_page_scroll_speed' => 99999, 'rf_page_scroll_smoothness' => [ 'size' => 40 ], 'rf_page_scroll_offset' => -5, 'rf_page_scroll_snap' => 'hard', 'rf_page_scroll_touch' => 'yes' ] );
 t( 'page scroll: numbers are clamped, choices whitelisted', 2500 === $ps['speed'] && 10 === $ps['smoothness'] && 0 === $ps['offset'] && 'proximity' === $ps['snap'] && true === $ps['touch'] );
 
+$ps = PS::normalize( [ 'rf_page_scroll_line' => 'top' ] );
+t( 'page scroll: a progress line alone, with normal scrolling', '' === $ps['mode'] && 'top' === $ps['line'] && [] === PS::normalize( [ 'rf_page_scroll_line' => 'middle' ] ) );
+$ps = PS::normalize( [ 'rf_page_scroll' => 'smooth' ] );
+t( 'page scroll: links and keys glide unless switched off, one turn goes 100%', true === $ps['glide'] && 100 === $ps['reach'] && false === PS::normalize( [ 'rf_page_scroll' => 'smooth', 'rf_page_scroll_glide' => '' ] )['glide'] && 250 === PS::normalize( [ 'rf_page_scroll' => 'smooth', 'rf_page_scroll_reach' => [ 'size' => 900 ] ] )['reach'] );
+$ps = PS::normalize( [ 'rf_page_scroll' => 'snap', 'rf_page_scroll_dots' => 'yes' ] );
+t( 'page scroll: dots with snapping only when asked for there', false === $ps['dots'] && true === PS::normalize( [ 'rf_page_scroll' => 'snap', 'rf_page_scroll_snap_dots' => 'yes' ] )['dots'] );
+t( 'page scroll: dots look and side', 'dots' === $ps['look'] && 'right' === $ps['side'] && 'names' === PS::normalize( [ 'rf_page_scroll' => 'sections', 'rf_page_scroll_dots_look' => 'names' ] )['look'] && 'left' === PS::normalize( [ 'rf_page_scroll' => 'sections', 'rf_page_scroll_dots_side' => 'left' ] )['side'] );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

@@ -1,4 +1,4 @@
-# Scrolling effects of containers (0.51.0, zoom 0.52.0)
+# Scrolling effects of containers (0.51.0, zoom 0.52.0, eight more and Edit Mode 0.204.0-foundation.4)
 
 Container > **Layout** > **Scrolling Effect** (module `modules/interactions`, script `assets/js/doors.js`, styles in
 `assets/scss/frontend.scss`). Each top-level container chooses how it leaves the screen as the page scrolls down; one
@@ -16,11 +16,20 @@ page can mix them. (0.50 had this as a page setting, "Sections Open Like Doors";
 | Turns over like a book page | turns towards the viewer and over to the left | waits behind it, like the next page |
 | Zooms through into the next (0.52) | the camera moves through it: its titles (headings) grow past the viewer, the rest a little; it blurs and fades once the titles have grown | waits behind, slightly blurred, and comes into focus |
 | Falls away into the distance (0.52) | the reverse: it shrinks away, its titles most, blurring and fading | comes in from close up (larger, blurred) and settles into focus |
+| Slides to the right as the next comes in (0.204) | moves out to the right | comes in from the left |
+| Lifts away (0.204) | moves up and out | waits behind it |
+| Stays as the next slides over from the right / the left (0.204) | stands still, darkens | slides over it, level with it |
+| Parts in the middle like curtains (0.204) | opens from the middle (`clip-path`, what is on it stays put) | waits behind it |
+| Turns like a cube to the next side (0.204) | the front of a cube that turns to the left | the cube's next side |
+| Fades into the next (0.204) | fades | waits behind it |
+| Closes to a circle (0.204) | is cut to a shrinking circle | waits around it |
 
 Options: **How Far It Opens** (doors, 30 to 120 degrees, default 100), **Parallax Depth** (slide: what is on the
 outgoing and the incoming container moves as layers, trailing behind them; 0 = as one piece; an element's own depth
 in Advanced > Interactions > Depth When Pages Slide), **Shade As It Goes** (darkens; doors and pages cast a shadow),
-**Also On Phones**. The page's last container always stays. A container taller than the screen scrolls through first
+**Shade Strength**, **Stays First** (0 to 2 screens of scrolling it stands still for), **Takes** (the
+effect lasts 1 to 3 screens), **Movement** (even, gentle, quick start), **Rounds Its Corners**, **Also On Phones**. The section
+is on main containers only (`hide_in_inner`). The page's last container always stays. A container taller than the screen scrolls through first
 and leaves at its end. Scrolling back up brings everything back.
 
 ## How it works
@@ -42,7 +51,16 @@ and leaves at its end. Scrolling back up brings everything back.
   the page with `backface-visibility: hidden`; the slide `translateX`; sinking `scale` and `border-radius`; shade
   `filter: brightness()`. Moving containers keep only their color transitions (a transition on `transform` would lag
   behind the scroll); their own `transform` (an entrance animation) is replaced while they move.
-- Site only (the editor shows the containers one under another); off for reduced motion; not on a page shown as
+- 0.204: `doors.js` is `window.refractionDoors.mount( stage, [ { el, cfg } ] )`, which returns a function that takes everything
+  away. Each container's place in the page's flow is in `data-rf-door-top` (page scrolling reads it), where its effect starts
+  in `data-rf-door-start`; `refraction:doors:measured` fires on `document` after each measuring. An effect ends where the next
+  container's flow place is, so margins count. Standing still and longer effects add `--rf-door-room` below the container.
+  3D and zoom effects turn about the middle of what is on the screen (`--rf-door-oy`), also on tall containers.
+- **Edit Mode** (`doors-editor.js`): choosing an effect, changing a setting or pressing **Play** scrolls the canvas past the
+  container and back with the site's script, then takes it away. The wheel, a click or a key stops it.
+- A switch is on when its value is `yes` or missing: the panel saves `''` for off.
+- On the site it runs by itself; off for reduced motion; not on a page shown as
   Pages Side By Side. Works best with full-width containers (use the Full Width or Canvas template).
 
-Tests: `php scripts/test-interactions.php`; browser: `node scripts/check-scroll-doors.mjs --site DIR --port N`.
+Tests: `php scripts/test-interactions.php`; browser: `node scripts/check-scroll-doors.mjs --site DIR --port N` and
+`node scripts/check-scroll-effects.mjs` (the newer effects, the settings, with page scrolling, phones, Edit Mode).

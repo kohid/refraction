@@ -60,17 +60,34 @@ class Module extends BaseModule {
 			'tab' => Controls_Manager::TAB_SETTINGS,
 		] );
 
+		$has_dots = [
+			'relation' => 'or',
+			'terms' => [
+				[ 'relation' => 'and', 'terms' => [ [ 'name' => 'rf_page_scroll', 'value' => 'sections' ], [ 'name' => 'rf_page_scroll_dots', 'value' => 'yes' ] ] ],
+				[ 'relation' => 'and', 'terms' => [ [ 'name' => 'rf_page_scroll', 'value' => 'snap' ], [ 'name' => 'rf_page_scroll_snap_dots', 'value' => 'yes' ] ] ],
+			],
+		];
+
 		$document->add_control( 'rf_page_scroll', [
 			'label' => esc_html__( 'Scrolling', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
+			'label_block' => true,
 			'default' => '',
 			'options' => [
 				'' => esc_html__( 'Normal', 'refraction' ),
+				'smooth' => esc_html__( 'Smooth: the wheel glides', 'refraction' ),
 				'sections' => esc_html__( 'One section per scroll', 'refraction' ),
-				'smooth' => esc_html__( 'Smooth (eased)', 'refraction' ),
 				'snap' => esc_html__( 'Snap to sections', 'refraction' ),
 			],
-			'description' => esc_html__( 'Sections are the top-level containers of the page. A section taller than the screen (a 3D Build Scene or Scroll Sequence) scrolls through first. Plays only on the site, not in the editor; off for visitors who ask for reduced motion.', 'refraction' ),
+			'description' => esc_html__( 'Sections are the page\'s main containers. One taller than the screen scrolls through first. Off for visitors who ask for reduced motion.', 'refraction' ),
+		] );
+
+		$document->add_control( 'rf_page_scroll_try', [
+			'type' => Controls_Manager::BUTTON,
+			'label' => esc_html__( 'Try It Here', 'refraction' ),
+			'text' => esc_html__( 'Start', 'refraction' ),
+			'event' => 'refraction:pageScroll:try',
+			'description' => esc_html__( 'Scroll the page in the editor as on the site, with the containers\' Scrolling Effects.', 'refraction' ),
 		] );
 
 		$document->add_control( 'rf_page_scroll_speed', [
@@ -90,20 +107,28 @@ class Module extends BaseModule {
 			'condition' => [ 'rf_page_scroll' => 'sections' ],
 		] );
 
-		$document->add_control( 'rf_page_scroll_dots', [
-			'label' => esc_html__( 'Section dots', 'refraction' ),
-			'type' => Controls_Manager::SWITCHER,
-			'default' => 'yes',
-			'description' => esc_html__( 'Dots at the side of the screen, one per section, to jump to it.', 'refraction' ),
-			'condition' => [ 'rf_page_scroll' => 'sections' ],
-		] );
-
 		$document->add_control( 'rf_page_scroll_smoothness', [
 			'label' => esc_html__( 'Smoothness', 'refraction' ),
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 1, 'max' => 10 ] ],
 			'default' => [ 'size' => 5 ],
 			'condition' => [ 'rf_page_scroll' => 'smooth' ],
+		] );
+
+		$document->add_control( 'rf_page_scroll_reach', [
+			'label' => esc_html__( 'How far one turn goes (%)', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 50, 'max' => 250, 'step' => 10 ] ],
+			'default' => [ 'size' => 100 ],
+			'condition' => [ 'rf_page_scroll' => 'smooth' ],
+		] );
+
+		$document->add_control( 'rf_page_scroll_glide', [
+			'label' => esc_html__( 'Links and keys glide too', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'description' => esc_html__( 'Links to a place on this page, and the arrow, Page Up, Page Down, Home and End keys.', 'refraction' ),
+			'condition' => [ 'rf_page_scroll' => [ 'smooth', 'sections' ] ],
 		] );
 
 		$document->add_control( 'rf_page_scroll_snap', [
@@ -126,11 +151,91 @@ class Module extends BaseModule {
 		$document->add_control( 'rf_page_scroll_touch', [
 			'label' => esc_html__( 'Also on phones and tablets', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
-			'description' => esc_html__( 'Touch screens use the browser\'s own snapping for "One section per scroll" and keep their native scrolling for "Smooth".', 'refraction' ),
+			'description' => esc_html__( 'Touch screens snap to the sections in "One section per scroll" and keep their own scrolling in "Smooth".', 'refraction' ),
 			'condition' => [ 'rf_page_scroll!' => '' ],
 		] );
 
+		foreach ( [ 'sections' => [ 'rf_page_scroll_dots', 'yes' ], 'snap' => [ 'rf_page_scroll_snap_dots', '' ] ] as $mode => $dots ) {
+			$document->add_control( $dots[0], [
+				'label' => esc_html__( 'Section dots', 'refraction' ),
+				'type' => Controls_Manager::SWITCHER,
+				'default' => $dots[1],
+				'description' => esc_html__( 'At the side of the screen, one per section, to jump to it.', 'refraction' ),
+				'separator' => 'before',
+				'condition' => [ 'rf_page_scroll' => $mode ],
+			] );
+		}
+
+		$document->add_control( 'rf_page_scroll_dots_look', [
+			'label' => esc_html__( 'Dots look', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'dots',
+			'options' => [ 'dots' => esc_html__( 'Dots', 'refraction' ), 'lines' => esc_html__( 'Lines', 'refraction' ), 'numbers' => esc_html__( 'Numbers', 'refraction' ), 'names' => esc_html__( 'Dots with names', 'refraction' ) ],
+			'description' => esc_html__( 'A section\'s name is its first heading.', 'refraction' ),
+			'conditions' => $has_dots,
+		] );
+
+		$document->add_control( 'rf_page_scroll_dots_side', [
+			'label' => esc_html__( 'Dots side', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'right',
+			'options' => [ 'right' => esc_html__( 'Right', 'refraction' ), 'left' => esc_html__( 'Left', 'refraction' ) ],
+			'conditions' => $has_dots,
+		] );
+
+		foreach ( [
+			'color' => [ esc_html__( 'Dots color', 'refraction' ), '--rf-dots' ],
+			'active' => [ esc_html__( 'Current dot color', 'refraction' ), '--rf-dots-active' ],
+			'bg' => [ esc_html__( 'Dots background', 'refraction' ), '--rf-dots-bg' ],
+		] as $key => $color ) {
+			$document->add_control( 'rf_page_scroll_dots_' . $key, [
+				'label' => $color[0],
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [ '{{WRAPPER}}' => $color[1] . ': {{VALUE}};' ],
+				'conditions' => $has_dots,
+			] );
+		}
+
+		$document->add_control( 'rf_page_scroll_line', [
+			'label' => esc_html__( 'Progress line', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [ '' => esc_html__( 'None', 'refraction' ), 'top' => esc_html__( 'At the top', 'refraction' ), 'bottom' => esc_html__( 'At the bottom', 'refraction' ) ],
+			'description' => esc_html__( 'Fills as the page is read. Works with every kind of scrolling, on phones too.', 'refraction' ),
+			'separator' => 'before',
+		] );
+
+		$document->add_control( 'rf_page_scroll_line_size', [
+			'label' => esc_html__( 'Line thickness (px)', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 1, 'max' => 16 ] ],
+			'default' => [ 'size' => 4 ],
+			'selectors' => [ '{{WRAPPER}}' => '--rf-line-size: {{SIZE}}px;' ],
+			'condition' => [ 'rf_page_scroll_line!' => '' ],
+		] );
+
+		foreach ( [
+			'color' => [ esc_html__( 'Line color', 'refraction' ), '--rf-line' ],
+			'bg' => [ esc_html__( 'Line background', 'refraction' ), '--rf-line-bg' ],
+		] as $key => $color ) {
+			$document->add_control( 'rf_page_scroll_line_' . $key, [
+				'label' => $color[0],
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [ '{{WRAPPER}}' => $color[1] . ': {{VALUE}};' ],
+				'condition' => [ 'rf_page_scroll_line!' => '' ],
+			] );
+		}
+
 		$document->end_controls_section();
+	}
+
+	/** Words of the section dots, for screen readers and for sections without a heading. */
+	private static function page_scroll_labels(): array {
+		return [
+			'sections' => esc_html__( 'Sections', 'refraction' ),
+			/* translators: %s: Section number. */
+			'section' => esc_html__( 'Section %s', 'refraction' ),
+		];
 	}
 
 	/** The page's scrolling: the script and its config, on the site only (never in the editor or its preview). */
@@ -154,6 +259,7 @@ class Module extends BaseModule {
 		}
 
 		$config['id'] = (int) $document->get_main_id();
+		$config['labels'] = self::page_scroll_labels();
 
 		if ( ! wp_script_is( 'refraction-page-scroll', 'registered' ) ) {
 			$this->register_assets();
@@ -746,6 +852,7 @@ class Module extends BaseModule {
 		wp_register_script( 'refraction-motion-effects', REFRACTION_ASSETS_URL . 'js/motion-effects-frontend' . $min . '.js', [], REFRACTION_VERSION, true );
 		wp_register_script( 'refraction-sticky', REFRACTION_ASSETS_URL . 'js/sticky-frontend' . $min . '.js', [], REFRACTION_VERSION, true );
 		wp_register_script( 'refraction-page-scroll', REFRACTION_ASSETS_URL . 'js/page-scroll-frontend' . $min . '.js', [], REFRACTION_VERSION, true );
+		wp_register_script( 'refraction-page-scroll-editor', REFRACTION_ASSETS_URL . 'js/page-scroll-editor' . $min . '.js', [ 'refraction-page-scroll' ], REFRACTION_VERSION, true );
 		wp_register_script( 'refraction-reveal', REFRACTION_ASSETS_URL . 'js/reveal-frontend' . $min . '.js', [], REFRACTION_VERSION, true );
 		wp_register_style( 'refraction-motion-effects', REFRACTION_ASSETS_URL . 'css/modules/motion-effects/frontend' . $min . '.css', [], REFRACTION_VERSION );
 	}
@@ -754,6 +861,12 @@ class Module extends BaseModule {
 		wp_enqueue_script( 'refraction-motion-effects' );
 		wp_enqueue_script( 'refraction-sticky' );
 		wp_enqueue_script( 'refraction-reveal' );
+		wp_enqueue_script( 'refraction-page-scroll-editor' );
+		wp_localize_script( 'refraction-page-scroll-editor', 'refractionPageScrollText', [
+			'trying' => esc_html__( 'Trying the page\'s scrolling', 'refraction' ),
+			'stop' => esc_html__( 'Stop', 'refraction' ),
+			'reduced' => esc_html__( 'Your computer asks for reduced motion, so the page scrolls as usual here.', 'refraction' ),
+		] + self::page_scroll_labels() );
 		wp_enqueue_style( 'refraction-motion-effects' );
 	}
 

@@ -674,7 +674,14 @@ html.rf-hp-on body {
 }
 
 .rf-doors-measure .rf-door {
+	transform: none !important;
 	translate: none !important;
+	scale: none !important;
+}
+
+// Standing still first, or a longer effect: the next one comes later.
+.rf-doors .rf-door--room.rf-door--moves {
+	margin-block-end: calc(var(--margin-block-end, 0px) + var(--rf-door-room, 0px));
 }
 
 // Opaque, so the next one does not show through before this one has gone.
@@ -685,18 +692,18 @@ html.rf-hp-on body {
 // A door swings away from the viewer on its hinge, seen from the middle of the screen: the perspective is moved to
 // the middle (translate, perspective, translate back), the turn is about the hinge.
 .rf-doors .rf-door--left {
-	transform-origin: 0 50%;
+	transform-origin: 0 var(--rf-door-oy, 50%);
 	transform: translateX(50%) perspective(1800px) translateX(-50%) rotateY(calc(var(--rf-door-p, 0) * var(--rf-door-angle, 100deg)));
 }
 
 .rf-doors .rf-door--right {
-	transform-origin: 100% 50%;
+	transform-origin: 100% var(--rf-door-oy, 50%);
 	transform: translateX(-50%) perspective(1800px) translateX(50%) rotateY(calc(var(--rf-door-p, 0) * var(--rf-door-angle, 100deg) * -1));
 }
 
 // A book page turns towards the viewer and over to the left, showing the next page under it.
 .rf-doors .rf-door--book {
-	transform-origin: 0 50%;
+	transform-origin: 0 var(--rf-door-oy, 50%);
 	transform: translateX(50%) perspective(3200px) translateX(-50%) rotateY(calc(var(--rf-door-p, 0) * -180deg));
 	backface-visibility: hidden;
 }
@@ -705,8 +712,48 @@ html.rf-hp-on body {
 	transform: translateX(calc(var(--rf-door-p, 0) * -100%));
 }
 
+.rf-doors .rf-door--slide-right {
+	transform: translateX(calc(var(--rf-door-p, 0) * 100%));
+}
+
+.rf-doors .rf-door--lift {
+	transform: translateY(calc(var(--rf-door-p, 0) * -100vh));
+}
+
+// Curtains: what is on it stays in place, the opening grows from the middle.
+.rf-doors .rf-door--split.is-opening {
+	--rf-door-a: calc(50% - (var(--rf-door-p, 0) * 50%));
+	--rf-door-z: calc(50% + (var(--rf-door-p, 0) * 50%));
+	clip-path: polygon(0 0, var(--rf-door-a) 0, var(--rf-door-a) 100%, var(--rf-door-z) 100%, var(--rf-door-z) 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.rf-doors .rf-door--circle.is-opening {
+	clip-path: circle(calc((1 - var(--rf-door-p, 0)) * var(--rf-door-r, 75vmax)) at 50% var(--rf-door-oy, 50%));
+}
+
+.rf-doors .rf-door--fade {
+	opacity: calc(1 - var(--rf-door-p, 0));
+}
+
+// Two sides of a cube as wide as the screen, turning about its middle. It steps back while it turns (its edge would
+// come out of the screen).
+.rf-doors .rf-door--cube.is-opening {
+	--rf-door-back: calc((var(--rf-door-w, 100vw) * -0.5) - (sin(var(--rf-door-p, 0) * 180deg) * var(--rf-door-w, 100vw) * 0.24));
+	transform-origin: 50% var(--rf-door-oy, 50%);
+	transform: perspective(calc(var(--rf-door-w, 100vw) * 1.72)) translateZ(var(--rf-door-back)) rotateY(calc(var(--rf-door-p, 0) * -90deg)) translateZ(calc(var(--rf-door-w, 100vw) * 0.5));
+	backface-visibility: hidden;
+}
+
+.rf-doors .rf-door--incoming.is-arriving[data-rf-door-in="cube"] {
+	--rf-door-back: calc((var(--rf-door-w, 100vw) * -0.5) - (sin(var(--rf-door-in, 0) * 180deg) * var(--rf-door-w, 100vw) * 0.24));
+	transform-origin: 50% var(--rf-door-oy, 50%);
+	transform: perspective(calc(var(--rf-door-w, 100vw) * 1.72)) translateZ(var(--rf-door-back)) rotateY(calc(var(--rf-door-in, 0) * 90deg)) translateZ(calc(var(--rf-door-w, 100vw) * 0.5));
+	backface-visibility: hidden;
+	filter: brightness(calc(1 - (var(--rf-door-in, 0) * 0.35)));
+}
+
 .rf-doors .rf-door--push {
-	transform-origin: 50% 40%;
+	transform-origin: 50% var(--rf-door-oy, 40%);
 	transform: scale(calc(1 - (var(--rf-door-p, 0) * 0.18)));
 	border-radius: calc(var(--rf-door-p, 0) * 28px);
 }
@@ -714,6 +761,7 @@ html.rf-hp-on body {
 // The camera moves through it: titles grow past the viewer (most), the rest a little; it fades to the next one.
 // The title rushes past still sharp; blur and fade start later (from 30% and 40% of the way), as a camera would.
 .rf-doors .rf-door--zoom {
+	transform-origin: 50% var(--rf-door-oy, 50%);
 	transform: scale(calc(1 + (var(--rf-door-p, 0) * 0.15)));
 	opacity: calc(1 - max(0, (var(--rf-door-p, 0) - 0.3) / 0.7));
 	--rf-door-blur: max(0, (var(--rf-door-p, 0) - 0.4) / 0.6);
@@ -725,6 +773,7 @@ html.rf-hp-on body {
 
 // The reverse: it falls away into the distance, titles shrinking most.
 .rf-doors .rf-door--zoom-out {
+	transform-origin: 50% var(--rf-door-oy, 50%);
 	transform: scale(calc(1 - (var(--rf-door-p, 0) * 0.3)));
 	opacity: calc(1 - var(--rf-door-p, 0));
 	--rf-door-blur: var(--rf-door-p, 0);
@@ -743,17 +792,27 @@ html.rf-hp-on body {
 	scale: calc(1 + (var(--rf-door-in, 0) * 0.45));
 }
 
+.rf-doors .rf-door--incoming.is-arriving:not([data-rf-door-in="cube"]) {
+	transform-origin: 50% var(--rf-door-oy, 50%);
+}
+
+// Rounded Corners: they round in the first third of the way. What is on it is cut to them too.
+.rf-doors .rf-door--corners.is-opening {
+	border-radius: calc(min(1, var(--rf-door-p, 0) * 3) * var(--rf-door-corners, 0px));
+	overflow: clip;
+}
+
 // One filter for all: the shade as it goes, the blur of a zoom leaving, the focus of the one coming in.
-.rf-doors :is(.rf-door--moves, .rf-door--incoming) {
+.rf-doors :is(.rf-door--moves, .rf-door--incoming):where(:not(.is-arriving[data-rf-door-in="cube"])) {
 	filter: brightness(var(--rf-door-b, 1)) blur(calc((var(--rf-door-blur, 0) + var(--rf-door-in, 0)) * 14px));
 }
 
 .rf-doors .rf-door--shade {
-	--rf-door-b: calc(1 - (var(--rf-door-p, 0) * 0.45));
+	--rf-door-b: calc(1 - (var(--rf-door-p, 0) * var(--rf-door-shade, 0.45)));
 }
 
 // A door or a page that opens casts a shadow on what it shows.
-.rf-doors :is(.rf-door--left, .rf-door--right, .rf-door--book).is-opening {
+.rf-doors :is(.rf-door--left, .rf-door--right, .rf-door--book, .rf-door--lift).is-opening {
 	box-shadow: 0 0 calc(var(--rf-door-p, 0) * 60px) rgba(0, 0, 0, calc(var(--rf-door-p, 0) * 0.35));
 }
 
@@ -763,8 +822,13 @@ html.rf-hp-on body {
 }
 
 // Gone (fully open, turned, slid away or covered): out of the way.
-.rf-doors .rf-door.is-open {
+.rf-doors .rf-door:is(.is-open, .is-later) {
 	visibility: hidden;
+}
+
+// The editor plays an effect: the page alone, without the editing outlines.
+.rf-doors-playing :is(.refraction-element-overlay, .refraction-add-section, .refraction-empty-view) {
+	visibility: hidden !important;
 }
 
 // ---- Phone Showcase (widgets/phone-showcase.php, phone-showcase.js): steps beside a device showing each step's screen.

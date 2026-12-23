@@ -45,7 +45,7 @@ class Pure_Interaction_Settings {
 			'color' => self::color( $kit['rf_cursor_color'] ?? '', 'blend' === $style ? '#ffffff' : '#111111' ),
 			'size' => (int) self::number( $kit['rf_cursor_size'] ?? '', 16, 80, 36 ),
 			'hide' => 'yes' === ( $kit['rf_cursor_hide_system'] ?? '' ),
-			'links' => 'no' !== ( $kit['rf_cursor_links'] ?? 'yes' ),
+			'links' => self::switched_on( $kit, 'rf_cursor_links' ),
 			'ease' => round( self::number( $kit['rf_cursor_ease'] ?? '', 0.05, 1, 0.2 ), 2 ),
 			'click' => in_array( $kit['rf_cursor_click'] ?? '', self::CLICKS, true ) ? $kit['rf_cursor_click'] : 'shrink',
 			'stretch' => 'yes' === ( $kit['rf_cursor_stretch'] ?? '' ),
@@ -115,17 +115,25 @@ class Pure_Interaction_Settings {
 			'mode' => $mode,
 			'speed' => (int) self::number( $settings['rf_hp_speed'] ?? '', 200, 2500, 'book' === $mode ? 1100 : 900 ),
 			'depth' => (int) self::number( $settings['rf_hp_depth'] ?? '', 0, 100, 30 ),
-			'arrows' => 'no' !== ( $settings['rf_hp_arrows'] ?? 'yes' ),
+			'arrows' => self::switched_on( $settings, 'rf_hp_arrows' ),
 			'counter' => $pick( 'rf_hp_counter', self::PAGE_COUNTERS, 'number' ),
 			'prefix' => function_exists( 'mb_substr' ) ? mb_substr( $prefix, 0, 4 ) : substr( $prefix, 0, 4 ),
-			'progress' => 'no' !== ( $settings['rf_hp_progress'] ?? 'yes' ),
+			'progress' => self::switched_on( $settings, 'rf_hp_progress' ),
 			'loop' => 'yes' === ( $settings['rf_hp_loop'] ?? '' ),
 			'phone' => $pick( 'rf_hp_phone', self::PAGE_PHONE, 'rotate' ),
 			'header' => 'yes' === ( $settings['rf_hp_header'] ?? '' ),
 		];
 	}
 
-	const SCROLL_EFFECTS = [ 'left', 'right', 'push', 'slide', 'book', 'zoom', 'zoom-out' ];
+	const SCROLL_EFFECTS = [ 'slide', 'slide-right', 'lift', 'push', 'cover-left', 'cover-right', 'left', 'right', 'split', 'book', 'cube', 'zoom', 'zoom-out', 'fade', 'circle' ];
+
+	/** How the effect follows the scroll. */
+	const SCROLL_EFFECT_EASES = [ 'even', 'gentle', 'quick' ];
+
+	/** A switch that is on until it is turned off: the panel saves '' for off (older data may hold 'no'). */
+	private static function switched_on( array $settings, string $key ): bool {
+		return 'yes' === ( $settings[ $key ] ?? 'yes' );
+	}
 
 	/**
 	 * A container's scrolling effect (Container > Layout > Scrolling Effect): how it leaves the screen as the page
@@ -138,12 +146,19 @@ class Pure_Interaction_Settings {
 			return [];
 		}
 
+		$corners = $settings['rf_door_corners'] ?? '';
+		$corners = is_array( $corners ) ? ( $corners['size'] ?? '' ) : $corners;
+
 		return [
 			'fx' => $fx,
 			'angle' => (int) self::number( $settings['rf_door_angle'] ?? '', 30, 120, 100 ),
-			'shade' => 'no' !== ( $settings['rf_door_shade'] ?? 'yes' ),
-			'phones' => 'no' !== ( $settings['rf_door_phones'] ?? 'yes' ),
+			'shade' => self::switched_on( $settings, 'rf_door_shade' ) ? (int) self::number( $settings['rf_door_shade_strength'] ?? '', 0, 100, 45 ) : 0,
+			'phones' => self::switched_on( $settings, 'rf_door_phones' ),
 			'depth' => (int) self::number( $settings['rf_door_depth'] ?? '', 0, 100, 30 ),
+			'hold' => round( self::number( $settings['rf_door_hold'] ?? '', 0, 2, 0 ), 2 ),
+			'length' => round( self::number( $settings['rf_door_length'] ?? '', 1, 3, 1 ), 2 ),
+			'ease' => in_array( $settings['rf_door_ease'] ?? '', self::SCROLL_EFFECT_EASES, true ) ? $settings['rf_door_ease'] : 'even',
+			'corners' => is_numeric( $corners ) ? (int) max( 0, min( 120, (float) $corners ) ) : null,
 		];
 	}
 

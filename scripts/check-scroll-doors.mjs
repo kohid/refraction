@@ -139,7 +139,7 @@ async function main() {
 
 	try {
 		const doors = page( 'Doors', sections(), {} );
-		const noPhones = page( 'Doors not on phones', sections( { rf_door_phones: 'no' } ), {} );
+		const noPhones = page( 'Doors not on phones', sections( { rf_door_phones: '' } ), {} );
 		const both = page( 'Doors and side pages', sections(), { rf_hp: 'slide' } );
 		const zoomSection = ( id, color, door, title ) => ( { ...section( id, 100, color, door ? { rf_door: door } : {}, title ), elements: [ w( `t${ id }`, 'heading', { title, header_size: 'h2' } ), w( `x${ id }`, 'text-editor', { editor: '<p>A rentable creative studio.</p>' } ) ] } );
 		const zoom = page( 'Zoom', [ zoomSection( 'z1', '#2B2118', 'zoom', 'The art of life' ), zoomSection( 'z2', '#1E2A24', 'zoom-out', 'The art of god' ), zoomSection( 'z3', '#3A2A1E', '', 'A walk in nature' ) ], {} );
@@ -188,7 +188,7 @@ async function main() {
 		const sl = await d.evaluate( () => {
 			const r = ( id ) => document.querySelector( `[data-id="${ id }"]` ).getBoundingClientRect();
 			const layer = ( id ) => Math.round( r( id ).left - r( id.slice( 0, 2 ).replace( 'h', 's' ) ).left );
-			const home = r( 's6' ); // The last one does not move: where a container sits, and how wide
+			const home = document.querySelector( '.rf-doors-stage' ).getBoundingClientRect(); // Where a container sits, and how wide
 			return { home: [ Math.round( home.left ), Math.round( home.width ) ], s4: [ Math.round( r( 's4' ).left ), Math.round( r( 's4' ).top ) ], s5: [ Math.round( r( 's5' ).left ), Math.round( r( 's5' ).top ) ], layers: [ document.querySelectorAll( '[data-id="s4"] [data-rf-door-layer]' ).length, document.querySelectorAll( '[data-id="s5"] [data-rf-door-layer]' ).length ], offsets: [ layer( 'h4a' ), layer( 'h4b' ) ], sideways: document.documentElement.scrollWidth > window.innerWidth };
 		} );
 		const slideRight = await hit( d, 1200, 400 );
@@ -297,9 +297,9 @@ async function main() {
 		await sleep( 3000 );
 		const ed = await e.frame( { name: 'refraction-preview-iframe' } ).evaluate( () => document.documentElement.classList.contains( 'rf-doors' ) );
 		const controls = await e.evaluate( () => {
-			const c = window.refraction.config.elements?.container?.controls || {}; return { page: Object.keys( window.refraction.documents.getCurrent().config.settings.controls ).filter( ( k ) => k.startsWith( 'rf_doors' ) ), tab: c.rf_door?.tab, options: Object.keys( c.rf_door?.options || {} ), more: [ 'rf_door_angle', 'rf_door_depth', 'rf_door_shade', 'rf_door_phones' ].every( ( k ) => c[ k ] ) };
+			const c = window.refraction.config.elements?.container?.controls || {}; return { page: Object.keys( window.refraction.documents.getCurrent().config.settings.controls ).filter( ( k ) => k.startsWith( 'rf_doors' ) ), tab: c.rf_door?.tab, options: Object.values( c.rf_door?.groups || {} ).flatMap( ( g ) => ( g.options ? Object.keys( g.options ) : [ '' ] ) ), more: [ 'rf_door_angle', 'rf_door_depth', 'rf_door_shade', 'rf_door_phones' ].every( ( k ) => c[ k ] ) };
 		} );
-		check( 'editor', 'a plain page in the editor; the choice is in the container\'s Layout tab (no longer in Page Settings)', ! ed && 0 === controls.page.length && 'layout' === controls.tab && ',left,right,push,slide,book,zoom,zoom-out' === controls.options.join() && controls.more, JSON.stringify( [ ed, controls ] ) );
+		check( 'editor', 'a plain page in the editor; the choice is in the container\'s Layout tab (no longer in Page Settings)', ! ed && 0 === controls.page.length && 'layout' === controls.tab && ',slide,slide-right,lift,push,cover-left,cover-right,left,right,split,book,cube,zoom,zoom-out,fade,circle' === controls.options.join() && controls.more, JSON.stringify( [ ed, controls ] ) );
 		await ectx.close();
 
 		check( 'console', 'no JavaScript errors', 0 === errors.length, errors.slice( 0, 5 ).join( ' | ' ) );

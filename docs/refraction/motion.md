@@ -56,8 +56,11 @@ Page Settings (the cog) > **Scrolling**, on pages, posts and landing pages. Sect
 - **Smooth (eased)**: the wheel moves the page with easing (**Smoothness** 1 quick to 10 slow); the keyboard, scrollbar, links and find still work and the smoothing continues from there.
 - **Snap to sections**: the browser's own CSS scroll snapping, **when near a section** or **always**.
 - **Space for a fixed header** offsets every stop. Elements that scroll by themselves (a map, a code box) keep the wheel. Touch screens: off unless **Also on phones and tablets**; then "one section per scroll" uses the browser's snapping and "smooth" stays native.
-- Runs only on the site (never in the editor or its preview) and is off for reduced motion. `Pure_Page_Scroll_Settings` clamps the settings into `window.refractionPageScroll`; `page-scroll.js` is enqueued only on pages that use it.
-- Browser check: `node scripts/check-page-scroll.mjs --site DIR --port N`.
+- Since 0.204.0-foundation.4: **How far one turn goes** and **Links and keys glide too** (smooth; links on the page also with one section per scroll); section dots also with Snap, as **dots, lines, numbers or dots with names**, on either side, with their own colors; a **Progress line** at the top or bottom with any kind of scrolling (also Normal, phones and reduced motion). A locked page (an open popup) stays still.
+- With containers that have a Scrolling Effect (`scroll-doors.md`) every stop is the container's place in the page's flow (`data-rf-door-top`), not where it is on the screen; Snap uses invisible marks at those places.
+- **Edit Mode** (`page-scroll-editor.js`): the dots and the line show at once; **Try It Here** lets the canvas scroll as on the site, with the containers' effects, until Stop, Escape or an edit.
+- On the site it is off for reduced motion (the line stays). `Pure_Page_Scroll_Settings` clamps the settings into `window.refractionPageScroll`; `page-scroll.js` is enqueued only on pages that use it.
+- Browser check: `node scripts/check-page-scroll.mjs --site DIR --port N`; with containers' effects and in Edit Mode: `node scripts/check-scroll-effects.mjs`.
 
 ## Sticky
 

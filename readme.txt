@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.204.0-foundation.3
+Stable tag: 0.204.0-foundation.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,14 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.204.0-foundation.4 =
+* Container, Scrolling Effect: eight new ways to leave the screen: Slides to the right as the next comes in, Lifts away, Stays as the next slides over from the right or the left, Parts in the middle like curtains, Turns like a cube, Fades into the next, Closes to a circle.
+* Container, Scrolling Effect: choose how long it stays first, how long the effect takes, its movement, how strong the shade is and how round its corners get.
+* Container, Scrolling Effect: the effect plays in Edit Mode as soon as it is chosen, and again with Play.
+* Page Settings, Scrolling: a progress line, section dots as dots, lines, numbers or names on either side with their own colors, how far one turn of the wheel goes, and links and keys that glide too. Try It Here lets the page scroll in Edit Mode as on the site.
+* Fixed: "Shade As It Goes" and "Also On Phones" (Scrolling Effect), the arrows and progress line of Pages Side By Side and the site cursor's links could not be turned off.
+* Fixed: "One section per scroll" and "Snap to sections" stopped at the wrong places when containers have a Scrolling Effect. Smooth scrolling no longer moves the page behind an open popup.
 
 = 0.204.0-foundation.3 =
 * New widget: Blog Posts. Seven layouts chosen from pictures: Cards, Lead story, Picture tiles, Mosaic, List, Headlines (the picture follows the pointer) and Timeline (by month or year). Each has its own arrangement for tablets and phones, with a row to swipe where it fits.

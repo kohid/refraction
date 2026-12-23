@@ -390,7 +390,8 @@ async function headerChecks( browser, label, who ) {
 
 async function openEditor( admin, id ) {
 	await admin.page.goto( `${ BASE }/wp-admin/post.php?post=${ id }&action=refraction` );
-	await admin.page.waitForSelector( '#refraction-panel', { timeout: 90000 } );
+	// In the page, not "visible": Structure opens docked in its place (one panel at a time) until something is selected.
+	await admin.page.waitForSelector( '#refraction-panel', { state: 'attached', timeout: 90000 } );
 	await admin.page.waitForFunction( () => window.refraction?.documents?.getCurrent?.()?.container?.children?.length > 0, null, { timeout: 90000 } );
 	await admin.page.waitForSelector( '#refraction-preview-iframe', { timeout: 30000 } );
 	await sleep( 2000 );

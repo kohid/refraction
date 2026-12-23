@@ -64,6 +64,7 @@ class Module extends BaseModule {
 		wp_register_script( 'refraction-pages', REFRACTION_ASSETS_URL . 'js/pages-frontend' . $min . '.js', [], REFRACTION_VERSION, true );
 		wp_register_script( 'refraction-phone-showcase', REFRACTION_ASSETS_URL . 'js/phone-showcase-frontend' . $min . '.js', [], REFRACTION_VERSION, true );
 		wp_register_script( 'refraction-doors', REFRACTION_ASSETS_URL . 'js/doors-frontend' . $min . '.js', [], REFRACTION_VERSION, true );
+		wp_register_script( 'refraction-doors-editor', REFRACTION_ASSETS_URL . 'js/doors-editor' . $min . '.js', [ 'refraction-doors', 'refraction-anime' ], REFRACTION_VERSION, true );
 		wp_register_style( 'refraction-interactions', REFRACTION_ASSETS_URL . 'css/modules/interactions/frontend' . $min . '.css', [], REFRACTION_VERSION );
 	}
 
@@ -72,6 +73,11 @@ class Module extends BaseModule {
 		$this->register_assets();
 		wp_enqueue_script( 'refraction-marquee' );
 		wp_enqueue_script( 'refraction-phone-showcase' );
+		wp_enqueue_script( 'refraction-doors-editor' );
+		wp_localize_script( 'refraction-doors-editor', 'refractionDoorsText', [
+			'last' => esc_html__( 'This is the page\'s last container: it always stays. Add a container after it to see the effect.', 'refraction' ),
+			'reduced' => esc_html__( 'Your computer asks for reduced motion, so the effect does not play here.', 'refraction' ),
+		] );
 		wp_enqueue_style( 'refraction-interactions' );
 	}
 
@@ -336,29 +342,70 @@ class Module extends BaseModule {
 
 	/** Container > Layout > Scrolling Effect: how a top-level container leaves the screen as the page scrolls down. */
 	public function register_scroll_effect_controls( $element ) {
+		// Only the page's main containers take part. No rendering: the site prints the settings, the editor's preview
+		// plays the effect from them (doors-editor.js).
+		$main = [ 'hide_in_inner' => true ];
+		$quiet = $main + [ 'render_type' => 'none' ];
 		$on = [ 'rf_door!' => '' ];
 
 		$element->start_controls_section( 'section_rf_scroll_effect', [
 			'label' => esc_html__( 'Scrolling Effect', 'refraction' ),
 			'tab' => Controls_Manager::TAB_LAYOUT,
-		] );
+		] + $main );
 
 		$element->add_control( 'rf_door', [
 			'label' => esc_html__( 'When The Page Scrolls Past', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
+			'label_block' => true,
 			'default' => '',
-			'options' => [
+			'groups' => [
 				'' => esc_html__( 'Scrolls away as usual', 'refraction' ),
-				'left' => esc_html__( 'Opens like a door to the left', 'refraction' ),
-				'right' => esc_html__( 'Opens like a door to the right', 'refraction' ),
-				'push' => esc_html__( 'Sinks back as the next slides over it', 'refraction' ),
-				'slide' => esc_html__( 'Slides to the left as the next comes in', 'refraction' ),
-				'book' => esc_html__( 'Turns over like a book page', 'refraction' ),
-				'zoom' => esc_html__( 'Zooms through into the next (its titles grow past you, the next comes into focus)', 'refraction' ),
-				'zoom-out' => esc_html__( 'Falls away into the distance (the next comes in from close up)', 'refraction' ),
+				'slide' => [
+					'label' => esc_html__( 'Slide', 'refraction' ),
+					'options' => [
+						'slide' => esc_html__( 'Slides to the left as the next comes in', 'refraction' ),
+						'slide-right' => esc_html__( 'Slides to the right as the next comes in', 'refraction' ),
+						'lift' => esc_html__( 'Lifts away, the next is behind it', 'refraction' ),
+					],
+				],
+				'cover' => [
+					'label' => esc_html__( 'The next covers it', 'refraction' ),
+					'options' => [
+						'push' => esc_html__( 'Sinks back as the next slides over it', 'refraction' ),
+						'cover-left' => esc_html__( 'Stays as the next slides over from the right', 'refraction' ),
+						'cover-right' => esc_html__( 'Stays as the next slides over from the left', 'refraction' ),
+					],
+				],
+				'open' => [
+					'label' => esc_html__( 'Open and turn', 'refraction' ),
+					'options' => [
+						'left' => esc_html__( 'Opens like a door to the left', 'refraction' ),
+						'right' => esc_html__( 'Opens like a door to the right', 'refraction' ),
+						'split' => esc_html__( 'Parts in the middle like curtains', 'refraction' ),
+						'book' => esc_html__( 'Turns over like a book page', 'refraction' ),
+						'cube' => esc_html__( 'Turns like a cube to the next side', 'refraction' ),
+					],
+				],
+				'fade' => [
+					'label' => esc_html__( 'Zoom and fade', 'refraction' ),
+					'options' => [
+						'zoom' => esc_html__( 'Zooms through into the next', 'refraction' ),
+						'zoom-out' => esc_html__( 'Falls away into the distance', 'refraction' ),
+						'fade' => esc_html__( 'Fades into the next', 'refraction' ),
+						'circle' => esc_html__( 'Closes to a circle, the next around it', 'refraction' ),
+					],
+				],
 			],
-			'description' => esc_html__( 'For a container at the top level of the page: it stays on the screen while the next one comes, then leaves this way over one screen of scrolling (the next one waits behind it, or slides over or in). Mix them: one container a door, the next a book page... The page\'s last container always stays. On the site; the editor shows them one under another.', 'refraction' ),
-		] );
+			'description' => esc_html__( 'It stays on the screen, then leaves this way as you scroll. Best on containers as tall as the screen. The page\'s last container always stays.', 'refraction' ),
+		] + $quiet );
+
+		$element->add_control( 'rf_door_play', [
+			'type' => Controls_Manager::BUTTON,
+			'label' => esc_html__( 'See It Here', 'refraction' ),
+			'text' => esc_html__( 'Play', 'refraction' ),
+			'event' => 'refraction:scrollEffect:play',
+			'condition' => $on,
+		] + $quiet );
 
 		$element->add_control( 'rf_door_angle', [
 			'label' => esc_html__( 'How Far It Opens', 'refraction' ) . ' (deg)',
@@ -366,16 +413,53 @@ class Module extends BaseModule {
 			'range' => [ 'px' => [ 'min' => 30, 'max' => 120 ] ],
 			'default' => [ 'size' => 100 ],
 			'condition' => [ 'rf_door' => [ 'left', 'right' ] ],
-		] );
+		] + $quiet );
 
 		$element->add_control( 'rf_door_depth', [
 			'label' => esc_html__( 'Parallax Depth', 'refraction' ) . ' (%)',
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 0, 'max' => 100 ] ],
 			'default' => [ 'size' => 30 ],
-			'description' => esc_html__( 'While it slides out (and the next one in), what is on it moves as layers at different speeds. 0: as one piece. An element\'s own depth: Advanced > Interactions > Depth When Pages Slide.', 'refraction' ),
-			'condition' => [ 'rf_door' => 'slide' ],
-		] );
+			'description' => esc_html__( 'What is on it moves as layers at different speeds. 0: as one piece. An element\'s own depth: Advanced > Interactions > Depth When Pages Slide.', 'refraction' ),
+			'condition' => [ 'rf_door' => [ 'slide', 'slide-right' ] ],
+		] + $quiet );
+
+		$element->add_control( 'rf_door_hold', [
+			'label' => esc_html__( 'Stays First (screens)', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 2, 'step' => 0.25 ] ],
+			'default' => [ 'size' => 0 ],
+			'description' => esc_html__( 'How much scrolling it stands still for before it leaves, so it can be read.', 'refraction' ),
+			'condition' => $on,
+		] + $quiet );
+
+		$element->add_control( 'rf_door_length', [
+			'label' => esc_html__( 'Takes (screens)', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 1, 'max' => 3, 'step' => 0.25 ] ],
+			'default' => [ 'size' => 1 ],
+			'description' => esc_html__( 'How much scrolling the effect lasts. More is slower.', 'refraction' ),
+			'condition' => $on,
+		] + $quiet );
+
+		$element->add_control( 'rf_door_ease', [
+			'label' => esc_html__( 'Movement', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'even',
+			'options' => [
+				'even' => esc_html__( 'Even', 'refraction' ),
+				'gentle' => esc_html__( 'Gentle start and end', 'refraction' ),
+				'quick' => esc_html__( 'Quick start', 'refraction' ),
+			],
+			'condition' => $on,
+		] + $quiet );
+
+		$element->add_control( 'rf_door_corners', [
+			'label' => esc_html__( 'Rounds Its Corners', 'refraction' ) . ' (px)',
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 120 ] ],
+			'condition' => [ 'rf_door!' => [ '', 'split', 'circle' ] ],
+		] + $quiet );
 
 		$element->add_control( 'rf_door_shade', [
 			'label' => esc_html__( 'Shade As It Goes', 'refraction' ),
@@ -383,7 +467,15 @@ class Module extends BaseModule {
 			'default' => 'yes',
 			'return_value' => 'yes',
 			'condition' => $on,
-		] );
+		] + $quiet );
+
+		$element->add_control( 'rf_door_shade_strength', [
+			'label' => esc_html__( 'Shade Strength', 'refraction' ) . ' (%)',
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 100 ] ],
+			'default' => [ 'size' => 45 ],
+			'condition' => $on + [ 'rf_door_shade' => 'yes' ],
+		] + $quiet );
 
 		$element->add_control( 'rf_door_phones', [
 			'label' => esc_html__( 'Also On Phones', 'refraction' ),
@@ -391,7 +483,7 @@ class Module extends BaseModule {
 			'default' => 'yes',
 			'return_value' => 'yes',
 			'condition' => $on,
-		] );
+		] + $quiet );
 
 		$element->end_controls_section();
 	}

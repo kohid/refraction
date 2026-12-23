@@ -289,47 +289,254 @@ html.rf-page-snap--mandatory {
 	scroll-snap-align: start;
 }
 
-// One dot per section, at the right edge; the current one is filled.
+// Places to snap to for containers that stick (Scrolling Effect).
+.rf-page-marks {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 1px;
+	height: 0;
+	visibility: hidden;
+	pointer-events: none;
+
+	i {
+		position: absolute;
+		left: 0;
+		width: 1px;
+		scroll-snap-align: start;
+	}
+}
+
+// One dot per section, at the side; the current one is filled.
 .rf-page-dots {
+	--rf-dot: var(--rf-dots, rgba(255, 255, 255, 0.85));
+	--rf-dot-on: var(--rf-dots-active, #fff);
+
 	position: fixed;
 	top: 50%;
 	right: 18px;
 	z-index: 9990;
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
-	padding: 8px 6px;
+	padding: 5px 0;
 	border-radius: 999px;
-	background: rgba(20, 20, 24, 0.35);
+	background: var(--rf-dots-bg, rgba(20, 20, 24, 0.35));
 	transform: translateY(-50%);
 
+	// The button is larger than its dot: easy to hit with a finger.
 	button {
-		width: 10px;
-		height: 10px;
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 24px;
+		height: 22px;
+		margin: 0;
 		padding: 0;
-		border: 2px solid rgba(255, 255, 255, 0.85);
-		border-radius: 50%;
-		background: transparent;
+		border: 0;
+		border-radius: 999px;
+		background: none;
+		box-shadow: none;
+		color: var(--rf-dot);
+		font-family: inherit;
+		font-size: 12px;
+		font-weight: 600;
+		line-height: 1;
 		cursor: pointer;
-		transition: background-color 0.2s ease, transform 0.2s ease;
 
-		&:hover {
+		&::before {
+			content: "";
+			box-sizing: border-box;
+			width: 10px;
+			height: 10px;
+			border: 2px solid var(--rf-dot);
+			border-radius: 50%;
+			transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, width 0.2s ease;
+		}
+
+		&:is(:hover, :focus) {
+			background: none;
+			color: var(--rf-dot-on);
+		}
+
+		&:hover::before {
 			transform: scale(1.2);
 		}
 
 		&:focus-visible {
-			outline: 2px solid #fff;
-			outline-offset: 3px;
+			outline: 2px solid var(--rf-dot-on);
+			outline-offset: -1px;
 		}
 
 		&[aria-current="true"] {
-			background: #fff;
+			color: var(--rf-dot-on);
+
+			&::before {
+				border-color: var(--rf-dot-on);
+				background: var(--rf-dot-on);
+			}
 		}
 	}
 }
 
+.rf-page-dots--left {
+	right: auto;
+	left: 18px;
+}
+
+.rf-page-dots--lines button {
+	width: 40px;
+	height: 18px;
+
+	&::before {
+		width: 16px;
+		height: 3px;
+		border: 0;
+		border-radius: 2px;
+		background: var(--rf-dot);
+	}
+
+	&:hover::before {
+		transform: none;
+		width: 22px;
+	}
+
+	&[aria-current="true"]::before {
+		width: 28px;
+	}
+}
+
+.rf-page-dots--numbers button {
+	width: 30px;
+	height: 28px;
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+
+	&::before {
+		content: none;
+	}
+
+	&[aria-current="true"] {
+		font-size: 17px;
+	}
+}
+
+// The name stands beside its dot: the current one's, and the one pointed at.
+.rf-page-dots--names button span {
+	position: absolute;
+	top: 50%;
+	right: calc(100% + 8px);
+	max-width: 240px;
+	padding: 6px 10px;
+	overflow: hidden;
+	border-radius: 6px;
+	background: var(--rf-dots-bg, rgba(20, 20, 24, 0.72));
+	color: var(--rf-dot-on);
+	font-size: 13px;
+	line-height: 1.2;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	opacity: 0;
+	transform: translateY(-50%);
+	transition: opacity 0.2s ease;
+	pointer-events: none;
+}
+
+.rf-page-dots--names.rf-page-dots--left button span {
+	right: auto;
+	left: calc(100% + 8px);
+}
+
+.rf-page-dots--names button:is(:hover, :focus-visible, [aria-current="true"]) span {
+	opacity: 1;
+}
+
+.rf-page-dots--names:has(button:hover) button[aria-current="true"]:not(:hover) span {
+	opacity: 0;
+}
+
 @media (max-width: 767px) {
 	.rf-page-dots {
-		right: 8px;
+		right: 6px;
+	}
+
+	.rf-page-dots--left {
+		right: auto;
+		left: 6px;
+	}
+
+	// A phone has no room for the names beside the text.
+	.rf-page-dots--names button span {
+		display: none;
+	}
+}
+
+// The reading line.
+.rf-page-line {
+	position: fixed;
+	right: 0;
+	left: 0;
+	z-index: 9991;
+	height: var(--rf-line-size, 4px);
+	background: var(--rf-line-bg, transparent);
+	pointer-events: none;
+
+	i {
+		display: block;
+		height: 100%;
+		background: var(--rf-line, var(--e-global-color-accent, #0d9488));
+		transform: scaleX(var(--rf-line-p, 0));
+		transform-origin: 0 50%;
+	}
+}
+
+.rtl .rf-page-line i {
+	transform-origin: 100% 50%;
+}
+
+.rf-page-line--top {
+	top: 0;
+}
+
+.rf-page-line--bottom {
+	bottom: 0;
+}
+
+@media (min-width: 601px) {
+	.admin-bar .rf-page-line--top {
+		top: var(--wp-admin--admin-bar--height, 32px);
+	}
+}
+
+// The editor, while the page's scrolling is tried out.
+.rf-page-trial {
+	position: fixed;
+	bottom: 20px;
+	left: 50%;
+	z-index: 99999;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 6px 6px 6px 16px;
+	border-radius: 999px;
+	background: #14161c;
+	color: #fff;
+	font: 500 13px/1.3 system-ui, sans-serif;
+	white-space: nowrap;
+	transform: translateX(-50%);
+
+	button {
+		margin: 0;
+		padding: 8px 16px;
+		border: 0;
+		border-radius: 999px;
+		background: #fff;
+		color: #14161c;
+		font: inherit;
+		cursor: pointer;
+
+		&:is(:hover, :focus) {
+			background: #dfe3ea;
+			color: #14161c;
+		}
 	}
 }

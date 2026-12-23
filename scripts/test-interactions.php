@@ -73,13 +73,23 @@ check( 'pages phone unknown', S::pages( [ 'rf_hp' => 'book', 'rf_hp_phone' => 't
 check( 'pages keep the header', S::pages( [ 'rf_hp' => 'slide', 'rf_hp_header' => 'yes' ] )['header'], true );
 check( 'scroll effect off', S::scroll_effect( [] ), [] );
 check( 'scroll effect unknown', S::scroll_effect( [ 'rf_door' => 'revolving' ] ), [] );
-check( 'scroll effect door defaults', S::scroll_effect( [ 'rf_door' => 'left' ] ), [ 'fx' => 'left', 'angle' => 100, 'shade' => true, 'phones' => true, 'depth' => 30 ] );
+check( 'scroll effect door defaults', S::scroll_effect( [ 'rf_door' => 'left' ] ), [ 'fx' => 'left', 'angle' => 100, 'shade' => 45, 'phones' => true, 'depth' => 30, 'hold' => 0.0, 'length' => 1.0, 'ease' => 'even', 'corners' => null ] );
 check( 'scroll effect angle clamped', S::scroll_effect( [ 'rf_door' => 'right', 'rf_door_angle' => [ 'size' => 400 ] ] )['angle'], 120 );
 check( 'scroll effect slide depth clamped', S::scroll_effect( [ 'rf_door' => 'slide', 'rf_door_depth' => [ 'size' => 300 ] ] )['depth'], 100 );
-check( 'scroll effect book, no shade, not on phones', S::scroll_effect( [ 'rf_door' => 'book', 'rf_door_shade' => 'no', 'rf_door_phones' => 'no' ] ), [ 'fx' => 'book', 'angle' => 100, 'shade' => false, 'phones' => false, 'depth' => 30 ] );
+check( 'scroll effect book, no shade, not on phones', S::scroll_effect( [ 'rf_door' => 'book', 'rf_door_shade' => 'no', 'rf_door_phones' => 'no' ] ), [ 'fx' => 'book', 'angle' => 100, 'shade' => 0, 'phones' => false, 'depth' => 30, 'hold' => 0.0, 'length' => 1.0, 'ease' => 'even', 'corners' => null ] );
 check( 'scroll effect push', S::scroll_effect( [ 'rf_door' => 'push' ] )['fx'], 'push' );
 check( 'scroll effect zoom', S::scroll_effect( [ 'rf_door' => 'zoom' ] )['fx'], 'zoom' );
 check( 'scroll effect zoom out', S::scroll_effect( [ 'rf_door' => 'zoom-out' ] )['fx'], 'zoom-out' );
+foreach ( [ 'slide-right', 'lift', 'cover-left', 'cover-right', 'split', 'cube', 'fade', 'circle' ] as $fx ) {
+	check( "scroll effect $fx", S::scroll_effect( [ 'rf_door' => $fx ] )['fx'], $fx );
+}
+// A switch turned off in the panel saves an empty value, not "no".
+$off = S::scroll_effect( [ 'rf_door' => 'slide', 'rf_door_shade' => '', 'rf_door_phones' => '' ] );
+check( 'scroll effect: shade and phones turned off in the panel', [ $off['shade'], $off['phones'] ], [ 0, false ] );
+$more = S::scroll_effect( [ 'rf_door' => 'push', 'rf_door_shade_strength' => [ 'size' => 80 ], 'rf_door_hold' => [ 'size' => 9 ], 'rf_door_length' => [ 'size' => 0.2 ], 'rf_door_ease' => 'gentle', 'rf_door_corners' => [ 'size' => 40 ] ] );
+check( 'scroll effect: strength, stay, length, movement, corners', [ $more['shade'], $more['hold'], $more['length'], $more['ease'], $more['corners'] ], [ 80, 2.0, 1.0, 'gentle', 40 ] );
+check( 'scroll effect: unknown movement', S::scroll_effect( [ 'rf_door' => 'push', 'rf_door_ease' => 'bounce' ] )['ease'], 'even' );
+check( 'pages: arrows and progress turned off in the panel', [ S::pages( [ 'rf_hp' => 'slide', 'rf_hp_arrows' => '', 'rf_hp_progress' => '' ] )['arrows'], S::pages( [ 'rf_hp' => 'slide', 'rf_hp_progress' => '' ] )['progress'] ], [ false, false ] );
 check( 'depth automatic', S::page_depth( [] ), null );
 check( 'depth set', S::page_depth( [ 'rf_hp_depth_own' => [ 'size' => 0.75 ] ] ), 0.75 );
 check( 'depth clamped', S::page_depth( [ 'rf_hp_depth_own' => [ 'size' => 9 ] ] ), 2.0 );
