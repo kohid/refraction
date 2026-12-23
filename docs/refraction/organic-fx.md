@@ -57,6 +57,12 @@ Modelled on Framify's Organic Shape panel, written for Refraction.
   reduced motion. Blob Trigger (Continuous loop / On hover / Once when scrolled into view, `rf-blob-trigger-*`) pauses
   or plays its CSS motion; "once" plays two alternate iterations after the script adds `rf-ofx-inview`.
 
+## On the whole page (0.204.0-foundation.8)
+
+Floating Shapes and Floating Text are also in Page Settings > Style, for pages, posts and landing pages: the same sections
+(`$page` in `floating_shapes_section()` / `floating_text_section()`), drawn into the fixed page layer of `live-background.md`
+("The whole page") by `buildPage()`. A word on a full page takes the least covered spot when no spot is free.
+
 ## How it works
 
 - **Masks are static CSS.** `classes/pure-organic.php` draws every built-in shape (seeded blobs, Catmull-Rom smoothing

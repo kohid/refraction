@@ -2,13 +2,22 @@
 
 Module `modules/live-background` (0.204.0-foundation.6). Style > Live Background on **every container**: moving colors
 between the container's own background (color, gradient, picture, video, slideshow) and its content. No 3D file, no
-library: small shaders written for this, about 24 KB, loaded only on pages that use it.
+library: small shaders written for this, about 53 KB (17 KB sent, compressed), loaded only on pages that use it.
+Since 0.204.0-foundation.8 also behind **the whole page**: Page Settings > Style (see below).
 
 ## Settings
 
 - **Look** (`rf_live`): Soft Colors, Silk, Fog, Waves, Particles, Cherry Blossom (`petals`), Snowflakes
   (`snow`; both 0.204.0-foundation.7), Map Lines, Northern Lights, Drops. Click the chosen one
   again to remove it. Soft Colors and Silk fill the container; the others let its background show through.
+  0.204.0-foundation.8 added 21, in `effects.js` (ideas from the owner's reference page, aidesigner.ai/backgrounds; the
+  shaders are our own): `fluted` Fluted Glass, `riso` Riso Dither, `shimmer` Noise Shimmer, `dots` Dot Grid Wave, `smoke`
+  Fluid Smoke, `rays` Light Rays, `holo` Holo Foil, `halftone` Halftone, `caustics` Caustics, `aurora` Aurora Flow, `folds`
+  Silk Waves, `metal` Liquid Metal, `heatmap` Heatmap, `glass` Liquid Glass, `mesh` Mesh Gradient, `stars` Starfield, `bokeh`
+  Bokeh Dust, `orbs` Glow Orbs, `ascii` ASCII Plasma, `pixels` Pixel Grid, `topo` Topo Lines. The picker shows all 31 in four
+  groups with their names, and scrolls.
+- **Ground** (`rf_live_ground`; the 21 where it makes sense): filled with the first color (default), or see-through, so only
+  the dots, lines or lights lie over the background. **Light Comes From** (`rf_live_from`, Light Rays).
 - **Colors** (`rf_live_palette`): the look's own (default, written in `frontend.scss`: pinks for petals, ice
   blue to white for snow, Lagoon for the rest), nine sets, "Your site's global colors", or "My own colors" (`rf_live_c1` to `c4`, dark
   to light; global colors work).
@@ -28,15 +37,30 @@ library: small shaders written for this, about 24 KB, loaded only on pages that 
 - It runs only while on the screen. A slow device gets fewer pixels, then a still picture (`Pace`); Edit Mode never stops.
 - Reduced motion: one still picture. No WebGL: a plain gradient in the same colors (`is-plain`). A lost WebGL connection
   goes on when the browser gives it back.
+- Order inside a container: background video or slideshow -3, live layer **-2**, Floating Shapes, Text and Grain -1. A look that
+  fills the container must stay under the shapes.
 - With Shape Mask > Clip background only, the layer goes inside the shape. Texture and Background Overlay lie over it.
+
+## The whole page (0.204.0-foundation.8)
+
+Page Settings > Style on pages, posts and landing pages has Live Background, Floating Shapes and Floating Text, with the same
+settings as on a container.
+
+- `page-back.js` puts `div.rf-page-back` in the body: fixed, as high as the screen, under everything (`.is-over`, z-index 90,
+  for shapes or words with Layer > Over the content). `body:has(> .rf-page-back) { isolation: isolate }` keeps it above the
+  body's own background and under the theme.
+- The settings write their custom properties on `body.refraction-page-ID > .rf-page-back`, and the look as `--rf-page-live` on the
+  body; the script turns that into the class `rf-live--<look>` on the layer. So the panel works at once with no editor code.
+- Shapes and words get their settings from `window.refractionPageFx` (site) or the page's settings model (editor).
+- A container, header or theme wrapper with a background of its own covers the page layer: that is what the note in the panel says.
 
 ## A new look
 
 Something that falls: `falling( speed, size of the near squares, piece )` in `looks.js` does the grid, layers, wind and pointer;
 the look only draws one `piece()`. Keep a piece's radius under a third of its square, or its edge is cut.
 
-Add it to `LOOKS` in `looks.js`, to `looks()` in `module.php`, a plain gradient in `frontend.scss`, its colors in
-`scripts/live-background-pictures.mjs`, and run that script for the picker's picture.
+Add it to `EFFECTS` in `effects.js`, to `looks()` in `module.php`, and its own colors (`$looks`, the picture script reads them too) and a
+plain gradient in `frontend.scss`; add it to `LOOKS` in the check, and run `scripts/live-background-pictures.mjs` for the picker's picture.
 
 Checks: `node scripts/test-live-background.mjs`; `node scripts/check-live-background.mjs --site DIR --port N`
-(`--only site,over,phone,still,editor`); `check-edit-and-site.mjs --preset live`.
+(`--only site,over,phone,still,editor,page,pageeditor`; two at a time on two test sites keeps it near a minute); `check-edit-and-site.mjs --preset live`.

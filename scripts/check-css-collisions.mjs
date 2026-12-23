@@ -22,6 +22,8 @@ const ALLOWED = [ /^refraction-/, /^e-/, /^rf-part/, /^rf-rec-/, /^rficon/, /^sw
 const SHARED = [
 	{ re: /^rf-tco/, files: [ 'card-motion', 'timed-slides' ] },
 	{ re: /^rf-wgrain/, files: [ 'organic-fx', 'interactions', 'showcase-wheel' ] },
+	// The layer behind a whole page: one partial (_page-back.scss) in both, as either can be there without the other.
+	{ re: /^rf-page-back$/, files: [ 'live-background', 'organic-fx' ] },
 	// Skeleton loading draws the loading part of these widgets as a skeleton (modules/skeleton).
 	{ re: /^rf-(cal-(month|agenda|loader)|rt__scroll|rdt__inner|rf__inner)$/, files: [ 'events', 'records-dashboard', 'skeleton' ] },
 ];

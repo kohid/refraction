@@ -16,11 +16,12 @@ const is = ( name, got, want ) => {
 const css = ( o ) => ( name ) => o[ name ] ?? '';
 
 // Reading the settings from CSS.
-is( 'nothing set: the defaults', readValues( css( {} ) ), { speed: 1, size: 1, amount: 0.5, angle: 0, pointer: 0.5, move: MOVES } );
-is( 'percent to share', readValues( css( { '--rf-live-speed': ' 200', '--rf-live-size': '50', '--rf-live-amount': '100', '--rf-live-pointer': '0' } ) ), { speed: 2, size: 0.5, amount: 1, angle: 0, pointer: 0, move: MOVES } );
+is( 'nothing set: the defaults', readValues( css( {} ) ), { speed: 1, size: 1, amount: 0.5, angle: 0, pointer: 0.5, ground: 1, move: MOVES } );
+is( 'percent to share', readValues( css( { '--rf-live-speed': ' 200', '--rf-live-size': '50', '--rf-live-amount': '100', '--rf-live-pointer': '0' } ) ), { speed: 2, size: 0.5, amount: 1, angle: 0, pointer: 0, ground: 1, move: MOVES } );
 is( 'degrees to radians', readValues( css( { '--rf-live-angle': '180' } ) ).angle.toFixed( 4 ), '3.1416' );
-is( 'nonsense and out of range are held', readValues( css( { '--rf-live-speed': 'abc', '--rf-live-size': '0', '--rf-live-amount': '900' } ) ), { speed: 1, size: 0.25, amount: 1, angle: 0, pointer: 0.5, move: MOVES } );
+is( 'nonsense and out of range are held', readValues( css( { '--rf-live-speed': 'abc', '--rf-live-size': '0', '--rf-live-amount': '900' } ) ), { speed: 1, size: 0.25, amount: 1, angle: 0, pointer: 0.5, ground: 1, move: MOVES } );
 is( 'still', readValues( css( { '--rf-live-move': ' 0' } ) ).move, STILL );
+is( 'see-through', readValues( css( { '--rf-live-ground': '0' } ) ).ground, 0 );
 is( 'hidden', readValues( css( { '--rf-live-move': '-1' } ) ).move, HIDDEN );
 
 // How many pixels are drawn.

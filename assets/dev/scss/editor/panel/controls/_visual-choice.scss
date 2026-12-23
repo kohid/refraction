@@ -11,9 +11,53 @@
 	text-align: center;
 	border-radius: var(--e-a-border-radius);
 	overflow: hidden;
+
+	&.is-scroll {
+		max-height: min(420px, 55vh);
+		overflow-y: auto;
+		overscroll-behavior: auto;
+		scrollbar-width: thin;
+		padding-inline-end: 6px;
+	}
+
+	&.has-names {
+		gap: 10px 8px;
+		align-items: start;
+
+		label {
+			padding: 3px;
+		}
+
+		img {
+			display: block;
+			border-radius: calc(var(--e-a-border-radius) - 1px);
+		}
+	}
 }
 
 .refraction-visual-choice {
+	&-group {
+		grid-column: 1 / -1;
+		padding-block: 6px 0;
+		text-align: start;
+		font-size: 11px;
+		font-weight: 600;
+		color: var(--e-a-color-txt);
+
+		&:first-child {
+			padding-block-start: 0;
+		}
+	}
+
+	&-name {
+		display: block;
+		padding: 4px 1px 2px;
+		font-size: 10px;
+		line-height: 1.2;
+		color: var(--e-a-color-txt);
+		overflow-wrap: anywhere;
+	}
+
 	&-element {
 		display: flex;
 		flex-direction: column;

@@ -33,6 +33,18 @@ ControlVisualChoiceItemView = ControlBaseDataView.extend( {
 
 	onReady() {
 		this.updatePlaceholder();
+
+		// A long list (scroll) opens at the chosen one. Measured once the section is drawn.
+		if ( this.model.get( 'scroll' ) ) {
+			requestAnimationFrame( () => {
+				const list = this.el.querySelector( '.refraction-visual-choice-choices' );
+				const chosen = list?.querySelector( 'input:checked + label' );
+
+				if ( chosen ) {
+					list.scrollTop += chosen.getBoundingClientRect().top - list.getBoundingClientRect().top - ( list.clientHeight / 3 );
+				}
+			} );
+		}
 	},
 
 	applySavedValue() {

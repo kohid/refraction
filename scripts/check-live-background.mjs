@@ -4,9 +4,10 @@
  * The site: every look draws (falling petals and snow in their own colors), moves and lies between the background and the content; pages without one load nothing; 20 on
  * a page; it rests out of view; pointer, colors (global ones too), video, slideshow, Shape Mask, inner containers.
  * Phone: settings per screen size, a finger, no wider than the screen. Still: less motion, no WebGL, a lost connection.
+ * Page: Page Settings > Style: Live Background, Floating Shapes and Floating Text behind the whole page or over it.
  * Editor: chosen in the panel and shown at once, every setting live, undo, inner containers, screen sizes, published.
  *
- * Usage: node scripts/check-live-background.mjs [--site DIR] [--port N] [--shots DIR] [--only site,over,phone,still,editor]
+ * Usage: node scripts/check-live-background.mjs [--site DIR] [--port N] [--shots DIR] [--only site,over,phone,still,editor,page,pageeditor]
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -31,7 +32,7 @@ const check = ( area, name, pass, evidence = '' ) => {
 	if ( ! pass ) {
 		failures++;
 	}
-	console.log( `${ pass ? 'ok  ' : 'FAIL' }  ${ area } / ${ name }${ pass || ! evidence ? '' : ` -- ${ String( evidence ).slice( 0, 500 ) }` }` );
+	console.log( `${ pass ? 'ok  ' : 'FAIL' }  ${ area } / ${ name }${ pass || ! evidence ? '' : ` -- ${ String( evidence ).slice( 0, 1500 ) }` }` );
 };
 const sleep = ( ms ) => new Promise( ( r ) => setTimeout( r, ms ) );
 
@@ -85,7 +86,9 @@ function page( title, elements, settings = {} ) {
 }
 const GL = [ '--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist' ];
 const near = ( a, b, by = 2 ) => Math.abs( a - b ) <= by;
-const LOOKS = [ 'soft', 'silk', 'fog', 'waves', 'particles', 'petals', 'snow', 'lines', 'lights', 'drops' ];
+const LOOKS = [ 'soft', 'silk', 'fog', 'waves', 'particles', 'petals', 'snow', 'lines', 'lights', 'drops',
+	'fluted', 'riso', 'shimmer', 'dots', 'smoke', 'rays', 'holo', 'halftone', 'caustics', 'aurora', 'folds', 'metal', 'heatmap', 'glass', 'mesh', 'stars', 'bokeh', 'orbs', 'ascii', 'pixels', 'topo' ];
+const DARK = [ 'stars', 'bokeh', 'pixels' ]; // Few colors, or small things on one color.
 const px = ( size ) => ( { unit: 'px', size } );
 const heading = ( id, title, extra = {} ) => ( { id, elType: 'widget', widgetType: 'heading', settings: { title, ...extra }, elements: [] } );
 const box = ( id, settings = {}, elements = [], isInner = false ) => ( { id, elType: 'container', isInner, settings: { min_height: px( 200 ), ...settings }, elements } );
@@ -160,7 +163,7 @@ async function main() {
 				await there( p, id );
 				const one = await seen( p, id );
 				const s = await state( p, id );
-				check( 'site', `${ look }: draws with several colors`, one.on > ( [ 'petals', 'snow' ].includes( look ) ? 0.015 : 0.04 ) && one.kinds > 8, `${ one.on } ${ one.kinds }` );
+				check( 'site', `${ look }: draws with several colors`, one.on > ( [ 'petals', 'snow' ].includes( look ) ? 0.015 : 0.04 ) && one.kinds > ( DARK.includes( look ) ? 3 : 8 ), `${ one.on } ${ one.kinds }` );
 				await there( p, id, s.frames + 6 );
 				check( 'site', `${ look }: moves`, apart( one, await seen( p, id ) ) > 0.02, String( apart( one, await seen( p, id ) ) ) );
 				const hit = await p.evaluate( ( i ) => {
@@ -168,7 +171,7 @@ async function main() {
 					const r = a.getBoundingClientRect();
 					return document.elementFromPoint( r.x + 5, r.top + 8 ) === a;
 				}, look );
-				check( 'site', `${ look }: under the content, over the background, the link works`, hit && '-1' === s.z && near( s.box.h, 220, 1 ), JSON.stringify( [ hit, s.z, s.box ] ) );
+				check( 'site', `${ look }: under the content, over the background, the link works`, hit && '-2' === s.z && near( s.box.h, 220, 1 ), JSON.stringify( [ hit, s.z, s.box ] ) );
 			}
 			await p.screenshot( { path: join( SHOTS, 'looks.png' ), fullPage: true } );
 			const top = await state( p, 'lbsoft' );
@@ -197,6 +200,10 @@ async function main() {
 				box( 'lbsnow', { rf_live: 'snow', rf_live_amount: px( 100 ), rf_live_fall: '-90' } ),
 				box( 'lbsnow2', { rf_live: 'snow', rf_live_palette: 'ember' } ),
 				box( 'lbin3', { rf_live: 'petals' }, [ box( 'lbin4', { rf_live: 'waves' }, [], true ) ] ),
+				box( 'lbthru', { rf_live: 'dots', rf_live_ground: '0' } ),
+				box( 'lbfull', { rf_live: 'dots', rf_live_ground: '1' } ),
+				box( 'lbrays', { rf_live: 'rays', rf_live_from: '0' } ),
+				box( 'lbfx', { rf_live: 'mesh', rf_fs: 'yes', rf_ft: 'yes' } ),
 				box( 'lbdoor', { rf_live: 'fog', rf_live_angle: '180', rf_live_speed: px( 0 ) } ),
 			] );
 			const p = await open( pg.url, { viewport: { width: 700, height: 500 } } );
@@ -225,7 +232,7 @@ async function main() {
 			for ( const [ id, what ] of [ [ 'lbslides', '.refraction-background-slideshow' ], [ 'lbvideo', '.refraction-background-video-container' ] ] ) {
 				await show( id );
 				const z = await until( () => p.evaluate( ( [ i, c ] ) => [ ...document.querySelectorAll( `[data-id="${ i }"] ${ c }` ) ].map( ( n ) => getComputedStyle( n ).zIndex ).join(), [ id, what ] ), ( v ) => v );
-				check( 'over', `${ id.slice( 2 ) }: it lies over it`, '-2' === z && '-1' === ( await state( p, id ) ).z, z );
+				check( 'over', `${ id.slice( 2 ) }: it lies over it`, '-3' === z && '-2' === ( await state( p, id ) ).z, z );
 			}
 			await show( 'lbmask' );
 			await until( () => p.locator( '[data-id="lbmask"] > .rf-ofx-fill > .rf-live-layer' ).count(), ( n ) => n > 0 );
@@ -252,6 +259,24 @@ async function main() {
 			check( 'over', 'petals start pink, snow ice blue, and both take other colors', '#d24f7e' === first( 'lbpetals' ) && '#8db8de' === first( 'lbsnow' ) && '#3b0a1e' === first( 'lbsnow2' ), Object.keys( starts ).map( first ).join() );
 			check( 'over', 'waves inside petals keep the colors they always had', '#0b3c5d' === first( 'lbin4' ), first( 'lbin4' ) );
 			check( 'over', 'Wind: a little to the right, or none', near( starts.lbpetals.goal.angle, -72 * Math.PI / 180, 0.01 ) && near( starts.lbsnow.goal.angle, -Math.PI / 2, 0.01 ), `${ starts.lbpetals.goal.angle } ${ starts.lbsnow.goal.angle }` );
+			await show( 'lbthru' );
+			const thru = ( await seen( p, 'lbthru' ) ).on;
+			await show( 'lbfull' );
+			const full = ( await seen( p, 'lbfull' ) ).on;
+			check( 'over', 'Ground: filled, or only the dots', full > 0.99 && thru < 0.8, `${ thru } ${ full }` );
+			await show( 'lbrays' );
+			const rays = await p.evaluate( ( q2 ) => {
+				const l = document.querySelector( q2 ).rfLive;
+				const light = ( x ) => {
+					const d = l.context.getImageData( x, Math.floor( l.canvas.height / 2 ), 1, 1 ).data;
+					return d[ 0 ] + d[ 1 ] + d[ 2 ];
+				};
+				return [ light( 4 ), light( l.canvas.width - 5 ) ];
+			}, sel( 'lbrays' ) );
+			check( 'over', 'Light Comes From the left', rays[ 0 ] > rays[ 1 ] + 100, rays.join() );
+			await show( 'lbfx' );
+			const order = await p.evaluate( () => [ '.rf-live-layer', '.rf-ofx-shapes', '.rf-ofx-text' ].map( ( c ) => getComputedStyle( document.querySelector( `[data-id="lbfx"] > ${ c }` ) ).zIndex ).join() );
+			check( 'over', 'Floating Shapes and Text lie over a look that fills the container', '-2,-1,-1' === order, order );
 			await show( 'lbdoor' );
 			await p.mouse.move( 2, 2 ); // Off it: the fog would part around the pointer.
 			await until( () => state( p, 'lbdoor' ), ( v ) => v.power < 0.001 );
@@ -327,6 +352,177 @@ async function main() {
 			await p.screenshot( { path: join( SHOTS, 'no-webgl.png' ) } );
 			await flat.close();
 		},
+		async page() {
+			const bare = page( 'LB page none', [ box( 'lbpn', {}, [ heading( 'lbhpn', 'Plain' ) ] ) ] );
+			let p = await open( bare.url );
+			await sleep( 300 );
+			check( 'page', 'a page without them has no layer and no script for it', 0 === await p.locator( '.rf-page-back' ).count() && ! p.asked.some( ( u ) => /live-background/.test( u ) ) );
+			await p.context().close();
+
+			const settings = {
+				rf_live: 'dots', rf_live_palette: 'custom', rf_live_c1: '#102030', rf_live_opacity_mobile: px( 50 ),
+				rf_fs: 'yes', rf_fs_count: 9, rf_fs_count_mobile: 4, rf_fs_shapes: [ 'ring', 'star' ],
+				rf_ft: 'yes', rf_ft_words: 'Calm\nCraft\nFlow', rf_ft_layer: 'over', rf_ft_typography_typography: 'custom', rf_ft_typography_font_size: px( 41 ), rf_ft_opacity: { size: 0.9 },
+				__globals__: { rf_fs_color_1: 'globals/colors?id=primary', rf_fs_color_2: 'globals/colors?id=primary', rf_fs_color_3: 'globals/colors?id=primary' },
+			};
+			const pg = page( 'LB page', [
+				box( 'lbpa', { min_height: px( 900 ) }, [ heading( 'lbhpa', 'Over the page', { title_color: '#FFFFFF', link: { url: '#a' } } ) ] ),
+				box( 'lbpb', { min_height: px( 900 ), background_background: 'classic', background_color: '#FFFFFF' }, [ heading( 'lbhpb', 'Own background' ) ] ),
+				box( 'lbpc', { min_height: px( 300 ), rf_live: 'waves' } ),
+			], settings );
+			const pixel = async ( q, x, y ) => {
+				const shot = ( await q.screenshot( { clip: { x, y, width: 24, height: 24 } } ) ).toString( 'base64' );
+				return q.evaluate( async ( d ) => {
+					const c = document.createElement( 'canvas' );
+					const i = new Image();
+					i.src = `data:image/png;base64,${ d }`;
+					await i.decode();
+					c.getContext( '2d' ).drawImage( i, 0, 0 );
+					const all = [ ...c.getContext( '2d' ).getImageData( 0, 0, 24, 24 ).data ].filter( ( v, k ) => 3 !== k % 4 );
+					return Math.min( ...all );
+				}, shot );
+			};
+			const back = ( f ) => f.evaluate( () => {
+				const n = document.querySelector( 'body > .rf-page-back:not(.is-over)' );
+				const l = n?.querySelector( ':scope > .rf-live-layer' )?.rfLive;
+				const o = document.querySelector( 'body > .rf-page-back.is-over' );
+				const r = n?.getBoundingClientRect();
+				return n ? { look: l?.look, frames: l?.frames, color: l?.goal.colors[ 0 ], moves: l?.moves, opacity: l && getComputedStyle( l.node ).opacity, box: [ r.x, r.y, r.width, r.height ], view: [ document.documentElement.clientWidth, window.innerHeight ], shapes: n.querySelectorAll( '.rf-ofx-fs' ).length, words: o?.querySelectorAll( '.rf-ofx-word' ).length, over: o && getComputedStyle( o ).zIndex, position: getComputedStyle( n ).position + getComputedStyle( n ).zIndex } : null;
+			} );
+			p = await open( pg.url );
+			let s = await until( () => back( p ), ( v ) => v?.frames > 3 && v.words > 0 );
+			check( 'page', 'the look fills the screen behind the page and moves', 'dots' === s?.look && s.moves && 'fixed-1' === s.position && near( s.box[ 2 ], s.view[ 0 ] ) && near( s.box[ 3 ], s.view[ 1 ] ) && 0 === s.box[ 0 ] && 0 === s.box[ 1 ], JSON.stringify( s ) );
+			check( 'page', 'with the page\'s own colors', near( s.color?.[ 0 ] * 255, 16, 1 ) && near( s.color?.[ 2 ] * 255, 48, 1 ), JSON.stringify( s.color ) );
+			check( 'page', 'nine shapes behind, words over the content', 9 === s.shapes && s.words > 0 && '90' === s.over, JSON.stringify( s ) );
+			const more = await p.evaluate( () => ( {
+				ink: [ ...document.querySelectorAll( '.rf-page-back .rf-ofx-fs path' ) ].map( ( n ) => ( 'none' === n.getAttribute( 'fill' ) ? n.getAttribute( 'stroke' ) : n.getAttribute( 'fill' ) ) ),
+				kit: getComputedStyle( document.body ).getPropertyValue( '--e-global-color-primary' ).trim(),
+				font: getComputedStyle( document.querySelector( '.rf-ofx-word' ) ).fontSize,
+				link: document.querySelector( '[data-id="lbhpa"] a' ),
+			} ) );
+			check( 'page', 'a global color and the words\' own font size', more.ink.length && more.ink.every( ( c ) => c === more.kit ) && '41px' === more.font, JSON.stringify( more ) );
+			check( 'page', 'links stay clickable under and over them', await p.evaluate( () => {
+				const a = document.querySelector( '[data-id="lbhpa"] a' );
+				const r = a.getBoundingClientRect();
+				return document.elementFromPoint( r.x + 6, r.top + 8 ) === a;
+			} ) );
+			await p.screenshot( { path: join( SHOTS, 'page.png' ) } );
+			// What a visitor sees: the look around, a container's own background over it.
+			check( 'page', 'it is really seen behind the first container', await pixel( p, 1240, 500 ) < 60, String( await pixel( p, 1240, 500 ) ) );
+			await p.evaluate( () => window.scrollTo( { top: 1000, behavior: 'instant' } ) );
+			await sleep( 300 );
+			s = await back( p );
+			check( 'page', 'it stays while the page scrolls, and a container with a background covers it', 0 === s.box[ 1 ] && await pixel( p, 1240, 500 ) > 150, `${ s.box } ${ await pixel( p, 1240, 500 ) }` );
+			await p.evaluate( () => window.scrollTo( { top: 9999, behavior: 'instant' } ) );
+			await there( p, 'lbpc', 2 );
+			const inner = await state( p, 'lbpc' );
+			check( 'page', 'a container\'s own Live Background is its own', 'waves' === inner.look && near( inner.goal.colors[ 0 ][ 0 ] * 255, 0x0B, 1 ), JSON.stringify( inner.goal ) );
+			// A look taken off while the clock runs: it may read the container before the layer is gone.
+			const before = errors.length;
+			await p.evaluate( ( q ) => document.querySelector( q ).parentNode.classList.remove( 'rf-live--waves' ), sel( 'lbpc' ) );
+			await sleep( 700 );
+			check( 'page', 'a look that is taken off while it moves gives no error', before === errors.length, errors.slice( before, before + 1 ).join() );
+			await p.context().close();
+
+			// The theme's own page around it, with its header.
+			const themed = page( 'LB page theme', [ box( 'lbpt', { min_height: px( 700 ) }, [ heading( 'lbhpt', 'In the theme' ) ] ) ], { rf_live: 'mesh', rf_live_palette: 'ember' } );
+			wp( [ 'post', 'meta', 'update', themed.id, '_wp_page_template', 'default' ] );
+			p = await open( themed.url );
+			await until( () => back( p ), ( v ) => v?.frames > 3 );
+			await sleep( 1000 );
+			await p.screenshot( { path: join( SHOTS, 'page-theme.png' ) } );
+			const seenThere = await pixel( p, 4, 560 );
+			check( 'page', 'on the theme\'s own page template too', seenThere < 200 && 'mesh' === ( await back( p ) ).look, String( seenThere ) );
+			await p.context().close();
+
+			p = await open( pg.url, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } );
+			s = await until( () => back( p ), ( v ) => v?.frames > 2 );
+			check( 'page', 'phone: its own opacity and number of shapes, nothing wider than the screen', near( Number( s.opacity ), 0.5, 0.01 ) && 4 === s.shapes && await p.evaluate( () => document.documentElement.scrollWidth <= window.innerWidth ), JSON.stringify( s ) );
+			await p.screenshot( { path: join( SHOTS, 'page-phone.png' ) } );
+			await p.context().close();
+
+			p = await open( pg.url, { reducedMotion: 'reduce' } );
+			await until( () => back( p ), ( v ) => v?.frames > 0 );
+			await sleep( 400 );
+			s = await back( p );
+			await sleep( 500 );
+			check( 'page', 'less motion: it stands still', ! s.moves && ( await back( p ) ).frames === s.frames );
+			await p.context().close();
+		},
+		async pageeditor() {
+			const ed = page( 'LB page editor', [ box( 'lbqa', { min_height: px( 500 ) }, [ heading( 'lbhqa', 'Hello' ) ] ) ] );
+			const e = await open( `${ BASE }/wp-login.php`, { viewport: { width: 1400, height: 850 } } );
+			await e.fill( '#user_login', 'admin' );
+			await e.fill( '#user_pass', 'admin' );
+			await Promise.all( [ e.waitForNavigation(), e.click( '#wp-submit' ) ] );
+			await e.goto( `${ BASE }/wp-admin/post.php?post=${ ed.id }&action=refraction`, { timeout: 60000 } );
+			await e.waitForFunction( () => window.refraction?.documents?.getCurrent?.()?.container && window.refraction.$previewContents?.find( '[data-id="lbqa"]' ).length, null, { timeout: 60000 } );
+			await e.waitForSelector( '#refraction-loading', { state: 'hidden', timeout: 60000 } );
+			await e.waitForSelector( 'body:not( .refraction-panel-loading )', { timeout: 60000 } ); // The list of widgets is still on its way.
+			const f = e.frames().find( ( x ) => /refraction-preview/.test( x.url() ) );
+			const look = () => f.evaluate( () => {
+				const n = document.querySelector( 'body > .rf-page-back:not(.is-over)' );
+				const o = document.querySelector( 'body > .rf-page-back.is-over' );
+				const l = n?.querySelector( ':scope > .rf-live-layer' )?.rfLive;
+				return { look: l?.look, frames: l?.frames || 0, speed: l?.goal.speed, color: l?.goal.colors[ 1 ][ 0 ], shapes: n?.querySelectorAll( '.rf-ofx-fs' ).length || 0, words: n?.querySelectorAll( '.rf-ofx-word' ).length || 0, overShapes: o?.querySelectorAll( '.rf-ofx-fs' ).length || 0 };
+			} );
+			const section = async ( id, control ) => {
+				if ( ! await e.locator( `.refraction-control-${ control }` ).first().isVisible().catch( () => false ) ) {
+					await e.click( `#refraction-panel .refraction-control-${ id }` );
+				}
+				await e.waitForSelector( `.refraction-control-${ control }` );
+			};
+			e.setDefaultTimeout( 10000 );
+			const set = ( s ) => e.evaluate( ( v ) => {
+				$e.run( 'document/elements/settings', { container: refraction.settings.page.getEditedView().getContainer(), settings: v, options: { external: true } } ); // Not returned, see below.
+			}, s );
+			await e.evaluate( () => {
+				$e.route( 'panel/page-settings/style' );
+			} );
+			await e.waitForSelector( '#refraction-panel .refraction-control-section_page_style' );
+			const titles = await e.evaluate( () => [ 'section_page_style', 'section_rf_live', 'section_rf_fs', 'section_rf_ft' ].map( ( c ) => document.querySelector( `#refraction-panel .refraction-control-${ c }` )?.textContent.trim() ).join() );
+			check( 'page editor', 'Page Settings > Style has the three', 'Body Style,Live Background,Floating Shapes,Floating Text' === titles, titles );
+			await section( 'section_rf_live', 'rf_live' );
+			check( 'page editor', 'every look, in groups, with names', LOOKS.length === await e.locator( '.refraction-control-rf_live img' ).count() && 4 === await e.locator( '.refraction-control-rf_live .refraction-visual-choice-group' ).count() && LOOKS.length === await e.locator( '.refraction-control-rf_live .refraction-visual-choice-name' ).count() );
+			await e.click( '.refraction-control-rf_live input[value="caustics"] + label' );
+			let s = await until( look, ( v ) => 'caustics' === v.look && v.frames > 2 );
+			check( 'page editor', 'a click on Caustics shows it behind the page at once', 'caustics' === s.look && s.frames > 2, JSON.stringify( s ) );
+			await e.screenshot( { path: join( SHOTS, 'page-editor.png' ) } );
+			await e.selectOption( '.refraction-control-rf_live_palette select', 'ember' );
+			await set( { rf_live_speed: px( 200 ) } );
+			s = await until( look, ( v ) => 2 === v.speed && v.color > 0.7 );
+			check( 'page editor', 'its colors and speed live', 2 === s.speed && near( s.color, 0xC8 / 255, 0.01 ), JSON.stringify( s ) );
+			await sleep( 1200 );
+			await e.click( '.refraction-control-rf_live input[value="stars"] + label' );
+			s = await until( look, ( v ) => 'stars' === v.look );
+			await sleep( 1200 );
+			await e.evaluate( () => $e.run( 'document/history/undo' ) );
+			s = await until( look, ( v ) => 'caustics' === v.look );
+			check( 'page editor', 'undo brings Caustics back', 'caustics' === s.look, JSON.stringify( s ) );
+			await section( 'section_rf_fs', 'rf_fs' );
+			await e.click( '.refraction-control-rf_fs .refraction-switch-handle' );
+			s = await until( look, ( v ) => 14 === v.shapes );
+			check( 'page editor', 'Floating Shapes at once', 14 === s.shapes, JSON.stringify( s ) );
+			await set( { rf_fs_count: 5, rf_fs_layer: 'over' } );
+			s = await until( look, ( v ) => 5 === v.overShapes );
+			check( 'page editor', 'fewer, and over the content', 5 === s.overShapes && 0 === s.shapes, JSON.stringify( s ) );
+			await section( 'section_rf_ft', 'rf_ft' );
+			await e.click( '.refraction-control-rf_ft .refraction-switch-handle' );
+			s = await until( look, ( v ) => v.words > 0 );
+			check( 'page editor', 'Floating Text at once', s.words > 0, JSON.stringify( s ) );
+			await e.screenshot( { path: join( SHOTS, 'page-editor-fx.png' ) } );
+			await e.evaluate( () => $e.run( 'document/save/publish' ) );
+			const p = await open( ed.url );
+			s = await until( () => p.evaluate( () => ( { look: document.querySelector( 'body > .rf-page-back .rf-live-layer' )?.dataset.look, over: document.querySelectorAll( '.rf-page-back.is-over .rf-ofx-fs' ).length, words: document.querySelectorAll( '.rf-page-back .rf-ofx-word' ).length } ) ), ( v ) => v.look && v.over && v.words );
+			check( 'page editor', 'published: the same on the site', 'caustics' === s.look && 5 === s.over && s.words > 0, JSON.stringify( s ) );
+			await p.context().close();
+			await section( 'section_rf_live', 'rf_live' );
+			await e.click( '.refraction-control-rf_live input[value="caustics"] + label' );
+			await set( { rf_fs: '', rf_ft: '' } );
+			s = await until( look, ( v ) => ! v.look && ! v.overShapes && ! v.words );
+			check( 'page editor', 'all off again: nothing left', ! s.look && ! s.overShapes && ! s.words, JSON.stringify( s ) );
+			await e.context().close();
+		},
 		async editor() {
 			const ed = page( 'LB editor', [ box( 'lbed', { min_height: px( 260 ) }, [ heading( 'lbhe', 'Hello' ), box( 'lbei', { min_height: px( 80 ) }, [], true ) ] ) ] );
 			const e = await open( `${ BASE }/wp-login.php`, { viewport: { width: 1400, height: 850 } } );
@@ -336,6 +532,7 @@ async function main() {
 			await e.goto( `${ BASE }/wp-admin/post.php?post=${ ed.id }&action=refraction`, { timeout: 60000 } );
 			await e.waitForFunction( () => window.refraction?.documents?.getCurrent?.()?.container && window.refraction.$previewContents?.find( '[data-id="lbed"]' ).length, null, { timeout: 60000 } );
 			await e.waitForSelector( '#refraction-loading', { state: 'hidden', timeout: 60000 } );
+			await e.waitForSelector( 'body:not( .refraction-panel-loading )', { timeout: 60000 } ); // The list of widgets is still on its way.
 			const f = e.frames().find( ( x ) => /refraction-preview/.test( x.url() ) );
 			const openPanel = async ( id ) => {
 				await e.evaluate( ( i ) => {

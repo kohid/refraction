@@ -6,10 +6,11 @@
 import { animate, createTimer } from 'animejs';
 import { LOOKS } from './looks';
 import { Painter } from './painter';
+import { PAGE_BACK, pageBack } from './page-back';
 import { readValues, canvasSize, seedOf, eased, Pace, MOVES, HIDDEN } from './sums';
 
 const PREFIX = 'rf-live--';
-const WANTED = `.e-con[class*="${ PREFIX }"]`;
+const WANTED = `:is( .e-con, .${ PAGE_BACK } )[class*="${ PREFIX }"]`;
 const calm = window.matchMedia( '(prefers-reduced-motion: reduce)' );
 const editing = () => /[?&]refraction-preview=/.test( window.location.search );
 
@@ -99,13 +100,18 @@ class Layer {
 
 	/** The settings as they are now. Gives whether something changed. */
 	read() {
+		const name = lookOf( this.el );
+
+		if ( ! name ) { // Just taken off: scan() removes this layer in a moment.
+			return false;
+		}
+
 		const css = getComputedStyle( this.el );
-		const get = ( name ) => css.getPropertyValue( name );
+		const get = ( key ) => css.getPropertyValue( key );
 		const values = readValues( get );
 
 		values.colors = [ 1, 2, 3, 4 ].map( ( n ) => rgb( get( `--rf-live-c${ n }` ) ) );
 
-		const name = lookOf( this.el );
 		const mark = JSON.stringify( [ name, values ] );
 
 		if ( mark === this.mark ) {
@@ -220,6 +226,7 @@ class Layer {
 			size: this.now.size,
 			amount: this.now.amount,
 			seed: this.seed,
+			ground: this.goal.ground,
 			colors: this.now.colors,
 		} );
 
@@ -310,8 +317,25 @@ function run() {
 	}
 }
 
+/** Page Settings: the look is a value on the page; the page's layer gets it as a class, as containers have it. */
+function page() {
+	const name = getComputedStyle( document.body ).getPropertyValue( '--rf-page-live' ).trim();
+	const layer = pageBack( false, !! LOOKS[ name ] );
+	const old = layer && lookOf( layer );
+
+	if ( layer && old !== ( LOOKS[ name ] ? name : undefined ) ) {
+		layer.classList.remove( PREFIX + old );
+
+		if ( LOOKS[ name ] ) {
+			layer.classList.add( PREFIX + name );
+		}
+	}
+}
+
 /** Backgrounds for the containers that want one, none for those that do not any more. */
 function scan() {
+	page();
+
 	const wanted = [ ...document.querySelectorAll( WANTED ) ].filter( lookOf );
 
 	layers.forEach( ( layer, el ) => {

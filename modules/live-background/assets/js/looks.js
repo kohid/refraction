@@ -3,16 +3,18 @@
  *
  * What a look can use: `P` the point in CSS pixels from the bottom left, `R` the box in CSS pixels, `T` its time in seconds,
  * `S` size, `A` amount (0 to 1), `D` direction as a vector, `M` the pointer in CSS pixels, `Q` how much the pointer does now
- * (0 to 1), `K` the container's own start, `U` canvas pixels per CSS pixel, `C1` to `C4` the colors.
+ * (0 to 1), `K` the container's own start, `U` canvas pixels per CSS pixel, `C1` to `C4` the colors, `G` see effects.js.
  * It gives `vec4( color, opacity )`, the color not multiplied by the opacity.
  *
  * `detail` is how sharp it must be drawn (1 = every pixel), `moment` a good time for the still picture.
  */
 
+import { EFFECTS } from './effects';
+
 const HEAD = `
 precision highp float;
 uniform vec2 R, M, D;
-uniform float T, S, A, Q, K, U;
+uniform float T, S, A, Q, K, U, G;
 uniform vec3 C1, C2, C3, C4;
 
 float rnd( vec2 p ) {
@@ -50,6 +52,18 @@ vec3 blend( vec3 a, vec3 b, float k ) {
 vec3 ramp( float k ) {
 	k = clamp( k, 0.0, 1.0 ) * 3.0;
 	return k < 1.0 ? blend( C1, C2, k ) : k < 2.0 ? blend( C2, C3, k - 1.0 ) : blend( C3, C4, k - 2.0 );
+}
+
+vec3 inks( float k ) {
+	k = clamp( k, 0.0, 1.0 ) * 2.0;
+	return k < 1.0 ? blend( C2, C3, k ) : blend( C3, C4, k - 1.0 );
+}
+
+// Ink on the look's own ground, or on nothing (G is 0).
+vec4 over( vec3 ground, float o, vec3 ink ) {
+	o = clamp( o, 0.0, 1.0 );
+	float all = o + G * ( 1.0 - o );
+	return all > 0.0 ? vec4( ( ink * o + ground * ( all - o ) ) / all, all ) : vec4( 0.0 );
 }
 
 // 1 at the pointer, 0 far from it.
@@ -391,6 +405,7 @@ vec4 look( vec2 P ) {
 	return vec4( c, o );
 }`,
 	},
+	...EFFECTS,
 };
 
 export const source = ( look ) => HEAD + LOOKS[ look ].code + FOOT;

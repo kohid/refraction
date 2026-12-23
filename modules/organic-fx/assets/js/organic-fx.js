@@ -4,9 +4,11 @@
  * the element is drawn again (render_type template) when one of them changes. Shape Mask needs no script (CSS only).
  */
 import { SHAPES } from './shapes-data';
+import { PAGE_BACK, pageBack } from '../../../live-background/assets/js/page-back';
 
 ( function() {
 	const NS = 'http://www.w3.org/2000/svg';
+	const editing = /[?&]refraction-preview=/.test( window.location.search );
 	const reduced = window.matchMedia ? window.matchMedia( '(prefers-reduced-motion: reduce)' ) : { matches: false };
 
 	/** The small shapes of Floating Shapes, in a 24 x 24 box. `line`: drawn with a stroke even when solid. */
@@ -905,6 +907,7 @@ import { SHAPES } from './shapes-data';
 		const tilt = s[ p + 'tilt' ] || 'none';
 		const outlined = on( s[ p + 'outline' ] );
 		const lanes = ranges( s, p );
+		const isPage = el.classList.contains( PAGE_BACK );
 		const showing = new Map(); // Word -> rect { x, y, w, h }
 
 		function makeWord( text ) {
@@ -939,7 +942,7 @@ import { SHAPES } from './shapes-data';
 		function content() {
 			const b = box.getBoundingClientRect();
 
-			return [ ...el.querySelectorAll( '.refraction-widget' ) ].map( ( n ) => n.getBoundingClientRect() ).filter( ( c ) => c.width && c.height ).map( ( c ) => ( { x: c.left - b.left, y: c.top - b.top, w: c.width, h: c.height } ) );
+			return [ ...( isPage ? document : el ).querySelectorAll( '.refraction-widget' ) ].map( ( n ) => n.getBoundingClientRect() ).filter( ( c ) => c.width && c.height ).map( ( c ) => ( { x: c.left - b.left, y: c.top - b.top, w: c.width, h: c.height } ) );
 		}
 
 		/**
@@ -952,6 +955,8 @@ import { SHAPES } from './shapes-data';
 			const h = box.clientHeight;
 			const taken = [ ...showing.values(), ...( 'over' === s[ p + 'layer' ] ? [] : content() ) ];
 
+			let best = null;
+
 			for ( let tries = 0; tries < 40; tries++ ) {
 				const lane = pick( r, lanes );
 				const from = lane[ 0 ] * w;
@@ -961,9 +966,18 @@ import { SHAPES } from './shapes-data';
 				if ( ! taken.some( ( o ) => overlaps( rect, o ) ) ) {
 					return rect;
 				}
+
+				// A page is often full from edge to edge: there a word may lie behind the content, but never on another word.
+				if ( isPage && ! [ ...showing.values() ].some( ( o ) => overlaps( rect, o ) ) ) {
+					const covered = taken.reduce( ( sum, o ) => sum + ( Math.max( 0, Math.min( rect.x + rect.w, o.x + o.w ) - Math.max( rect.x, o.x ) ) * Math.max( 0, Math.min( rect.y + rect.h, o.y + o.h ) - Math.max( rect.y, o.y ) ) ), 0 );
+
+					if ( ! best || covered < best.covered ) {
+						best = { ...rect, covered };
+					}
+				}
 			}
 
-			return null;
+			return best;
 		}
 
 		function animateIn( n ) {
@@ -1216,6 +1230,76 @@ import { SHAPES } from './shapes-data';
 			} );
 			state.observer.observe( el );
 		}
+	}
+
+	// ----------------------------------------------------------------- the whole page (Page Settings > Style)
+
+	const pageKey = ( key ) => /^rf_f[st](_|$)/.test( key );
+
+	/** The page's own settings: from the page (window.refractionPageFx), in the editor from Page Settings. Null: not known now. */
+	function pageSettings() {
+		if ( ! editing ) {
+			const given = window.refractionPageFx;
+
+			return given ? withGlobalColours( document.body, { ...given.settings }, given.globals ) : {};
+		}
+
+		const editor = window.parent.refraction;
+		const all = editor?.settings?.page?.model?.attributes;
+		const id = editor?.documents?.getCurrent?.()?.id;
+
+		// A header or popup being edited on this page has Page Settings of its own.
+		if ( ! all || ! document.body.classList.contains( 'refraction-page-' + id ) ) {
+			return null;
+		}
+
+		const s = {};
+
+		Object.keys( all ).filter( pageKey ).forEach( ( key ) => ( s[ key ] = all[ key ] ) );
+
+		const globals = all.__globals__ || {};
+
+		return withGlobalColours( document.body, s, Object.fromEntries( Object.keys( globals ).filter( pageKey ).map( ( key ) => [ key, globals[ key ] ] ) ) );
+	}
+
+	let pageMark = '{}';
+
+	function buildPage( again ) {
+		const s = pageSettings();
+		const mark = JSON.stringify( s );
+
+		if ( ! s || ( mark === pageMark && ! again ) ) {
+			return;
+		}
+
+		pageMark = mark;
+
+		[ false, true ].forEach( ( over ) => {
+			const here = ( name ) => on( s[ name ] ) && over === ( 'over' === s[ name + '_layer' ] );
+			const el = pageBack( over, here( 'rf_fs' ) || here( 'rf_ft' ) );
+
+			if ( ! el ) {
+				return;
+			}
+
+			clear( el );
+
+			if ( ! here( 'rf_fs' ) && ! here( 'rf_ft' ) ) {
+				return;
+			}
+
+			const state = { stopped: false, timers: [], visible: true, width: el.clientWidth, height: el.clientHeight };
+
+			el.__rfOfx = state;
+
+			if ( here( 'rf_ft' ) ) {
+				floatingText( el, s, state );
+			}
+
+			if ( here( 'rf_fs' ) ) {
+				floatingShapes( el, s );
+			}
+		} );
 	}
 
 	/**
@@ -1545,6 +1629,10 @@ import { SHAPES } from './shapes-data';
 					el.__rfOfx.mask.apply(); // A breakpoint may hold other Placement values.
 				}
 			} );
+
+			if ( [ false, true ].map( ( over ) => pageBack( over ) ).some( ( el ) => el && el.__rfOfx && ( Math.abs( el.__rfOfx.width - el.clientWidth ) > 40 || Math.abs( el.__rfOfx.height - el.clientHeight ) > 120 ) ) ) {
+				buildPage( true );
+			}
 		}, 250 );
 	}
 
@@ -1608,10 +1696,13 @@ import { SHAPES } from './shapes-data';
 	function boot() {
 		buildAll();
 		widgetFx( document );
+		buildPage();
 		window.addEventListener( 'resize', onResize );
 
-		if ( /[?&]refraction-preview=/.test( window.location.search ) ) {
+		if ( editing ) {
 			hookIntoEditor( 0 );
+			// Every way Page Settings change (a setting, undo, a restored version) without a hook for each.
+			window.setInterval( buildPage, 250 );
 		}
 	}
 

@@ -28,6 +28,7 @@ export function readValues( css ) {
 		amount: number( 'amount', 50, 0, 100 ) / 100,
 		angle: number( 'angle', 0, -360, 360 ) * Math.PI / 180,
 		pointer: number( 'pointer', 50, 0, 100 ) / 100,
+		ground: number( 'ground', 1, 0, 1 ),
 		move: Math.round( number( 'move', MOVES, HIDDEN, MOVES ) ),
 	};
 }

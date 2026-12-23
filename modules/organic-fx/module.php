@@ -9,6 +9,7 @@ use Refraction\Modules\OrganicFx\Classes\Pure_Organic;
 use Refraction\Modules\OrganicFx\Classes\Pure_Shape_Store;
 use Refraction\Modules\OrganicFx\Classes\Shapes_Repository;
 use Refraction\Modules\OrganicFx\Classes\Textures_Repository;
+use Refraction\Plugin;
 use Refraction\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -97,6 +98,7 @@ class Module extends BaseModule {
 		}
 
 		add_action( 'refraction/element/container/section_shape_divider/after_section_end', [ $this, 'container_controls' ] );
+		add_action( 'refraction/documents/register_controls', [ $this, 'page_controls' ] );
 		add_action( 'refraction/element/image/section_style_image/after_section_end', [ $this, 'image_controls' ] );
 		add_action( 'refraction/frontend/before_render', [ $this, 'global_colours_attribute' ] );
 		add_action( 'refraction/frontend/after_register_scripts', [ $this, 'register_assets' ] );
@@ -143,6 +145,11 @@ class Module extends BaseModule {
 		$this->inline_added = true;
 		$mine = $this->get_repository()->all();
 		$textures = $this->get_textures()->for_script();
+		$page = $this->page_settings();
+
+		if ( $page ) {
+			wp_add_inline_script( self::SCRIPT, 'window.refractionPageFx=' . wp_json_encode( $page, JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
+		}
 
 		if ( $mine ) {
 			wp_add_inline_style( self::SCRIPT, Pure_Shape_Store::css( $mine ) );
@@ -194,6 +201,40 @@ class Module extends BaseModule {
 	}
 
 	/** Image > Style: Shape Mask and Deco Blob for the picture. */
+	/** Page Settings > Style (0.204.0-foundation.8): Floating Shapes and Floating Text for the whole page. */
+	public function page_controls( $document ): void {
+		if ( in_array( $document->get_name(), [ 'wp-page', 'wp-post', 'landing-page' ], true ) ) {
+			$this->floating_shapes_section( $document, true );
+			$this->floating_text_section( $document, true );
+		}
+	}
+
+	/** The page's Floating Shapes and Floating Text for the script, with the links to global colours. Empty: neither is on. */
+	private function page_settings(): array {
+		if ( ! is_singular() || Plugin::$instance->preview->is_preview_mode() ) {
+			return [];
+		}
+
+		$document = Plugin::$instance->documents->get_doc_for_frontend( get_queried_object_id() );
+
+		if ( ! $document || ! $document->is_built_with_refraction() ) {
+			return [];
+		}
+
+		$all = (array) $document->get_settings();
+
+		if ( 'yes' !== ( $all['rf_fs'] ?? '' ) && 'yes' !== ( $all['rf_ft'] ?? '' ) ) {
+			return [];
+		}
+
+		$ours = static fn( $key ) => 1 === preg_match( '/^rf_f[st](_(?!typography)|$)/', (string) $key );
+
+		return [
+			'settings' => array_filter( $all, $ours, ARRAY_FILTER_USE_KEY ),
+			'globals' => array_filter( (array) ( $all['__globals__'] ?? [] ), $ours, ARRAY_FILTER_USE_KEY ),
+		];
+	}
+
 	public function image_controls( $element ) {
 		$this->mask_section( $element, true );
 		$this->blob_section( $element );
@@ -625,13 +666,13 @@ class Module extends BaseModule {
 		}
 	}
 
-	private function floating_shapes_section( $element ): void {
+	private function floating_shapes_section( $element, bool $page = false ): void {
 		$p = 'rf_fs_';
 		$on = [ 'rf_fs' => 'yes' ];
 		$live = [ 'frontend_available' => true, 'render_type' => 'template', 'condition' => $on ];
 
 		$element->start_controls_section( 'section_rf_fs', [ 'label' => esc_html__( 'Floating Shapes', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
-		$element->add_control( 'rf_fs', [ 'label' => esc_html__( 'Floating Shapes', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'description' => esc_html__( 'Small shapes drifting slowly through the container.', 'refraction' ), 'frontend_available' => true, 'render_type' => 'template' ] );
+		$element->add_control( 'rf_fs', [ 'label' => esc_html__( 'Floating Shapes', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'description' => $page ? esc_html__( 'Small shapes drifting slowly behind the whole page. Containers with a background of their own cover them: choose Layer > Over the content to see them there too.', 'refraction' ) : esc_html__( 'Small shapes drifting slowly through the container.', 'refraction' ), 'frontend_available' => true, 'render_type' => 'template' ] );
 		$element->add_control( $p . 'shapes', [ 'label' => esc_html__( 'Shapes', 'refraction' ), 'type' => Controls_Manager::SELECT2, 'multiple' => true, 'label_block' => true, 'options' => array_map( 'esc_html__', self::SMALL_SHAPES ) + $this->my_options(), 'default' => [ 'circle', 'ring', 'triangle', 'plus', 'squiggle', 'star' ] ] + $live );
 		$element->add_control( $p . 'style', [ 'label' => esc_html__( 'Style', 'refraction' ), 'type' => Controls_Manager::SELECT, 'default' => 'mix', 'options' => [ 'mix' => esc_html__( 'Solid and outline, mixed', 'refraction' ), 'solid' => esc_html__( 'Solid', 'refraction' ), 'outline' => esc_html__( 'Outline', 'refraction' ) ] ] + $live );
 		$element->add_control( $p . 'count', [ 'label' => esc_html__( 'How Many', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 1, 'max' => 60, 'default' => 14 ] + $live );
@@ -646,13 +687,13 @@ class Module extends BaseModule {
 		$element->end_controls_section();
 	}
 
-	private function floating_text_section( $element ): void {
+	private function floating_text_section( $element, bool $page = false ): void {
 		$p = 'rf_ft_';
 		$on = [ 'rf_ft' => 'yes' ];
 		$live = [ 'frontend_available' => true, 'render_type' => 'template', 'condition' => $on ];
 
 		$element->start_controls_section( 'section_rf_ft', [ 'label' => esc_html__( 'Floating Text', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
-		$element->add_control( 'rf_ft', [ 'label' => esc_html__( 'Floating Text', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'description' => esc_html__( 'Decorative words that appear one at a time in quiet spots, hold, and leave.', 'refraction' ), 'frontend_available' => true, 'render_type' => 'template' ] );
+		$element->add_control( 'rf_ft', [ 'label' => esc_html__( 'Floating Text', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'description' => $page ? esc_html__( 'Decorative words behind the whole page that appear one at a time in quiet spots, hold, and leave. Containers with a background of their own cover them: choose Layer > Over the content to see them there too.', 'refraction' ) : esc_html__( 'Decorative words that appear one at a time in quiet spots, hold, and leave.', 'refraction' ), 'frontend_available' => true, 'render_type' => 'template' ] );
 		$element->add_control( $p . 'words', [ 'label' => esc_html__( 'Words', 'refraction' ), 'type' => Controls_Manager::TEXTAREA, 'rows' => 6, 'default' => "Calm\nCraft\nDetail\nFlow\nTogether", 'description' => esc_html__( 'One word or short line per line. A line never shows twice at once.', 'refraction' ) ] + $live );
 		$element->add_control( $p . 'count', [ 'label' => esc_html__( 'At Once', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 1, 'max' => 10, 'default' => 4 ] + $live );
 		$element->add_control( $p . 'count_mobile', [ 'label' => esc_html__( 'At Once On Phones', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 0, 'max' => 10, 'default' => 2 ] + $live );
@@ -662,7 +703,7 @@ class Module extends BaseModule {
 		$element->add_control( $p . 'outline', [ 'label' => esc_html__( 'Outlined Letters', 'refraction' ), 'type' => Controls_Manager::SWITCHER ] + $live );
 		$element->add_control( $p . 'opacity', [ 'label' => esc_html__( 'Opacity', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 0.05, 'max' => 1, 'step' => 0.05 ] ], 'default' => [ 'size' => 0.35 ] ] + $live );
 		self::palette_controls( $element, $p, $on, [ '#1E1E1E', '', '', '' ] );
-		$element->add_group_control( Group_Control_Typography::get_type(), [ 'name' => $p . 'typography', 'selector' => '{{WRAPPER}} > .rf-ofx-text .rf-ofx-word, {{WRAPPER}} > .e-con-inner > .rf-ofx-text .rf-ofx-word', 'condition' => $on ] );
+		$element->add_group_control( Group_Control_Typography::get_type(), [ 'name' => $p . 'typography', 'selector' => $page ? '{{WRAPPER}} > .rf-page-back .rf-ofx-word' : '{{WRAPPER}} > .rf-ofx-text .rf-ofx-word, {{WRAPPER}} > .e-con-inner > .rf-ofx-text .rf-ofx-word', 'condition' => $on ] );
 		self::layer_controls( $element, $p, $on );
 		$element->end_controls_section();
 	}

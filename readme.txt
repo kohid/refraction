@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.204.0-foundation.7
+Stable tag: 0.204.0-foundation.8
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,13 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.204.0-foundation.8 =
+* Page Settings > Style: Live Background, Floating Shapes and Floating Text for the whole page, with the same settings as on a container. They stay on the screen while the page scrolls.
+* Live Background: 21 new looks. Fluted Glass, Riso Dither, Noise Shimmer, Dot Grid Wave, Fluid Smoke, Light Rays, Holo Foil, Halftone, Caustics, Aurora Flow, Silk Waves, Liquid Metal, Heatmap, Liquid Glass, Mesh Gradient, Starfield, Bokeh Dust, Glow Orbs, ASCII Plasma, Pixel Grid and Topo Lines.
+* Live Background: the looks are shown in groups with their names. New settings: Ground (filled or see-through) and, for Light Rays, Light Comes From.
+* Floating Shapes, Floating Text and Grain now always lie over a Live Background in the same container.
+* Fixed: taking off a moving Live Background could give a JavaScript error in Edit Mode.
 
 = 0.204.0-foundation.7 =
 * Live Background: two new looks. Cherry Blossom: pink petals that turn over as they fall, with a whole flower now and then. Snowflakes: six-armed flakes, each a little different, among soft snow. Both have a Wind setting.

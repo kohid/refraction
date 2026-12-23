@@ -4,6 +4,7 @@ namespace Refraction\Modules\LiveBackground;
 use Refraction\Controls_Manager;
 use Refraction\Core\Base\Module as BaseModule;
 use Refraction\Element_Base;
+use Refraction\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -15,11 +16,16 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Every setting is a custom property on the container (`--rf-live-*`), read by the script; only the look is a class
  * (`rf-live--waves`). So sizes per screen, global colors and Edit Mode need no code of their own.
- * More looks: looks.js, looks() here, frontend.scss (its plain gradient) and scripts/live-background-pictures.mjs.
+ * Page Settings > Style has it too (foundation.8): there the settings are written on `.rf-page-back`, a layer behind the whole
+ * page that the script makes (page-back.js), and the look on the page as `--rf-page-live`.
+ * More looks: effects.js, looks() here, frontend.scss (its colors and plain gradient) and scripts/live-background-pictures.mjs.
  */
 class Module extends BaseModule {
 
 	const HANDLE = 'refraction-live-background';
+
+	/** Where the settings are written: the container, or the page's layer. */
+	private string $here = '{{WRAPPER}}';
 
 	public function get_name() {
 		return 'live-background';
@@ -29,6 +35,8 @@ class Module extends BaseModule {
 		parent::__construct();
 
 		add_action( 'refraction/element/container/section_background/after_section_end', [ $this, 'register_controls' ] );
+		add_action( 'refraction/documents/register_controls', [ $this, 'register_page_controls' ] );
+		add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_for_page' ], 30 );
 		add_action( 'refraction/frontend/after_register_scripts', [ $this, 'register_assets' ] );
 		add_action( 'refraction/frontend/after_register_styles', [ $this, 'register_assets' ] );
 		add_action( 'refraction/preview/enqueue_scripts', [ $this, 'enqueue_for_preview' ] );
@@ -47,18 +55,61 @@ class Module extends BaseModule {
 		wp_enqueue_script( self::HANDLE );
 	}
 
+	/** Page Settings are not elements: their assets are asked for here. */
+	public function enqueue_for_page() {
+		if ( ! is_singular() || Plugin::$instance->preview->is_preview_mode() ) {
+			return;
+		}
+
+		$document = Plugin::$instance->documents->get_doc_for_frontend( get_queried_object_id() );
+
+		if ( $document && $document->is_built_with_refraction() && $document->get_settings( 'rf_live' ) ) {
+			$this->enqueue_for_preview();
+		}
+	}
+
+	/** Group => looks. */
 	public static function looks(): array {
 		return [
-			'soft' => esc_html__( 'Soft Colors', 'refraction' ),
-			'silk' => esc_html__( 'Silk', 'refraction' ),
-			'fog' => esc_html__( 'Fog', 'refraction' ),
-			'waves' => esc_html__( 'Waves', 'refraction' ),
-			'particles' => esc_html__( 'Particles', 'refraction' ),
-			'petals' => esc_html__( 'Cherry Blossom', 'refraction' ),
-			'snow' => esc_html__( 'Snowflakes', 'refraction' ),
-			'lines' => esc_html__( 'Map Lines', 'refraction' ),
-			'lights' => esc_html__( 'Northern Lights', 'refraction' ),
-			'drops' => esc_html__( 'Drops', 'refraction' ),
+			esc_html__( 'Color and glass', 'refraction' ) => [
+				'soft' => esc_html__( 'Soft Colors', 'refraction' ),
+				'mesh' => esc_html__( 'Mesh Gradient', 'refraction' ),
+				'silk' => esc_html__( 'Silk', 'refraction' ),
+				'folds' => esc_html__( 'Silk Waves', 'refraction' ),
+				'fluted' => esc_html__( 'Fluted Glass', 'refraction' ),
+				'glass' => esc_html__( 'Liquid Glass', 'refraction' ),
+				'holo' => esc_html__( 'Holo Foil', 'refraction' ),
+				'metal' => esc_html__( 'Liquid Metal', 'refraction' ),
+				'heatmap' => esc_html__( 'Heatmap', 'refraction' ),
+			],
+			esc_html__( 'Light and sky', 'refraction' ) => [
+				'orbs' => esc_html__( 'Glow Orbs', 'refraction' ),
+				'rays' => esc_html__( 'Light Rays', 'refraction' ),
+				'caustics' => esc_html__( 'Caustics', 'refraction' ),
+				'lights' => esc_html__( 'Northern Lights', 'refraction' ),
+				'aurora' => esc_html__( 'Aurora Flow', 'refraction' ),
+				'stars' => esc_html__( 'Starfield', 'refraction' ),
+				'bokeh' => esc_html__( 'Bokeh Dust', 'refraction' ),
+			],
+			esc_html__( 'Air and water', 'refraction' ) => [
+				'fog' => esc_html__( 'Fog', 'refraction' ),
+				'smoke' => esc_html__( 'Fluid Smoke', 'refraction' ),
+				'waves' => esc_html__( 'Waves', 'refraction' ),
+				'drops' => esc_html__( 'Drops', 'refraction' ),
+				'particles' => esc_html__( 'Particles', 'refraction' ),
+				'petals' => esc_html__( 'Cherry Blossom', 'refraction' ),
+				'snow' => esc_html__( 'Snowflakes', 'refraction' ),
+			],
+			esc_html__( 'Print and pattern', 'refraction' ) => [
+				'dots' => esc_html__( 'Dot Grid Wave', 'refraction' ),
+				'halftone' => esc_html__( 'Halftone', 'refraction' ),
+				'riso' => esc_html__( 'Riso Dither', 'refraction' ),
+				'shimmer' => esc_html__( 'Noise Shimmer', 'refraction' ),
+				'pixels' => esc_html__( 'Pixel Grid', 'refraction' ),
+				'ascii' => esc_html__( 'ASCII Plasma', 'refraction' ),
+				'lines' => esc_html__( 'Map Lines', 'refraction' ),
+				'topo' => esc_html__( 'Topo Lines', 'refraction' ),
+			],
 		];
 	}
 
@@ -85,17 +136,31 @@ class Module extends BaseModule {
 	}
 
 	/**
-	 * @param Element_Base $element A container.
+	 * @param \Refraction\Core\Base\Document $document The page.
 	 */
-	public function register_controls( $element ) {
+	public function register_page_controls( $document ) {
+		if ( in_array( $document->get_name(), [ 'wp-page', 'wp-post', 'landing-page' ], true ) ) {
+			$this->register_controls( $document, [], true );
+		}
+	}
+
+	/**
+	 * @param Element_Base|\Refraction\Core\Base\Document $element A container, or a page.
+	 * @param array                                         $args    The section it comes after (not used).
+	 * @param bool                                          $page    For Page Settings.
+	 */
+	public function register_controls( $element, $args = [], bool $page = false ) {
+		$this->here = $page ? '{{WRAPPER}} > .rf-page-back' : '{{WRAPPER}}';
 		$on = [ 'rf_live!' => '' ];
 		$looks = [];
 		// The look's own colors come from frontend.scss, so nothing is written for them.
 		$palettes = [ '' => esc_html__( 'The look\'s own colors', 'refraction' ) ];
 		$colors = [ '' => '' ];
 
-		foreach ( self::looks() as $id => $title ) {
-			$looks[ $id ] = [ 'title' => $title, 'image' => REFRACTION_ASSETS_URL . 'images/live-background/' . $id . '.webp' ];
+		foreach ( self::looks() as $group => $list ) {
+			foreach ( $list as $id => $title ) {
+				$looks[ $id ] = [ 'title' => $title, 'group' => $group, 'image' => REFRACTION_ASSETS_URL . 'images/live-background/' . $id . '.webp' ];
+			}
 		}
 
 		foreach ( self::palettes() as $id => $palette ) {
@@ -115,29 +180,39 @@ class Module extends BaseModule {
 			'tab' => Controls_Manager::TAB_STYLE,
 		] );
 
-		$element->add_control( 'rf_live', [
+		$look = $page ? [
+			'selectors' => [ '{{WRAPPER}}' => '--rf-page-live: {{VALUE}};' ],
+			'description' => esc_html__( 'Fills the screen behind the whole page and stays there while it scrolls. Containers with a background of their own cover it. Click the chosen one again to remove it.', 'refraction' ),
+		] : [
+			'prefix_class' => 'rf-live--',
+			'description' => esc_html__( 'Moves behind the content, over the container\'s own color, picture or video. Click the chosen one again to remove it.', 'refraction' ),
+		];
+
+		$element->add_control( 'rf_live', $look + [
 			'label' => esc_html__( 'Look', 'refraction' ),
 			'type' => Controls_Manager::VISUAL_CHOICE,
 			'label_block' => true,
-			'columns' => 2,
+			'columns' => 3,
+			'names' => true,
+			'scroll' => true,
 			'toggle' => true,
 			'default' => '',
 			'options' => $looks,
-			'prefix_class' => 'rf-live--',
 			'render_type' => 'ui',
-			'description' => esc_html__( 'Moves behind the content, over the container\'s own color, picture or video. Click the chosen one again to remove it.', 'refraction' ),
 		] );
 
-		// The script and styles only on pages that use it.
-		$used = [ 'terms' => [ [ 'name' => 'rf_live', 'operator' => '!==', 'value' => '' ] ] ];
+		if ( ! $page ) {
+			// The script and styles only on pages that use it.
+			$used = [ 'terms' => [ [ 'name' => 'rf_live', 'operator' => '!==', 'value' => '' ] ] ];
 
-		$element->add_control( 'rf_live_assets', [
-			'type' => Controls_Manager::HIDDEN,
-			'assets' => [
-				'styles' => [ [ 'name' => self::HANDLE, 'conditions' => $used ] ],
-				'scripts' => [ [ 'name' => self::HANDLE, 'conditions' => $used ] ],
-			],
-		] );
+			$element->add_control( 'rf_live_assets', [
+				'type' => Controls_Manager::HIDDEN,
+				'assets' => [
+					'styles' => [ [ 'name' => self::HANDLE, 'conditions' => $used ] ],
+					'scripts' => [ [ 'name' => self::HANDLE, 'conditions' => $used ] ],
+				],
+			] );
+		}
 
 		$element->add_control( 'rf_live_palette', [
 			'label' => esc_html__( 'Colors', 'refraction' ),
@@ -145,7 +220,7 @@ class Module extends BaseModule {
 			'default' => '',
 			'options' => $palettes,
 			'selectors_dictionary' => $colors,
-			'selectors' => [ '{{WRAPPER}}' => '{{VALUE}}' ],
+			'selectors' => [ $this->here => '{{VALUE}}' ],
 			'separator' => 'before',
 			'condition' => $on,
 		] );
@@ -157,15 +232,27 @@ class Module extends BaseModule {
 				'type' => Controls_Manager::COLOR,
 				'alpha' => false,
 				'default' => $color,
-				'selectors' => [ '{{WRAPPER}}' => '--rf-live-c' . ( $i + 1 ) . ': {{VALUE}};' ],
+				'selectors' => [ $this->here => '--rf-live-c' . ( $i + 1 ) . ': {{VALUE}};' ],
 				'condition' => $on + [ 'rf_live_palette' => 'custom' ],
 			] );
 		}
 
+		$element->add_control( 'rf_live_ground', [
+			'label' => esc_html__( 'Ground', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '1',
+			'options' => [
+				'1' => esc_html__( 'Filled with the first color', 'refraction' ),
+				'0' => $page ? esc_html__( 'See-through: the page background shows', 'refraction' ) : esc_html__( 'See-through: your background shows', 'refraction' ),
+			],
+			'selectors' => [ $this->here => '--rf-live-ground: {{VALUE}};' ],
+			'condition' => [ 'rf_live' => [ 'folds', 'holo', 'orbs', 'rays', 'caustics', 'aurora', 'stars', 'bokeh', 'smoke', 'dots', 'halftone', 'riso', 'shimmer', 'ascii', 'topo' ] ],
+		] );
+
 		$this->slider( $element, 'opacity', esc_html__( 'Opacity', 'refraction' ), 5, 100, 100, $on, true );
 		$this->slider( $element, 'speed', esc_html__( 'Speed', 'refraction' ), 0, 300, 100, $on );
 		$this->slider( $element, 'size', esc_html__( 'Size', 'refraction' ), 25, 300, 100, $on, true );
-		$this->slider( $element, 'amount', esc_html__( 'How Much', 'refraction' ), 0, 100, 50, [ 'rf_live' => [ 'fog', 'waves', 'particles', 'petals', 'snow', 'lines', 'lights', 'drops' ] ], true );
+		$this->slider( $element, 'amount', esc_html__( 'How Much', 'refraction' ), 0, 100, 50, [ 'rf_live!' => [ '', 'soft', 'silk', 'mesh' ] ], true );
 
 		$element->add_control( 'rf_live_angle', [
 			'label' => esc_html__( 'Direction', 'refraction' ),
@@ -181,11 +268,29 @@ class Module extends BaseModule {
 				'180' => esc_html__( 'Left', 'refraction' ),
 				'135' => esc_html__( 'Up and left', 'refraction' ),
 			],
-			'selectors' => [ '{{WRAPPER}}' => '--rf-live-angle: {{VALUE}};' ],
-			'condition' => [ 'rf_live' => [ 'fog', 'particles' ] ],
+			'selectors' => [ $this->here => '--rf-live-angle: {{VALUE}};' ],
+			'condition' => [ 'rf_live' => [ 'fog', 'particles', 'dots', 'stars', 'bokeh' ] ],
 		] );
 
-		// The same property as Direction: only one of the two is there.
+		$element->add_control( 'rf_live_from', [
+			'label' => esc_html__( 'Light Comes From', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '-90',
+			'options' => [
+				'-90' => esc_html__( 'The top', 'refraction' ),
+				'-45' => esc_html__( 'The top left', 'refraction' ),
+				'-135' => esc_html__( 'The top right', 'refraction' ),
+				'0' => esc_html__( 'The left', 'refraction' ),
+				'180' => esc_html__( 'The right', 'refraction' ),
+				'90' => esc_html__( 'The bottom', 'refraction' ),
+				'45' => esc_html__( 'The bottom left', 'refraction' ),
+				'135' => esc_html__( 'The bottom right', 'refraction' ),
+			],
+			'selectors' => [ $this->here => '--rf-live-angle: {{VALUE}};' ],
+			'condition' => [ 'rf_live' => 'rays' ],
+		] );
+
+		// The same property as Direction and Light Comes From: only one of them is there.
 		$element->add_control( 'rf_live_fall', [
 			'label' => esc_html__( 'Wind', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
@@ -197,7 +302,7 @@ class Module extends BaseModule {
 				'-108' => esc_html__( 'Light, to the left', 'refraction' ),
 				'-140' => esc_html__( 'Strong, to the left', 'refraction' ),
 			],
-			'selectors' => [ '{{WRAPPER}}' => '--rf-live-angle: {{VALUE}};' ],
+			'selectors' => [ $this->here => '--rf-live-angle: {{VALUE}};' ],
 			'condition' => [ 'rf_live' => [ 'petals', 'snow' ] ],
 		] );
 
@@ -224,7 +329,7 @@ class Module extends BaseModule {
 				'middle' => 'radial-gradient(closest-side, #000, transparent var(--rf-live-reach, 70%))',
 				'edges' => 'radial-gradient(farthest-side, transparent calc(100% - var(--rf-live-reach, 70%)), #000)',
 			],
-			'selectors' => [ '{{WRAPPER}}' => '--rf-live-mask: {{VALUE}};' ],
+			'selectors' => [ $this->here => '--rf-live-mask: {{VALUE}};' ],
 			'separator' => 'before',
 			'condition' => $on,
 		] );
@@ -234,7 +339,7 @@ class Module extends BaseModule {
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 10, 'max' => 100 ] ],
 			'default' => [ 'unit' => 'px', 'size' => 70 ],
-			'selectors' => [ '{{WRAPPER}}' => '--rf-live-reach: {{SIZE}}%;' ],
+			'selectors' => [ $this->here => '--rf-live-reach: {{SIZE}}%;' ],
 			'condition' => $on + [ 'rf_live_where!' => '' ],
 		] );
 
@@ -247,7 +352,7 @@ class Module extends BaseModule {
 				'0' => esc_html__( 'Stands still', 'refraction' ),
 				'-1' => esc_html__( 'Hidden', 'refraction' ),
 			],
-			'selectors' => [ '{{WRAPPER}}' => '--rf-live-move: {{VALUE}};' ],
+			'selectors' => [ $this->here => '--rf-live-move: {{VALUE}};' ],
 			'description' => esc_html__( 'It always stands still for visitors who ask for less motion, and on devices that are too slow for it.', 'refraction' ),
 			'separator' => 'before',
 			'condition' => $on,
@@ -262,7 +367,7 @@ class Module extends BaseModule {
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => $min, 'max' => $max ] ],
 			'default' => [ 'unit' => 'px', 'size' => $default ],
-			'selectors' => [ '{{WRAPPER}}' => '--rf-live-' . $name . ': {{SIZE}};' ],
+			'selectors' => [ $this->here => '--rf-live-' . $name . ': {{SIZE}};' ],
 			'condition' => $condition,
 		];
 

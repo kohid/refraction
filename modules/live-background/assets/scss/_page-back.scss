@@ -1,0 +1,23 @@
+// The page's own layers, behind everything or over it (Page Settings > Style). See page-back.js.
+.rf-page-back {
+	position: fixed;
+	inset: 0 0 auto;
+	height: 100vh;
+	height: 100lvh; // Does not jump when a phone hides its address bar.
+	z-index: -1;
+	overflow: hidden;
+	pointer-events: none;
+
+	&.is-over {
+		z-index: 90;
+	}
+
+	@media print {
+		display: none;
+	}
+}
+
+// Over the page's own background, also on themes that give the html element one.
+body:has(> .rf-page-back) {
+	isolation: isolate;
+}

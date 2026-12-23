@@ -4,7 +4,7 @@
  */
 import { source } from './looks';
 
-const UNIFORMS = [ 'R', 'M', 'D', 'T', 'S', 'A', 'Q', 'K', 'U', 'C1', 'C2', 'C3', 'C4' ];
+const UNIFORMS = [ 'R', 'M', 'D', 'T', 'S', 'A', 'Q', 'K', 'U', 'G', 'C1', 'C2', 'C3', 'C4' ];
 
 export class Painter {
 	constructor( onRestored ) {
@@ -115,6 +115,7 @@ export class Painter {
 		gl.uniform1f( p.at.Q, o.pointer.power );
 		gl.uniform1f( p.at.K, o.seed );
 		gl.uniform1f( p.at.U, o.ratio );
+		gl.uniform1f( p.at.G, o.ground );
 		o.colors.forEach( ( c, i ) => gl.uniform3f( p.at[ `C${ i + 1 }` ], c[ 0 ], c[ 1 ], c[ 2 ] ) );
 		gl.drawArrays( gl.TRIANGLES, 0, 3 );
 

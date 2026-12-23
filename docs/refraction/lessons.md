@@ -560,3 +560,19 @@ Things that went wrong once and how to get them right the first time. Read this 
   copies the whole editor and the page dies ("Execution context was destroyed").
 - In a Visual Choice control the first `label` is the control's title: pick a choice by `input[value="x"] + label`.
 - Scripts outside the checks need `executablePath: '/opt/pw-browsers/chromium'` too.
+
+## Effects behind the whole page (0.204.0-foundation.8)
+
+- Two features that both add a layer at `z-index: -1` depend on which comes first in the markup. Once a layer can fill the
+  container it needs a place of its own: video -3, live layer -2, shapes and grain -1.
+- Something fixed behind a page goes in the body at `z-index: -1` with `isolation: isolate` on the body, or it falls behind the
+  body's background. Page Settings selectors (`{{WRAPPER}}` = the body) can write to it before the script has made it.
+- A page's settings have no `data-settings` on the site: a script that needs them gets them from an inline variable, and global
+  colors (`__globals__`) have to be sent along.
+- Two rules of the same weight, one per look and one for the palette, fight by order. `:where()` round the look's own colors lets
+  any chosen color win.
+- A check that opens the editor and clicks in the panel waits for `body:not( .refraction-panel-loading )`: the panel is covered
+  until the list of widgets has come. Switches are clicked at `.refraction-switch-handle`.
+- A clock and a scan that run apart: the clock can meet an element the scan has not cleaned up yet (its look just taken off).
+  What reads an element in a clock checks first that there is still something to read. An error that shows in one run of
+  three is such a race: write the check that hits it every time before fixing it.
