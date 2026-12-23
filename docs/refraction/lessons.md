@@ -76,7 +76,7 @@ Things that went wrong once and how to get them right the first time. Read this 
 - Form tooltips sit inside `<label>` / `<legend>`: only spans there (no buttons or blocks), a `span role="button" tabindex="0"` trigger, and `preventDefault()` on clicks inside so the label does not tick its choice or focus its box. Anything that reads a label's words (Summary, Itemization) must leave the tooltip out.
 - An `<input>` or `<button>` nested inside a choice's `<label>` (a number field on a tile) is interactive content: clicking it does not tick the choice, so the script keeps the tick and the number in step. Rules on `.rfb-check input` reach it too: scope them to `> input`.
 - Playwright in the editor: the floating panel covers the preview's left edge, so `hover()` there lands on the panel. Use `focus()` to check hover-style states, or point at something further right.
-- A widget's Content section is split into accordion groups by every HEADING control (General, then one per heading; `groupSection()` in the panel). New settings added after a heading land, closed, in that heading's group: give them their own heading (`classes => 'rf-panel-category'`) and open it in a check by its header (`.rf-acc__head` with its text), not by the heading control.
+- A widget's Content section is split into accordion groups by every HEADING control (General, then one per heading; `groupSection()` in the panel). Since 0.204.0 only a tall group (7 rows or more) opens and closes; a small one is always shown. New settings added after a heading land in that heading's group: give them their own heading (`classes => 'rf-panel-category'`) and open it in a check by its header (`.rf-acc__head` with its text), not by the heading control.
 - Parts placed in a row of a small box (a choice tile) must never draw over each other: a grid with `minmax(0, ...)` columns lets words overflow into the next cell. Use wrapping flex lines (sides `flex: 1 1 0` so the center stays centered) and check on a phone that no part's box crosses another's. Room kept for corner marks must be the same on both sides, or a centered part moves off center.
 - A repeater row's control can use `conditions` (relation and nested terms) as well as `condition`: an OR across two settings ("a number line, or one line for a field") needs `conditions`. A check that changes a row's settings with `$e.run( 'document/elements/settings' )` does not redraw the open row's panel: change the row's own select in the panel to test which controls show.
 - Form number fields with a minimum: from empty the first + gives the minimum (0), not 1. A check counting presses must start from a typed number.
@@ -490,3 +490,15 @@ Things that went wrong once and how to get them right the first time. Read this 
   their names at any time.
 - In Chrome `clientWidth` of an `<input>` already leaves out its padding: measure the room for text from `offsetWidth`.
 - A full build deletes the generated `assets/dev/scss/direction/widget-*` files: restore only those, not the whole folder.
+- Whether something in the panel opens and closes follows from how tall it is, not from its having a heading:
+  `pages/section-size.js`. Do not add an accordion by hand, and do not split a small section to get one.
+- A check that needs a group's settings uses `openGroup( page, 'Name' )` and `groupNames( page )` from
+  `scripts/lib/panel-groups.mjs`: they work for a tall group and for one that is always shown.
+- Count a panel section with the element's own values, not the defaults: behind a switch that is off (Floating Shapes,
+  Menu Box) a long section looks tiny.
+- `_.each()` and `jQuery.each()` take an object with a numeric `length` for a list. A widget with a setting named `length`
+  (Post Excerpt) lost its lists on the way to `structuredClone` and could not be added: go over settings with
+  `Object.keys()` / `Object.entries()`.
+- In a browser that never opened the editor, the Structure list opens first and takes the settings panel's place: a check
+  must wait for `refraction.documents.getCurrent().container`, not for `#refraction-panel` to be visible (it is, only for
+  a moment).

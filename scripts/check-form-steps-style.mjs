@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { openGroup } from './lib/panel-groups.mjs';
 
 const HERE = dirname( fileURLToPath( import.meta.url ) );
 const require = createRequire( fileURLToPath( import.meta.url ) );
@@ -139,7 +140,7 @@ async function main() {
 			await page.waitForTimeout( 1500 );
 		};
 		const acc = async ( text ) => {
-			await page.locator( '.rf-acc__head', { hasText: text } ).first().click().catch( () => {} );
+			await openGroup( page, text ).catch( () => {} );
 			await page.waitForTimeout( 400 );
 		};
 		// The progress row as drawn: where its first and last steps sit in the row, the names shown, the current number.

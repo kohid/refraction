@@ -124,6 +124,9 @@ function themeHas( page, theme, loc ) {
 
 const CLASSIC = new Set( [ 'twentytwentyone', 'twentytwenty' ] );
 
+// In a fresh browser the Structure list opens first, in the settings panel's place: wait for the editor, not the panel.
+const editorReady = ( page ) => page.waitForFunction( () => window.refraction?.documents?.getCurrent?.()?.container && ! document.body.classList.contains( 'refraction-panel-loading' ), null, { timeout: 90000 } );
+
 async function main() {
 	if ( ! existsSync( join( WPDIR, 'wp-config.php' ) ) ) { throw new Error( `no WordPress at ${ WPDIR }; run scripts/setup-menu-test-site.sh` ); }
 	mkdirSync( SHOTS, { recursive: true } );
@@ -343,7 +346,7 @@ async function main() {
 		await Promise.all( [ admin.page.waitForURL( /action=refraction/, { timeout: 60000 } ), admin.page.click( '#refraction-new-template__form__submit' ) ] );
 
 		// Editor opens; build content and conditions through the UI.
-		await admin.page.waitForSelector( '#refraction-panel', { timeout: 90000 } );
+		await editorReady( admin.page );
 		await sleep( 2500 );
 		const uiId = parseInt( new URL( admin.page.url() ).searchParams.get( 'post' ), 10 );
 		check( 'editor', 'the editor opens for the new header', uiId > 0 );
@@ -393,7 +396,7 @@ async function main() {
 		check( 'conditions-ui', 'the header built through the UI shows on the front end and honours its exclusion', afterAbout.header === 'UI' && afterContact.header !== 'UI', JSON.stringify( [ afterAbout, afterContact ] ) );
 		check( 'conditions-ui', 'its content reaches the page', ( await html( URLS.about ) ).includes( 'UI-HEADER-TEXT' ) );
 		await admin.page.goto( `${ BASE }/wp-admin/post.php?post=${ uiId }&action=refraction` );
-		await admin.page.waitForSelector( '#refraction-panel', { timeout: 90000 } );
+		await editorReady( admin.page );
 		await sleep( 2000 );
 		await admin.page.evaluate( () => $e.route( 'panel/page-settings/settings' ) );
 		await sleep( 600 );
@@ -408,7 +411,7 @@ async function main() {
 		await admin.page.goto( `${ BASE }/wp-admin/index.php` );
 		wp( [ 'post', 'meta', 'delete', String( uiId ), '_edit_lock' ] );
 		await editor.page.goto( `${ BASE }/wp-admin/post.php?post=${ uiId }&action=refraction` );
-		await editor.page.waitForSelector( '#refraction-panel', { timeout: 90000 } );
+		await editorReady( editor.page );
 		await sleep( 2000 );
 		await editor.page.evaluate( () => $e.route( 'panel/page-settings/settings' ) );
 		await sleep( 600 );

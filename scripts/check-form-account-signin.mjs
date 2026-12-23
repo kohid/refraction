@@ -17,6 +17,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { openGroup } from './lib/panel-groups.mjs';
 
 const HERE = dirname( fileURLToPath( import.meta.url ) );
 const require = createRequire( fileURLToPath( import.meta.url ) );
@@ -142,7 +143,7 @@ async function main() {
 		};
 		const setAcc = ( settings ) => page.evaluate( ( [ id, s ] ) => $e.run( 'document/elements/settings', { container: refraction.getContainer( id ), settings: s } ), [ accId, settings ] );
 		const acc = async ( text ) => {
-			await page.locator( '.rf-acc__head', { hasText: text } ).first().click().catch( () => {} );
+			await openGroup( page, text ).catch( () => {} );
 			await page.waitForTimeout( 400 );
 		};
 

@@ -1417,6 +1417,25 @@ body.rf-er .dialog-widget {
 		color: var(--rf-p-ink);
 		font-size: 12.5px;
 	}
+
+	// A small group: its name over its settings, set apart from the group before by space.
+	.refraction-control.rf-group-title {
+		padding-block: 20px 8px;
+
+		&.rf-group-first {
+			padding-block-start: 4px;
+		}
+
+		& + .refraction-control {
+			padding-block-start: 0;
+		}
+
+		.refraction-control-title {
+			color: var(--rf-p-ink);
+			font-size: 12.5px;
+			font-weight: 600;
+		}
+	}
 }
 
 // ---------- Lists that open outside the panel ----------

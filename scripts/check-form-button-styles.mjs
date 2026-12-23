@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { openGroup } from './lib/panel-groups.mjs';
 
 const HERE = dirname( fileURLToPath( import.meta.url ) );
 const require = createRequire( fileURLToPath( import.meta.url ) );
@@ -190,7 +191,7 @@ async function main() {
 		await page.waitForTimeout( 800 );
 		await tab( 'content' );
 		await sectionOpen( 'section_step_buttons' );
-		const cat = async ( label ) => { await page.locator( '.rf-section-groups__tab:visible', { hasText: label } ).first().click(); await page.waitForTimeout( 400 ); };
+		const cat = async ( label ) => { await openGroup( page, label ); await page.waitForTimeout( 400 ); };
 		const nav = await visible( [ 'nav_align' ] );
 		await cat( 'Next' );
 		nav.push( ...await visible( [ 'next_text' ] ) );

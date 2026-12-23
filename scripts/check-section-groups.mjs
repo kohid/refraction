@@ -2,8 +2,7 @@
 /**
  * Organised settings check (SQLite test site, Chromium): Phone Showcase > Style has a section per part (Pill, Heading,
  * Description, Steps, Phone, Floating Cards, Buttons); Steps has Normal / Hover / Active with categories inside (Colors,
- * Text, Box, Icon) and its Hover colors apply; a long section (Phone) shows its categories as tabs and remembers the
- * tab; a short section has none; Box / Text Shadow pickers list the global colors and link the shadow to one.
+ * Text, Box, Icon) and its Hover colors apply; the short groups of a section (Phone) are shown at once; Box / Text Shadow pickers list the global colors and link the shadow to one.
  *
  * Usage: node scripts/check-section-groups.mjs [--site /tmp/rf-sg-site] [--port 8994] [--shots /tmp/section-groups-shots]
  */
@@ -12,6 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { groupNames } from './lib/panel-groups.mjs';
 
 
 const require = createRequire( fileURLToPath( import.meta.url ) );
@@ -118,14 +118,14 @@ async function main() {
 		const sections = await a.$$eval( '.refraction-control-type-section', ( x ) => x.filter( ( e ) => e.offsetParent ).map( ( e ) => e.querySelector( '.refraction-panel-heading-title, .refraction-section-title' )?.textContent.trim() ) );
 		// 0.102.0: the shared section is "Highlighted Text (All Parts)", followed by one "Highlighted Text: <part>" per part
 		// with words; those follow the shared one and are left out of the order compared here.
-		const parts = sections.filter( ( t ) => ! /^Highlighted Text: /.test( t ) ).map( ( t ) => ( 'Highlighted Text (All Parts)' === t ? 'Highlighted Text' : t ) );
+		const parts = sections.filter( ( t ) => ! /^(Highlighted Text: |Deco Blob$|Grain$)/.test( t ) ).map( ( t ) => ( 'Highlighted Text (All Parts)' === t ? 'Highlighted Text' : t ) );
 		check( 'organised', 'Phone Showcase > Style has one section per part, in order: Highlighted Text, Pill, Heading, Description, Steps, Phone, Floating Cards, Buttons', 'Highlighted Text,Pill,Heading,Description,Steps,Phone,Floating Cards' === parts.slice( 0, 7 ).join() || 'Highlighted Text,Pill,Heading,Description,Steps,Phone,Floating Cards,Buttons' === parts.join(), sections.join() );
 
 		await openSection( 'section_style_steps' );
 		await a.waitForTimeout( 800 );
 		const steps = () => a.evaluate( () => ( {
 			states: [ ...document.querySelectorAll( '.refraction-control-type-tab' ) ].filter( ( t ) => t.offsetParent ).map( ( t ) => t.textContent.trim() + ( t.classList.contains( 'e-tab-active' ) || t.classList.contains( 'refraction-tab-active' ) ? '*' : '' ) ),
-			cats: [ ...document.querySelectorAll( '.rf-panel-category' ) ].filter( ( c ) => c.offsetParent ).map( ( c ) => c.textContent.trim() ),
+			cats: [ ...document.querySelectorAll( '.rf-panel-category:not( .rf-group-title )' ) ].filter( ( c ) => c.offsetParent ).map( ( c ) => c.textContent.trim() ),
 			hoverBg: !! document.querySelector( '.refraction-control-step_bg_hover' )?.offsetParent,
 			typo: !! document.querySelector( '.refraction-control-step_title_typography_typography' )?.offsetParent,
 		} ) );
@@ -139,22 +139,14 @@ async function main() {
 		check( 'organised', 'the Hover tab has its own colors', 'Colors' === st.cats.join() && st.hoverBg && ! st.typo, JSON.stringify( st ) );
 		await a.screenshot( { path: join( SHOTS, 'steps-hover.png' ) } );
 
-		// The Phone section: its categories (Colors, Box, Place) become group tabs, as it is long.
+		// The Phone section: its groups (Colors, Box, Place) are short, so all are shown under their names (0.204.0).
 		await openSection( 'section_style_phone' );
 		await a.waitForTimeout( 800 );
-		const phoneTabs = await a.$$eval( '.rf-section-groups__tab', ( t ) => t.map( ( x ) => x.textContent + ( x.classList.contains( 'is-active' ) ? '*' : '' ) ) );
-		check( 'groups', 'a long section (Phone) shows its categories as tabs: Colors, Box, Place, Size And Tilt', 'Colors*,Box,Place, Size And Tilt (per screen size)' === phoneTabs.join(), phoneTabs.join() );
-		await a.locator( '.rf-section-groups__tab:has-text("Box")' ).click();
-		await a.waitForTimeout( 500 );
-		const boxTab = await a.evaluate( () => ( { shadow: !! document.querySelector( '.refraction-control-phone_shadow_box_shadow_type' )?.offsetParent, screen: !! document.querySelector( '.refraction-control-screen_bg' )?.offsetParent } ) );
-		check( 'groups', 'the Box tab shows the shadow and padding, not the colors', boxTab.shadow && ! boxTab.screen, JSON.stringify( boxTab ) );
-		await a.screenshot( { path: join( SHOTS, 'phone-box.png' ) } );
-		await openSection( 'section_style_cards' );
-		await a.waitForTimeout( 500 );
-		await openSection( 'section_style_phone' );
-		await a.waitForTimeout( 700 );
-		const kept = await a.$$eval( '.rf-section-groups__tab.is-active', ( t ) => t.map( ( x ) => x.textContent ).join() );
-		check( 'groups', 'closing and opening the section again keeps the tab chosen (Box)', 'Box' === kept, kept );
+		const phone = ( await groupNames( a ) ).join( '|' );
+		check( 'groups', 'Phone shows its short groups at once: Colors, Box, Place, Size And Tilt', phone.endsWith( 'Colors|Box|Place, Size And Tilt (per screen size)' ) && 0 === await a.locator( '.rf-grp:visible' ).count(), phone );
+		const both = await a.evaluate( () => ( { shadow: !! document.querySelector( '.refraction-control-phone_shadow_box_shadow_type' )?.offsetParent, screen: !! document.querySelector( '.refraction-control-screen_bg' )?.offsetParent } ) );
+		check( 'groups', 'its shadow and its colors are in view together', both.shadow && both.screen, JSON.stringify( both ) );
+		await a.screenshot( { path: join( SHOTS, 'phone-groups.png' ) } );
 
 		// On the page: a step's own Hover background.
 		await a.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'ps1' ), settings: { step_bg_hover: '#ffd400' } } ) );

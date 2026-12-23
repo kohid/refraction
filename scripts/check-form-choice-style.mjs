@@ -14,6 +14,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { openGroup } from './lib/panel-groups.mjs';
 
 const HERE = dirname( fileURLToPath( import.meta.url ) );
 const require = createRequire( fileURLToPath( import.meta.url ) );
@@ -174,10 +175,10 @@ async function main() {
 		await page.locator( '.refraction-control-section_style_choices' ).click().catch( () => {} );
 		await page.waitForTimeout( 600 );
 		// The section's settings are in groups, one open at a time: Choice height is in Options.
-		await page.locator( '.rf-acc__head', { hasText: 'Options' } ).first().click();
+		await openGroup( page, 'Options' );
 		await page.waitForTimeout( 400 );
 		check( 'panel', 'Style > Choices > Options: Choice height', await visible( 'ch_min_height' ) );
-		await page.locator( '.rf-acc__head', { hasText: 'Selection mark' } ).first().click();
+		await openGroup( page, 'Selection mark' );
 		await page.waitForTimeout( 400 );
 		const styleIds = [ 'ch_mark_on', 'ch_mark_bg', 'ch_mark_radius', 'ch_mark_icon', 'ch_mark_pad', 'ch_mark_icon_color' ];
 		const seen = {};
@@ -190,7 +191,7 @@ async function main() {
 		await page.waitForTimeout( 600 );
 		await page.locator( '.refraction-control-section_style_choices' ).click().catch( () => {} );
 		await page.waitForTimeout( 600 );
-		await page.locator( '.rf-acc__head', { hasText: 'Picture and card size' } ).first().click().catch( () => {} );
+		await openGroup( page, 'Picture and card size' ).catch( () => {} );
 		await page.waitForTimeout( 400 );
 		check( 'panel', 'image cards: Picture background', await visible( 'ch_pic_bg' ) );
 

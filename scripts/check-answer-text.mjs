@@ -21,6 +21,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { openGroup } from './lib/panel-groups.mjs';
 
 const HERE = dirname( fileURLToPath( import.meta.url ) );
 const require = createRequire( fileURLToPath( import.meta.url ) );
@@ -234,7 +235,7 @@ async function main() {
 		// Address: the lookup is tried in the editor
 		await pf( 'pickup' ).click();
 		await page.waitForTimeout( 800 );
-		await page.locator( '.rf-section-groups__tab:has-text("Suggested addresses")' ).click().catch( () => {} );
+		await openGroup( page, 'Suggested addresses' ).catch( () => {} );
 		await page.waitForTimeout( 400 );
 		check( 'panel', 'Address offers Suggestions come from (your list or real addresses), Near and Only in these countries', ( await page.$$eval( '.refraction-control-address_source select option', ( els ) => els.map( ( e ) => e.value ).join() ) ) === ',osm' && ( await page.locator( '.refraction-control-address_near:visible input' ).inputValue() ) === '57.48, -4.22' && ( await page.locator( '.refraction-control-address_country:visible input' ).inputValue() ) === 'GB' );
 		check( 'edit mode', 'the Address preview says how to try the lookup', ( await pf( 'pickup' ).locator( '.rfb-address-empty' ).textContent() ).includes( 'Type in the box' ) );

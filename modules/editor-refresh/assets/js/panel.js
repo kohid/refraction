@@ -284,6 +284,8 @@ export function jumpTo( name ) {
 function reveal( view, control, name ) {
 	// A per-screen setting is drawn under the copy for the size being edited.
 	const d = current();
+	view.showGroupOf?.( name );
+
 	const target = control.responsive && 'desktop' !== d ? view.getControlViewByName( settingName( name, d ) ) || view.getControlViewByName( name ) : view.getControlViewByName( name );
 	let node = target?.el;
 

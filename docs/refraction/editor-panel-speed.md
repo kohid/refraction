@@ -56,7 +56,7 @@ lazy colour picker and font list).
 ## Section groups (0.86.0)
 
 `groupSection()` in `assets/dev/js/editor/regions/panel/pages/editor.js` (after each render of the section and after
-lazily built settings are added): a section with 12 or more top-level settings whose HEADING controls (not inside
+lazily built settings are added): (since 0.204.0 only for groups of 7 rows or more, see editor-refresh.md) a section with 12 or more top-level settings whose HEADING controls (not inside
 inner tabs or popovers) divide it into at least two groups gets a row of tabs (`.rf-section-groups`) under its title:
 General (before the first heading) and one per heading (the heading itself hides, the tab names it). The other groups'
 settings get `.rf-group-off` (display none, with their popover). The tab is kept per element type and section for the

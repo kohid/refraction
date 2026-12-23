@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.204.0-foundation.1
+Stable tag: 0.204.0-foundation.2
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,13 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.204.0-foundation.2 =
+* Settings panel, every widget: a small group of settings (Duotone on the Button, and about 300 more) is no longer something to open. It is shown at once, under its name. Only a tall group opens and closes.
+* Settings panel, every widget: a section with only a few settings (Title, Meta, Excerpt and Read more in Posts; Image, Name and Title in Testimonial) is always open. Extras that are off until you want them, such as Reveal animation, stay closed.
+* A group does not fold away while you change its settings.
+* "Find a setting" opens the group a setting is in.
+* Fixed: the Post Excerpt widget could not be added in the editor.
 
 = 0.204.0-foundation.1 =
 * New look for the settings panel: the name at the left and its field at the right, soft filled fields without borders, thin lines between sections, choices as a track with the chosen one raised, cards for Typography, Shadow and the other pop-ups.

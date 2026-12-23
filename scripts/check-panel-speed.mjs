@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { openGroup } from './lib/panel-groups.mjs';
 
 const require = createRequire( fileURLToPath( import.meta.url ) );
 const { chromium } = require( 'playwright' );
@@ -247,7 +248,7 @@ async function main() {
 		await open( 'ps00003', 'content', 'section_steps' );
 		const linkBefore = await built( 'button_link' );
 		// Steps is long, so its categories are tabs (0.88): the first button's settings are under First Button.
-		await e.click( '.rf-section-groups__tab:has-text("First Button")' ).catch( () => {} );
+		await openGroup( e, 'First Button' ).catch( () => {} );
 		await sleep( 300 );
 		await e.click( '.refraction-control-button_text input' );
 		await e.keyboard.type( 'Get it', { delay: 60 } );

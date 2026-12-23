@@ -15,6 +15,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { openGroup } from './lib/panel-groups.mjs';
 
 const HERE = dirname( fileURLToPath( import.meta.url ) );
 const require = createRequire( fileURLToPath( import.meta.url ) );
@@ -172,7 +173,7 @@ async function main() {
 		await page.locator( '.refraction-control-option_extras .refraction-repeater-row-controls.editable .refraction-control-opt_tip_open' ).scrollIntoViewIfNeeded();
 		await page.screenshot( { path: join( SHOTS, 'panel-choice-tooltip.png' ) } );
 		check( 'panel', 'the field\'s own Tool Tip is named as beside the field\'s name', ( await page.locator( '.refraction-control-tip_heading' ).textContent() ).includes( 'beside the field' ) );
-		await page.locator( '.rf-acc__head', { hasText: 'Tool Tip' } ).first().click( { timeout: 2000 } ).catch( () => {} );
+		await openGroup( page, 'Tool Tip' ).catch( () => {} );
 		await page.waitForTimeout( 500 );
 		check( 'panel', 'the Tool Tip settings are in Choice details', await visible( 'tip_heading' ) && await visible( 'tip_paras' ), String( await page.locator( '.refraction-control-section_choice_details ~ * .rf-acc__head' ).allTextContents().catch( () => [] ) ) );
 		await page.click( '.refraction-panel-navigation-tab.refraction-tab-control-style' );
@@ -182,7 +183,7 @@ async function main() {
 		const qtyIds = [ 'qty_btn_bg', 'qty_btn_color', 'qty_btn_width', 'qty_bg', 'qty_color', 'qty_typography_typography', 'qty_border', 'qty_radius', 'qty_height', 'qty_widest' ];
 		const seen = {};
 		for ( const head of [ 'Minus and plus buttons', 'Number box', 'Size and border' ] ) {
-			await page.locator( '.rf-acc__head', { hasText: head } ).first().click().catch( () => {} );
+			await openGroup( page, head ).catch( () => {} );
 			await page.waitForTimeout( 400 );
 			for ( const id of qtyIds ) { seen[ id ] = seen[ id ] || await visible( id ); }
 		}

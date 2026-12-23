@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { openGroup } from './lib/panel-groups.mjs';
 
 const HERE = dirname( fileURLToPath( import.meta.url ) );
 const require = createRequire( fileURLToPath( import.meta.url ) );
@@ -155,7 +156,7 @@ async function main() {
 		await page.waitForTimeout( 900 );
 		await page.evaluate( () => { const s = document.querySelector( '.refraction-control-section_step_buttons' ); if ( s && ! s.classList.contains( 'e-open' ) ) { s.querySelector( '.refraction-panel-heading' ).click(); } } );
 		await page.waitForTimeout( 700 );
-		await page.locator( '.rf-acc__head:has-text("Submit")' ).first().click();
+		await openGroup( page, 'Submit' );
 		await page.waitForTimeout( 500 );
 		const panel = await page.evaluate( () => [ 'submit_show', 'submit_text', 'submit_button_type', 'submit_size', 'submit_icon', 'submit_css_id' ].filter( ( n ) => document.querySelector( '.refraction-control-' + n )?.offsetParent ) );
 		check( 'panel', 'Back, Next and Submit buttons > Submit: on/off, text, type, size, icon and Button ID', 6 === panel.length, panel.join( '|' ) );

@@ -14,6 +14,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { groupNames, openGroup } from './lib/panel-groups.mjs';
 
 const HERE = dirname( fileURLToPath( import.meta.url ) );
 const require = createRequire( fileURLToPath( import.meta.url ) );
@@ -130,6 +131,8 @@ async function main() {
 		await page.waitForTimeout( 800 );
 		const lookOptions = await page.$$eval( 'select[data-setting="choice_look"] option', ( els ) => els.map( ( e ) => e.value ) );
 		check( 'panel', 'Content has the Look list with the six looks', lookOptions.join( ',' ) === 'list,segmented,pill,tiles,cards,images', lookOptions.join( ',' ) );
+		await page.locator( '.refraction-control-section_choice_details:not(.e-open)' ).click( { timeout: 3000 } ).catch( () => {} );
+		await page.waitForTimeout( 400 );
 		check( 'panel', 'Content has Choice details', ( await page.locator( '.refraction-control-option_extras:visible' ).count() ) === 1 );
 		await page.click( '.refraction-panel-navigation-tab:has-text("Style")' );
 		await page.waitForTimeout( 500 );
@@ -137,12 +140,12 @@ async function main() {
 		await page.waitForTimeout( 500 );
 		const tabs = await page.$$eval( '.refraction-control-ch_states .refraction-control-type-tab', ( els ) => els.map( ( e ) => e.textContent.trim() ) );
 		check( 'panel', 'Style > Choices has Normal, Hover and Selected for the look', tabs.join( '|' ) === 'Normal|Hover|Selected', tabs.join( '|' ) );
-		const groups = await page.$$eval( '.rf-section-groups__tab', ( els ) => els.filter( ( e ) => e.offsetParent ).map( ( e ) => e.textContent.trim() ) );
-		check( 'panel', 'Style > Choices is grouped into General, Options, Selection mark, Price (0.122.0) and Badge', groups.join( '|' ) === 'General|Options|Selection mark|Price|Badge', groups.join( '|' ) );
-		await page.locator( '.rf-section-groups__tab:has-text("Options")' ).click();
+		const groups = await groupNames( page );
+		check( 'panel', 'Style > Choices is grouped into Options, Selection mark, Price (0.122.0) and Badge', groups.filter( ( g ) => 'General' !== g ).join( '|' ) === 'Options|Selection mark|Price|Badge', groups.join( '|' ) );
+		await openGroup( page, 'Options' );
 		await page.waitForTimeout( 300 );
 		check( 'panel', 'the plain list\'s own controls are hidden for a look', ( await page.locator( '.refraction-control-choice_inline:visible' ).count() ) === 0 && ( await page.locator( '.refraction-control-ch_radius:visible' ).count() ) === 1 );
-		await page.locator( '.rf-section-groups__tab:has-text("Selection mark")' ).click();
+		await openGroup( page, 'Selection mark' );
 		await page.waitForTimeout( 300 );
 		check( 'panel', 'Selection mark has hide, Horizontal and Vertical Orientation with offsets, and size', ( await Promise.all( [ 'ch_mark_hide', 'ch_mark_h', 'ch_mark_x', 'ch_mark_v', 'ch_mark_y', 'ch_mark_size' ].map( ( n ) => page.locator( `.refraction-control-${ n }:visible` ).count() ) ) ).every( ( c ) => c === 1 ) && ( await page.locator( '.refraction-control-ch_mark_h:visible .refraction-choices label' ).count() ) === 2 );
 		await page.screenshot( { path: join( SHOTS, 'panel-style.png' ) } );

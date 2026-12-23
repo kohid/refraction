@@ -19,6 +19,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { openGroup } from './lib/panel-groups.mjs';
 
 const HERE = dirname( fileURLToPath( import.meta.url ) );
 const require = createRequire( fileURLToPath( import.meta.url ) );
@@ -145,7 +146,7 @@ async function main() {
 		await pf( 'pickup' ).click();
 		await page.waitForTimeout( 800 );
 		// Its settings are a group of their own in the panel ("Suggested addresses").
-		await page.locator( '.rf-section-groups__tab:has-text("Suggested addresses")' ).click();
+		await openGroup( page, 'Suggested addresses' );
 		await page.waitForTimeout( 500 );
 		check( 'panel', 'Address has Addresses, a list file, Only addresses from the list, letters and how many', ( await Promise.all( [ 'address_list', 'address_file', 'address_strict', 'address_min', 'address_max' ].map( ( n ) => page.locator( `.refraction-control-${ n }:visible` ).count() ) ) ).every( ( c ) => c === 1 ) );
 		await page.click( '.refraction-panel-navigation-tab:has-text("Style")' );

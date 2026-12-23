@@ -422,7 +422,7 @@ BaseSettingsModel = Backbone.Model.extend( {
 	},
 
 	removeDataDefaults( data, controls ) {
-		jQuery.each( data, ( key ) => {
+		Object.keys( data ).forEach( ( key ) => {
 			const control = controls[ key ];
 
 			if ( ! control ) {
@@ -457,7 +457,8 @@ BaseSettingsModel = Backbone.Model.extend( {
 		delete data.elType;
 		delete data.isInner;
 
-		_.each( data, function( attribute, key ) {
+		// Not _.each(): it takes settings with one named "length" (Post Excerpt's word count) for a list.
+		Object.entries( data ).forEach( ( [ key, attribute ] ) => {
 			if ( attribute && attribute.toJSON ) {
 				data[ key ] = attribute.toJSON();
 			}

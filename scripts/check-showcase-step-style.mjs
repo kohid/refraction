@@ -14,6 +14,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { openGroup } from './lib/panel-groups.mjs';
 
 
 const require = createRequire( fileURLToPath( import.meta.url ) );
@@ -196,7 +197,7 @@ async function main() {
 		// Its groups are an accordion (0.104.0): General (Style), Text, Mark Behind, Drawing.
 		const shown = ( names ) => a.evaluate( ( list ) => list.filter( ( n ) => document.querySelector( '.refraction-control-' + n )?.offsetParent ), names );
 		const group = async ( label ) => {
-			await a.locator( '.refraction-control-section_rf_hl_style_heading ~ .rf-acc .rf-acc__head', { hasText: label } ).first().click();
+			await openGroup( a, label );
 			await a.waitForTimeout( 500 );
 		};
 		const own = await shown( [ 'rf_hl_heading_style' ] );

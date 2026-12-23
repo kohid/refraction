@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { openGroup } from './lib/panel-groups.mjs';
 
 
 const require = createRequire( fileURLToPath( import.meta.url ) );
@@ -139,7 +140,7 @@ async function main() {
 			await a.waitForTimeout( 700 );
 		};
 		const state = () => a.evaluate( () => ( {
-			groups: [ ...document.querySelectorAll( '.rf-section-groups__tab' ) ].map( ( t ) => t.textContent.trim() ),
+			groups: [ ...document.querySelectorAll( '.rf-grp__label, .rf-group-title .refraction-control-title' ) ].filter( ( t ) => t.offsetParent ).map( ( t ) => t.textContent.trim() ),
 			cats: [ ...document.querySelectorAll( '.rf-panel-category' ) ].filter( ( c ) => c.offsetParent ).map( ( c ) => c.textContent.trim() ),
 			states: [ ...document.querySelectorAll( '.refraction-control-type-tab' ) ].filter( ( t ) => t.offsetParent ).map( ( t ) => t.textContent.trim() ),
 		} ) );
@@ -152,7 +153,7 @@ async function main() {
 		const subGroups = st.groups.length ? st.groups.join() : st.cats.join();
 		check( 'nav menu', 'Submenu is grouped: Effect, Panel, Items, Colors', 'Effect,Panel,Items,Colors' === subGroups, JSON.stringify( st ) );
 		if ( st.groups.length ) {
-			await a.locator( '.rf-section-groups__tab:has-text("Colors")' ).click();
+			await openGroup( a, 'Colors' );
 			await a.waitForTimeout( 500 );
 		}
 		st = await state();

@@ -19,6 +19,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { groupNames, openGroup } from './lib/panel-groups.mjs';
 
 const HERE = dirname( fileURLToPath( import.meta.url ) );
 const require = createRequire( fileURLToPath( import.meta.url ) );
@@ -172,10 +173,10 @@ async function main() {
 		await page.waitForTimeout( 800 );
 		await page.click( '.refraction-panel-navigation-tab:has-text("Content")' );
 		await page.waitForTimeout( 400 );
-		const groupTabs = await page.$$eval( '.rf-section-groups__tab', ( els ) => els.filter( ( e ) => e.offsetParent ).map( ( e ) => e.textContent.trim() ) );
+		const groupTabs = await groupNames( page );
 		for ( const tab of groupTabs ) {
 			if ( /choice details|look/i.test( tab ) ) {
-				await page.locator( `.rf-section-groups__tab:has-text("${ tab }")` ).first().click();
+				await openGroup( page, tab );
 			}
 		}
 		await page.waitForTimeout( 300 );
@@ -189,9 +190,9 @@ async function main() {
 		await page.waitForTimeout( 400 );
 		await page.locator( '.refraction-control-section_style_choices' ).click();
 		await page.waitForTimeout( 400 );
-		const styleGroups = await page.$$eval( '.rf-section-groups__tab', ( els ) => els.filter( ( e ) => e.offsetParent ).map( ( e ) => e.textContent.trim() ) );
+		const styleGroups = await groupNames( page );
 		check( 'panel', 'Style > Choices has its own Picture and card size group', styleGroups.includes( 'Picture and card size' ), styleGroups.join( '|' ) );
-		await page.locator( '.rf-section-groups__tab:has-text("Picture and card size")' ).click();
+		await openGroup( page, 'Picture and card size' );
 		await page.waitForTimeout( 300 );
 		check( 'panel', 'the group holds card width, picture width, height, fit, space and corners', ( await Promise.all( [ 'ch_card_width', 'ch_pic_width', 'ch_pic_height', 'ch_pic_fit', 'ch_pic_pad', 'ch_pic_radius' ].map( ( n ) => page.locator( `.refraction-control-${ n }:visible` ).count() ) ) ).every( ( c ) => c === 1 ) );
 		await page.screenshot( { path: join( SHOTS, 'panel-picture-size.png' ) } );

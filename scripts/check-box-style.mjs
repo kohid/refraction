@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { openGroup } from './lib/panel-groups.mjs';
 
 
 const require = createRequire( fileURLToPath( import.meta.url ) );
@@ -198,11 +199,11 @@ async function main() {
 		const ibPanel = await a.evaluate( () => ( {
 			tabs: [ ...document.querySelectorAll( '.refraction-control-type-tab' ) ].filter( ( t ) => t.offsetParent ).map( ( t ) => t.textContent.trim() ).join(),
 			radius: !! document.querySelector( '.refraction-control-ib_box_radius' ),
-			groups: [ ...document.querySelectorAll( '.rf-section-groups__tab' ) ].map( ( t ) => t.textContent.trim() ).join(),
+			groups: [ ...document.querySelectorAll( '.rf-grp__label, .rf-group-title .refraction-control-title' ) ].filter( ( t ) => t.offsetParent ).map( ( t ) => t.textContent.trim() ).join(),
 		} ) );
 		check( 'panel', 'Image Box > Style > Box has the Box settings with Normal / Hover', ibPanel.radius && ( 'Normal,Hover' === ibPanel.tabs || /Box/.test( ibPanel.groups ) ), JSON.stringify( ibPanel ) );
 		if ( ibPanel.groups ) {
-			await a.locator( '.rf-section-groups__tab:has-text("Box")' ).click();
+			await openGroup( a, 'Box' );
 			await a.waitForTimeout( 500 );
 		}
 		await a.screenshot( { path: join( SHOTS, 'image-box-panel.png' ) } );

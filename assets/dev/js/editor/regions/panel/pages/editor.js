@@ -1,11 +1,13 @@
+import { groupsOf, isSplit, openSections, tallGroups } from './section-size';
+
 var ControlsStack = refractionModules.editor.views.ControlsStack,
 	EditorView;
 
 // The group shown in each long section (per element type and section), for as long as the editor is open.
 const shownGroups = new Map();
 
-// A section gets group tabs when it has at least this many top-level settings (and two groups or more).
-const GROUP_MIN_CONTROLS = 12;
+// The small sections that are always open, per element type (getOpenSections()).
+const openByType = new Map();
 
 EditorView = ControlsStack.extend( {
 	template: Marionette.TemplateCache.get( '#tmpl-editor-content' ),
@@ -73,6 +75,12 @@ EditorView = ControlsStack.extend( {
 
 	openActiveSection() {
 		ControlsStack.prototype.openActiveSection.apply( this, arguments );
+
+		this.children.each( ( view ) => {
+			if ( 'section' === view.model.get( 'type' ) && this.isOpenSection( view.model.get( 'name' ) ) ) {
+				view.$el.addClass( 'e-open rf-section-small' );
+			}
+		} );
 
 		refraction.channels.editor.trigger( 'section:activated', this.activeSection, this );
 	},
@@ -242,59 +250,161 @@ EditorView = ControlsStack.extend( {
 		return '' !== plain && null !== plain && undefined !== plain;
 	},
 
+	// The controls of a section, in order, as plain objects.
+	controlsOf( section ) {
+		return this.collection.filter( ( model ) => section === model.get( 'section' ) && 'section' !== model.get( 'type' ) ).map( ( model ) => model.attributes );
+	},
+
+	// Whether a control's conditions hold with these values.
+	isShownWith( values ) {
+		const all = this.model.get( 'settings' ).controls;
+
+		return ( control ) => refraction.helpers.isActiveControl( new Backbone.Model( control ), values, all );
+	},
+
 	/**
-	 * A long section is split by its headings ("Step Icon", "Progress Bar"...) into groups: General (the settings
-	 * before the first heading) and one per heading. Since 0.104.0 they are an accordion; since 0.186.0-ui.3 each group
-	 * is a framed box (a caret before its name, as section headings have, and an "N set" count of its changed settings)
-	 * whose open settings sit inside the frame, one group is open at a time (clicking the open one closes it), so the only tabs left in the panel are
-	 * the state tabs (Normal / Hover / Active...). Only sections with GROUP_MIN_CONTROLS or more top-level settings that
-	 * make at least two groups; headings inside inner tabs or popovers do not split. The group open is kept per element
-	 * type and section. A section registered with 'groups' => false is never split (Advanced > Layout, 0.198.0).
+	 * The small sections of each tab, which are always open (section-size.js): the same for every element of a type.
+	 *
+	 * @return {Object} Per tab, their names.
+	 */
+	getOpenSections() {
+		const element = this.getOption( 'editedElementView' ).getEditModel(),
+			type = element.get( 'widgetType' ) || element.get( 'elType' );
+
+		if ( openByType.has( type ) ) {
+			return openByType.get( type );
+		}
+
+		const isShown = this.isShownWith( _.mapObject( this.model.get( 'settings' ).controls, ( control ) => control.default ?? '' ) ),
+			rowsOf = ( controls, shown ) => groupsOf( controls, shown ).reduce( ( sum, group ) => sum + group.rows, 0 ),
+			perTab = {};
+
+		if ( 'widget' === element.get( 'elType' ) ) {
+			this.collection.filter( ( model ) => 'section' === model.get( 'type' ) && 'advanced' !== model.get( 'tab' ) && isShown( model.attributes ) ).forEach( ( model ) => {
+				const inside = this.controlsOf( model.get( 'name' ) );
+
+				perTab[ model.get( 'tab' ) ] = perTab[ model.get( 'tab' ) ] || [];
+				perTab[ model.get( 'tab' ) ].push( { name: model.get( 'name' ), rows: rowsOf( inside, isShown ), grown: rowsOf( inside, () => true ) } );
+			} );
+		}
+
+		const open = _.mapObject( perTab, openSections );
+
+		openByType.set( type, open );
+
+		return open;
+	},
+
+	/**
+	 * Which groups of a section open and close: decided when a group first shows, and kept while the section stays
+	 * open, so choosing something that adds settings to a small group does not fold it away.
+	 *
+	 * @param {string} section
+	 * @param {Object} groups  Its groups (getGroupsOf()).
+	 * @return {Map<string, boolean>} Per group (its heading's name, '' for the first), whether it opens and closes.
+	 */
+	getGroupKinds( section, groups ) {
+		this.groupKinds = this.groupKinds || {};
+
+		const kinds = this.groupKinds[ section ] = this.groupKinds[ section ] || new Map(),
+			added = groups.filter( ( group ) => ! kinds.has( group.name ) );
+
+		if ( added.length ) {
+			// A section registered with 'groups' => false stays one plain list.
+			const tall = false === this.getControlModel( section ).get( 'groups' ) ? [] : tallGroups( this.controlsOf( section ), this.isShownWith( this.model.get( 'settings' ).attributes ) );
+
+			added.forEach( ( group ) => kinds.set( group.name, tall.includes( group.name ) ) );
+		}
+
+		return kinds;
+	},
+
+	/**
+	 * @param {string} name
+	 * @return {boolean} Whether this section is small and always open.
+	 */
+	isOpenSection( name ) {
+		return !! this.getOpenSections()[ this.activeTab ]?.includes( name );
+	},
+
+	// The sections whose settings are in the panel now: the one opened, and the small ones.
+	shownSections() {
+		return this.collection.filter( ( model ) => 'section' === model.get( 'type' ) && this.activeTab === model.get( 'tab' ) )
+			.map( ( model ) => model.get( 'name' ) )
+			.filter( ( name ) => name === this.activeSection || this.isOpenSection( name ) );
+	},
+
+	// A small section has nothing to open or close.
+	onChildviewControlSectionClicked( childView ) {
+		if ( ! this.isOpenSection( childView.model.get( 'name' ) ) ) {
+			// Opened again, its groups are counted again.
+			delete this.groupKinds?.[ childView.model.get( 'name' ) ];
+
+			ControlsStack.prototype.onChildviewControlSectionClicked.apply( this, arguments );
+		}
+	},
+
+	/**
+	 * The headings of a section ("Icon", "Duotone") split it into groups. A small group is shown as it is, under its
+	 * heading; only the tall groups of a long section open and close (0.204.0: before, every group of a long section
+	 * did, two settings or thirty). A tall group is a framed box with an arrow and an "N set" count of its changed
+	 * settings, one open at a time. Headings inside inner tabs or popovers do not split.
 	 */
 	groupSection() {
 		const $container = this.$childViewContainer || this.$el;
 
 		$container.find( '.rf-section-groups' ).remove();
-		$container.find( '.rf-group-off, .rf-group-heading, .rf-group-in' ).removeClass( 'rf-group-off rf-group-heading rf-group-in rf-group-end' );
+		$container.find( '.rf-group-off, .rf-group-heading, .rf-group-in, .rf-group-title' ).removeClass( 'rf-group-off rf-group-heading rf-group-in rf-group-end rf-group-title rf-group-first' );
 
-		if ( ! this.activeSection ) {
-			return;
-		}
+		this.shownSections().forEach( ( section ) => this.groupOneSection( section ) );
 
-		// A section registered with 'groups' => false stays one plain list; its headings show as headings.
-		if ( false === this.collection.findWhere( { name: this.activeSection } )?.get( 'groups' ) ) {
-			return;
-		}
+		refraction.getPanelView().updateScrollbar();
+	},
 
-		const views = this.collection
-			.filter( ( model ) => this.activeSection === model.get( 'section' ) && 'section' !== model.get( 'type' ) )
+	getGroupsOf( section ) {
+		const groups = [ { name: '', label: __( 'General', 'refraction' ), views: [] } ];
+
+		this.collection
+			.filter( ( model ) => section === model.get( 'section' ) && 'section' !== model.get( 'type' ) )
 			.map( ( model ) => this.children.findByModelCid( model.cid ) )
-			.filter( ( view ) => view && ! view.$el.closest( '.refraction-controls-popover' ).length );
-		const isSplit = ( view ) => 'heading' === view.model.get( 'type' ) && ! view.model.get( 'tabs_wrapper' );
-		const groups = [ { label: __( 'General', 'refraction' ), views: [] } ];
+			.filter( ( view ) => view && ! view.$el.closest( '.refraction-controls-popover' ).length )
+			.forEach( ( view ) => {
+				if ( isSplit( view.model.attributes ) ) {
+					groups.push( {
+						name: view.model.get( 'name' ),
+						label: jQuery( '<div>' ).html( view.model.get( 'label' ) || '' ).text().trim() || __( 'More', 'refraction' ),
+						views: [ view ],
+						heading: view,
+					} );
+				} else {
+					groups[ groups.length - 1 ].views.push( view );
+				}
+			} );
 
-		views.forEach( ( view ) => {
-			if ( isSplit( view ) ) {
-				groups.push( { label: jQuery( '<div>' ).html( view.model.get( 'label' ) || '' ).text().trim() || __( 'More', 'refraction' ), views: [ view ], heading: view } );
-			} else {
-				groups[ groups.length - 1 ].views.push( view );
+		return groups.filter( ( group ) => group.views.some( ( view ) => view !== group.heading ) );
+	},
+
+	// Per element type and section: the group open in it, '-' for none.
+	getGroupKey( section ) {
+		return this.getNamespaceArray().join( ':' ) + '|' + section;
+	},
+
+	groupOneSection( section ) {
+		const groups = this.getGroupsOf( section ),
+			kinds = this.getGroupKinds( section, groups ),
+			key = this.getGroupKey( section ),
+			// To begin with a tall first group is open: the section was opened to see its settings.
+			active = shownGroups.has( key ) ? shownGroups.get( key ) : groups[ 0 ]?.name ?? '-',
+			settings = this.model.get( 'settings' );
+
+		groups.forEach( ( group, index ) => {
+			if ( ! kinds.get( group.name ) ) {
+				group.heading?.$el.addClass( 'rf-group-title' ).toggleClass( 'rf-group-first', 0 === index );
+
+				return;
 			}
-		} );
 
-		const used = groups.filter( ( group ) => group.views.some( ( view ) => view !== group.heading ) );
-
-		if ( used.length < 2 || views.length < GROUP_MIN_CONTROLS ) {
-			return;
-		}
-
-		const key = this.getNamespaceArray().join( ':' ) + '|' + this.activeSection;
-		const stored = shownGroups.has( key ) ? shownGroups.get( key ) : 0;
-		const active = stored < 0 ? -1 : Math.min( stored, used.length - 1 );
-
-		const settings = this.model.get( 'settings' );
-
-		used.forEach( ( group, index ) => {
-			const open = index === active,
+			const open = group.name === active,
 				inside = group.views.filter( ( view ) => view !== group.heading ),
 				changed = inside.filter( ( view ) => this.isChangedControl( view.model, settings ) ).length,
 				$head = jQuery( '<div>', { class: 'rf-section-groups rf-grp rf-acc' + ( open ? ' is-open' : '' ) } ),
@@ -307,12 +417,12 @@ EditorView = ControlsStack.extend( {
 					jQuery( '<span>', { class: 'rf-grp__label', text: group.label } ),
 				)
 				.on( 'click', () => {
-					shownGroups.set( key, open ? -1 : index );
+					shownGroups.set( key, open ? '-' : group.name );
 					this.groupSection();
 
 					if ( ! open ) {
 						// The group just opened stays where it was clicked, its settings under it.
-						this.$el.find( '.rf-grp.is-open' )[ 0 ]?.scrollIntoView( { block: 'nearest' } );
+						this.$el.find( '.rf-grp.is-open' ).last()[ 0 ]?.scrollIntoView( { block: 'nearest' } );
 					}
 				} );
 
@@ -340,8 +450,22 @@ EditorView = ControlsStack.extend( {
 				inside[ inside.length - 1 ].$el.addClass( 'rf-group-end' );
 			}
 		} );
+	},
 
-		refraction.getPanelView().updateScrollbar();
+	/**
+	 * Opens the group a setting is in, when it is a tall one ("Find a setting" and the like).
+	 *
+	 * @param {string} name The setting's name.
+	 */
+	showGroupOf( name ) {
+		const model = this.getControlModel( name ),
+			before = this.collection.models.slice( 0, this.collection.indexOf( model ) ).reverse(),
+			heading = before.find( ( other ) => other.get( 'section' ) === model.get( 'section' ) && isSplit( other.attributes ) )?.get( 'name' ) || '';
+
+		if ( this.groupKinds?.[ model.get( 'section' ) ]?.get( heading ) ) {
+			shownGroups.set( this.getGroupKey( model.get( 'section' ) ), heading );
+			this.groupSection();
+		}
 	},
 
 	/**
@@ -353,7 +477,14 @@ EditorView = ControlsStack.extend( {
 	 * @return {boolean} Whether the control is built.
 	 */
 	filter( controlModel ) {
-		if ( ! ControlsStack.prototype.filter.apply( this, arguments ) ) {
+		const section = controlModel.get( 'section' );
+
+		if ( section && section !== this.activeSection && 'section' !== controlModel.get( 'type' ) && controlModel.get( 'tab' ) === this.activeTab && this.isOpenSection( section ) ) {
+			// A small section is always open, as long as it is there at all.
+			if ( ! this.isVisibleSectionControl( this.getControlModel( section ) ) || this.isOtherDeviceCopy( controlModel ) ) {
+				return false;
+			}
+		} else if ( ! ControlsStack.prototype.filter.apply( this, arguments ) ) {
 			return false;
 		}
 
@@ -393,6 +524,15 @@ EditorView = ControlsStack.extend( {
 			added = ordered.filter( ( model ) => ! this.children.findByModelCid( model.cid ) );
 
 		added.forEach( ( model ) => this.insertControl( model, ordered ) );
+
+		// The settings of a small section leave with it.
+		this.children.each( ( view ) => {
+			const section = view.model.get( 'section' );
+
+			if ( section && 'section' !== view.model.get( 'type' ) && this.isOpenSection( section ) ) {
+				view.$el.toggleClass( 'rf-section-off', ! this.isVisibleSectionControl( this.getControlModel( section ) ) );
+			}
+		} );
 
 		if ( added.length ) {
 			// New settings take the group (and tab visibility) of where they stand.

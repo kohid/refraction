@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { groupNames, openGroup } from './lib/panel-groups.mjs';
 
 const HERE = dirname( fileURLToPath( import.meta.url ) );
 const require = createRequire( fileURLToPath( import.meta.url ) );
@@ -137,8 +138,8 @@ async function main() {
 		check( 'panel', 'the Steps widget has "Back, Next and Submit buttons" (Submit 0.105.0)', sections.includes( 'Back, Next and Submit buttons' ), sections.join( '|' ) );
 		await page.locator( '.refraction-control-section_step_buttons' ).click();
 		await page.waitForTimeout( 400 );
-		const groups = await page.$$eval( '.rf-section-groups__tab', ( els ) => els.filter( ( e ) => e.offsetParent ).map( ( e ) => e.textContent.trim() ) );
-		check( 'panel', 'it holds General, Back, Next and Submit, each button with a type and an icon like the Button widget (hover animation: Style tab)', groups.join( '|' ) === 'General|Back|Next|Submit' && await ( async () => { await page.locator( '.rf-section-groups__tab:visible', { hasText: 'Back' } ).first().click(); await page.waitForTimeout( 400 ); return ( await page.locator( '.refraction-control-back_button_type:visible, .refraction-control-back_icon:visible' ).count() ) === 2; } )(), groups.join( '|' ) );
+		const groups = await groupNames( page );
+		check( 'panel', 'it holds Back, Next and Submit, each button with a type and an icon like the Button widget (hover animation: Style tab)', groups.join( '|' ) === 'Back|Next|Submit' && await ( async () => { await openGroup( page, 'Back' ); await page.waitForTimeout( 400 ); return ( await page.locator( '.refraction-control-back_button_type:visible, .refraction-control-back_icon:visible' ).count() ) === 2; } )(), groups.join( '|' ) );
 
 		await page.evaluate( () => $e.run( 'document/save/publish' ) );
 		await page.waitForTimeout( 3500 );

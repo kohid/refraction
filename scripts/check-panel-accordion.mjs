@@ -14,6 +14,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { openGroup } from './lib/panel-groups.mjs';
 
 
 const require = createRequire( fileURLToPath( import.meta.url ) );
@@ -90,6 +91,7 @@ async function main() {
 		const doc = page( 'Panel accordion', [
 			box( 'fs', { rf_fs: 'yes', rf_fs_color_1: '', rf_fs_color_2: '', rf_fs_color_3: '', rf_fs_color_4: '', __globals__: globals, min_height: { unit: 'px', size: 320 } }, [] ),
 			box( 'b2', {}, [ { id: 'ib', elType: 'widget', widgetType: 'image-box', settings: { title_text: 'Airport Transfers', description_text: 'Reliable transfers.' }, elements: [] } ] ),
+			box( 'b4', {}, [ { id: 'nm', elType: 'widget', widgetType: 'refraction-nav-menu', settings: { sub_offset: { unit: 'px', size: 12, sizes: [] } }, elements: [] } ] ),
 			box( 'gr', { container_type: 'grid' }, [ { id: 'gh', elType: 'widget', widgetType: 'heading', settings: { title: 'In a grid' }, elements: [] }, box( 'gc', {}, [], true ) ] ),
 			box( 'b3', {}, [ { id: 'ps', elType: 'widget', widgetType: 'refraction-phone-showcase', settings: { autoplay: '', cards: [ { _id: 'cd1', title: 'Rated 4.9', text: 'By 2,000 riders' } ] }, elements: [] } ] ),
 		] );
@@ -137,31 +139,44 @@ async function main() {
 		const panelClip = async () => { const b = await a.locator( '#refraction-panel' ).boundingBox(); return b && b.width > 0 ? { x: b.x, y: 0, width: b.width, height: 1000 } : { x: 0, y: 0, width: 420, height: 1000 }; };
 		const acc = () => a.evaluate( () => [ ...document.querySelectorAll( '.rf-section-groups.rf-acc' ) ].filter( ( h ) => h.offsetParent ).map( ( h ) => ( { label: ( h.querySelector( '.rf-grp__label' ) || h ).textContent.trim(), open: h.classList.contains( 'is-open' ), count: h.querySelector( '.rf-grp__count' )?.textContent.trim() || '' } ) ) );
 
+		// Floating Shapes: short groups, always shown (0.204.0).
 		await open( 'fs', 'Style', 'section_rf_fs' );
+		const flatShapes = await a.evaluate( () => ( { heads: document.querySelectorAll( '#refraction-panel .rf-acc' ).length, colour: !! document.querySelector( '.refraction-control-rf_fs_color_1' )?.offsetParent, globe: !! document.querySelector( '.refraction-control-rf_fs_color_1 .e-global__popover-toggle' ) } ) );
+		check( 'panel', 'Floating Shapes: short groups, nothing to open, its colours in view', 0 === flatShapes.heads && flatShapes.colour, JSON.stringify( flatShapes ) );
+		check( 'panel', 'Colour 1 has the globe to pick a Global Color, like every other colour', flatShapes.globe, JSON.stringify( flatShapes ) );
+		await a.locator( '.refraction-control-rf_fs_color_1 .e-global__popover-toggle' ).click();
+		await a.waitForTimeout( 1200 );
+		const pop = await a.evaluate( () => [ ...document.querySelectorAll( '.e-global__popover' ) ].some( ( p ) => p.offsetParent && /Primary/i.test( p.textContent ) ) );
+		check( 'panel', 'the globe opens the Global Colors panel with the kit\'s colours', pop );
+		await a.screenshot( { path: join( SHOTS, 'panel-global-colours.png' ), clip: await panelClip() } );
+		await a.keyboard.press( 'Escape' );
+		await a.mouse.click( 150, 150 );
+		await a.waitForTimeout( 400 );
+
+		// Nav Menu > Submenu: Effect, Panel and Items are tall, Colors is short.
+		await open( 'nm', 'Style', 'style_submenu' );
 		let heads = await acc();
-		check( 'panel', 'Floating Shapes: its groups are accordion headers (General, Shapes, Motion, Colors, Place), General open, no row of group tabs', heads.map( ( h ) => h.label ).join( '|' ) === 'General|Shapes|Motion|Colors|Place' && heads.filter( ( h ) => h.open ).map( ( h ) => h.label ).join() === 'General' && 0 === ( await a.locator( '.rf-section-groups:not(.rf-acc)' ).count() ), JSON.stringify( heads ) );
-		await a.locator( '.rf-acc__head:has-text("Colors")' ).click();
-		await a.waitForTimeout( 600 );
+		check( 'panel', 'Submenu: its tall groups are accordion headers (Effect, Panel, Items), Effect open; Colors is always shown', heads.map( ( h ) => h.label ).join( '|' ) === 'Effect|Panel|Items' && heads.filter( ( h ) => h.open ).map( ( h ) => h.label ).join() === 'Effect' && await a.evaluate( () => [ ...document.querySelectorAll( '.rf-group-title' ) ].some( ( t ) => t.offsetParent && 'Colors' === t.textContent.trim() ) ), JSON.stringify( heads ) );
+		await openGroup( a, 'Panel' );
 		heads = await acc();
-		const colourPlace = await a.evaluate( () => {
-			const head = [ ...document.querySelectorAll( '.rf-section-groups.rf-acc' ) ].find( ( h ) => 'Colors' === ( h.querySelector( '.rf-grp__label' ) || h ).textContent.trim() );
-			const c1 = document.querySelector( '.refraction-control-rf_fs_color_1' );
-			return { below: !! ( head && c1 && ( head.compareDocumentPosition( c1 ) & Node.DOCUMENT_POSITION_FOLLOWING ) ), visible: !! c1?.offsetParent, globe: !! c1?.querySelector( '.e-global__popover-toggle' ), opacity: !! document.querySelector( '.refraction-control-rf_fs_opacity' )?.offsetParent };
-		} );
-		check( 'panel', 'opening Colors closes General and shows its settings right under its header', heads.filter( ( h ) => h.open ).map( ( h ) => h.label ).join() === 'Colors' && colourPlace.below && colourPlace.visible, JSON.stringify( { heads, colourPlace } ) );
-		check( 'panel', 'Colour 1 has the globe to pick a Global Color, like every other colour', colourPlace.globe, JSON.stringify( colourPlace ) );
+		const panelPlace = await a.evaluate( ( name ) => {
+			const head = [ ...document.querySelectorAll( '.rf-section-groups.rf-acc' ) ].find( ( h ) => 'Panel' === h.querySelector( '.rf-grp__label' )?.textContent.trim() );
+			const c1 = document.querySelector( '.refraction-control-' + name );
+			return { below: !! ( head && c1 && ( head.compareDocumentPosition( c1 ) & Node.DOCUMENT_POSITION_FOLLOWING ) ), visible: !! c1?.offsetParent };
+		}, 'sub_width' );
+		check( 'panel', 'opening Panel closes Effect and shows its settings right under its header', heads.filter( ( h ) => h.open ).map( ( h ) => h.label ).join() === 'Panel' && panelPlace.below && panelPlace.visible, JSON.stringify( { heads, panelPlace } ) );
 
 		// Each group is a framed box: its name, a thin arrow at the far right that turns when it opens (0.204.0, as on
 		// the sections), a count of its changed settings, and the open group's settings inside its frame.
 		const frame3 = await a.evaluate( () => {
-			const head = [ ...document.querySelectorAll( '.rf-section-groups.rf-grp' ) ].find( ( h ) => 'Colors' === h.querySelector( '.rf-grp__label' )?.textContent.trim() );
+			const head = [ ...document.querySelectorAll( '.rf-section-groups.rf-grp' ) ].find( ( h ) => 'Panel' === h.querySelector( '.rf-grp__label' )?.textContent.trim() );
 			const btn = head?.querySelector( '.rf-grp__head' );
 			const caret = head?.querySelector( '.rf-grp__caret' )?.getBoundingClientRect();
 			const label = head?.querySelector( '.rf-grp__label' )?.getBoundingClientRect();
 			const hb = btn?.getBoundingClientRect();
 			const inside = [ ...document.querySelectorAll( '.refraction-control.rf-group-in' ) ].filter( ( c ) => c.offsetParent );
 			const ends = inside.filter( ( c ) => c.classList.contains( 'rf-group-end' ) );
-			const c1 = document.querySelector( '.refraction-control-rf_fs_color_1' )?.getBoundingClientRect();
+			const c1 = document.querySelector( '.refraction-control-sub_width' )?.getBoundingClientRect();
 			const cs = btn ? getComputedStyle( btn ) : null;
 			return {
 				caretLast: !! ( caret && label && hb && caret.left >= label.right && hb.right - caret.right < 24 ),
@@ -174,27 +189,26 @@ async function main() {
 		} );
 		check( 'panel', 'groups: framed box, one arrow, at the right end', frame3.caretLast && frame3.framed && frame3.noChevron, JSON.stringify( frame3 ) );
 		check( 'panel', 'groups: the open group\'s settings sit inside its frame, closed off at the last one', frame3.inFrame && frame3.oneEnd, JSON.stringify( frame3 ) );
-		check( 'panel', 'groups: Colors counts its changed settings (the global colour)', /^\d+ set$/.test( frame3.count ), JSON.stringify( frame3 ) );
+		check( 'panel', 'groups: Panel counts its changed settings', /^\d+ set$/.test( frame3.count ), JSON.stringify( frame3 ) );
 		const before3 = parseInt( frame3.count, 10 ) || 0;
-		await a.evaluate( () => { const c = refraction.getContainer( 'fs' ); $e.run( 'document/elements/settings', { container: c, settings: { rf_fs_opacity: { unit: 'px', size: 0.3, sizes: [] } } } ); } );
+		await a.evaluate( () => { const c = refraction.getContainer( 'nm' ); $e.run( 'document/elements/settings', { container: c, settings: { sub_width: { unit: 'px', size: 260, sizes: [] } } } ); } );
 		await a.waitForTimeout( 600 );
-		const after3 = ( await acc() ).find( ( h ) => 'Colors' === h.label )?.count || '';
+		const after3 = ( await acc() ).find( ( h ) => 'Panel' === h.label )?.count || '';
 		check( 'panel', 'groups: the count follows a change made in the group', parseInt( after3, 10 ) === before3 + 1, JSON.stringify( { before3, after3 } ) );
 		await a.evaluate( () => $e.run( 'document/history/undo' ) );
 		await a.waitForTimeout( 400 );
-		await a.locator( '.refraction-control-rf_fs_color_1 .refraction-control-title' ).scrollIntoViewIfNeeded();
 		await a.screenshot( { path: join( SHOTS, 'panel-accordion.png' ), clip: await panelClip() } );
-		await a.locator( '.refraction-control-rf_fs_color_1 .e-global__popover-toggle' ).click();
-		await a.waitForTimeout( 1200 );
-		const pop = await a.evaluate( () => [ ...document.querySelectorAll( '.e-global__popover' ) ].some( ( p ) => p.offsetParent && /Primary/i.test( p.textContent ) ) );
-		check( 'panel', 'the globe opens the Global Colors panel with the kit\'s colours', pop );
-		await a.screenshot( { path: join( SHOTS, 'panel-global-colours.png' ), clip: { x: 0, y: 0, width: 720, height: 1000 } } );
-		await a.keyboard.press( 'Escape' );
-		await a.mouse.click( 150, 150 );
-		await a.waitForTimeout( 400 );
-		await a.locator( '.rf-acc__head:has-text("Colors")' ).click();
+		await a.locator( '.rf-acc__head:has-text("Panel")' ).click();
 		await a.waitForTimeout( 500 );
 		check( 'panel', 'clicking the open header closes it: every group closed', 0 === ( await acc() ).filter( ( h ) => h.open ).length );
+
+		// The group chosen is the one open when the section is opened again.
+		await openGroup( a, 'Items' );
+		await a.locator( '.refraction-control-style_submenu .refraction-panel-heading' ).click();
+		await a.waitForTimeout( 400 );
+		await a.locator( '.refraction-control-style_submenu .refraction-panel-heading' ).click();
+		await a.waitForTimeout( 600 );
+		check( 'panel', 'closing and opening the section again keeps the group chosen (Items)', 'Items' === ( await acc() ).filter( ( h ) => h.open ).map( ( h ) => h.label ).join(), JSON.stringify( await acc() ) );
 
 		// State tabs stay tabs: Image Box > Style > Box group holds Normal / Hover.
 		await open( 'ib', 'Style', 'section_style_box' );

@@ -14,6 +14,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { openGroup } from './lib/panel-groups.mjs';
 
 const HERE = dirname( fileURLToPath( import.meta.url ) );
 const require = createRequire( fileURLToPath( import.meta.url ) );
@@ -134,7 +135,7 @@ async function main() {
 		// ------------------------------------------------------------ the panel
 		await pf( 'baths' ).locator( 'label' ).first().click();
 		await page.waitForTimeout( 800 );
-		await page.locator( '.rf-acc__head', { hasText: 'Words and price' } ).click();
+		await openGroup( page, 'Words and price' );
 		await page.waitForTimeout( 400 );
 		check( 'panel', 'Number: Price offers the same price for each, or a price for each number', await visible( 'price_by' ) && await visible( 'unit_price' ) && ! ( await visible( 'price_table' ) ), String( await page.locator( '.refraction-control-price_by select option' ).allTextContents() ) );
 		await page.evaluate( ( t ) => {

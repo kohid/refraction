@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { openGroup } from './lib/panel-groups.mjs';
 
 const HERE = dirname( fileURLToPath( import.meta.url ) );
 const require = createRequire( fileURLToPath( import.meta.url ) );
@@ -136,7 +137,7 @@ async function main() {
 		await preview.locator( '.refraction-widget-rfb-field-textarea' ).first().click();
 		await page.waitForTimeout( 800 );
 		// Its height settings are one group (0.200.0).
-		await page.locator( '.rf-acc__head', { hasText: 'Height and length' } ).click();
+		await openGroup( page, 'Height and length' );
 		await page.waitForTimeout( 400 );
 		check( 'panel', 'a long text has "Grow while typing" and its tallest height', ( await page.locator( '.refraction-control-autogrow:visible' ).count() ) === 1 && ( await page.locator( '.refraction-control-autogrow_max:visible' ).count() ) === 1 );
 		await preview.locator( '.refraction-widget-rfb-field-country' ).click();

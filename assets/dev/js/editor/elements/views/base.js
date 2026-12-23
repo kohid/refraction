@@ -676,7 +676,7 @@ BaseElementView = BaseContainer.extend( {
 			let isContentChanged = ! hasChanged,
 				isRenderRequired = ! hasChanged;
 
-			_.each( settings.changedAttributes(), ( settingValue, settingKey ) => {
+			Object.keys( settings.changedAttributes() || {} ).forEach( ( settingKey ) => {
 				if ( '_column_size' === settingKey ) {
 					isRenderRequired = true;
 					return;

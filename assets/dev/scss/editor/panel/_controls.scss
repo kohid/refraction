@@ -579,8 +579,18 @@
 
 .refraction-control.rf-group-off,
 .refraction-control.rf-group-off + .refraction-controls-popover,
-.refraction-control.rf-group-heading {
+.refraction-control.rf-group-heading,
+.refraction-control.rf-section-off {
 	display: none !important;
+}
+
+// A small section is always open: its name is a title, not a button.
+.refraction-control-type-section.rf-section-small .refraction-panel-heading {
+	cursor: default;
+
+	.refraction-panel-heading-toggle {
+		display: none;
+	}
 }
 
 // A category of settings inside a section or a state tab (Colors, Text, Box, Icon...): a quieter heading than a
