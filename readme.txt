@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.204.0-foundation.6
+Stable tag: 0.204.0-foundation.7
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.204.0-foundation.7 =
+* Live Background: two new looks. Cherry Blossom: pink petals that turn over as they fall, with a whole flower now and then. Snowflakes: six-armed flakes, each a little different, among soft snow. Both have a Wind setting.
+* Live Background: each look starts with colors that suit it, and there are two new color sets, Blossom and Snow.
 
 = 0.204.0-foundation.6 =
 * New on every container: Style > Live Background. Moving colors behind the content, over the container's own color, picture or video, in eight looks: Soft Colors, Silk, Fog, Waves, Particles, Map Lines, Northern Lights and Drops.

@@ -41,6 +41,8 @@ const pictures = await page.evaluate( async () => {
 	const painter = new Painter( () => {} );
 	const sets = {
 		lagoon: [ '#0B3C5D', '#1B98A6', '#8FE3CF', '#F4F9E9' ],
+		blossom: [ '#D24F7E', '#F08DAF', '#F9BDD1', '#FFE8F0' ],
+		snow: [ '#8DB8DE', '#BBD7F0', '#E3F0FB', '#FFFFFF' ],
 		dusk: [ '#1D1B4C', '#6B4FA0', '#E2789B', '#FFC9A3' ],
 		ember: [ '#3B0A1E', '#C8344B', '#FF8A4C', '#FFD9A0' ],
 	};
@@ -51,6 +53,8 @@ const pictures = await page.evaluate( async () => {
 		fog: [ 'lagoon', '#0c2733', 0.4, 0.75, 41.7 ],
 		waves: [ 'lagoon', '#fff', 0.4, 0.5, 12.3 ],
 		particles: [ 'ember', '#160d1f', 1, 1, 12.3 ],
+		petals: [ 'blossom', '#fdf3f6', 0.8, 0.9, 41.7 ],
+		snow: [ 'snow', '#16324f', 0.7, 1, 23.4 ],
 		lines: [ 'lagoon', '#0c2733', 0.42, 0.35, 12.3 ],
 		lights: [ 'lagoon', '#07131f', 0.42, 0.5, 12.3 ],
 		drops: [ 'dusk', '#f1edf7', 0.8, 0.45, 41.7 ],

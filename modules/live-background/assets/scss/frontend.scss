@@ -6,6 +6,26 @@
 	--rf-live-mask: none;
 	--rf-live-reach: 70%;
 
+	// The look's own colors, until others are chosen (those come with the container's own id: stronger).
+	--rf-live-c1: #0B3C5D;
+	--rf-live-c2: #1B98A6;
+	--rf-live-c3: #8FE3CF;
+	--rf-live-c4: #F4F9E9;
+
+	&.rf-live--petals {
+		--rf-live-c1: #D24F7E;
+		--rf-live-c2: #F08DAF;
+		--rf-live-c3: #F9BDD1;
+		--rf-live-c4: #FFE8F0;
+	}
+
+	&.rf-live--snow {
+		--rf-live-c1: #8DB8DE;
+		--rf-live-c2: #BBD7F0;
+		--rf-live-c3: #E3F0FB;
+		--rf-live-c4: #FFFFFF;
+	}
+
 	// The layer is under the content (z-index -1) but over the container's own background.
 	isolation: isolate;
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Live Background on containers (0.204.0-foundation.6), SQLite test site, Chromium with software WebGL.
- * The site: every look draws, moves and lies between the background and the content; pages without one load nothing; 20 on
+ * The site: every look draws (falling petals and snow in their own colors), moves and lies between the background and the content; pages without one load nothing; 20 on
  * a page; it rests out of view; pointer, colors (global ones too), video, slideshow, Shape Mask, inner containers.
  * Phone: settings per screen size, a finger, no wider than the screen. Still: less motion, no WebGL, a lost connection.
  * Editor: chosen in the panel and shown at once, every setting live, undo, inner containers, screen sizes, published.
@@ -85,7 +85,7 @@ function page( title, elements, settings = {} ) {
 }
 const GL = [ '--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist' ];
 const near = ( a, b, by = 2 ) => Math.abs( a - b ) <= by;
-const LOOKS = [ 'soft', 'silk', 'fog', 'waves', 'particles', 'lines', 'lights', 'drops' ];
+const LOOKS = [ 'soft', 'silk', 'fog', 'waves', 'particles', 'petals', 'snow', 'lines', 'lights', 'drops' ];
 const px = ( size ) => ( { unit: 'px', size } );
 const heading = ( id, title, extra = {} ) => ( { id, elType: 'widget', widgetType: 'heading', settings: { title, ...extra }, elements: [] } );
 const box = ( id, settings = {}, elements = [], isInner = false ) => ( { id, elType: 'container', isInner, settings: { min_height: px( 200 ), ...settings }, elements } );
@@ -160,7 +160,7 @@ async function main() {
 				await there( p, id );
 				const one = await seen( p, id );
 				const s = await state( p, id );
-				check( 'site', `${ look }: draws with several colors`, one.on > 0.04 && one.kinds > 8, `${ one.on } ${ one.kinds }` );
+				check( 'site', `${ look }: draws with several colors`, one.on > ( [ 'petals', 'snow' ].includes( look ) ? 0.015 : 0.04 ) && one.kinds > 8, `${ one.on } ${ one.kinds }` );
 				await there( p, id, s.frames + 6 );
 				check( 'site', `${ look }: moves`, apart( one, await seen( p, id ) ) > 0.02, String( apart( one, await seen( p, id ) ) ) );
 				const hit = await p.evaluate( ( i ) => {
@@ -176,7 +176,7 @@ async function main() {
 			check( 'site', 'out of view it rests', ( await state( p, 'lbsoft' ) ).frames === top.frames );
 			await p.context().close();
 
-			const many = page( 'LB many', Array.from( { length: 20 }, ( x, i ) => box( `lbm${ i }`, { rf_live: LOOKS[ i % 8 ], min_height: px( 60 ) } ) ) );
+			const many = page( 'LB many', Array.from( { length: 20 }, ( x, i ) => box( `lbm${ i }`, { rf_live: LOOKS[ i % LOOKS.length ], min_height: px( 60 ) } ) ) );
 			p = await open( many.url, { viewport: { width: 500, height: 1500 } } );
 			const drawn = await until( () => p.evaluate( () => [ ...document.querySelectorAll( '.rf-live-layer' ) ].filter( ( n ) => n.rfLive.frames > 0 && ! n.classList.contains( 'is-plain' ) ).length ), ( n ) => 20 === n, 20000 );
 			check( 'site', '20 on one page all draw (browsers allow about 16 WebGL canvases)', 20 === drawn, drawn );
@@ -193,6 +193,10 @@ async function main() {
 				box( 'lbvideo', { rf_live: 'particles', background_background: 'video', background_video_link: `${ BASE }/wp-content/none.mp4` }, [ heading( 'lbhv', 'Over a video' ) ] ),
 				box( 'lbmask', { rf_live: 'silk', rf_mask: 'blob-2', rf_mask_mode: 'bg', background_background: 'classic', background_color: '#EEEEEE' }, [ heading( 'lbhm', 'In a shape' ) ] ),
 				box( 'lbout', { rf_live: 'silk', rf_live_opacity: px( 40 ), rf_live_where: 'bottom', rf_live_reach: px( 50 ), border_radius: { unit: 'px', top: '30', right: '30', bottom: '30', left: '30', isLinked: true }, border_border: 'solid', border_width: { unit: 'px', top: '8', right: '8', bottom: '8', left: '8', isLinked: true } }, [ box( 'lbin', { rf_live: 'drops', min_height: px( 90 ) }, [ heading( 'lbhi', 'Inside' ) ], true ), box( 'lbin2', { min_height: px( 30 ) }, [], true ) ] ),
+				box( 'lbpetals', { rf_live: 'petals', rf_live_amount: px( 100 ) } ),
+				box( 'lbsnow', { rf_live: 'snow', rf_live_amount: px( 100 ), rf_live_fall: '-90' } ),
+				box( 'lbsnow2', { rf_live: 'snow', rf_live_palette: 'ember' } ),
+				box( 'lbin3', { rf_live: 'petals' }, [ box( 'lbin4', { rf_live: 'waves' }, [], true ) ] ),
 				box( 'lbdoor', { rf_live: 'fog', rf_live_angle: '180', rf_live_speed: px( 0 ) } ),
 			] );
 			const p = await open( pg.url, { viewport: { width: 700, height: 500 } } );
@@ -239,6 +243,15 @@ async function main() {
 			check( 'over', 'opacity, where it shows, corners and border', near( Number( s.opacity ), 0.4, 0.01 ) && /to top/.test( s.mask ) && /50%/.test( s.mask ) && geo.same && '30px' === geo.round, JSON.stringify( [ s.opacity, s.mask, geo ] ) );
 			check( 'over', 'an inner container has its own, with none of its parent\'s settings', 'drops' === inn.look && '1' === inn.opacity && 'none' === inn.mask && null === await state( p, 'lbin2' ), JSON.stringify( [ inn.opacity, inn.mask ] ) );
 			await p.locator( '[data-id="lbout"]' ).screenshot( { path: join( SHOTS, 'inner.png' ) } );
+			const starts = {};
+			for ( const id of [ 'lbpetals', 'lbsnow', 'lbsnow2', 'lbin4' ] ) {
+				await show( id );
+				starts[ id ] = await state( p, id );
+			}
+			const first = ( id ) => hex( starts[ id ].goal.colors[ 0 ] );
+			check( 'over', 'petals start pink, snow ice blue, and both take other colors', '#d24f7e' === first( 'lbpetals' ) && '#8db8de' === first( 'lbsnow' ) && '#3b0a1e' === first( 'lbsnow2' ), Object.keys( starts ).map( first ).join() );
+			check( 'over', 'waves inside petals keep the colors they always had', '#0b3c5d' === first( 'lbin4' ), first( 'lbin4' ) );
+			check( 'over', 'Wind: a little to the right, or none', near( starts.lbpetals.goal.angle, -72 * Math.PI / 180, 0.01 ) && near( starts.lbsnow.goal.angle, -Math.PI / 2, 0.01 ), `${ starts.lbpetals.goal.angle } ${ starts.lbsnow.goal.angle }` );
 			await show( 'lbdoor' );
 			await p.mouse.move( 2, 2 ); // Off it: the fog would part around the pointer.
 			await until( () => state( p, 'lbdoor' ), ( v ) => v.power < 0.001 );
@@ -340,7 +353,7 @@ async function main() {
 			};
 			const set = ( id, settings ) => e.evaluate( ( [ i, s ] ) => $e.run( 'document/elements/settings', { container: refraction.getContainer( i ), settings: s, options: { external: true } } ), [ id, settings ] );
 			await openPanel( 'lbed' );
-			check( 'editor', 'Style > Live Background offers the eight looks as pictures', 8 === await e.locator( '.refraction-control-rf_live img, .refraction-control-rf_live [style*="live-background"]' ).count(), await e.locator( '.refraction-control-rf_live' ).innerHTML().catch( () => '' ) );
+			check( 'editor', 'Style > Live Background offers every look as a picture', LOOKS.length === await e.locator( '.refraction-control-rf_live img, .refraction-control-rf_live [style*="live-background"]' ).count(), await e.locator( '.refraction-control-rf_live' ).innerHTML().catch( () => '' ) );
 			check( 'editor', 'and nothing else until one is chosen', ! await e.locator( '.refraction-control-rf_live_palette' ).isVisible() );
 			await e.click( '.refraction-control-rf_live input[value="waves"] + label' );
 			await there( f, 'lbed', 2 );
@@ -365,6 +378,12 @@ async function main() {
 			s = await until( () => state( f, 'lbed' ), ( v ) => 'particles' === v.look && v.frames > 2 );
 			check( 'editor', 'another look takes its place, with its Direction', 'particles' === s.look && 1 === await f.locator( '[data-id="lbed"] > .rf-live-layer' ).count() && await e.locator( '.refraction-control-rf_live_angle' ).isVisible() );
 			await sleep( 1200 );
+			await e.click( '.refraction-control-rf_live input[value="petals"] + label' );
+			s = await until( () => state( f, 'lbed' ), ( v ) => 'petals' === v.look && v.frames > 2 );
+			check( 'editor', 'Cherry Blossom at once, with Wind in place of Direction', 'petals' === s.look && await e.locator( '.refraction-control-rf_live_fall' ).isVisible() && ! await e.locator( '.refraction-control-rf_live_angle' ).isVisible() );
+			await sleep( 1200 );
+			await e.evaluate( () => $e.run( 'document/history/undo' ) );
+			await until( () => state( f, 'lbed' ), ( v ) => 'particles' === v?.look );
 			await e.evaluate( () => $e.run( 'document/history/undo' ) );
 			s = await until( () => state( f, 'lbed' ), ( v ) => 'waves' === v?.look );
 			check( 'editor', 'undo brings Waves back', 'waves' === s?.look, JSON.stringify( s?.look ) );

@@ -54,6 +54,8 @@ class Module extends BaseModule {
 			'fog' => esc_html__( 'Fog', 'refraction' ),
 			'waves' => esc_html__( 'Waves', 'refraction' ),
 			'particles' => esc_html__( 'Particles', 'refraction' ),
+			'petals' => esc_html__( 'Cherry Blossom', 'refraction' ),
+			'snow' => esc_html__( 'Snowflakes', 'refraction' ),
 			'lines' => esc_html__( 'Map Lines', 'refraction' ),
 			'lights' => esc_html__( 'Northern Lights', 'refraction' ),
 			'drops' => esc_html__( 'Drops', 'refraction' ),
@@ -75,6 +77,8 @@ class Module extends BaseModule {
 			'meadow' => [ esc_html__( 'Meadow (greens)', 'refraction' ), [ '#1F4D3A', '#5FA463', '#C4DB7A', '#F6F1C7' ] ],
 			'candy' => [ esc_html__( 'Candy (pink and sky)', 'refraction' ), [ '#FF6FA5', '#FFB3C7', '#A7C7FF', '#FFF2B8' ] ],
 			'ice' => [ esc_html__( 'Ice (pale blues)', 'refraction' ), [ '#6F9BD8', '#A9CBEE', '#DCEBFA', '#F5FAFF' ] ],
+			'blossom' => [ esc_html__( 'Blossom (pinks)', 'refraction' ), [ '#D24F7E', '#F08DAF', '#F9BDD1', '#FFE8F0' ] ],
+			'snow' => [ esc_html__( 'Snow (ice blue to white)', 'refraction' ), [ '#8DB8DE', '#BBD7F0', '#E3F0FB', '#FFFFFF' ] ],
 			'ink' => [ esc_html__( 'Ink (greys)', 'refraction' ), [ '#0E1116', '#2A313B', '#596273', '#A4ADBA' ] ],
 			'site' => [ esc_html__( 'Your site\'s global colors', 'refraction' ), $site ],
 		];
@@ -86,8 +90,9 @@ class Module extends BaseModule {
 	public function register_controls( $element ) {
 		$on = [ 'rf_live!' => '' ];
 		$looks = [];
-		$palettes = [];
-		$colors = [];
+		// The look's own colors come from frontend.scss, so nothing is written for them.
+		$palettes = [ '' => esc_html__( 'The look\'s own colors', 'refraction' ) ];
+		$colors = [ '' => '' ];
 
 		foreach ( self::looks() as $id => $title ) {
 			$looks[ $id ] = [ 'title' => $title, 'image' => REFRACTION_ASSETS_URL . 'images/live-background/' . $id . '.webp' ];
@@ -137,7 +142,7 @@ class Module extends BaseModule {
 		$element->add_control( 'rf_live_palette', [
 			'label' => esc_html__( 'Colors', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
-			'default' => 'lagoon',
+			'default' => '',
 			'options' => $palettes,
 			'selectors_dictionary' => $colors,
 			'selectors' => [ '{{WRAPPER}}' => '{{VALUE}}' ],
@@ -160,7 +165,7 @@ class Module extends BaseModule {
 		$this->slider( $element, 'opacity', esc_html__( 'Opacity', 'refraction' ), 5, 100, 100, $on, true );
 		$this->slider( $element, 'speed', esc_html__( 'Speed', 'refraction' ), 0, 300, 100, $on );
 		$this->slider( $element, 'size', esc_html__( 'Size', 'refraction' ), 25, 300, 100, $on, true );
-		$this->slider( $element, 'amount', esc_html__( 'How Much', 'refraction' ), 0, 100, 50, [ 'rf_live' => [ 'fog', 'waves', 'particles', 'lines', 'lights', 'drops' ] ], true );
+		$this->slider( $element, 'amount', esc_html__( 'How Much', 'refraction' ), 0, 100, 50, [ 'rf_live' => [ 'fog', 'waves', 'particles', 'petals', 'snow', 'lines', 'lights', 'drops' ] ], true );
 
 		$element->add_control( 'rf_live_angle', [
 			'label' => esc_html__( 'Direction', 'refraction' ),
@@ -178,6 +183,22 @@ class Module extends BaseModule {
 			],
 			'selectors' => [ '{{WRAPPER}}' => '--rf-live-angle: {{VALUE}};' ],
 			'condition' => [ 'rf_live' => [ 'fog', 'particles' ] ],
+		] );
+
+		// The same property as Direction: only one of the two is there.
+		$element->add_control( 'rf_live_fall', [
+			'label' => esc_html__( 'Wind', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '-72',
+			'options' => [
+				'-90' => esc_html__( 'None: straight down', 'refraction' ),
+				'-72' => esc_html__( 'Light, to the right', 'refraction' ),
+				'-40' => esc_html__( 'Strong, to the right', 'refraction' ),
+				'-108' => esc_html__( 'Light, to the left', 'refraction' ),
+				'-140' => esc_html__( 'Strong, to the left', 'refraction' ),
+			],
+			'selectors' => [ '{{WRAPPER}}' => '--rf-live-angle: {{VALUE}};' ],
+			'condition' => [ 'rf_live' => [ 'petals', 'snow' ] ],
 		] );
 
 		$this->slider( $element, 'pointer', esc_html__( 'Reacts To The Pointer', 'refraction' ), 0, 100, 50, $on, false, esc_html__( 'How strongly it answers the mouse or a finger. 0: not at all.', 'refraction' ) );

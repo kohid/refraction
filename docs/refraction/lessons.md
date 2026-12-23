@@ -552,6 +552,8 @@ Things that went wrong once and how to get them right the first time. Read this 
 
 - Custom properties are inherited: a setting whose default writes nothing (a fade "Everywhere") lets an inner container take
   its parent's value. Reset such properties on the feature's own class.
+- A default that suits only some choices (blue petals) belongs to the choice: an empty default, and the value in the CSS of
+  each choice's class. Pages saved before keep their look, because defaults are never saved.
 - Browsers allow about 16 WebGL canvases on a page. Many small ones: draw with one hidden canvas, copy to 2D canvases.
 - The editor makes one undo step of the changes made within about a second: a check that undoes waits before the change.
 - A check that runs `$e.run( 'document/elements/duplicate' )` must not return its result from `evaluate()`: Playwright then

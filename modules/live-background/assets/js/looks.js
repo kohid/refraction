@@ -68,6 +68,32 @@ void main() {
 	gl_FragColor = vec4( c.rgb * c.a, c.a );
 }`;
 
+// Things that fall: the piece in this square of the grid, where it is and how the pointer pushes it. `z` is the layer: 0 far,
+// 2 near. Each look says what one piece looks like with `piece( from its middle in px, its radius, its own numbers, layer )`.
+const falling = ( speed, near, piece ) => `
+${ piece }
+vec4 look( vec2 P ) {
+	vec4 all = vec4( 0.0 );
+	for ( int l = 0; l < 3; l++ ) {
+		float z = float( l ), cell = mix( 62.0, ${ near }, z / 2.0 ) * mix( 1.0, S, 0.6 );
+		vec2 drift = K + z * 19.3 - D * T * mix( 0.45, 1.0, z / 2.0 ) * ${ speed } / cell;
+		vec2 p = P / cell + drift, id = floor( p );
+		for ( int y = -1; y <= 1; y++ ) {
+			for ( int x = -1; x <= 1; x++ ) {
+				vec2 c = id + vec2( float( x ), float( y ) );
+				if ( rnd( c + z * 7.0 ) > 0.1 + A * 0.85 ) { continue; }
+				vec2 own = rnd2( c + z * 3.0 + 5.0 );
+				vec2 at = c + 0.5 + 0.3 * sin( T * ( 0.35 + 0.5 * rnd2( c + 3.0 ) ) + 6.28 * rnd2( c + 9.0 ) );
+				vec2 away = at - M / cell - drift;
+				at += away / ( length( away ) + 0.01 ) * near( ( at - drift ) * cell, 130.0 ) * 0.6;
+				vec4 one = piece( ( p - at ) * cell, own, c, z );
+				all = vec4( mix( all.rgb, one.rgb, one.a ), one.a + all.a * ( 1.0 - one.a ) );
+			}
+		}
+	}
+	return all.a > 0.0 ? vec4( all.rgb / all.a, all.a ) : all;
+}`;
+
 export const LOOKS = {
 	soft: {
 		detail: 0.4,
@@ -201,6 +227,82 @@ vec4 look( vec2 P ) {
 	}
 	return all > 0.0 ? vec4( col / all, all ) : vec4( 0.0 );
 }`,
+	},
+	petals: {
+		detail: 1,
+		moment: 6,
+		amount: 'how-many',
+		angle: true,
+		code: falling( '58.0', '165.0', `
+// A cherry petal from its foot (0, 0) to its notched tip (0, 1): below 0 is inside.
+float petal( vec2 q ) {
+	float u = q.y / ( 1.0 - 0.13 * smoothstep( 0.24, 0.0, abs( q.x ) ) );
+	if ( u <= 0.0 || u >= 1.0 ) { return 0.3; }
+	return abs( q.x ) - 0.43 * pow( sin( 3.1416 * pow( u, 1.3 ) ), 0.62 );
+}
+vec4 piece( vec2 d, vec2 own, vec2 c, float z ) {
+	float r = mix( 9.0, 27.0, z / 2.0 ) * ( 0.7 + 0.5 * own.x ) * S;
+	if ( dot( d, d ) > r * r * 1.5 ) { return vec4( 0.0 ); }
+	float a = 6.28 * own.y + T * ( own.x - 0.5 ) * 0.9 + 0.5 * sin( T * 0.7 + own.x * 40.0 );
+	vec2 q = mat2( cos( a ), sin( a ), -sin( a ), cos( a ) ) * d / r;
+	float soft = ( 0.6 + 0.9 * abs( z - 1.0 ) ) / r, out1, u, flip = 1.0;
+	vec3 ink = ramp( 0.42 + 0.5 * rnd( c + 21.0 ) );
+	if ( rnd( c + 33.0 ) > 0.86 ) {
+		// A whole flower: the same petal five times around the middle.
+		q *= 1.05;
+		float s = mod( atan( q.x, q.y ) + 0.6283, 1.2566 ) - 0.6283;
+		u = length( q );
+		out1 = petal( u * vec2( sin( s ), cos( s ) ) * vec2( 1.12, 1.0 ) );
+		// Each petal a little darker towards its neighbour, the middle darkest.
+		ink = blend( ink, C1, smoothstep( 0.42, 0.05, u ) * 0.85 + 0.3 * smoothstep( 0.35, 0.62, abs( s ) ) );
+		float dots = length( vec2( u - 0.3, s * 0.3 ) ) - 0.035;
+		ink = blend( ink, C1, smoothstep( soft, -soft, dots ) );
+	} else {
+		// It turns over while it falls: narrower, and its paler back shows.
+		flip = cos( T * ( 0.6 + own.x ) + own.y * 6.28 );
+		q.x /= 0.3 + 0.7 * abs( flip );
+		q = q * 0.85 + vec2( 0.09 * q.y * q.y, 0.5 );
+		u = q.y;
+		out1 = petal( q );
+		ink = blend( ink, C1, smoothstep( 0.55, 0.0, u ) * 0.55 );
+		ink = blend( ink, C4, flip < 0.0 ? 0.45 : 0.12 * flip );
+	}
+	return vec4( ink, smoothstep( soft, -soft, out1 ) * mix( 0.75, 0.95, z / 2.0 ) );
+}` ),
+	},
+	snow: {
+		detail: 1,
+		moment: 5,
+		amount: 'how-many',
+		angle: true,
+		code: falling( '44.0', '150.0', `
+float line( vec2 p, vec2 a, vec2 b ) {
+	vec2 q = p - a, e = b - a;
+	return length( q - e * clamp( dot( q, e ) / dot( e, e ), 0.0, 1.0 ) );
+}
+vec4 piece( vec2 d, vec2 own, vec2 c, float z ) {
+	float far = length( d );
+	vec3 ink = ramp( 0.08 + 0.92 * rnd( c + 21.0 ) );
+	if ( z < 0.5 || own.x < 0.3 ) {
+		// Far off, and between the large ones: only a soft dot.
+		float r = mix( 1.5, 4.2, z / 2.0 ) * ( 0.7 + 0.6 * own.y ) * S;
+		return vec4( ink, smoothstep( r + 1.0 + z, r - 1.0 - z, far ) * 0.8 );
+	}
+	float r = mix( 5.0, 19.0, z / 2.0 ) * ( 0.65 + 0.6 * own.y ) * S;
+	if ( far > r * 1.15 ) { return vec4( 0.0 ); }
+	// One arm with its branches, six times and mirrored. Where the branches sit differs from flake to flake.
+	float a = atan( d.y, d.x ) + own.y * 6.28 + T * ( own.x - 0.65 ) * 0.8;
+	a = abs( mod( a + 0.5236, 1.0472 ) - 0.5236 );
+	vec2 q = far / r * vec2( cos( a ), sin( a ) ), way = vec2( 0.5, 0.866 );
+	vec2 how = rnd2( c + 41.0 );
+	float one = 0.3 + 0.14 * how.x, two = 0.62 + 0.1 * how.y;
+	float w = line( q, vec2( 0.0 ), vec2( 1.0, 0.0 ) );
+	w = min( w, line( q, vec2( one, 0.0 ), vec2( one, 0.0 ) + way * ( 0.2 + 0.12 * how.y ) ) );
+	w = min( w, line( q, vec2( two, 0.0 ), vec2( two, 0.0 ) + way * ( 0.16 + 0.12 * how.x ) ) );
+	if ( how.x > 0.5 ) { w = min( w, abs( dot( q, vec2( 0.866, 0.5 ) ) - 0.2 ) ); }
+	float thick = max( 0.045 * r, 0.55 );
+	return vec4( ink, smoothstep( thick + 0.6, thick - 0.6, w * r ) * 0.95 );
+}` ),
 	},
 	lines: {
 		detail: 1,

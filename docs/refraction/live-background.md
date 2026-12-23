@@ -6,12 +6,15 @@ library: small shaders written for this, about 24 KB, loaded only on pages that 
 
 ## Settings
 
-- **Look** (`rf_live`): Soft Colors, Silk, Fog, Waves, Particles, Map Lines, Northern Lights, Drops. Click the chosen one
+- **Look** (`rf_live`): Soft Colors, Silk, Fog, Waves, Particles, Cherry Blossom (`petals`), Snowflakes
+  (`snow`; both 0.204.0-foundation.7), Map Lines, Northern Lights, Drops. Click the chosen one
   again to remove it. Soft Colors and Silk fill the container; the others let its background show through.
-- **Colors** (`rf_live_palette`): seven sets, "Your site's global colors", or "My own colors" (`rf_live_c1` to `c4`, dark
+- **Colors** (`rf_live_palette`): the look's own (default, written in `frontend.scss`: pinks for petals, ice
+  blue to white for snow, Lagoon for the rest), nine sets, "Your site's global colors", or "My own colors" (`rf_live_c1` to `c4`, dark
   to light; global colors work).
 - **Opacity, Speed, Size, How Much, Direction** (Fog and Particles), **Reacts To The Pointer** (0 = not at all).
   Opacity, Size and How Much can differ per screen size.
+- **Wind** (`rf_live_fall`, Cherry Blossom and Snowflakes) writes the same `--rf-live-angle` as Direction.
 - **Where It Shows** with **How Far It Fades**: from a side, in the middle, or around the edges (calm behind text).
 - **On This Screen Size** (`rf_live_move`): Moves, Stands still, Hidden.
 
@@ -28,6 +31,9 @@ library: small shaders written for this, about 24 KB, loaded only on pages that 
 - With Shape Mask > Clip background only, the layer goes inside the shape. Texture and Background Overlay lie over it.
 
 ## A new look
+
+Something that falls: `falling( speed, size of the near squares, piece )` in `looks.js` does the grid, layers, wind and pointer;
+the look only draws one `piece()`. Keep a piece's radius under a third of its square, or its edge is cut.
 
 Add it to `LOOKS` in `looks.js`, to `looks()` in `module.php`, a plain gradient in `frontend.scss`, its colors in
 `scripts/live-background-pictures.mjs`, and run that script for the picker's picture.
