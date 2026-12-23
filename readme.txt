@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.204.0-foundation.4
+Stable tag: 0.204.0-foundation.5
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,15 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.204.0-foundation.5 =
+* New widget: 3D Product Viewer. Visitors turn a product, come closer and open the points on it, each with a title, a text and a button. Use your own .glb model or start with the sample chair.
+* 3D Product Viewer: press Place A Point and click the product in the preview to put a point there, drag a point to move it, and press Use The View I See Now to keep the angle you found.
+* 3D Product Viewer: buttons for zoom, turning, back to the start and the full window; keyboard and touch; a picture instead of the 3D where a browser cannot show it. The 3D library loads only when the product comes near the screen.
+* 3D Build Scene and 3D Product Viewer: models saved with Draco or Meshopt compression work.
+* Fixed: in Edit Mode, letters typed while the server was drawing the widget could go missing in the preview.
+* Fixed: the editor's rail had an Ask Claude button that did nothing. Ask Claude opens from the WordPress admin bar.
+* Fixed: settings with their own size for tablets or phones were marked as changed on a widget nobody had changed.
 
 = 0.204.0-foundation.4 =
 * Container, Scrolling Effect: eight new ways to leave the screen: Slides to the right as the next comes in, Lifts away, Stays as the next slides over from the right or the left, Parts in the middle like curtains, Turns like a cube, Fades into the next, Closes to a circle.

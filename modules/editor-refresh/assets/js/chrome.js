@@ -68,16 +68,7 @@ const RAIL = () => [
 	{ id: 'templates', icon: 'rficon-folder', label: __( 'Templates', 'refraction' ), run: () => $e.run( 'library/open' ), on: () => false },
 	panelItem( 'history', 'rficon-history', __( 'History', 'refraction' ), () => $e.route( 'panel/history/actions' ), () => routeStarts( 'panel/history' ) ),
 	{ id: 'search', icon: 'rficon-search', label: __( 'Search everything (Ctrl K)', 'refraction' ), run: () => openPalette(), on: () => false },
-	{ id: 'claude', icon: 'rficon-ai', label: __( 'Ask Claude', 'refraction' ), run: askClaude, on: () => false, when: () => !! askClaudeButton() },
 ];
-
-function askClaudeButton() {
-	return document.querySelector( '#refraction-editor-wrapper-v2 [aria-label="Ask Claude"], #refraction-editor-wrapper-v2 [data-ask-claude="open"]' );
-}
-
-function askClaude() {
-	askClaudeButton()?.click();
-}
 
 let rail = null;
 
@@ -128,7 +119,6 @@ export function updateRail() {
 
 		b.classList.toggle( 'is-on', on );
 		b.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
-		b.hidden = item.when ? ! item.when() : false;
 	} );
 	updateSizes();
 	fillLogo();

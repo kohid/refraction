@@ -1,0 +1,5 @@
+Draco glTF decoder (draco_wasm_wrapper.js, draco_decoder.wasm), as shipped with three.js.
+https://github.com/google/draco
+Copyright The Draco Authors. Licensed under the Apache License, Version 2.0:
+https://www.apache.org/licenses/LICENSE-2.0
+Used by the 3D Product Viewer and the 3D Build Scene, only for .glb models saved with Draco compression.

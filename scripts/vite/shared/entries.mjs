@@ -90,6 +90,7 @@ export const BASE_ENTRIES = {
 	'page-scroll-frontend': 'modules/motion-effects/assets/js/page-scroll.js',
 	'page-scroll-editor': 'modules/motion-effects/assets/js/page-scroll-editor.js',
 	'build-scene-frontend': 'modules/build-scene/assets/js/frontend.js',
+	'product-viewer-frontend': 'modules/build-scene/assets/js/product/loader.js',
 	'scroll-sequence-frontend': 'modules/build-scene/assets/js/sequence-frontend.js',
 	'build-scene-editor': 'modules/build-scene/assets/js/editor.js',
 	'ask-claude-admin-bar': 'modules/ask-claude/assets/js/admin-bar.js',

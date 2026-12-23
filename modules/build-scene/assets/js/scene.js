@@ -7,7 +7,7 @@ import {
 	HemisphereLight,
 	MathUtils,
 	Mesh,
-	PCFSoftShadowMap,
+	PCFShadowMap,
 	PerspectiveCamera,
 	PlaneGeometry,
 	PMREMGenerator,
@@ -20,16 +20,11 @@ import {
 	Vector3,
 	WebGLRenderer,
 } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { LIGHTS } from './lights.js';
+import { loadModel } from './load-model.js';
 import { sampleHouse } from './sample-house.js';
 import { activeStep, assignStages, EASINGS, nameMatcher, partOverride, partProgress, schedule, scrollProgress } from './timeline.js';
-
-const LIGHTS = {
-	daylight: { sky: '#dfe9f5', ground: '#6b5f52', hemi: 0.9, sun: '#fff3e0', power: 2.2, dir: [ -0.6, 1, 0.7 ], env: 0.55 },
-	studio: { sky: '#ffffff', ground: '#8a8a8a', hemi: 1.0, sun: '#ffffff', power: 1.7, dir: [ 0.7, 1, 0.8 ], env: 0.8 },
-	dusk: { sky: '#8193c2', ground: '#3a2c26', hemi: 0.55, sun: '#ffb27a', power: 2.6, dir: [ -1, 0.55, 0.45 ], env: 0.3 },
-};
 
 const TEXT = {
 	loading: 'Loading the 3D model…',
@@ -148,7 +143,7 @@ export class BuildScene {
 		this.renderer.outputColorSpace = SRGBColorSpace;
 		this.renderer.toneMapping = ACESFilmicToneMapping;
 		this.renderer.shadowMap.enabled = !! this.cfg.shadows;
-		this.renderer.shadowMap.type = PCFSoftShadowMap;
+		this.renderer.shadowMap.type = PCFShadowMap;
 		this.scene = new Scene();
 		this.camera = new PerspectiveCamera( 35, 1, 0.05, 2000 );
 		this.light( small );
@@ -176,7 +171,7 @@ export class BuildScene {
 			return Promise.resolve( sampleHouse() );
 		}
 
-		return new GLTFLoader().loadAsync( this.cfg.model ).then( ( gltf ) => {
+		return loadModel( this.cfg.model, this.cfg.draco || '' ).then( ( gltf ) => {
 			this.clips = gltf.animations || [];
 
 			return gltf.scene;

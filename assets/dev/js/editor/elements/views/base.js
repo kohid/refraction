@@ -952,6 +952,8 @@ BaseElementView = BaseContainer.extend( {
 			renderResult.then( ( result ) => {
 				if ( ! result ) {
 					this.renderChanges( settings );
+				} else {
+					this.getEditModel().onTextChangedInPlace?.();
 				}
 			} );
 		}
@@ -1020,6 +1022,7 @@ BaseElementView = BaseContainer.extend( {
 
 	onRender() {
 		this.linkDataBindings();
+		this.getEditModel().markupWaits = false;
 
 		this.renderUI();
 

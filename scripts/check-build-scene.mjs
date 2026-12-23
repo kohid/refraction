@@ -289,6 +289,7 @@ async function main() {
 		await Promise.all( [ a.waitForURL( /wp-admin/, { timeout: 120000 } ), a.click( '#wp-submit' ) ] );
 		await a.goto( `${ BASE }/wp-admin/post.php?post=${ house.id }&action=refraction`, { timeout: 120000 } );
 		await a.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '.refraction-panel-category' ), null, { timeout: 120000 } );
+		await a.waitForSelector( '#refraction-loading', { state: 'hidden', timeout: 60000 } ); // it takes the clicks until it has faded
 		await a.waitForTimeout( 2000 );
 		const tiles = await a.$$eval( '.refraction-element', ( els ) => els.map( ( e ) => e.textContent.trim() ) );
 		check( 'editor', 'the 3D Build Scene widget is in the panel', tiles.includes( '3D Build Scene' ), tiles.slice( 0, 40 ).join( '|' ) );
@@ -303,8 +304,10 @@ async function main() {
 		// "Fill stages from the model" on the uploaded tower (three named parts).
 		await a.goto( `${ BASE }/wp-admin/post.php?post=${ tower.id }&action=refraction`, { timeout: 120000 } );
 		await a.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '.refraction-panel-category' ), null, { timeout: 120000 } );
+		await a.waitForSelector( '#refraction-loading', { state: 'hidden', timeout: 60000 } ); // it takes the clicks until it has faded
 		await a.waitForTimeout( 2000 );
 		await a.frameLocator( '#refraction-preview-iframe' ).locator( '.refraction-widget-build-scene' ).click(); // its middle: the floating panel covers the preview's left edge
+		await a.waitForSelector( '.refraction-control-section_build', { timeout: 30000 } ).catch( () => {} );
 		await a.waitForTimeout( 800 );
 		await a.click( '.refraction-control-section_build .refraction-panel-heading, .refraction-control-section_build' ).catch( () => {} );
 		await a.waitForTimeout( 500 );
@@ -324,8 +327,10 @@ async function main() {
 		const sections = [];
 		await a.goto( `${ BASE }/wp-admin/post.php?post=${ house.id }&action=refraction`, { timeout: 120000 } );
 		await a.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '.refraction-panel-category' ), null, { timeout: 120000 } );
+		await a.waitForSelector( '#refraction-loading', { state: 'hidden', timeout: 60000 } ); // it takes the clicks until it has faded
 		await a.waitForTimeout( 2000 );
 		await preview.locator( '.refraction-widget-build-scene' ).click(); // its middle: the floating panel covers the preview's left edge
+		await a.waitForSelector( '.refraction-control-section_build', { timeout: 30000 } ).catch( () => {} );
 		await a.waitForTimeout( 800 );
 		sections.push( ...await a.$$eval( '.refraction-section-title', ( els ) => els.filter( ( e ) => e.offsetParent ).map( ( e ) => e.textContent.trim() ) ) );
 		check( 'editor', 'its Content tab has Model, Build, Scroll and Camera and light', [ 'Model', 'Build', 'Scroll', 'Camera and light' ].every( ( s ) => sections.includes( s ) ), sections.join( '|' ) );

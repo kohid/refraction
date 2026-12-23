@@ -6,6 +6,7 @@ import { appScssPlugin } from './plugins/app-scss.mjs';
 import { babelLegacyPlugin } from './plugins/babel-legacy.mjs';
 import { CHUNK_ENTRY_ID, chunkEntryPlugin } from './plugins/chunk-entry.mjs';
 import { cjsExternalsPlugin } from './plugins/cjs-externals.mjs';
+import { dracoFilesPlugin } from './plugins/draco-files.mjs';
 import { dynamicExternalsPlugin } from './plugins/dynamic-externals.mjs';
 import { frontendChunksPlugin } from './plugins/frontend-chunks.mjs';
 import { i18nStringsPlugin } from './plugins/i18n-strings.mjs';
@@ -88,6 +89,7 @@ export function createEntryConfig( {
 	const plugins = [
 		multiSourceEntryPlugin( { sources } ),
 		webpackShimsPlugin(),
+		dracoFilesPlugin(),
 	];
 
 	// The `frontend` entry runs the loader instead of inlining, so the plugin only attaches when a

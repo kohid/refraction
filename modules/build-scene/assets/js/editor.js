@@ -2,6 +2,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { detectMotion, proposeStages, readGlbJson } from './glb-outline';
 import { nameMatcher } from './timeline';
 import whenEditorReady from 'refraction-editor-utils/when-editor-ready';
+import './product/editor';
 
 // Editor: "Fill stages from the model" (3D Build Scene, Build section). Reads the chosen .glb's outline and replaces the
 // Stages list with one stage per named group (or per material), bottom to top, as one undoable step.

@@ -16,6 +16,7 @@ The study's map of Refraction's features that make a page memorable, with the se
 | Feature | Where | Good for |
 | --- | --- | --- |
 | Scroll doors | Container `rf_door`: slide, slide-right, lift, push, cover-left, cover-right, left, right, split, book, cube, zoom, zoom-out, fade, circle; `rf_door_hold`, `rf_door_length`, `rf_door_ease`, `rf_door_corners`, `rf_door_shade_strength`, `rf_door_angle`, `rf_door_shade`, `rf_door_phones` | One full-screen statement that opens onto the next section |
+| 3D Product Viewer | `product-viewer` widget (sample chair or an uploaded .glb): visitors turn and zoom it, points on it open a card with title, text and button; starting view, light, full window | One product worth a close look: furniture, shoes, devices, tools |
 | 3D Build Scene | `build-scene` widget (sample house or an uploaded .glb), stages with captions, pinned while scrolling | Architecture, products, vehicles, "how it is made" |
 | Scroll Sequence | `scroll-sequence` (a video or frames played by the scroll) | Product turntables, journeys |
 | Timed Slides | `refraction-timed-slides` with many transitions and cards of the next slides | Destinations, tours, collections |

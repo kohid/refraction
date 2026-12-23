@@ -423,6 +423,16 @@ const PRESETS = {
 		],
 	},
 	// Blog Posts and Blog Archive (0.204.0) beside the widgets whose loop, button and heading styles they share.
+	// The 3D widgets beside the core widgets whose styles the card's button shares (0.204.0-foundation.5).
+	threed: {
+		type: 'page',
+		elements: () => [
+			widget( 'heading', { title: 'Core heading' }, '.refraction-heading-title', [], [ 'Core heading' ] ),
+			widget( 'button', { text: 'Core button', link: { url: '#core' } }, '.refraction-button', [], [ 'Core button' ] ),
+			widget( 'product-viewer', {}, '.rfpv-canvas' ),
+			widget( 'build-scene', {}, '.rf3d-canvas' ),
+		],
+	},
 	blog: {
 		type: 'page',
 		elements: () => [
@@ -525,7 +535,7 @@ async function main() {
 	const template = save( 'refraction_library', preset.type, elements );
 	const pageId = save( 'page', 'wp-page', elements );
 
-	const browser = await chromium.launch( { executablePath: '/opt/pw-browsers/chromium', args: [ '--no-sandbox' ] } );
+	const browser = await chromium.launch( { executablePath: '/opt/pw-browsers/chromium', args: [ '--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist' ] } );
 	const errors = [];
 
 	try {

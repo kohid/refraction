@@ -1,0 +1,580 @@
+// 3D Product Viewer: a stage with the product, its points, the card of the open point and the visitor's buttons.
+.rfpv {
+	--rfpv-height: 620px;
+	--rfpv-point: 34px;
+	--rfpv-point-ink: #1d2422;
+	--rfpv-point-bg: #fff;
+	--rfpv-point-ink-on: #fff;
+	--rfpv-point-bg-on: #1d2422;
+	--rfpv-card: 280px;
+	--rfpv-card-bg: #fff;
+	--rfpv-card-radius: 14px;
+	--rfpv-title: #1d2422;
+	--rfpv-text: #4c5653;
+	--rfpv-tool: 42px;
+	--rfpv-tool-radius: 32px;
+	--rfpv-tool-ink: #1d2422;
+	--rfpv-tool-bg: #fff;
+	--rfpv-tool-ink-on: #fff;
+	--rfpv-tool-bg-on: #1d2422;
+	--rfpv-hint: #4c5653;
+	--rfpv-loaded: 0;
+
+	position: relative;
+	width: 100%;
+	min-height: var(--rfpv-height);
+
+	.rfpv-stage button:not(.refraction-button) {
+		-webkit-appearance: none;
+		appearance: none;
+		margin: 0;
+		min-width: 0;
+		min-height: 0;
+		border: 0;
+		box-shadow: none;
+		text-shadow: none;
+		text-transform: none;
+		letter-spacing: 0;
+		cursor: pointer;
+	}
+}
+
+.rfpv-stage {
+	position: relative;
+	height: var(--rfpv-height);
+	overflow: hidden;
+	background-color: #e9ecea;
+	isolation: isolate;
+
+	// Over the whole window (a popover, so it is above everything).
+	&[popover] {
+		position: fixed;
+		inset: 0;
+		width: 100%;
+		max-width: none;
+		height: 100%;
+		max-height: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		color: inherit;
+	}
+}
+
+.rfpv-canvas {
+	display: block;
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	touch-action: pan-y; // Up and down scrolls the page, side to side turns the product.
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+	outline: none;
+	cursor: grab;
+	transition: opacity 0.5s;
+
+	.rfpv.is-ready & {
+		opacity: 1;
+	}
+
+	.rfpv.is-held & {
+		cursor: grabbing;
+	}
+
+	.rfpv.is-picking & {
+		cursor: crosshair;
+	}
+
+	.rfpv.is-full & {
+		touch-action: none;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--rfpv-point-bg-on);
+		outline-offset: -4px;
+	}
+}
+
+.rfpv .rfpv-poster {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	object-fit: contain;
+	transition: opacity 0.5s;
+}
+
+.rfpv.is-ready .rfpv-poster {
+	opacity: 0;
+}
+
+// Themes and Site Settings style every button of the site with strong selectors (Twenty Twenty-One: three :not()): the
+// buttons below are named strongly enough to keep their own look.
+
+// ------------------------------------------------------------------ points
+
+.rfpv-points {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+	visibility: hidden;
+
+	.rfpv.is-ready & {
+		visibility: visible;
+	}
+}
+
+.rfpv.rfpv .rfpv-stage button.rfpv-point {
+	display: grid;
+	position: absolute;
+	top: calc(var(--rfpv-point) / -2);
+	left: calc(var(--rfpv-point) / -2);
+	width: var(--rfpv-point);
+	height: var(--rfpv-point);
+	padding: 0;
+	border-radius: 50%;
+	background: var(--rfpv-point-bg);
+	color: var(--rfpv-point-ink);
+	font-size: calc(var(--rfpv-point) * 0.42);
+	font-weight: 600;
+	line-height: 1;
+	place-items: center;
+	box-shadow: 0 1px 2px rgba(20, 28, 26, 0.18), 0 4px 14px rgba(20, 28, 26, 0.16);
+	transform: translate(var(--rfpv-x, -99px), var(--rfpv-y, -99px));
+	transition: background-color 0.2s, color 0.2s, opacity 0.25s;
+	pointer-events: auto;
+	touch-action: manipulation;
+
+	// Easy to hit with a finger, also when it is drawn small.
+	&::before {
+		content: "";
+		position: absolute;
+		inset: min(0px, calc((var(--rfpv-point) - 44px) / 2));
+		border-radius: 50%;
+	}
+
+	&:hover,
+	&:focus,
+	&[aria-expanded="true"] {
+		background: var(--rfpv-point-bg-on);
+		color: var(--rfpv-point-ink-on);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--rfpv-point-bg-on);
+		outline-offset: 3px;
+	}
+
+	.rfpv-icon {
+		width: 52%;
+		height: 52%;
+		transition: transform 0.25s;
+	}
+
+	&[aria-expanded="true"] .rfpv-icon {
+		transform: rotate(45deg);
+	}
+}
+
+.rfpv .rfpv-item.is-behind .rfpv-point {
+	opacity: 0.22;
+}
+
+.rfpv.rfpv.is-picking .rfpv-stage button.rfpv-point {
+	pointer-events: none;
+}
+
+.rfpv.rfpv .rfpv-stage .is-dragged button.rfpv-point {
+	cursor: grabbing;
+}
+
+.rfpv-sign--dot {
+	width: 32%;
+	height: 32%;
+	border-radius: 50%;
+	background: currentColor;
+}
+
+.rfpv-icon {
+	display: block;
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.rfpv--pulse:not(.has-open) .rfpv-item:not(.is-behind) .rfpv-point::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: 50%;
+		background: var(--rfpv-point-bg);
+		z-index: -1;
+		animation: rfpv-pulse 2.6s ease-out infinite;
+	}
+}
+
+@keyframes rfpv-pulse {
+
+	0% {
+		opacity: 0.55;
+		transform: scale(1);
+	}
+
+	70%,
+	100% {
+		opacity: 0;
+		transform: scale(1.8);
+	}
+}
+
+// -------------------------------------------------------------------- card
+
+.rfpv-card {
+	position: absolute;
+	top: var(--rfpv-cy, 0);
+	left: var(--rfpv-cx, 0);
+	z-index: 2;
+	box-sizing: border-box;
+	width: var(--rfpv-card);
+	max-width: calc(100% - 24px);
+	max-height: calc(100% - 24px);
+	padding: 18px 20px 20px;
+	overflow: auto;
+	border-radius: var(--rfpv-card-radius);
+	background: var(--rfpv-card-bg);
+	color: var(--rfpv-text);
+	box-shadow: 0 2px 4px rgba(20, 28, 26, 0.08), 0 14px 40px rgba(20, 28, 26, 0.16);
+	text-align: start;
+	pointer-events: auto;
+	outline: none;
+
+	&[hidden] {
+		display: none;
+	}
+
+	&[data-mode="sheet"] {
+		width: calc(100% - 24px);
+		max-height: 60%;
+	}
+}
+
+.rfpv .rfpv-title {
+	margin: 0 28px 6px 0;
+	padding: 0;
+	color: var(--rfpv-title);
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 1.3;
+}
+
+.rfpv .rfpv-text {
+	margin: 0;
+	color: var(--rfpv-text);
+	font-size: 15px;
+	line-height: 1.55;
+}
+
+.rfpv-button {
+	margin-top: 14px;
+}
+
+.rfpv.rfpv .rfpv-stage button.rfpv-close {
+	display: grid;
+	position: absolute;
+	top: 6px;
+	right: 6px;
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--rfpv-text);
+	place-items: center;
+
+	&:hover,
+	&:focus {
+		background: transparent;
+		color: var(--rfpv-title);
+	}
+
+	&:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: -4px;
+	}
+
+	.rfpv-icon {
+		width: 18px;
+		height: 18px;
+	}
+}
+
+// ---------------------------------------------------- buttons, hint, loading
+
+.rfpv-tools {
+	display: flex;
+	position: absolute;
+	right: 16px;
+	bottom: 16px;
+	z-index: 1;
+	gap: 6px;
+	visibility: hidden;
+
+	.rfpv.is-ready & {
+		visibility: visible;
+	}
+
+	.rfpv--tools-bottom-start & {
+		right: auto;
+		left: 16px;
+	}
+
+	.rfpv--tools-bottom-center & {
+		right: auto;
+		left: 50%;
+		transform: translateX(-50%);
+	}
+
+	.rfpv--tools-top-end & {
+		top: 16px;
+		bottom: auto;
+	}
+
+	// The card along the bottom takes their place.
+	.rfpv.has-sheet:not(.rfpv--tools-top-end) & {
+		visibility: hidden;
+	}
+}
+
+.rfpv.rfpv .rfpv-stage button.rfpv-tool {
+	display: grid;
+	width: var(--rfpv-tool);
+	height: var(--rfpv-tool);
+	padding: 0;
+	border-radius: var(--rfpv-tool-radius);
+	background: var(--rfpv-tool-bg);
+	color: var(--rfpv-tool-ink);
+	place-items: center;
+	transition: background-color 0.2s, color 0.2s;
+
+	&[hidden] {
+		display: none;
+	}
+
+	&:focus {
+		background: var(--rfpv-tool-bg);
+		color: var(--rfpv-tool-ink);
+	}
+
+	@media (hover: hover) {
+
+		&:hover {
+			background: var(--rfpv-tool-bg-on);
+			color: var(--rfpv-tool-ink-on);
+		}
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--rfpv-tool-bg-on);
+		outline-offset: 2px;
+	}
+
+	.rfpv-icon-play,
+	&.is-stopped .rfpv-icon-pause,
+	.rfpv-icon-close {
+		display: none;
+	}
+
+	&.is-stopped .rfpv-icon-play {
+		display: block;
+	}
+}
+
+.rfpv.rfpv.is-full .rfpv-stage button.rfpv-tool[data-tool="full"] {
+
+	.rfpv-icon-full {
+		display: none;
+	}
+
+	.rfpv-icon-close {
+		display: block;
+	}
+}
+
+.rfpv .rfpv-hint {
+	position: absolute;
+	bottom: 26px;
+	left: 20px;
+	margin: 0;
+	color: var(--rfpv-hint);
+	font-size: 14px;
+	line-height: 1.5;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.4s;
+}
+
+.rfpv.is-ready:not(.is-touched):not(.has-open) .rfpv-hint {
+	opacity: 1;
+}
+
+.rfpv--tools-bottom-start .rfpv-hint {
+	right: 20px;
+	left: auto;
+}
+
+.rfpv--tools-bottom-center .rfpv-hint {
+	top: 18px;
+	bottom: auto;
+}
+
+.rfpv.rfpv .rfpv-stage button.rfpv-start {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	min-height: 48px;
+	padding: 12px 24px;
+	border-radius: 32px;
+	background: var(--rfpv-tool-bg-on);
+	color: var(--rfpv-tool-ink-on);
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.4;
+	transform: translate(-50%, -50%);
+
+	&:hover,
+	&:focus {
+		background: var(--rfpv-tool-bg-on);
+		color: var(--rfpv-tool-ink-on);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--rfpv-tool-bg-on);
+		outline-offset: 3px;
+	}
+}
+
+.rfpv.is-loading .rfpv-start,
+.rfpv.is-ready .rfpv-start,
+.rfpv.is-failed .rfpv-start {
+	display: none;
+}
+
+.rfpv-load {
+	display: none;
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 140px;
+	height: 3px;
+	overflow: hidden;
+	border-radius: 3px;
+	background: rgba(29, 36, 34, 0.15);
+	transform: translateX(-50%);
+
+	&::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: var(--rfpv-tool-bg-on);
+		transform: scaleX(max(0.06, var(--rfpv-loaded)));
+		transform-origin: left;
+		transition: transform 0.2s;
+	}
+
+	.rfpv.is-loading & {
+		display: block;
+	}
+}
+
+.rfpv .rfpv-status {
+	position: absolute;
+	top: 14px;
+	left: 50%;
+	z-index: 3;
+	box-sizing: border-box;
+	width: max-content;
+	max-width: calc(100% - 24px);
+	margin: 0;
+	padding: 8px 14px;
+	border-radius: 8px;
+	background: var(--rfpv-tool-bg-on);
+	color: var(--rfpv-tool-ink-on);
+	font-size: 14px;
+	line-height: 1.45;
+	text-align: center;
+	transform: translateX(-50%);
+
+	&:empty {
+		display: none;
+	}
+}
+
+// No 3D (an old browser, a model that is gone): the picture, and what the points say as a list under it.
+.rfpv.is-failed {
+	min-height: 0;
+
+	.rfpv-stage {
+		height: auto;
+		padding-bottom: 12px;
+	}
+
+	.rfpv-canvas,
+	.rfpv-tools,
+	.rfpv-hint {
+		display: none;
+	}
+
+	&.rfpv .rfpv-stage button.rfpv-point,
+	&.rfpv .rfpv-stage button.rfpv-close {
+		display: none;
+	}
+
+	.rfpv-poster {
+		position: static;
+		display: block;
+		height: calc(var(--rfpv-height) * 0.7);
+	}
+
+	.rfpv-status {
+		position: static;
+		margin: 16px 16px 0;
+		padding: 0;
+		background: none;
+		color: var(--rfpv-text);
+		text-align: start;
+		transform: none;
+	}
+
+	.rfpv-points {
+		display: grid;
+		position: static;
+		gap: 12px;
+		padding: 16px 16px 4px;
+		visibility: visible;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+	}
+
+	.rfpv-card {
+		display: block;
+		position: static;
+		width: auto;
+		max-width: none;
+		max-height: none;
+		box-shadow: none;
+	}
+
+	.rfpv-title {
+		margin-right: 0;
+	}
+}

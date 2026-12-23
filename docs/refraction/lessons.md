@@ -532,3 +532,18 @@ Things that went wrong once and how to get them right the first time. Read this 
   its place, so the wait passes only when it is quick enough to catch the panel before that. Wait for it `attached`, then select.
 - A check that is cut off at its time limit leaves its data on the test site, and its next run fails on it (Custom Fonts: 4 files
   for 2): look at what is left before calling it a fault, and run long checks in parts (`--only`).
+- Data bindings and a redraw at the same moment: markup asked for before a letter was typed has the old text. The element's
+  model asks again when a text was changed in place meanwhile (`onTextChangedInPlace()`, 0.204.0-foundation.5).
+- Dragging something inside a widget in Edit Mode: the editor's own drag starts on the widget *around* it, so a `dragstart`
+  listener inside never sees it. Catch it on `window`, on the way down, while the pointer is pressed.
+- A widget with a canvas or a player keeps it through redraws: match the new markup by element id and source, move the live
+  node in, and re-attach the listeners (`product/loader.js`).
+- Twenty Twenty-One styles `button` with three `:not()`: a widget's own buttons need a selector stronger than (0,3,1), and
+  every state rule (hidden, picking, failed) must be raised with it.
+- An element measured in one layout to choose between two layouts must be measured in its own natural one, or it stays stuck
+  in the other (the point's card as a sheet).
+- three.js' `DRACOLoader` makes Vite copy five decoder files (1.3 MB) into the build: `scripts/vite/plugins/draco-files.mjs`.
+- A click in the preview right after the editor is ready can land on `#refraction-loading` while it fades (about a second): a
+  check waits for it to be hidden before it clicks.
+- The `hidden` attribute loses against any `display` in a stylesheet: a rail button marked hidden was still drawn. Check with
+  `isVisible()`, not with the attribute; a check that fails after a redesign may be right.

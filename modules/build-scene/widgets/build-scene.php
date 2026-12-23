@@ -591,6 +591,7 @@ class Build_Scene extends Widget_Base {
 		return [
 			'source' => 'media' === ( $s['model_source'] ?? '' ) ? 'media' : 'sample',
 			'model' => $model,
+			'draco' => Module::draco_url(),
 			'stages' => $stages,
 			'parts' => $this->parts_config( $s ),
 			'order' => $pick( $s['order'] ?? '', [ 'bottom', 'name', 'file' ], 'bottom' ),

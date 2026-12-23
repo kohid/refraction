@@ -84,7 +84,12 @@ function changedIn( settings, controls ) {
 			return false;
 		}
 
-		return devices().some( ( d ) => 'desktop' !== d.id && hasValue( settings.get( settingName( c.name, d.id ) ) ) );
+		// A size that starts with a value of its own (a widget's phone height) is changed only when it differs from that.
+		return devices().filter( ( d ) => 'desktop' !== d.id ).some( ( d ) => {
+			const own = settings.controls[ settingName( c.name, d.id ) ];
+
+			return own ? isChanged( settings, own ) : hasValue( settings.get( settingName( c.name, d.id ) ) );
+		} );
 	} );
 }
 

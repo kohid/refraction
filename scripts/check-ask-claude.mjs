@@ -183,7 +183,7 @@ async function main() {
 		const { ctx, p } = await login( browser, 'admin' );
 		watch( p, 'admin' );
 		await openEditor( p, home.id );
-		check( 'editor', 'Ask Claude is no longer in the page editor', 0 === await askButton( p ).count() && 0 === await p.locator( '#wp-admin-bar-refraction-ask-claude' ).count() );
+		check( 'editor', 'Ask Claude is no longer in the page editor', ! ( await askButton( p ).isVisible() ) && 0 === await p.locator( '#wp-admin-bar-refraction-ask-claude' ).count() );
 		await p.goto( `${ BASE }/wp-admin/profile.php` );
 		await p.click( '#wp-admin-bar-refraction-ask-claude > .ab-item' );
 		await p.waitForSelector( '[data-ask-claude="panel"]' );

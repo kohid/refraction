@@ -607,6 +607,17 @@ Facts that apply to all widgets:
 - **Check:** `scripts/check-before-after.mjs` covers horizontal and vertical splits (red and blue pictures), dragging, keyboard, pointing, covered labels fading, the hint, per-size direction, the entrance and reduced motion, and Edit Mode previews of Starting position, Direction and handle shape.
 - **Pitfalls:** none written in the docs beyond the general rules (a Pro_Widget; no wrapper-class dependence).
 
+### 3D Product Viewer `product-viewer` — build-scene
+- **What it is:** one product in 3D that visitors turn, zoom and explore through points on it. Details: `docs/refraction/product-viewer.md`.
+- **Introduced:** 0.204.0-foundation.5.
+- **Content tab:** Model (sample chair or `.glb`, picture, load near / on a button, Height (r)), Points (Place A Point button, rows: title, text, link, button text, turn to it, come closer, hidden `place`), Card Button (core Button), View And Light (Use The View I See Now, start angle / tilt / size, turning, light, brightness, shadow), What Visitors Can Do (look from above, zoom, buttons, hint).
+- **Style tab:** Stage, Points (sign, size, pulse, colors), Card (box, title, text), Card Button and its icon (core Button), Buttons.
+- **Drawing:** PHP `render()`; `product/loader.js` (small, animejs) fetches the 3D bundle `build-scene-frontend` only near the screen and starts `product/viewer.js`. Pure sums in `product/view.js`.
+- **Edit Mode:** the running viewer is handed to the redrawn markup (`adopt()`), view settings are `render_type` none and read live (`LIVE`), titles and texts are data bindings.
+- **Shared parts:** the card's button is the core Button (`pb`). The card's title and text are small row texts with color and typography only, like Blog Posts' titles.
+- **Phone/tablet:** a sideways swipe turns, up and down scrolls the page, two fingers zoom; the card is a sheet along the bottom under 560 px.
+- **Check:** `scripts/check-product-viewer.mjs` (`--only library,site,files,phone,still,editor`), `scripts/test-product-viewer.mjs`.
+
 ### 3D Build Scene `build-scene` — build-scene
 - **What it is:** a 3D model whose parts fly in stage by stage while the visitor scrolls through a pinned section. Works on any site (a house being built, a product assembled).
 - **Introduced:** 0.17.0; later versions are listed below.
@@ -631,7 +642,7 @@ Facts that apply to all widgets:
   - PHP `render()` only; the editor redraws the widget after each change and the old scene frees its WebGL context.
   - Script `build-scene-frontend` (`frontend.js`, `scene.js`) bundles three.js 0.187 (MIT, about 700 KB minified, 180 KB gzipped). It is loaded only on pages that use the widget, and the model loads when the section is within a screen of the viewport.
   - Pure logic: `timeline.js` (tested) and `glb-outline.js`. Editor script `build-scene-editor` (`editor.js`: preview slider, part picking and lighting, `refractionBuildScenePick`).
-  - `Classes\Glb_File` checks uploaded `.glb` files. Compressed (Draco and Meshopt) models are not supported.
+  - `Classes\Glb_File` checks uploaded `.glb` files. Compressed (Draco and Meshopt) models work since 0.204.0-foundation.5 (`load-model.js`).
   - Pin is `position: sticky` inside a track of Scroll length screens. Smoothing follows the scroll.
   - Reduced motion: the finished model shows and the section is not stretched; no float, no looping clip, no follow, no easing-out turn. No WebGL: the still image or a short message.
   - The canvas has `role="img"` and the stage captions are real text.
@@ -639,7 +650,6 @@ Facts that apply to all widgets:
 - **Checks:** `php scripts/test-build-scene.php` (.glb check); `node scripts/test-build-scene.mjs` (timeline logic); `scripts/check-build-scene.mjs` (uploads, editor panel and preview slider, sample house and uploaded model building with the scroll, captions, reduced motion, phones, no WebGL, with screenshots and a scroll recording); `scripts/check-build-scene-parts.mjs` (0.85.0 Parts); `scripts/check-slides-video-3d.mjs` (the 0.29.0 and 0.30.0 animations, with fixtures from `scripts/fixtures/make-figures.mjs`).
 - **Pitfalls and not yet:**
   - The Ask Claude panel and Seedance video are planned.
-  - Draco and Meshopt are unsupported.
   - A `.glb` upload needs the media upload right and a valid glTF 2 header.
 
 ### Scroll Sequence `scroll-sequence` — build-scene

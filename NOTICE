@@ -36,6 +36,11 @@ Attribution 4.0 International (CC BY 4.0, https://creativecommons.org/licenses/b
 They come from the @iconify-json/solar package, split by style by scripts/build-solar-icons.mjs, which
 also marks the second layer of the duotone icons with a class so that its color can be changed.
 
+Draco decoder
+-------------
+assets/lib/draco holds the Draco glTF decoder as shipped with three.js, Copyright The Draco Authors, licensed under
+the Apache License, Version 2.0. It is loaded only for .glb models saved with Draco compression.
+
 Animated Button designs
 -----------------------
 The Animated Button widget's 22 designs (modules/animated-button) are rewritten after button

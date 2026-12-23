@@ -82,4 +82,5 @@ A second widget in the same module (`scroll-sequence`, Advanced category) for ci
 ## Not yet
 
 - The Ask Claude panel (building pages from a prompt) and Seedance video are the next parts of this work (see the roadmap).
-- Draco / Meshopt compressed models.
+
+Compressed models (Draco, Meshopt) work since 0.204.0-foundation.5 (`assets/js/load-model.js`, shared with the [3D Product Viewer](product-viewer.md)).

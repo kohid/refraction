@@ -270,7 +270,20 @@ ElementModel = BaseElementModel.extend( {
 			this._jqueryXhr.abort();
 		}
 
+		this.textsAtRequest = this.textChanges || 0;
 		this._jqueryXhr = this.createRemoteRenderRequest();
+	},
+
+	/**
+	 * A text was changed in place (data binding), without a render. Markup asked for before that has the old text: it is
+	 * asked for again, so letters typed while the server draws the widget are not lost.
+	 */
+	onTextChangedInPlace() {
+		this.textChanges = ( this.textChanges || 0 ) + 1;
+
+		if ( this.markupWaits ) {
+			this.renderRemoteServer();
+		}
 	},
 
 	isRemoteRequestActive() {
@@ -278,6 +291,14 @@ ElementModel = BaseElementModel.extend( {
 	},
 
 	onRemoteGetHtml( data ) {
+		if ( ( this.textChanges || 0 ) !== this.textsAtRequest && undefined !== this.textsAtRequest ) {
+			this.renderRemoteServer();
+
+			return;
+		}
+
+		// Until the view has drawn it (renders are throttled).
+		this.markupWaits = true;
 		this.setHtmlCache( data.render );
 		this.trigger( 'remote:render' );
 	},
