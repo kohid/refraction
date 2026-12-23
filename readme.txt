@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.204.0-foundation.5
+Stable tag: 0.204.0-foundation.6
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,11 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.204.0-foundation.6 =
+* New on every container: Style > Live Background. Moving colors behind the content, over the container's own color, picture or video, in eight looks: Soft Colors, Silk, Fog, Waves, Particles, Map Lines, Northern Lights and Drops.
+* Live Background: eight color sets (one is your site's global colors) or four colors of your own, with speed, size, amount, direction, opacity, how it answers the pointer or a finger, and where on the container it fades out.
+* Live Background: set per screen size whether it moves, stands still or is hidden. It stands still for visitors who ask for less motion, rests while it is out of view, and loads only on pages that use it.
 
 = 0.204.0-foundation.5 =
 * New widget: 3D Product Viewer. Visitors turn a product, come closer and open the points on it, each with a title, a text and a button. Use your own .glb model or start with the sample chair.

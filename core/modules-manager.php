@@ -151,6 +151,7 @@ class Modules_Manager {
 			'animated-button',
 			'ring-diagram',
 			'texture',
+			'live-background',
 			'hover-motion',
 			'floating-motion',
 			'map-markers',

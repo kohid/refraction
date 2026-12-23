@@ -422,6 +422,16 @@ const PRESETS = {
 			widget( 'refraction-animated-button', { design: 'icon-cycle', text: '', aria_label: 'Pay' }, '.rf-ab__btn.is-bare .rf-ab__icon' ),
 		],
 	},
+	// Live Background (0.204.0-foundation.6) with Texture, a background picture's overlay and an inner container on top.
+	live: {
+		type: 'page',
+		elements: () => [
+			{ id: id(), elType: 'container', isInner: false, settings: { rf_live: 'waves', rf_texture: 'grid', min_height: { unit: 'px', size: 260 } }, elements: [
+				widget( 'heading', { title: 'Over the waves' }, '.refraction-heading-title', [], [ 'Over the waves' ] ),
+				{ id: id(), elType: 'container', isInner: true, settings: { rf_live: 'soft', rf_live_palette: 'dusk' }, elements: [ widget( 'button', { text: 'Core button', link: { url: '#core' } }, '.refraction-button', [], [ 'Core button' ] ) ] },
+			] },
+		],
+	},
 	// Blog Posts and Blog Archive (0.204.0) beside the widgets whose loop, button and heading styles they share.
 	// The 3D widgets beside the core widgets whose styles the card's button shares (0.204.0-foundation.5).
 	threed: {

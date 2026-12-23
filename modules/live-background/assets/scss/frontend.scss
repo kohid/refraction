@@ -1,0 +1,77 @@
+// Live Background (modules/live-background): a canvas between a container's background and its content.
+// The settings are custom properties on the container.
+
+.e-con[class*="rf-live--"] {
+	// Custom properties are inherited: an inner container starts over instead of taking its parent's.
+	--rf-live-mask: none;
+	--rf-live-reach: 70%;
+
+	// The layer is under the content (z-index -1) but over the container's own background.
+	isolation: isolate;
+
+	// A background video or slideshow is part of that background: the layer lies over it too.
+	> .refraction-background-slideshow,
+	> .refraction-background-video-container,
+	> .e-con-inner > .refraction-background-video-container {
+		z-index: -2;
+	}
+}
+
+.rf-live-layer {
+	position: absolute;
+	// Under the border too, like the background itself.
+	top: calc(0px - var(--border-top-width, 0px));
+	left: calc(0px - var(--border-left-width, 0px));
+	width: calc(100% + var(--border-left-width, 0px) + var(--border-right-width, 0px));
+	height: calc(100% + var(--border-top-width, 0px) + var(--border-bottom-width, 0px));
+	z-index: -1;
+	overflow: hidden;
+	pointer-events: none;
+	border-radius: var(--border-radius, 0);
+	opacity: calc(var(--rf-live-opacity, 100) / 100);
+	-webkit-mask-image: var(--rf-live-mask, none);
+	mask-image: var(--rf-live-mask, none);
+
+	&[hidden] {
+		display: none;
+	}
+
+	// In a shape that cuts the background (Shape Mask > Clip background only).
+	&.is-in-shape {
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		border-radius: 0;
+	}
+
+	> canvas {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	// No WebGL: the same colors, standing still.
+	&.is-plain {
+		> canvas {
+			display: none;
+		}
+
+		&:is([data-look="soft"], [data-look="silk"]) {
+			background:
+				radial-gradient(60% 90% at 85% 15%, var(--rf-live-c3), transparent),
+				radial-gradient(70% 90% at 10% 90%, var(--rf-live-c1), transparent),
+				var(--rf-live-c2);
+		}
+
+		&:is([data-look="fog"], [data-look="lights"], [data-look="drops"]) {
+			background:
+				radial-gradient(50% 60% at 80% 30%, var(--rf-live-c3), transparent),
+				radial-gradient(60% 70% at 15% 70%, var(--rf-live-c2), transparent);
+			opacity: calc(var(--rf-live-opacity, 100) / 180);
+		}
+
+		&[data-look="waves"] {
+			background: linear-gradient(to top, var(--rf-live-c1), var(--rf-live-c2) 22%, var(--rf-live-c3) 45%, transparent 72%);
+		}
+	}
+}

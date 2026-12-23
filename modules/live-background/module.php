@@ -1,0 +1,258 @@
+<?php
+namespace Refraction\Modules\LiveBackground;
+
+use Refraction\Controls_Manager;
+use Refraction\Core\Base\Module as BaseModule;
+use Refraction\Element_Base;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
+/**
+ * Live Background (0.204.0-foundation.6): Style > Live Background on every container: moving colors, fog, waves or
+ * particles between the container's own background (color, gradient, picture, video) and its content.
+ *
+ * Every setting is a custom property on the container (`--rf-live-*`), read by the script; only the look is a class
+ * (`rf-live--waves`). So sizes per screen, global colors and Edit Mode need no code of their own.
+ * More looks: looks.js, looks() here, frontend.scss (its plain gradient) and scripts/live-background-pictures.mjs.
+ */
+class Module extends BaseModule {
+
+	const HANDLE = 'refraction-live-background';
+
+	public function get_name() {
+		return 'live-background';
+	}
+
+	public function __construct() {
+		parent::__construct();
+
+		add_action( 'refraction/element/container/section_background/after_section_end', [ $this, 'register_controls' ] );
+		add_action( 'refraction/frontend/after_register_scripts', [ $this, 'register_assets' ] );
+		add_action( 'refraction/frontend/after_register_styles', [ $this, 'register_assets' ] );
+		add_action( 'refraction/preview/enqueue_scripts', [ $this, 'enqueue_for_preview' ] );
+	}
+
+	public function register_assets() {
+		$min = \Refraction\Utils::is_script_debug() ? '' : '.min';
+
+		wp_register_style( self::HANDLE, REFRACTION_ASSETS_URL . 'css/modules/live-background/frontend' . $min . '.css', [], REFRACTION_VERSION );
+		wp_register_script( self::HANDLE, REFRACTION_ASSETS_URL . 'js/live-background-frontend' . $min . '.js', [ 'refraction-anime' ], REFRACTION_VERSION, true );
+	}
+
+	public function enqueue_for_preview() {
+		$this->register_assets();
+		wp_enqueue_style( self::HANDLE );
+		wp_enqueue_script( self::HANDLE );
+	}
+
+	public static function looks(): array {
+		return [
+			'soft' => esc_html__( 'Soft Colors', 'refraction' ),
+			'silk' => esc_html__( 'Silk', 'refraction' ),
+			'fog' => esc_html__( 'Fog', 'refraction' ),
+			'waves' => esc_html__( 'Waves', 'refraction' ),
+			'particles' => esc_html__( 'Particles', 'refraction' ),
+			'lines' => esc_html__( 'Map Lines', 'refraction' ),
+			'lights' => esc_html__( 'Northern Lights', 'refraction' ),
+			'drops' => esc_html__( 'Drops', 'refraction' ),
+		];
+	}
+
+	/** Name and the four colors, dark to light. */
+	public static function palettes(): array {
+		$site = [];
+
+		foreach ( [ 'primary', 'secondary', 'accent', 'text' ] as $name ) {
+			$site[] = 'var(--e-global-color-' . $name . ')';
+		}
+
+		return [
+			'lagoon' => [ esc_html__( 'Lagoon (blue to mint)', 'refraction' ), [ '#0B3C5D', '#1B98A6', '#8FE3CF', '#F4F9E9' ] ],
+			'dusk' => [ esc_html__( 'Dusk (violet to peach)', 'refraction' ), [ '#1D1B4C', '#6B4FA0', '#E2789B', '#FFC9A3' ] ],
+			'ember' => [ esc_html__( 'Ember (wine to orange)', 'refraction' ), [ '#3B0A1E', '#C8344B', '#FF8A4C', '#FFD9A0' ] ],
+			'meadow' => [ esc_html__( 'Meadow (greens)', 'refraction' ), [ '#1F4D3A', '#5FA463', '#C4DB7A', '#F6F1C7' ] ],
+			'candy' => [ esc_html__( 'Candy (pink and sky)', 'refraction' ), [ '#FF6FA5', '#FFB3C7', '#A7C7FF', '#FFF2B8' ] ],
+			'ice' => [ esc_html__( 'Ice (pale blues)', 'refraction' ), [ '#6F9BD8', '#A9CBEE', '#DCEBFA', '#F5FAFF' ] ],
+			'ink' => [ esc_html__( 'Ink (greys)', 'refraction' ), [ '#0E1116', '#2A313B', '#596273', '#A4ADBA' ] ],
+			'site' => [ esc_html__( 'Your site\'s global colors', 'refraction' ), $site ],
+		];
+	}
+
+	/**
+	 * @param Element_Base $element A container.
+	 */
+	public function register_controls( $element ) {
+		$on = [ 'rf_live!' => '' ];
+		$looks = [];
+		$palettes = [];
+		$colors = [];
+
+		foreach ( self::looks() as $id => $title ) {
+			$looks[ $id ] = [ 'title' => $title, 'image' => REFRACTION_ASSETS_URL . 'images/live-background/' . $id . '.webp' ];
+		}
+
+		foreach ( self::palettes() as $id => $palette ) {
+			$palettes[ $id ] = $palette[0];
+			$colors[ $id ] = '';
+
+			foreach ( $palette[1] as $i => $color ) {
+				$colors[ $id ] .= '--rf-live-c' . ( $i + 1 ) . ':' . $color . ';';
+			}
+		}
+
+		$palettes['custom'] = esc_html__( 'My own colors', 'refraction' );
+		$colors['custom'] = '';
+
+		$element->start_controls_section( 'section_rf_live', [
+			'label' => esc_html__( 'Live Background', 'refraction' ),
+			'tab' => Controls_Manager::TAB_STYLE,
+		] );
+
+		$element->add_control( 'rf_live', [
+			'label' => esc_html__( 'Look', 'refraction' ),
+			'type' => Controls_Manager::VISUAL_CHOICE,
+			'label_block' => true,
+			'columns' => 2,
+			'toggle' => true,
+			'default' => '',
+			'options' => $looks,
+			'prefix_class' => 'rf-live--',
+			'render_type' => 'ui',
+			'description' => esc_html__( 'Moves behind the content, over the container\'s own color, picture or video. Click the chosen one again to remove it.', 'refraction' ),
+		] );
+
+		// The script and styles only on pages that use it.
+		$used = [ 'terms' => [ [ 'name' => 'rf_live', 'operator' => '!==', 'value' => '' ] ] ];
+
+		$element->add_control( 'rf_live_assets', [
+			'type' => Controls_Manager::HIDDEN,
+			'assets' => [
+				'styles' => [ [ 'name' => self::HANDLE, 'conditions' => $used ] ],
+				'scripts' => [ [ 'name' => self::HANDLE, 'conditions' => $used ] ],
+			],
+		] );
+
+		$element->add_control( 'rf_live_palette', [
+			'label' => esc_html__( 'Colors', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'lagoon',
+			'options' => $palettes,
+			'selectors_dictionary' => $colors,
+			'selectors' => [ '{{WRAPPER}}' => '{{VALUE}}' ],
+			'separator' => 'before',
+			'condition' => $on,
+		] );
+
+		foreach ( self::palettes()['lagoon'][1] as $i => $color ) {
+			$element->add_control( 'rf_live_c' . ( $i + 1 ), [
+				/* translators: %d: 1 to 4. */
+				'label' => sprintf( esc_html__( 'Color %d', 'refraction' ), $i + 1 ),
+				'type' => Controls_Manager::COLOR,
+				'alpha' => false,
+				'default' => $color,
+				'selectors' => [ '{{WRAPPER}}' => '--rf-live-c' . ( $i + 1 ) . ': {{VALUE}};' ],
+				'condition' => $on + [ 'rf_live_palette' => 'custom' ],
+			] );
+		}
+
+		$this->slider( $element, 'opacity', esc_html__( 'Opacity', 'refraction' ), 5, 100, 100, $on, true );
+		$this->slider( $element, 'speed', esc_html__( 'Speed', 'refraction' ), 0, 300, 100, $on );
+		$this->slider( $element, 'size', esc_html__( 'Size', 'refraction' ), 25, 300, 100, $on, true );
+		$this->slider( $element, 'amount', esc_html__( 'How Much', 'refraction' ), 0, 100, 50, [ 'rf_live' => [ 'fog', 'waves', 'particles', 'lines', 'lights', 'drops' ] ], true );
+
+		$element->add_control( 'rf_live_angle', [
+			'label' => esc_html__( 'Direction', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '90',
+			'options' => [
+				'90' => esc_html__( 'Up', 'refraction' ),
+				'45' => esc_html__( 'Up and right', 'refraction' ),
+				'0' => esc_html__( 'Right', 'refraction' ),
+				'-45' => esc_html__( 'Down and right', 'refraction' ),
+				'-90' => esc_html__( 'Down', 'refraction' ),
+				'-135' => esc_html__( 'Down and left', 'refraction' ),
+				'180' => esc_html__( 'Left', 'refraction' ),
+				'135' => esc_html__( 'Up and left', 'refraction' ),
+			],
+			'selectors' => [ '{{WRAPPER}}' => '--rf-live-angle: {{VALUE}};' ],
+			'condition' => [ 'rf_live' => [ 'fog', 'particles' ] ],
+		] );
+
+		$this->slider( $element, 'pointer', esc_html__( 'Reacts To The Pointer', 'refraction' ), 0, 100, 50, $on, false, esc_html__( 'How strongly it answers the mouse or a finger. 0: not at all.', 'refraction' ) );
+
+		$element->add_control( 'rf_live_where', [
+			'label' => esc_html__( 'Where It Shows', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'Everywhere', 'refraction' ),
+				'top' => esc_html__( 'From the top', 'refraction' ),
+				'bottom' => esc_html__( 'From the bottom', 'refraction' ),
+				'left' => esc_html__( 'From the left', 'refraction' ),
+				'right' => esc_html__( 'From the right', 'refraction' ),
+				'middle' => esc_html__( 'In the middle', 'refraction' ),
+				'edges' => esc_html__( 'Around the edges (calm behind text)', 'refraction' ),
+			],
+			'selectors_dictionary' => [
+				'top' => 'linear-gradient(to bottom, #000, transparent var(--rf-live-reach, 70%))',
+				'bottom' => 'linear-gradient(to top, #000, transparent var(--rf-live-reach, 70%))',
+				'left' => 'linear-gradient(to right, #000, transparent var(--rf-live-reach, 70%))',
+				'right' => 'linear-gradient(to left, #000, transparent var(--rf-live-reach, 70%))',
+				'middle' => 'radial-gradient(closest-side, #000, transparent var(--rf-live-reach, 70%))',
+				'edges' => 'radial-gradient(farthest-side, transparent calc(100% - var(--rf-live-reach, 70%)), #000)',
+			],
+			'selectors' => [ '{{WRAPPER}}' => '--rf-live-mask: {{VALUE}};' ],
+			'separator' => 'before',
+			'condition' => $on,
+		] );
+
+		$element->add_responsive_control( 'rf_live_reach', [
+			'label' => esc_html__( 'How Far It Fades', 'refraction' ) . ' (%)',
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 10, 'max' => 100 ] ],
+			'default' => [ 'unit' => 'px', 'size' => 70 ],
+			'selectors' => [ '{{WRAPPER}}' => '--rf-live-reach: {{SIZE}}%;' ],
+			'condition' => $on + [ 'rf_live_where!' => '' ],
+		] );
+
+		$element->add_responsive_control( 'rf_live_move', [
+			'label' => esc_html__( 'On This Screen Size', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '1',
+			'options' => [
+				'1' => esc_html__( 'Moves', 'refraction' ),
+				'0' => esc_html__( 'Stands still', 'refraction' ),
+				'-1' => esc_html__( 'Hidden', 'refraction' ),
+			],
+			'selectors' => [ '{{WRAPPER}}' => '--rf-live-move: {{VALUE}};' ],
+			'description' => esc_html__( 'It always stands still for visitors who ask for less motion, and on devices that are too slow for it.', 'refraction' ),
+			'separator' => 'before',
+			'condition' => $on,
+		] );
+
+		$element->end_controls_section();
+	}
+
+	private function slider( $element, string $name, string $label, int $min, int $max, int $default, array $condition, bool $per_screen = false, string $description = '' ) {
+		$args = [
+			'label' => $label . ' (%)',
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => $min, 'max' => $max ] ],
+			'default' => [ 'unit' => 'px', 'size' => $default ],
+			'selectors' => [ '{{WRAPPER}}' => '--rf-live-' . $name . ': {{SIZE}};' ],
+			'condition' => $condition,
+		];
+
+		if ( $description ) {
+			$args['description'] = $description;
+		}
+
+		if ( $per_screen ) {
+			$element->add_responsive_control( 'rf_live_' . $name, $args );
+		} else {
+			$element->add_control( 'rf_live_' . $name, $args );
+		}
+	}
+}

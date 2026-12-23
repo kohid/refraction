@@ -547,3 +547,14 @@ Things that went wrong once and how to get them right the first time. Read this 
   check waits for it to be hidden before it clicks.
 - The `hidden` attribute loses against any `display` in a stylesheet: a rail button marked hidden was still drawn. Check with
   `isVisible()`, not with the attribute; a check that fails after a redesign may be right.
+
+## Live Background (0.204.0-foundation.6)
+
+- Custom properties are inherited: a setting whose default writes nothing (a fade "Everywhere") lets an inner container take
+  its parent's value. Reset such properties on the feature's own class.
+- Browsers allow about 16 WebGL canvases on a page. Many small ones: draw with one hidden canvas, copy to 2D canvases.
+- The editor makes one undo step of the changes made within about a second: a check that undoes waits before the change.
+- A check that runs `$e.run( 'document/elements/duplicate' )` must not return its result from `evaluate()`: Playwright then
+  copies the whole editor and the page dies ("Execution context was destroyed").
+- In a Visual Choice control the first `label` is the control's title: pick a choice by `input[value="x"] + label`.
+- Scripts outside the checks need `executablePath: '/opt/pw-browsers/chromium'` too.

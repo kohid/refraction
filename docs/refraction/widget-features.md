@@ -44,6 +44,7 @@ widget's element).
 | Background: an image over a gradient | any Background group | `backgrounds.md` |
 | Skeleton loading (widgets that fetch, pictures, videos, embeds) | Site Settings > Skeleton Loading | `modules/skeleton`, `skeleton.md` |
 | Main containers: Texture; Keep Inside This Container (Edge, Limit On per screen size) | Style > Texture, Style > Floating | `texture.md`, `floating-motion.md` |
+| Every container: Live Background (moving colors, fog, waves, particles… between its background and its content) | Style > Live Background | `modules/live-background`, `live-background.md` |
 | Copy / paste of a nested item (Ctrl+C on an item) | editor | `copy-paste.md` |
 | Nested widgets start with empty containers | - | `nested.md` |
 
@@ -62,7 +63,7 @@ When a widget reuses one of these as a part, it carries these too (the coverage 
 | Button | The Button widget is the button inside Call to Action, Flip Box, Price Table, Slides (two), the Records widgets and record fields: all its settings, icon and hover animation | `shared-parts.md` |
 | Image | Card stack moved to the Image Stack widget (old pages keep theirs) | `image-stack.md` |
 | Testimonial, Alert, Author Box, Call to Action | Long Text / Show more / Tooltip on their text | `text-display.md` |
-| Container | Texture (main containers), Keep Inside This Container, Floating, Background image over gradient | see above |
+| Container | Live Background, Texture (main containers), Keep Inside This Container, Floating, Background image over gradient | see above |
 | Google Maps | Markers by address (looked up when an address is typed in the editor; the point is saved in the page) | `map-markers.md` |
 | Hotspot | Container Instead Of Text per item; drag markers in Edit Mode | `map-markers.md`, `pro-widgets-2.md` |
 | Archive Posts, Posts, Blog Posts, Blog Archive | the "nothing found" message also shows when a filter leaves the list empty (0.204.0) | `loop-builder.md` |
