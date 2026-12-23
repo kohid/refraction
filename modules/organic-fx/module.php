@@ -642,8 +642,8 @@ class Module extends BaseModule {
 	}
 
 	/** Shared: where a layer sits and which part of the element it uses. */
-	private static function layer_controls( $element, string $p, array $on ): void {
-		$element->add_control( $p . 'layer', [ 'label' => esc_html__( 'Layer', 'refraction' ), 'type' => Controls_Manager::SELECT, 'default' => 'behind', 'options' => [ 'behind' => esc_html__( 'Behind the content', 'refraction' ), 'over' => esc_html__( 'Over the content (clicks pass through)', 'refraction' ) ], 'frontend_available' => true, 'render_type' => 'template', 'condition' => $on ] );
+	private static function layer_controls( $element, string $p, array $on, bool $page = false ): void {
+		$element->add_control( $p . 'layer', [ 'label' => esc_html__( 'Layer', 'refraction' ), 'type' => Controls_Manager::SELECT, 'default' => $page ? 'over' : 'behind', 'options' => [ 'behind' => $page ? esc_html__( 'Behind the sections (seen where they have no background)', 'refraction' ) : esc_html__( 'Behind the content', 'refraction' ), 'over' => esc_html__( 'Over the content (clicks pass through)', 'refraction' ) ], 'frontend_available' => true, 'render_type' => 'template', 'condition' => $on ] );
 		$element->add_control( $p . 'area', [ 'label' => esc_html__( 'Area', 'refraction' ), 'type' => Controls_Manager::SELECT, 'default' => 'full', 'options' => [ 'full' => esc_html__( 'All of it', 'refraction' ), 'left' => esc_html__( 'A band on the left', 'refraction' ), 'right' => esc_html__( 'A band on the right', 'refraction' ), 'edges' => esc_html__( 'Both sides, clear of the middle', 'refraction' ) ], 'frontend_available' => true, 'render_type' => 'template', 'condition' => $on ] );
 		$element->add_control( $p . 'band', [ 'label' => esc_html__( 'Band Width (%)', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 10, 'max' => 50 ] ], 'default' => [ 'size' => 30 ], 'frontend_available' => true, 'render_type' => 'template', 'condition' => array_merge( $on, [ $p . 'area!' => 'full' ] ) ] );
 	}
@@ -672,7 +672,7 @@ class Module extends BaseModule {
 		$live = [ 'frontend_available' => true, 'render_type' => 'template', 'condition' => $on ];
 
 		$element->start_controls_section( 'section_rf_fs', [ 'label' => esc_html__( 'Floating Shapes', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
-		$element->add_control( 'rf_fs', [ 'label' => esc_html__( 'Floating Shapes', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'description' => $page ? esc_html__( 'Small shapes drifting slowly behind the whole page. Containers with a background of their own cover them: choose Layer > Over the content to see them there too.', 'refraction' ) : esc_html__( 'Small shapes drifting slowly through the container.', 'refraction' ), 'frontend_available' => true, 'render_type' => 'template' ] );
+		$element->add_control( 'rf_fs', [ 'label' => esc_html__( 'Floating Shapes', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'description' => $page ? esc_html__( 'Small shapes drifting slowly over the whole page.', 'refraction' ) : esc_html__( 'Small shapes drifting slowly through the container.', 'refraction' ), 'frontend_available' => true, 'render_type' => 'template' ] );
 		$element->add_control( $p . 'shapes', [ 'label' => esc_html__( 'Shapes', 'refraction' ), 'type' => Controls_Manager::SELECT2, 'multiple' => true, 'label_block' => true, 'options' => array_map( 'esc_html__', self::SMALL_SHAPES ) + $this->my_options(), 'default' => [ 'circle', 'ring', 'triangle', 'plus', 'squiggle', 'star' ] ] + $live );
 		$element->add_control( $p . 'style', [ 'label' => esc_html__( 'Style', 'refraction' ), 'type' => Controls_Manager::SELECT, 'default' => 'mix', 'options' => [ 'mix' => esc_html__( 'Solid and outline, mixed', 'refraction' ), 'solid' => esc_html__( 'Solid', 'refraction' ), 'outline' => esc_html__( 'Outline', 'refraction' ) ] ] + $live );
 		$element->add_control( $p . 'count', [ 'label' => esc_html__( 'How Many', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 1, 'max' => 60, 'default' => 14 ] + $live );
@@ -683,7 +683,7 @@ class Module extends BaseModule {
 		$element->add_control( $p . 'spin', [ 'label' => esc_html__( 'Turn As They Go', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'default' => 'yes' ] + $live );
 		$element->add_control( $p . 'opacity', [ 'label' => esc_html__( 'Opacity', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 0.05, 'max' => 1, 'step' => 0.05 ] ], 'default' => [ 'size' => 0.7 ] ] + $live );
 		self::palette_controls( $element, $p, $on, [ '#F69216', '#263238', '#2EC4B6', '' ] );
-		self::layer_controls( $element, $p, $on );
+		self::layer_controls( $element, $p, $on, $page );
 		$element->end_controls_section();
 	}
 
@@ -693,7 +693,7 @@ class Module extends BaseModule {
 		$live = [ 'frontend_available' => true, 'render_type' => 'template', 'condition' => $on ];
 
 		$element->start_controls_section( 'section_rf_ft', [ 'label' => esc_html__( 'Floating Text', 'refraction' ), 'tab' => Controls_Manager::TAB_STYLE ] );
-		$element->add_control( 'rf_ft', [ 'label' => esc_html__( 'Floating Text', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'description' => $page ? esc_html__( 'Decorative words behind the whole page that appear one at a time in quiet spots, hold, and leave. Containers with a background of their own cover them: choose Layer > Over the content to see them there too.', 'refraction' ) : esc_html__( 'Decorative words that appear one at a time in quiet spots, hold, and leave.', 'refraction' ), 'frontend_available' => true, 'render_type' => 'template' ] );
+		$element->add_control( 'rf_ft', [ 'label' => esc_html__( 'Floating Text', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'description' => $page ? esc_html__( 'Decorative words on the whole page that appear one at a time in quiet spots, hold, and leave.', 'refraction' ) : esc_html__( 'Decorative words that appear one at a time in quiet spots, hold, and leave.', 'refraction' ), 'frontend_available' => true, 'render_type' => 'template' ] );
 		$element->add_control( $p . 'words', [ 'label' => esc_html__( 'Words', 'refraction' ), 'type' => Controls_Manager::TEXTAREA, 'rows' => 6, 'default' => "Calm\nCraft\nDetail\nFlow\nTogether", 'description' => esc_html__( 'One word or short line per line. A line never shows twice at once.', 'refraction' ) ] + $live );
 		$element->add_control( $p . 'count', [ 'label' => esc_html__( 'At Once', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 1, 'max' => 10, 'default' => 4 ] + $live );
 		$element->add_control( $p . 'count_mobile', [ 'label' => esc_html__( 'At Once On Phones', 'refraction' ), 'type' => Controls_Manager::NUMBER, 'min' => 0, 'max' => 10, 'default' => 2 ] + $live );
@@ -704,7 +704,7 @@ class Module extends BaseModule {
 		$element->add_control( $p . 'opacity', [ 'label' => esc_html__( 'Opacity', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 0.05, 'max' => 1, 'step' => 0.05 ] ], 'default' => [ 'size' => 0.35 ] ] + $live );
 		self::palette_controls( $element, $p, $on, [ '#1E1E1E', '', '', '' ] );
 		$element->add_group_control( Group_Control_Typography::get_type(), [ 'name' => $p . 'typography', 'selector' => $page ? '{{WRAPPER}} > .rf-page-back .rf-ofx-word' : '{{WRAPPER}} > .rf-ofx-text .rf-ofx-word, {{WRAPPER}} > .e-con-inner > .rf-ofx-text .rf-ofx-word', 'condition' => $on ] );
-		self::layer_controls( $element, $p, $on );
+		self::layer_controls( $element, $p, $on, $page );
 		$element->end_controls_section();
 	}
 }

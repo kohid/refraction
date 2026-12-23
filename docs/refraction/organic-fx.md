@@ -61,7 +61,8 @@ Modelled on Framify's Organic Shape panel, written for Refraction.
 
 Floating Shapes and Floating Text are also in Page Settings > Style, for pages, posts and landing pages: the same sections
 (`$page` in `floating_shapes_section()` / `floating_text_section()`), drawn into the fixed page layer of `live-background.md`
-("The whole page") by `buildPage()`. A word on a full page takes the least covered spot when no spot is free.
+("The whole page") by `buildPage()`. There **Layer** starts at Over the content (foundation.9): behind, sections with a
+background hide them. A word on a full page takes the least covered spot when no spot is free.
 
 ## How it works
 

@@ -182,7 +182,7 @@ class Module extends BaseModule {
 
 		$look = $page ? [
 			'selectors' => [ '{{WRAPPER}}' => '--rf-page-live: {{VALUE}};' ],
-			'description' => esc_html__( 'Fills the screen behind the whole page and stays there while it scrolls. Containers with a background of their own cover it. Click the chosen one again to remove it.', 'refraction' ),
+			'description' => esc_html__( 'Stays on the screen behind the page\'s content while it scrolls. Click the chosen one again to remove it.', 'refraction' ),
 		] : [
 			'prefix_class' => 'rf-live--',
 			'description' => esc_html__( 'Moves behind the content, over the container\'s own color, picture or video. Click the chosen one again to remove it.', 'refraction' ),
@@ -201,7 +201,20 @@ class Module extends BaseModule {
 			'render_type' => 'ui',
 		] );
 
-		if ( ! $page ) {
+		if ( $page ) {
+			$element->add_control( 'rf_live_sections', [
+				'label' => esc_html__( 'Layer', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '1',
+				'options' => [
+					'1' => esc_html__( 'Over the sections\' backgrounds', 'refraction' ),
+					'0' => esc_html__( 'Behind the sections', 'refraction' ),
+				],
+				'selectors' => [ $this->here => '--rf-live-sections: {{VALUE}};' ],
+				'description' => esc_html__( 'Always under the text and pictures. A look that fills the screen leaves sections with a background picture or video as they are. Behind the sections: only seen where a section has no background.', 'refraction' ),
+				'condition' => $on,
+			] );
+		} else {
 			// The script and styles only on pages that use it.
 			$used = [ 'terms' => [ [ 'name' => 'rf_live', 'operator' => '!==', 'value' => '' ] ] ];
 

@@ -52,7 +52,14 @@ settings as on a container.
 - The settings write their custom properties on `body.refraction-page-ID > .rf-page-back`, and the look as `--rf-page-live` on the
   body; the script turns that into the class `rf-live--<look>` on the layer. So the panel works at once with no editor code.
 - Shapes and words get their settings from `window.refractionPageFx` (site) or the page's settings model (editor).
-- A container, header or theme wrapper with a background of its own covers the page layer: that is what the note in the panel says.
+- **Sections with a background** (foundation.9; before, they hid the page's look, and on a normal page that is all of them):
+  `sections.js` gives each outermost container of the page a window, `.rf-live-section`, over its background and under its content.
+  The window is cut to the section with `clip-path`, its canvas is `position: fixed`, and the page's picture is copied into it, so
+  the look runs on unbroken and is drawn once. In a section moved by a transform it is `sticky` instead (`is-moved`).
+- `overSection()` in `sums.js` decides: see-through looks go over everything; a look that fills the screen takes the place of a
+  color or gradient, never of a picture, video or slideshow. A section with its own Live Background keeps it. Boxes inside a
+  section keep their backgrounds, and the header and footer are left alone (their menus must open over what follows).
+- **Layer** (`rf_live_sections`, `--rf-live-sections`): Over the sections' backgrounds (default) or Behind the sections.
 
 ## A new look
 
@@ -63,4 +70,4 @@ Add it to `EFFECTS` in `effects.js`, to `looks()` in `module.php`, and its own c
 plain gradient in `frontend.scss`; add it to `LOOKS` in the check, and run `scripts/live-background-pictures.mjs` for the picker's picture.
 
 Checks: `node scripts/test-live-background.mjs`; `node scripts/check-live-background.mjs --site DIR --port N`
-(`--only site,over,phone,still,editor,page,pageeditor`; two at a time on two test sites keeps it near a minute); `check-edit-and-site.mjs --preset live`.
+(`--only site,over,phone,still,editor,page,sections,pageeditor`; two at a time on two test sites keeps it near a minute); `check-edit-and-site.mjs --preset live`.

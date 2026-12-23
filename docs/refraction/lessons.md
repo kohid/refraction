@@ -576,3 +576,9 @@ Things that went wrong once and how to get them right the first time. Read this 
 - A clock and a scan that run apart: the clock can meet an element the scan has not cleaned up yet (its look just taken off).
   What reads an element in a clock checks first that there is still something to read. An error that shows in one run of
   three is such a race: write the check that hits it every time before fixing it.
+- foundation.9: test a page effect on a page as people build it, where every section has a background. The first check used an
+  empty first section, so it passed while the owner's home page showed nothing. "The canvas draws" is not "a visitor sees it":
+  compare two screenshots, with and without the layer.
+- `overflow: hidden` does not cut a `position: fixed` child; `clip-path` does, and it needs no script while the page scrolls.
+- To test a fix on a live page without touching the site: open it in Playwright and answer the plugin's own js and css files from
+  `build/` with `page.route()`.

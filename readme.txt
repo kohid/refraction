@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.204.0-foundation.8
+Stable tag: 0.204.0-foundation.9
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.204.0-foundation.9 =
+* Fixed: a Live Background in Page Settings could not be seen on the site when the page's sections have backgrounds of their own. It now shows over the sections' backgrounds and under their content. Looks that fill the screen leave sections with a picture, video or slideshow as they are. A new Layer setting can put it behind the sections.
+* Page Settings: Floating Shapes and Floating Text start over the content, so sections with a background do not hide them.
 
 = 0.204.0-foundation.8 =
 * Page Settings > Style: Live Background, Floating Shapes and Floating Text for the whole page, with the same settings as on a container. They stay on the screen while the page scrolls.

@@ -7,6 +7,7 @@ import { animate, createTimer } from 'animejs';
 import { LOOKS } from './looks';
 import { Painter } from './painter';
 import { PAGE_BACK, pageBack } from './page-back';
+import { Sections } from './sections';
 import { readValues, canvasSize, seedOf, eased, Pace, MOVES, HIDDEN } from './sums';
 
 const PREFIX = 'rf-live--';
@@ -73,8 +74,10 @@ class Layer {
 		this.now = null; // The values it is drawn with, on their way to the settings.
 		this.seen = false;
 		this.frames = 0;
+		this.sections = el.classList.contains( PAGE_BACK ) ? new Sections( this, calm.matches || editing() ) : null;
 		this.place();
 		this.read();
+		this.sections?.update();
 		this.resizing = new ResizeObserver( () => this.measure() );
 		this.resizing.observe( this.node );
 		this.watching = new IntersectionObserver( ( entries ) => {
@@ -239,6 +242,7 @@ class Layer {
 		}
 
 		this.frames++;
+		this.sections?.paint();
 
 		if ( ! this.shown ) {
 			this.shown = true;
@@ -260,6 +264,7 @@ class Layer {
 	remove() {
 		this.resizing.disconnect();
 		this.watching.disconnect();
+		this.sections?.remove();
 		this.node.remove();
 	}
 }
@@ -288,6 +293,7 @@ function tick() {
 		if ( read ) {
 			layer.place();
 			layer.read();
+			layer.sections?.update();
 		}
 
 		if ( ! layer.moves ) {
@@ -372,6 +378,8 @@ function refresh() {
 				layer.draw();
 			}
 		}
+
+		layer.sections?.update();
 	} );
 	run();
 }

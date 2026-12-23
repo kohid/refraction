@@ -29,8 +29,29 @@ export function readValues( css ) {
 		angle: number( 'angle', 0, -360, 360 ) * Math.PI / 180,
 		pointer: number( 'pointer', 50, 0, 100 ) / 100,
 		ground: number( 'ground', 1, 0, 1 ),
+		sections: number( 'sections', 1, 0, 1 ),
 		move: Math.round( number( 'move', MOVES, HIDDEN, MOVES ) ),
 	};
+}
+
+const SEE_THROUGH = [ 'fog', 'waves', 'particles', 'petals', 'snow', 'lines', 'lights', 'drops' ];
+
+/**
+ * Whether the page's look is drawn over a section's own background. Something see-through falls over everything; a look that
+ * fills the screen takes the place of a color, not of a picture or video.
+ *
+ * @param {Object}  section         What it is about.
+ * @param {string}  section.look    The look.
+ * @param {number}  section.ground  0: see-through.
+ * @param {boolean} section.picture The section has a picture, video or slideshow.
+ * @param {boolean} section.color   It has a color, gradient or picture.
+ */
+export function overSection( { look, ground, picture, color } ) {
+	if ( picture ) {
+		return SEE_THROUGH.includes( look ) || ! ground;
+	}
+
+	return color;
 }
 
 /**

@@ -7,7 +7,7 @@
  * Page: Page Settings > Style: Live Background, Floating Shapes and Floating Text behind the whole page or over it.
  * Editor: chosen in the panel and shown at once, every setting live, undo, inner containers, screen sizes, published.
  *
- * Usage: node scripts/check-live-background.mjs [--site DIR] [--port N] [--shots DIR] [--only site,over,phone,still,editor,page,pageeditor]
+ * Usage: node scripts/check-live-background.mjs [--site DIR] [--port N] [--shots DIR] [--only site,over,phone,still,editor,page,sections,pageeditor]
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -361,7 +361,7 @@ async function main() {
 
 			const settings = {
 				rf_live: 'dots', rf_live_palette: 'custom', rf_live_c1: '#102030', rf_live_opacity_mobile: px( 50 ),
-				rf_fs: 'yes', rf_fs_count: 9, rf_fs_count_mobile: 4, rf_fs_shapes: [ 'ring', 'star' ],
+				rf_fs: 'yes', rf_fs_layer: 'behind', rf_fs_count: 9, rf_fs_count_mobile: 4, rf_fs_shapes: [ 'ring', 'star' ],
 				rf_ft: 'yes', rf_ft_words: 'Calm\nCraft\nFlow', rf_ft_layer: 'over', rf_ft_typography_typography: 'custom', rf_ft_typography_font_size: px( 41 ), rf_ft_opacity: { size: 0.9 },
 				__globals__: { rf_fs_color_1: 'globals/colors?id=primary', rf_fs_color_2: 'globals/colors?id=primary', rf_fs_color_3: 'globals/colors?id=primary' },
 			};
@@ -412,7 +412,7 @@ async function main() {
 			await p.evaluate( () => window.scrollTo( { top: 1000, behavior: 'instant' } ) );
 			await sleep( 300 );
 			s = await back( p );
-			check( 'page', 'it stays while the page scrolls, and a container with a background covers it', 0 === s.box[ 1 ] && await pixel( p, 1240, 500 ) > 150, `${ s.box } ${ await pixel( p, 1240, 500 ) }` );
+			check( 'page', 'it stays while the page scrolls, and shows over a section\'s own background', 0 === s.box[ 1 ] && await pixel( p, 1240, 500 ) < 150, `${ s.box } ${ await pixel( p, 1240, 500 ) }` );
 			await p.evaluate( () => window.scrollTo( { top: 9999, behavior: 'instant' } ) );
 			await there( p, 'lbpc', 2 );
 			const inner = await state( p, 'lbpc' );
@@ -449,8 +449,144 @@ async function main() {
 			check( 'page', 'less motion: it stands still', ! s.moves && ( await back( p ) ).frames === s.frames );
 			await p.context().close();
 		},
+		// A page as people build them: every section has a background of its own (the owner's home page, foundation.8).
+		async sections() {
+			const PIC = `${ BASE }/wp-content/plugins/refraction/assets/images/live-background/mesh.webp`;
+			const white = { background_background: 'classic', background_color: '#FFFFFF' };
+			const photo = { background_background: 'classic', background_image: { url: PIC, id: '' }, background_size: 'cover' };
+			const parts2 = () => [
+				box( 'lsa', { min_height: px( 700 ), ...photo }, [ heading( 'lsha', 'Photo' ) ] ),
+				box( 'lsb', { min_height: px( 1500 ), ...white, border_radius: { unit: 'px', top: '40', right: '40', bottom: '40', left: '40', isLinked: true } }, [ heading( 'lshb', 'White', { title_color: '#000000' } ), box( 'lsbi', { min_height: px( 200 ), background_background: 'classic', background_color: '#FFEE00' }, [], true ) ] ),
+				box( 'lsc', { min_height: px( 700 ), ...white, css_classes: 'lb-moved' }, [ heading( 'lshc', 'Moved' ) ] ),
+				box( 'lsd', { min_height: px( 700 ), ...white, rf_live: 'waves' } ),
+				box( 'lse', { min_height: px( 300 ) } ),
+				box( 'lsf', { min_height: px( 900 ), background_background: 'slideshow', background_slideshow_gallery: [ { id: '', url: PIC } ] }, [ heading( 'lshf', 'Slideshow' ) ] ),
+			];
+			const snow = page( 'LB sections snow', parts2(), { rf_live: 'snow', rf_live_amount: px( 100 ), rf_live_size: px( 200 ) } );
+			const mesh = page( 'LB sections mesh', parts2(), { rf_live: 'mesh' } );
+			const under = page( 'LB sections behind', parts2(), { rf_live: 'snow', rf_live_sections: '0' } );
+			const wins = ( p ) => p.evaluate( () => [ ...document.querySelectorAll( '.rf-live-section' ) ].map( ( n ) => n.closest( '.e-con' ).dataset.id ).join() );
+			// How much of the section's part of the screen differs with the windows hidden.
+			const shows = async ( p, clip ) => {
+				const shot = async () => ( await p.screenshot( { clip } ) ).toString( 'base64' );
+				const style = ( css ) => p.evaluate( ( c ) => {
+					let n = document.getElementById( 'lbx' );
+					if ( ! n ) {
+						n = document.createElement( 'style' );
+						n.id = 'lbx';
+						document.head.append( n );
+					}
+					n.textContent = c;
+				}, css );
+				await style( '' );
+				const a = await shot();
+				await style( '.rf-live-section, .rf-page-back { display: none !important }' );
+				const b = await shot();
+				await style( '' );
+				return p.evaluate( async ( two ) => {
+					const [ x, y ] = await Promise.all( two.map( async ( d ) => {
+						const i = new Image();
+						i.src = `data:image/png;base64,${ d }`;
+						await i.decode();
+						const c = Object.assign( document.createElement( 'canvas' ), { width: i.width, height: i.height } );
+						c.getContext( '2d' ).drawImage( i, 0, 0 );
+						return c.getContext( '2d' ).getImageData( 0, 0, i.width, i.height ).data;
+					} ) );
+					let n = 0;
+					for ( let i = 0; i < x.length; i += 4 ) {
+						n += Math.abs( x[ i ] - y[ i ] ) + Math.abs( x[ i + 1 ] - y[ i + 1 ] ) > 8 ? 1 : 0;
+					}
+					return n / ( x.length / 4 );
+				}, [ a, b ] );
+			};
+			const to = async ( p, id, more = 0 ) => {
+				await p.evaluate( ( [ i, m ] ) => window.scrollTo( { top: document.querySelector( `[data-id="${ i }"]` ).getBoundingClientRect().top + window.scrollY + m, behavior: 'instant' } ), [ id, more ] );
+				await sleep( 1300 );
+			};
+			const ALL = { x: 0, y: 100, width: 1200, height: 500 };
+			// Still pictures: the two screenshots differ only by the look.
+			let p = await open( snow.url, { reducedMotion: 'reduce' } );
+			await until( () => wins( p ), ( v ) => v );
+			await sleep( 1300 );
+			check( 'sections', 'a window in each section with a background, none where there is none or a look of its own', 'lsa,lsb,lsc,lsf' === await wins( p ), await wins( p ) );
+			const onPhoto = await shows( p, ALL );
+			await p.screenshot( { path: join( SHOTS, 'sections-photo.png' ) } );
+			await to( p, 'lsb', 600 );
+			const onWhite = await shows( p, ALL );
+			await p.screenshot( { path: join( SHOTS, 'sections-white.png' ) } );
+			check( 'sections', 'snow is seen over a photo and over white', onPhoto > 0.01 && onWhite > 0.01, `${ onPhoto } ${ onWhite }` );
+			await to( p, 'lsf' );
+			const onSlides = await shows( p, ALL );
+			check( 'sections', 'and over a slideshow, which comes later', onSlides > 0.01 && await p.evaluate( () => !! document.querySelector( '[data-id="lsf"] .refraction-background-slideshow' ) ), String( onSlides ) );
+			await to( p, 'lsb', 600 );
+			check( 'sections', 'the window is fixed to the screen', await p.evaluate( () => 0 === document.querySelector( '[data-id="lsb"] > .rf-live-section canvas, [data-id="lsb"] .rf-live-section canvas' ).getBoundingClientRect().top ) );
+			await p.context().close();
+
+			p = await open( mesh.url, { reducedMotion: 'reduce' } );
+			await until( () => wins( p ), ( v ) => v );
+			await sleep( 1300 );
+			check( 'sections', 'a look that fills the screen leaves the photo alone', 'lsb,lsc' === await wins( p ), await wins( p ) );
+			await to( p, 'lsb' );
+			const text = await p.evaluate( () => {
+				const h = document.querySelector( '[data-id="lshb"] h2' );
+				const card = document.querySelector( '[data-id="lsbi"]' );
+				const at = ( el ) => {
+					const r = el.getBoundingClientRect();
+					return { x: Math.max( 0, r.x ), y: Math.max( 0, r.y ), width: Math.min( r.width, 180 ), height: Math.min( r.height, 60 ) };
+				};
+				return [ at( h ), at( card ) ];
+			} );
+			const card = await shows( p, text[ 1 ] );
+			const filled = await shows( p, ALL );
+			check( 'sections', 'it takes the place of the white, a colored box inside keeps its color', filled > 0.6 && 0 === card, `${ filled } ${ card }` );
+			await p.screenshot( { path: join( SHOTS, 'sections-mesh.png' ), clip: { x: 0, y: 0, width: 1280, height: 800 } } );
+			const ink = await p.evaluate( () => {
+				const h = document.querySelector( '[data-id="lshb"] h2' ).getBoundingClientRect();
+				const w = document.querySelector( '.rf-live-section' );
+				w.style.pointerEvents = 'auto';
+				w.firstElementChild.style.pointerEvents = 'auto';
+				const top = document.elementFromPoint( h.x + 10, h.y + ( h.height / 2 ) );
+				w.style.pointerEvents = '';
+				w.firstElementChild.style.pointerEvents = '';
+				return top.tagName;
+			} );
+			check( 'sections', 'the text lies over it', 'H2' === ink, ink );
+			const corner = await shows( p, { x: 0, y: 0, width: 5, height: 5 } );
+			check( 'sections', 'the section\'s round corners stay', corner < 0.99 || 'rounded' === await p.evaluate( () => ( /round 40px/.test( getComputedStyle( document.querySelector( '[data-id="lsb"] .rf-live-section' ) ).clipPath ) ? 'rounded' : '' ) ) );
+			await p.addStyleTag( { content: '.lb-moved{transform:translateX(30px)}' } );
+			await to( p, 'lsc', 200 );
+			await p.evaluate( () => window.dispatchEvent( new Event( 'resize' ) ) );
+			await sleep( 300 );
+			const moved = await shows( p, { x: 100, y: 50, width: 1000, height: 400 } );
+			check( 'sections', 'a section that moves by a transform is filled too', moved > 0.9 && await p.evaluate( () => !! document.querySelector( '.is-moved' ) ), String( moved ) );
+			await p.context().close();
+
+			p = await open( under.url );
+			await until( () => p.evaluate( () => document.querySelector( '.rf-live-layer' )?.rfLive?.frames ), ( n ) => n > 2 );
+			await sleep( 500 );
+			check( 'sections', 'Layer: behind the sections leaves them as they are', '' === await wins( p ) );
+			await p.context().close();
+
+			p = await open( snow.url, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } );
+			await until( () => wins( p ), ( v ) => v );
+			await to( p, 'lsb', 400 );
+			const tick2 = () => p.evaluate( () => {
+				const c = document.querySelector( '[data-id="lsb"] .rf-live-section canvas' );
+				const d = c.getContext( '2d' ).getImageData( 0, 0, c.width, c.height ).data;
+				let n = 0;
+				for ( let i = 3; i < d.length; i += 4 ) {
+					n = ( ( n * 31 ) + d[ i ] ) % 1e9;
+				}
+				return n;
+			} );
+			const one = await tick2();
+			await sleep( 700 );
+			check( 'sections', 'phone: it moves, nothing wider than the screen', one !== await tick2() && await p.evaluate( () => document.documentElement.scrollWidth <= window.innerWidth ) );
+			await p.screenshot( { path: join( SHOTS, 'sections-phone.png' ) } );
+			await p.context().close();
+		},
 		async pageeditor() {
-			const ed = page( 'LB page editor', [ box( 'lbqa', { min_height: px( 500 ) }, [ heading( 'lbhqa', 'Hello' ) ] ) ] );
+			const ed = page( 'LB page editor', [ box( 'lbqa', { min_height: px( 500 ), background_background: 'classic', background_color: '#FFFFFF' }, [ heading( 'lbhqa', 'Hello' ) ] ) ] );
 			const e = await open( `${ BASE }/wp-login.php`, { viewport: { width: 1400, height: 850 } } );
 			await e.fill( '#user_login', 'admin' );
 			await e.fill( '#user_pass', 'admin' );
@@ -464,7 +600,7 @@ async function main() {
 				const n = document.querySelector( 'body > .rf-page-back:not(.is-over)' );
 				const o = document.querySelector( 'body > .rf-page-back.is-over' );
 				const l = n?.querySelector( ':scope > .rf-live-layer' )?.rfLive;
-				return { look: l?.look, frames: l?.frames || 0, speed: l?.goal.speed, color: l?.goal.colors[ 1 ][ 0 ], shapes: n?.querySelectorAll( '.rf-ofx-fs' ).length || 0, words: n?.querySelectorAll( '.rf-ofx-word' ).length || 0, overShapes: o?.querySelectorAll( '.rf-ofx-fs' ).length || 0 };
+				return { look: l?.look, frames: l?.frames || 0, speed: l?.goal.speed, color: l?.goal.colors[ 1 ][ 0 ], shapes: n?.querySelectorAll( '.rf-ofx-fs' ).length || 0, words: document.querySelectorAll( '.rf-page-back .rf-ofx-word' ).length, overShapes: o?.querySelectorAll( '.rf-ofx-fs' ).length || 0 };
 			} );
 			const section = async ( id, control ) => {
 				if ( ! await e.locator( `.refraction-control-${ control }` ).first().isVisible().catch( () => false ) ) {
@@ -487,7 +623,16 @@ async function main() {
 			await e.click( '.refraction-control-rf_live input[value="caustics"] + label' );
 			let s = await until( look, ( v ) => 'caustics' === v.look && v.frames > 2 );
 			check( 'page editor', 'a click on Caustics shows it behind the page at once', 'caustics' === s.look && s.frames > 2, JSON.stringify( s ) );
+			const win = () => f.evaluate( () => {
+				const c = document.querySelector( '[data-id="lbqa"] .rf-live-section canvas' );
+				return c ? [ ...c.getContext( '2d' ).getImageData( c.width / 2, c.height / 2, 1, 1 ).data ][ 3 ] : -1;
+			} );
+			check( 'page editor', 'also in a section with a white background', 255 === await until( win, ( v ) => 255 === v ) );
 			await e.screenshot( { path: join( SHOTS, 'page-editor.png' ) } );
+			await set( { rf_live_sections: '0' } );
+			check( 'page editor', 'Layer: behind the sections, at once', -1 === await until( win, ( v ) => -1 === v ) );
+			await set( { rf_live_sections: '1' } );
+			check( 'page editor', 'and over their backgrounds again', 255 === await until( win, ( v ) => 255 === v ) );
 			await e.selectOption( '.refraction-control-rf_live_palette select', 'ember' );
 			await set( { rf_live_speed: px( 200 ) } );
 			s = await until( look, ( v ) => 2 === v.speed && v.color > 0.7 );
@@ -501,11 +646,11 @@ async function main() {
 			check( 'page editor', 'undo brings Caustics back', 'caustics' === s.look, JSON.stringify( s ) );
 			await section( 'section_rf_fs', 'rf_fs' );
 			await e.click( '.refraction-control-rf_fs .refraction-switch-handle' );
-			s = await until( look, ( v ) => 14 === v.shapes );
-			check( 'page editor', 'Floating Shapes at once', 14 === s.shapes, JSON.stringify( s ) );
-			await set( { rf_fs_count: 5, rf_fs_layer: 'over' } );
-			s = await until( look, ( v ) => 5 === v.overShapes );
-			check( 'page editor', 'fewer, and over the content', 5 === s.overShapes && 0 === s.shapes, JSON.stringify( s ) );
+			s = await until( look, ( v ) => 14 === v.overShapes );
+			check( 'page editor', 'Floating Shapes at once, over the sections', 14 === s.overShapes, JSON.stringify( s ) );
+			await set( { rf_fs_count: 5, rf_fs_layer: 'behind' } );
+			s = await until( look, ( v ) => 5 === v.shapes );
+			check( 'page editor', 'fewer, and behind the sections', 5 === s.shapes && 0 === s.overShapes, JSON.stringify( s ) );
 			await section( 'section_rf_ft', 'rf_ft' );
 			await e.click( '.refraction-control-rf_ft .refraction-switch-handle' );
 			s = await until( look, ( v ) => v.words > 0 );
@@ -513,14 +658,14 @@ async function main() {
 			await e.screenshot( { path: join( SHOTS, 'page-editor-fx.png' ) } );
 			await e.evaluate( () => $e.run( 'document/save/publish' ) );
 			const p = await open( ed.url );
-			s = await until( () => p.evaluate( () => ( { look: document.querySelector( 'body > .rf-page-back .rf-live-layer' )?.dataset.look, over: document.querySelectorAll( '.rf-page-back.is-over .rf-ofx-fs' ).length, words: document.querySelectorAll( '.rf-page-back .rf-ofx-word' ).length } ) ), ( v ) => v.look && v.over && v.words );
+			s = await until( () => p.evaluate( () => ( { look: document.querySelector( 'body > .rf-page-back .rf-live-layer' )?.dataset.look, over: document.querySelectorAll( '.rf-page-back:not( .is-over ) .rf-ofx-fs' ).length, words: document.querySelectorAll( '.rf-page-back .rf-ofx-word' ).length } ) ), ( v ) => v.look && v.over && v.words );
 			check( 'page editor', 'published: the same on the site', 'caustics' === s.look && 5 === s.over && s.words > 0, JSON.stringify( s ) );
 			await p.context().close();
 			await section( 'section_rf_live', 'rf_live' );
 			await e.click( '.refraction-control-rf_live input[value="caustics"] + label' );
 			await set( { rf_fs: '', rf_ft: '' } );
-			s = await until( look, ( v ) => ! v.look && ! v.overShapes && ! v.words );
-			check( 'page editor', 'all off again: nothing left', ! s.look && ! s.overShapes && ! s.words, JSON.stringify( s ) );
+			s = await until( look, ( v ) => ! v.look && ! v.overShapes && ! v.shapes && ! v.words );
+			check( 'page editor', 'all off again: nothing left', ! s.look && ! s.overShapes && ! s.shapes && ! s.words, JSON.stringify( s ) );
 			await e.context().close();
 		},
 		async editor() {
