@@ -13,7 +13,7 @@
  * code is untouched.
  */
 import { devices, current, shortName, settingName, iconOf } from './devices';
-import { isChanged, format, hasValue, plain } from './values';
+import { isChanged, format, hasValue, plain, globalOf, globalTitle, onSiteStyles } from './values';
 
 const { __, sprintf, _n } = wp.i18n;
 
@@ -359,9 +359,56 @@ function drawControls( view, settings ) {
 		if ( responsive && ! model.get( 'popover' )?.start ) {
 			drawDots( node, settings, base );
 		}
+
+		if ( 'color' === control.type || 'popover_toggle' === control.type ) {
+			drawValue( node, settings, control );
+		}
 	} );
 
 	drawFxHead( view, idle );
+}
+
+// What a colour or a font / shadow / stroke setting holds, written in its field (the stylesheet shows data-rf-val).
+function drawValue( node, settings, control ) {
+	const isColor = 'color' === control.type;
+	const field = node.querySelector( isColor ? '.refraction-control-input-wrapper' : '.refraction-control-popover-toggle-toggle-label' );
+
+	if ( ! field ) {
+		return;
+	}
+
+	let text = isColor ? format( settings, control ) : popoverWords( settings, control );
+
+	// Nothing of its own, and a site colour or font by default (the globe is lit): that one's name.
+	if ( ! text && control.global?.default && node.querySelector( '.e-global__popover-toggle--active' ) ) {
+		text = globalTitle( control.global.default );
+	}
+
+	field.dataset.rfVal = text || ( isColor ? __( 'None', 'refraction' ) : __( 'Default', 'refraction' ) );
+	field.toggleAttribute( isColor ? 'data-rf-empty' : 'data-rf-set', isColor ? ! text : !! text );
+}
+
+// "46 px, 600" for a typography setting; "Custom" for the others once they are set.
+function popoverWords( settings, control ) {
+	const own = format( settings, control );
+
+	if ( ! own || globalOf( settings, control.name ) || ! control.name.endsWith( '_typography' ) ) {
+		return own;
+	}
+
+	const prefix = control.name.slice( 0, -'typography'.length );
+	const parts = [ 'font_family', 'font_size', 'font_weight' ].map( ( key ) => {
+		const part = settings.controls[ prefix + key ];
+
+		if ( ! part ) {
+			return '';
+		}
+
+		// The weight's number is enough here ("600", not "600 (Semi Bold)").
+		return 'font_weight' === key ? String( settings.get( prefix + key ) || '' ) : format( settings, part );
+	} );
+
+	return parts.filter( Boolean ).join( ', ' ) || own;
 }
 
 // What a closed section holds, in a few words.
@@ -571,6 +618,8 @@ export function schedule() {
 }
 
 export function initPanel() {
+	onSiteStyles( schedule );
+
 	const target = document.getElementById( 'refraction-panel-content-wrapper' ) || document.getElementById( 'refraction-panel' );
 
 	if ( target ) {

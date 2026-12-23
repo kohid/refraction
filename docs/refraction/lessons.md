@@ -475,3 +475,18 @@ Things that went wrong once and how to get them right the first time. Read this 
 - To check a movement, press and sample every frame in the page; a screenshot "after 150 ms" fails on a busy machine.
 - For about half a minute after an update the clean-up removes the generated CSS once: a page loading at that moment gets
   404s and shows unstyled. Open the site once and wait before running checks on a newly installed build.
+
+## Panel look and themes in the editor (0.204.0)
+
+- A `<button>` does not inherit its color: without `color: inherit` its icons are the system's black in every dark theme. That
+  was the cause of the black icons. Set it with `:where()` so that it weighs nothing against real button styles.
+- A theme fails where a stylesheet names a color, not where it names a token. Measure all looks (`check-panel-design.mjs`) before
+  fixing by eye: the first run found 108 unreadable parts, most from four causes.
+- `#e-theme-ui-dark-css` and "Display mode" know nothing of the Refraction themes: script code that wants to know if the editor is
+  dark must look at the panel's real background.
+- `refraction.panel.setDock` may not exist yet when the editor says it is ready on a slow load: poll for it.
+- `refraction.documents.getCurrent()` is null while another document (Site Settings) opens: anything answering late needs `?.`.
+- The site's colors and fonts are only in the editor's memory after Site Settings was opened; `$e.data.get( 'globals/index' )` has
+  their names at any time.
+- In Chrome `clientWidth` of an `<input>` already leaves out its padding: measure the room for text from `offsetWidth`.
+- A full build deletes the generated `assets/dev/scss/direction/widget-*` files: restore only those, not the whole folder.

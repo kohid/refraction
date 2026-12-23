@@ -311,7 +311,7 @@ class Module extends BaseModule {
 			$control_id . '_default_description',
 			[
 				'type' => Controls_Manager::RAW_HTML,
-				'raw' => '<b>' . esc_html__( 'The default page template as defined in Refraction Panel → Hamburger Menu → Site Settings.', 'refraction' ) . '</b>',
+				'raw' => '<b>' . esc_html__( 'The default page template, chosen in Site Settings.', 'refraction' ) . '</b>',
 				'content_classes' => 'refraction-descriptor',
 				'condition' => [
 					$control_id => 'default',

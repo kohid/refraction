@@ -91,8 +91,9 @@ class BaseWidgetView extends BaseElementView {
 
 		this.$el.removeClass( 'refraction-loading' );
 
-		// If container document has been changed during the remote request, don't render.
-		if ( this.getContainer().document.id !== refraction.documents.getCurrent().id ) {
+		// If container document has been changed during the remote request, don't render (while another document opens,
+		// Site Settings for one, there is no current one at all).
+		if ( this.getContainer().document.id !== refraction.documents.getCurrent()?.id ) {
 			return;
 		}
 

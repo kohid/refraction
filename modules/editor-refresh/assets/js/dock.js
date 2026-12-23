@@ -66,9 +66,20 @@ export function initDock() {
 				refraction.panel.setDock( 'right' );
 			}
 		} catch ( e ) {}
+
+		return !! refraction.panel?.setDock;
 	};
 
-	right();
+	// On a slow load the region is made long after this starts: wait for it instead of trusting a delay, or the panel
+	// stays at the left.
+	const untilThere = () => {
+		if ( ! right() ) {
+			setTimeout( untilThere, 100 );
+		}
+	};
+
+	untilThere();
+
 	setTimeout( right, 0 );
 	setTimeout( right, 600 );
 	window.addEventListener( 'refraction/panel/dock', ( event ) => 'right' !== event.detail?.side && setTimeout( right, 0 ) );

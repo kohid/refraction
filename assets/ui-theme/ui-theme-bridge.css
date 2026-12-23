@@ -136,3 +136,49 @@ html[data-refraction-theme] {
 	--e-a-dropdown-shadow: var(--rf-shadow);
 }
 
+/* ---------- Edit Mode's own look ----------
+   The settings panel, its fields, the rail and Publish (modules/editor-refresh) paint from --rf-p-* only.
+   "Automatic" gets them from theme-light.scss / theme-dark.scss; every theme from its tokens here. */
+html[data-refraction-theme] {
+	--rf-p-bg: var(--rf-bg);
+	--rf-p-ink: var(--rf-text);
+	--rf-p-dim: color-mix(in srgb, var(--rf-text-dim) 70%, var(--rf-text));
+	--rf-p-line: var(--rf-line);
+	--rf-p-field: var(--rf-surface-2);
+	--rf-p-field-hover: color-mix(in srgb, var(--rf-text) 9%, var(--rf-surface-2));
+	--rf-p-field-line: transparent;
+	--rf-p-pill: color-mix(in srgb, var(--rf-text) 20%, var(--rf-surface-2));
+	--rf-p-pill-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+	--rf-p-accent: var(--rf-accent);
+	--rf-p-accent-ink: var(--rf-accent-ink);
+	--rf-p-accent-soft: color-mix(in srgb, var(--rf-accent) 16%, var(--rf-bg));
+	--rf-p-chrome: var(--rf-chrome);
+	--rf-p-chrome-ink: color-mix(in srgb, var(--rf-chrome-ink) 82%, var(--rf-chrome));
+	--rf-p-chrome-strong: var(--rf-chrome-ink);
+	--rf-p-chrome-line: var(--rf-chrome-line);
+	--rf-p-tip: var(--rf-text);
+	--rf-p-tip-ink: var(--rf-bg);
+	--rf-p-ok: var(--rf-pass);
+	--rf-p-bad: var(--rf-fail);
+	--rf-p-status-ink: var(--rf-bg);
+	--rf-p-canvas: color-mix(in srgb, var(--rf-chrome) 88%, var(--rf-text));
+	--rf-p-shadow: var(--rf-shadow);
+}
+
+/* Light themes: the chosen option is a white pill on the gray track. */
+html[data-refraction-theme="daylight"],
+html[data-refraction-theme="contrast"] {
+	--rf-p-field: var(--rf-surface);
+	--rf-p-field-hover: var(--rf-surface-2);
+	--rf-p-pill: var(--rf-bg);
+	--rf-p-pill-shadow: 0 1px 2px rgba(20, 24, 36, 0.18), 0 0 0 0.5px rgba(20, 24, 36, 0.08);
+}
+
+/* Contrast: fields and the chosen option are outlined, not only tinted. */
+html[data-refraction-theme="contrast"] {
+	--rf-p-line: #767676;
+	--rf-p-canvas: #dcdcdc;
+	--rf-p-field-line: #000000;
+	--rf-p-pill: #000000;
+	--rf-p-pill-ink: #ffffff;
+}

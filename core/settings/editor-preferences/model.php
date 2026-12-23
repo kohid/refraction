@@ -107,7 +107,7 @@ class Model extends BaseModel {
 					],
 				],
 				'default' => [
-					'size' => 300,
+					'size' => 320,
 				],
 			]
 		);

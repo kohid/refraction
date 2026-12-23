@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.203.0
+Stable tag: 0.204.0-foundation.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,15 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.204.0-foundation.1 =
+* New look for the settings panel: the name at the left and its field at the right, soft filled fields without borders, thin lines between sections, choices as a track with the chosen one raised, cards for Typography, Shadow and the other pop-ups.
+* Colors, typography and shadows say what they are set to ("#5B00FF", "46 px, 600", or the Site Settings color's own name), so nothing has to be opened to see it.
+* Margin, padding, borders and corners show which side each number is for with a small picture.
+* Refraction themes (Daylight, Graphite, Ember, Blueprint, Contrast and Automatic): every word and icon in the editor can be read in all of them, and Publish, Save Changes, the rail, the menus and the pop-ups wear the theme's own colors.
+* The code box and the text editor follow the Refraction theme too.
+* Fixed: on a slow connection the panel could stay at the left.
+* Fixed: a script error when Site Settings was opened while a widget was still loading.
 
 = 0.203.0 =
 * Content Text: Read More. Cut the text to a number of lines, a height or a number of elements, and show and hide the rest with a button: Read, Learn, View, See or Show more, or your own words.

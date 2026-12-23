@@ -1,21 +1,23 @@
 //
 // Edit Mode refresh: see modules/editor-refresh/module.php.
 //
-// Colours come from the editor's own variables (so the dark theme keeps working); the screen-size colours are
-// `--rf-er-c-<device>` (assets/js/devices.js) and `--rf-er-dev` is the size being edited.
+// Colours come from --rf-p-* only (theme-light.scss / theme-dark.scss for "Automatic", ui-theme-bridge.css for the
+// UI themes), never a fixed colour, so every theme reaches every part; the screen-size colours are `--rf-er-c-<device>` (assets/js/devices.js) and `--rf-er-dev` is the size being edited.
 //
+
+@import "panel-look";
 
 $rail: 48px;
 
 body.rf-er {
 	--rf-er-rail: #{$rail};
-	--rf-er-chrome: #1e2230;
-	--rf-er-chrome-ink: #c9cdd8;
-	--rf-er-act: #b8287f;
-	--rf-er-ok: #1b7f4d;
-	--rf-er-bad: #c0332b;
-	--rf-er-sel: #3d7bf7;
-	--rf-er-canvas: #eceef3;
+	--rf-er-chrome: var(--rf-p-chrome);
+	--rf-er-chrome-ink: var(--rf-p-chrome-ink);
+	--rf-er-act: var(--rf-p-accent);
+	--rf-er-ok: var(--rf-p-ok);
+	--rf-er-bad: var(--rf-p-bad);
+	--rf-er-sel: var(--rf-p-accent);
+	--rf-er-canvas: var(--rf-p-canvas);
 	--rf-er-radius: 8px;
 	--rf-er-dev: var(--rf-er-c-desktop, #6d5bf5);
 
@@ -34,11 +36,6 @@ body.rf-er {
 	}
 }
 
-[data-refraction-theme="dark"] body.rf-er {
-	--rf-er-canvas: #15171d;
-	--rf-er-act: #e76bb5;
-}
-
 // ---------- Rail ----------
 
 .rf-er-rail {
@@ -49,6 +46,7 @@ body.rf-er {
 	justify-content: space-between;
 	padding: 8px 0;
 	background: var(--rf-er-chrome);
+	border-inline-end: 1px solid var(--rf-p-chrome-line);
 	z-index: 5;
 	position: relative;
 
@@ -74,8 +72,8 @@ body.rf-er {
 
 		&:hover,
 		&:focus-visible {
-			background: rgba(255, 255, 255, 0.08);
-			color: #fff;
+			background: color-mix(in srgb, var(--rf-p-chrome-strong) 8%, transparent);
+			color: var(--rf-p-chrome-strong);
 			outline: none;
 		}
 
@@ -84,8 +82,8 @@ body.rf-er {
 		}
 
 		&.is-on {
-			background: rgba(255, 255, 255, 0.12);
-			color: #fff;
+			background: color-mix(in srgb, var(--rf-p-chrome-strong) 12%, transparent);
+			color: var(--rf-p-chrome-strong);
 
 			&::before {
 				content: "";
@@ -106,8 +104,8 @@ body.rf-er {
 			transform: translateY(-50%);
 			padding: 5px 8px;
 			border-radius: 6px;
-			background: var(--rf-er-chrome);
-			color: #fff;
+			background: var(--rf-p-tip);
+			color: var(--rf-p-tip-ink);
 			font-size: 12px;
 			white-space: nowrap;
 			pointer-events: none;
@@ -158,7 +156,7 @@ body.rf-er {
 
 	&:hover,
 	&:focus-visible {
-		background: rgba(255, 255, 255, 0.08);
+		background: color-mix(in srgb, var(--rf-p-chrome-strong) 8%, transparent);
 		outline: none;
 	}
 
@@ -175,7 +173,7 @@ body.rf-er {
 	align-items: center;
 	padding: 8px 0;
 	margin: 0 8px;
-	border-block: 1px solid rgba(255, 255, 255, 0.08);
+	border-block: 1px solid var(--rf-p-chrome-line);
 }
 
 .rf-er-size {
@@ -187,12 +185,25 @@ body.rf-er {
 	padding: 6px 0 5px;
 	border: 0;
 	border-radius: 6px;
-	background: var(--c);
-	color: #fff;
+	background: color-mix(in srgb, var(--rf-p-chrome-strong) 9%, transparent);
+	color: var(--rf-p-chrome-strong);
 	cursor: pointer;
 
 	i {
 		font-size: 16px;
+	}
+
+	// The size's colour is a short bar, not the button's ground: white on yellow or green could not be read.
+	&::before {
+		content: "";
+		position: absolute;
+		bottom: 2px;
+		left: 50%;
+		width: 14px;
+		height: 3px;
+		border-radius: 2px;
+		background: var(--c);
+		transform: translateX(-50%);
 	}
 
 	b {
@@ -208,12 +219,12 @@ body.rf-er {
 		width: 0;
 		height: 0;
 		border-block-start: 5px solid transparent;
-		border-inline-end: 5px solid rgba(255, 255, 255, 0.75);
+		border-inline-end: 5px solid var(--rf-p-chrome-ink);
 	}
 
 	&:hover,
 	&[aria-expanded="true"] {
-		filter: brightness(1.12);
+		background: color-mix(in srgb, var(--rf-p-chrome-strong) 16%, transparent);
 	}
 
 	&:focus-visible {
@@ -230,7 +241,7 @@ body.rf-er {
 	padding: 6px;
 	border-radius: 10px;
 	background: var(--rf-er-chrome);
-	box-shadow: 0 12px 40px rgba(10, 12, 20, 0.35);
+	box-shadow: var(--rf-p-shadow);
 	font-family: var(--e-a-font-family);
 
 	&__item {
@@ -246,12 +257,11 @@ body.rf-er {
 		border: 0;
 		border-radius: 7px;
 		background: transparent;
-		color: rgba(255, 255, 255, 0.72);
+		color: var(--rf-p-chrome-ink);
 		cursor: pointer;
 
 		i {
 			font-size: 18px;
-			color: var(--c);
 		}
 
 		b {
@@ -280,8 +290,8 @@ body.rf-er {
 			transform: translateX(-50%);
 			padding: 5px 8px;
 			border-radius: 6px;
-			background: var(--rf-er-chrome);
-			color: #fff;
+			background: var(--rf-p-tip);
+			color: var(--rf-p-tip-ink);
 			font: 400 12px/1.3 var(--e-a-font-family);
 			white-space: nowrap;
 			pointer-events: none;
@@ -291,8 +301,8 @@ body.rf-er {
 
 		&:hover,
 		&:focus-visible {
-			background: rgba(255, 255, 255, 0.08);
-			color: #fff;
+			background: color-mix(in srgb, var(--rf-p-chrome-strong) 8%, transparent);
+			color: var(--rf-p-chrome-strong);
 			outline: none;
 
 			&::after {
@@ -305,15 +315,15 @@ body.rf-er {
 		}
 
 		&.is-on {
-			background: var(--c);
-			color: #fff;
+			background: color-mix(in srgb, var(--rf-p-chrome-strong) 12%, transparent);
+			color: var(--rf-p-chrome-strong);
 
 			i {
-				color: #fff;
+				color: inherit;
 			}
 
 			&::before {
-				background: rgba(255, 255, 255, 0.85);
+				width: 28px;
 			}
 		}
 	}
@@ -340,8 +350,8 @@ body.rf-er {
 	padding: 7px 0 6px;
 	border: 0;
 	border-radius: 8px;
-	background: var(--rf-er-act);
-	color: #fff;
+	background: var(--rf-p-accent);
+	color: var(--rf-p-accent-ink);
 	cursor: pointer;
 
 	i {
@@ -363,12 +373,12 @@ body.rf-er {
 	}
 
 	&:focus-visible {
-		box-shadow: 0 0 0 2px #fff;
+		box-shadow: 0 0 0 2px var(--rf-p-chrome), 0 0 0 4px var(--rf-p-accent);
 	}
 
 	&:disabled {
-		background: rgba(255, 255, 255, 0.1);
-		color: rgba(255, 255, 255, 0.45);
+		background: color-mix(in srgb, var(--rf-p-chrome-strong) 10%, transparent);
+		color: var(--rf-p-chrome-ink);
 		cursor: default;
 	}
 }
@@ -403,7 +413,7 @@ body.rf-er {
 		height: calc(100% + 6px);
 		overflow: visible;
 		fill: none;
-		stroke: #fff;
+		stroke: var(--rf-p-accent);
 		stroke-width: 2;
 		stroke-linecap: round;
 		opacity: 0;
@@ -446,10 +456,12 @@ body.rf-er {
 
 	&[data-state="done"] {
 		background: var(--rf-er-ok);
+		color: var(--rf-p-status-ink);
 	}
 
 	&[data-state="failed"] {
 		background: var(--rf-er-bad);
+		color: var(--rf-p-status-ink);
 	}
 
 	&:not([data-state="saving"]) &__tray,
@@ -467,9 +479,9 @@ body.rf-er {
 	top: 50%;
 	padding: 9px 14px;
 	border-radius: 8px;
-	background: #b8287f; // Not --rf-er-act: white words on the dark theme's pale pink are hard to read.
-	box-shadow: 0 6px 20px rgba(10, 12, 20, 0.28);
-	color: #fff;
+	background: var(--rf-p-accent);
+	box-shadow: var(--rf-p-shadow);
+	color: var(--rf-p-accent-ink);
 	font: 600 13px/1.2 var(--e-a-font-family);
 	white-space: nowrap;
 	pointer-events: none;
@@ -484,10 +496,12 @@ body.rf-er {
 
 	&[data-state="done"] {
 		background: var(--rf-er-ok);
+		color: var(--rf-p-status-ink);
 	}
 
 	&[data-state="failed"] {
 		background: var(--rf-er-bad);
+		color: var(--rf-p-status-ink);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
@@ -513,8 +527,8 @@ body.rf-er {
 		transform: translateY(-50%);
 		padding: 5px 8px;
 		border-radius: 6px;
-		background: var(--rf-er-chrome);
-		color: #fff;
+		background: var(--rf-p-tip);
+		color: var(--rf-p-tip-ink);
 		font: 400 12px/1.3 var(--e-a-font-family);
 		white-space: nowrap;
 		pointer-events: none;
@@ -542,7 +556,7 @@ body.rf-er {
 	padding: 6px;
 	border-radius: 10px;
 	background: var(--e-a-bg-default);
-	box-shadow: 0 12px 40px rgba(10, 12, 20, 0.28);
+	box-shadow: var(--rf-p-shadow);
 	font-family: var(--e-a-font-family);
 
 	&__sep {
@@ -693,12 +707,12 @@ body.rf-er.rf-er-fit.refraction-device-desktop #refraction-preview-responsive-wr
 	height: 26px;
 	padding: 0 10px;
 	border-radius: 6px;
-	background: var(--rf-er-chrome);
-	color: #fff;
+	background: var(--rf-p-tip);
+	color: var(--rf-p-tip-ink);
 	font: 400 12px/1 var(--e-a-font-family);
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
-	box-shadow: 0 2px 8px rgba(10, 12, 20, 0.18);
+	box-shadow: var(--rf-p-shadow);
 
 	&__icon {
 		font-size: 14px;
@@ -710,7 +724,7 @@ body.rf-er.rf-er-fit.refraction-device-desktop #refraction-preview-responsive-wr
 	}
 
 	span {
-		color: rgba(255, 255, 255, 0.6);
+		color: color-mix(in srgb, var(--rf-p-tip-ink) 78%, var(--rf-p-tip));
 	}
 }
 
@@ -770,46 +784,7 @@ body.rf-er.rf-er-fit.refraction-device-desktop #refraction-preview-responsive-wr
 	}
 }
 
-// ---------- Panel: tabs, find, sections, changed marks ----------
-
-body.rf-er #refraction-panel-page-editor {
-
-	.refraction-panel-navigation {
-		margin: 10px 14px 0;
-		padding: 3px;
-		border-radius: 8px;
-		background: var(--e-a-bg-hover);
-		border: 0;
-		gap: 2px;
-	}
-
-	.refraction-panel-navigation-tab {
-		border-radius: 6px;
-		border: 0;
-		padding: 7px 4px;
-		gap: 5px;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-
-		// Words only: the icons above the names go.
-		span {
-			display: inline;
-			padding: 0;
-			font-size: 13px;
-			font-weight: 500;
-
-			&::before {
-				display: none;
-			}
-		}
-
-		&.refraction-active {
-			background: var(--e-a-bg-default);
-			box-shadow: 0 1px 2px rgba(20, 24, 36, 0.12);
-		}
-	}
-}
+// ---------- Panel: counts, find, sections, changed marks (tabs, fields and sections: _panel-look.scss) ----------
 
 .rf-er-count {
 	font-style: normal;
@@ -817,8 +792,8 @@ body.rf-er #refraction-panel-page-editor {
 	height: 16px;
 	padding: 0 4px;
 	border-radius: 8px;
-	background: color-mix(in srgb, var(--rf-er-act) 14%, transparent);
-	color: var(--rf-er-act);
+	background: var(--rf-p-accent-soft);
+	color: color-mix(in srgb, var(--rf-p-accent) 82%, var(--rf-p-ink));
 	font-size: 10px;
 	font-weight: 700;
 	line-height: 16px;
@@ -827,20 +802,21 @@ body.rf-er #refraction-panel-page-editor {
 
 .rf-er-find {
 	position: relative;
-	margin: 10px 14px 6px;
+	margin: 8px 16px 6px;
+	flex: 0 0 auto;
 	display: flex;
 	align-items: center;
 	height: 34px;
 	padding: 0 10px;
 	gap: 8px;
-	border: 1px solid var(--e-a-border-color);
+	border: 1px solid var(--rf-p-field-line);
 	border-radius: 8px;
-	background: var(--e-a-bg-default);
-	color: var(--e-a-color-txt-muted);
+	background: var(--rf-p-field);
+	color: var(--rf-p-dim);
 
 	&:focus-within {
-		border-color: var(--rf-er-sel);
-		box-shadow: 0 0 0 3px color-mix(in srgb, var(--rf-er-sel) 18%, transparent);
+		border-color: var(--rf-p-accent);
+		box-shadow: inset 0 0 0 1px var(--rf-p-accent);
 	}
 
 	&__input {
@@ -853,6 +829,11 @@ body.rf-er #refraction-panel-page-editor {
 		font-size: 13px;
 		color: var(--e-a-color-txt);
 		outline: none;
+
+		&::placeholder {
+			color: var(--rf-p-dim);
+			opacity: 1;
+		}
 	}
 
 	kbd {
@@ -872,7 +853,7 @@ body.rf-er #refraction-panel-page-editor {
 		border: 1px solid var(--e-a-border-color);
 		border-radius: 8px;
 		background: var(--e-a-bg-default);
-		box-shadow: 0 12px 32px rgba(20, 24, 36, 0.18);
+		box-shadow: var(--rf-p-shadow);
 	}
 
 	&__item {
@@ -959,8 +940,8 @@ body.rf-er .rf-er-changed > .refraction-control-content .refraction-control-titl
 }
 
 // On any size but Desktop, per-screen settings wear the size's colour: it is clear which size is being changed.
-body.rf-er:not([data-rf-er-device="desktop"]) [class*="refraction-control-responsive-"] .refraction-control-title {
-	color: var(--rf-er-dev);
+body.rf-er:not([data-rf-er-device="desktop"]) #refraction-panel [class*="refraction-control-responsive-"] .refraction-control-title {
+	color: color-mix(in srgb, var(--rf-er-dev) 45%, var(--rf-p-ink)); // Mixed: yellow or green words on white cannot be read.
 }
 
 .rf-er-flash {
@@ -1021,7 +1002,7 @@ body.rf-er:not([data-rf-er-device="desktop"]) [class*="refraction-control-respon
 	border-radius: 10px;
 	background: var(--e-a-bg-default);
 	color: var(--e-a-color-txt);
-	box-shadow: 0 16px 40px rgba(20, 24, 36, 0.22);
+	box-shadow: var(--rf-p-shadow);
 	font-family: var(--e-a-font-family);
 
 	&__title {
@@ -1178,7 +1159,6 @@ body.rf-er #refraction-panel {
 	.refraction-element {
 		min-height: 74px;
 		border-radius: var(--rf-er-radius);
-		border: 1px solid var(--e-a-border-color);
 
 		.icon {
 			font-size: 22px;
@@ -1198,7 +1178,6 @@ body.rf-er #refraction-panel {
 		&:hover,
 		&:focus-visible {
 			border-color: var(--rf-er-act);
-			box-shadow: 0 0 0 3px color-mix(in srgb, var(--rf-er-act) 14%, transparent);
 		}
 	}
 
@@ -1339,7 +1318,7 @@ body.rf-er.rf-er-structure {
 		border-radius: 14px;
 		background: var(--e-a-bg-default);
 		color: var(--e-a-color-txt);
-		box-shadow: 0 30px 80px rgba(10, 12, 20, 0.35);
+		box-shadow: var(--rf-p-shadow);
 		overflow: hidden;
 	}
 

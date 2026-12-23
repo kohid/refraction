@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Edit Mode refresh (test branch claude/editor-ui-refresh): the editor's panels, redrawn after the proposal in
+ * Edit Mode refresh: the editor's panels, redrawn after the proposal in
  * docs/refraction/editor-refresh.md. Nothing is saved differently and no widget changes: it is the editor's own
  * chrome only.
  *
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   first, and Site Settings showing the colours and fonts on its menu.
  *
  * All of it is assets/js (editor-only, vanilla over the editor's own API: hooks, $e commands, the panel's controls
- * stack) and assets/scss/editor.scss. The top bar's screen-size switcher is the React one in
+ * stack) and assets/scss (editor.scss, and _panel-look.scss: how settings look, in the --rf-p-* colours of every theme). The top bar's screen-size switcher is the React one in
  * packages/packages/core/editor-app-bar (breakpoints-switcher.tsx), which reads the colours this script writes.
  */
 class Module extends BaseModule {

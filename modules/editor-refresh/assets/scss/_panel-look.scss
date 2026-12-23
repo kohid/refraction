@@ -1,0 +1,1687 @@
+//
+// The settings panel's look. One idea everywhere: the setting's name on the left, its field on the right, in one
+// column of soft filled fields; sections are plain bold rows between hairlines; the chosen option is a raised pill.
+//
+// Paints from --rf-p-* only (theme-light.scss, theme-dark.scss, ui-theme-bridge.css): a colour written here would be
+// wrong in one of the seven looks. scripts/check-panel-design.mjs measures every look.
+//
+
+// Every editor colour (--e-a-*) from the panel's tokens, for "Automatic" and the themes alike.
+body.rf-er {
+	--e-a-color-primary: var(--rf-p-accent);
+	--e-a-color-primary-bold: var(--rf-p-accent);
+	--e-a-color-accent: var(--rf-p-accent);
+	--e-a-color-info: var(--rf-p-accent);
+	--e-a-color-global: var(--rf-p-accent);
+	--e-a-bg-default: var(--rf-p-bg);
+	--e-a-bg-hover: var(--rf-p-field);
+	--e-a-bg-active: var(--rf-p-field-hover);
+	--e-a-bg-active-bold: var(--rf-p-field-hover);
+	--e-a-bg-chip: var(--rf-p-field);
+	--e-a-bg-primary: var(--rf-p-accent-soft);
+	--e-a-bg-info: var(--rf-p-accent-soft);
+	--e-a-color-txt: var(--rf-p-ink);
+	--e-a-color-txt-muted: var(--rf-p-dim);
+	--e-a-color-txt-disabled: var(--rf-p-dim);
+	--e-a-color-txt-accent: var(--rf-p-ink);
+	--e-a-color-txt-hover: var(--rf-p-ink);
+	--e-a-color-txt-active: var(--rf-p-ink);
+	--e-a-border-color: var(--rf-p-line);
+	--e-a-border-color-bold: color-mix(in srgb, var(--rf-p-ink) 12%, var(--rf-p-line));
+	--e-a-border-color-focus: var(--rf-p-accent);
+	--e-a-border-color-accent: var(--rf-p-accent);
+	--e-a-btn-bg: var(--rf-p-field-hover);
+	--e-a-btn-bg-hover: var(--rf-p-pill);
+	--e-a-btn-bg-active: var(--rf-p-pill);
+	--e-a-btn-bg-disabled: var(--rf-p-field);
+	--e-a-btn-color: var(--rf-p-accent-ink);
+	--e-a-btn-color-invert: var(--rf-p-ink);
+	--e-a-btn-color-disabled: var(--rf-p-dim);
+	--e-a-btn-bg-primary: var(--rf-p-accent);
+	--e-a-btn-bg-primary-hover: color-mix(in srgb, var(--rf-p-accent) 88%, var(--rf-p-ink));
+	--e-a-btn-bg-primary-active: var(--e-a-btn-bg-primary-hover);
+	--e-a-btn-bg-accent: var(--rf-p-accent);
+	--e-a-btn-bg-accent-hover: var(--e-a-btn-bg-primary-hover);
+	--e-a-btn-bg-accent-active: var(--e-a-btn-bg-primary-hover);
+	--e-a-dark-bg: var(--rf-p-bg);
+	--e-a-dark-color-txt: var(--rf-p-dim);
+	--e-a-dark-color-txt-hover: var(--rf-p-ink);
+	--e-a-popover-shadow: var(--rf-p-shadow);
+	--e-a-dropdown-shadow: var(--rf-p-shadow);
+	--e-a-border-radius: 6px;
+	--rf-p-row: 30px;
+	--rf-p-col: 54%;
+	--rf-p-pad: 16px;
+
+	color: var(--rf-p-ink);
+
+	// A <button> takes the system's black text unless told otherwise: the black icons of the dark themes.
+	@at-root :where(body.rf-er button) {
+		color: inherit;
+	}
+
+	@at-root :where(body.rf-er) :where(button, input, select, textarea) {
+		font-family: var(--e-a-font-family);
+	}
+
+	.refraction-button:is(.e-primary, .refraction-button-success, .e-success, .e-accent, .e-info, .e-warning, .refraction-button-danger, .e-danger) {
+		color: var(--rf-p-accent-ink);
+	}
+
+	.refraction-button:is(.refraction-button-success, .e-success) {
+		color: var(--rf-p-status-ink);
+	}
+}
+
+// A soft filled field.
+@mixin field {
+	height: var(--rf-p-row);
+	border: 1px solid var(--rf-p-field-line);
+	border-radius: 7px;
+	background-color: var(--rf-p-field);
+	color: var(--rf-p-ink);
+	transition: background-color 0.12s;
+
+	&:hover {
+		background-color: var(--rf-p-field-hover);
+	}
+}
+
+@mixin field-focus {
+	outline: none;
+	border-color: var(--rf-p-accent);
+	box-shadow: inset 0 0 0 1px var(--rf-p-accent);
+	background-color: var(--rf-p-bg);
+}
+
+// A gray track with the chosen part raised on it.
+@mixin track {
+	height: var(--rf-p-row);
+	padding: 2px;
+	border: 1px solid var(--rf-p-field-line);
+	border-radius: 7px;
+	background: var(--rf-p-field);
+	overflow: visible;
+}
+
+@mixin pill {
+	background: var(--rf-p-pill);
+	box-shadow: var(--rf-p-pill-shadow);
+	color: var(--rf-p-pill-ink, var(--rf-p-ink));
+}
+
+// ---------- Head and tabs ----------
+
+body.rf-er #refraction-panel {
+	border-inline-start-color: var(--rf-p-line);
+
+	#refraction-panel-header {
+		height: 48px;
+		padding-inline: var(--rf-p-pad) 8px;
+		border: 0;
+		background: var(--rf-p-bg);
+		color: var(--rf-p-ink);
+	}
+
+	#refraction-panel-header-title {
+		justify-content: flex-start;
+		margin: 0;
+		font-size: 15px;
+		font-weight: 650;
+		letter-spacing: -0.005em;
+		text-align: start;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.refraction-header-button {
+		width: 32px;
+		height: 32px;
+		border-radius: 7px;
+		color: var(--rf-p-dim);
+		opacity: 1;
+
+		i {
+			opacity: 1;
+		}
+
+		.refraction-icon {
+			height: auto;
+			line-height: 1;
+			font-size: 15px;
+		}
+
+		&:hover,
+		&:focus-visible {
+			background: var(--rf-p-field);
+			color: var(--rf-p-ink);
+		}
+	}
+
+	.refraction-panel-navigation {
+		@include track;
+
+		width: auto;
+		height: 34px;
+		margin: 2px var(--rf-p-pad) 0;
+		gap: 0;
+		flex: 0 0 auto;
+	}
+
+	.refraction-panel-navigation-tab {
+		flex: 1 1 auto;
+		min-width: 0;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 5px;
+		padding: 0 6px;
+		border: 0;
+		border-radius: 5px;
+		color: var(--rf-p-dim);
+		font-size: 12.5px;
+		font-weight: 500;
+		transition: background-color 0.12s;
+
+		// Words only: the icons above the names go.
+		span {
+			display: inline;
+			padding: 0;
+			color: inherit;
+			font-size: inherit;
+
+			&::before {
+				display: none;
+			}
+		}
+
+		&:hover {
+			background: transparent;
+			color: var(--rf-p-ink);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--rf-p-accent);
+		}
+
+		&.refraction-active {
+			@include pill;
+
+			font-weight: 600;
+		}
+	}
+}
+
+// ---------- Sections ----------
+
+body.rf-er #refraction-panel {
+
+	#refraction-controls,
+	#refraction-panel-page-settings-controls,
+	#refraction-panel-editorPreferences-settings-controls {
+		padding-block: 6px 24px;
+	}
+
+	.refraction-control-type-section {
+
+		&.e-open {
+			padding-block-end: 6px;
+		}
+
+		&:not(:first-child):not(.refraction-control-type-section + .refraction-control-type-section) {
+			margin-block-start: 10px;
+		}
+	}
+
+	// Name first, then what is set, then the arrow at the end of the row.
+	.refraction-panel-heading {
+		gap: 8px;
+		height: 44px;
+		padding-inline: var(--rf-p-pad);
+		border-block-start: 1px solid var(--rf-p-line);
+		background: transparent;
+		color: var(--rf-p-ink);
+
+		&:hover .refraction-panel-heading-toggle {
+			color: var(--rf-p-ink);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--rf-p-accent);
+			outline-offset: -3px;
+			border-radius: 8px;
+		}
+	}
+
+	.refraction-control-type-section:first-child .refraction-panel-heading {
+		border-block-start: 0;
+	}
+
+	.refraction-panel-heading-title {
+		font-size: 13px;
+		font-weight: 650;
+	}
+
+	.refraction-panel-heading-toggle {
+		order: 3;
+		width: 12px;
+		margin-inline-start: auto;
+		color: var(--rf-p-dim);
+
+		i {
+			// A thin arrow: down when closed, up when open.
+			&,
+			&::before {
+				content: "";
+				display: block;
+			}
+
+			width: 7px;
+			height: 7px;
+			border: solid currentColor;
+			border-width: 0 1.5px 1.5px 0;
+			scale: none;
+			transform: translateY(-2px) rotate(45deg);
+			transition: transform 0.15s;
+		}
+	}
+
+	:is(.refraction-control, .refraction-panel-category):is(.e-open, .refraction-active) > .refraction-panel-heading,
+	.refraction-control-type-section.e-open .refraction-panel-heading,
+	.refraction-panel-category.refraction-active .refraction-panel-heading {
+
+		.refraction-panel-heading-toggle i {
+			transform: translateY(2px) rotate(225deg);
+		}
+	}
+
+	.refraction-control-type-section:not(.e-open) .refraction-panel-heading:has(.rf-er-sum:not(:empty)) .refraction-panel-heading-toggle {
+		margin-inline-start: 0;
+	}
+
+}
+
+// ---------- One setting ----------
+
+body.rf-er #refraction-panel,
+body.rf-er .refraction-tag-settings-popup,
+body.rf-er .dialog-widget {
+
+	.refraction-control {
+		--control-title-size: 12.5px;
+
+		padding: 0 var(--rf-p-pad) 10px;
+	}
+
+	.refraction-control-type-section,
+	.refraction-control-type-tab {
+		padding: 0;
+	}
+
+	.refraction-control-type-section.e-open {
+		padding-block-end: 4px;
+	}
+
+	.refraction-control-title {
+		color: var(--rf-p-dim);
+		font-weight: 450;
+		line-height: 1.25;
+		text-wrap: pretty;
+	}
+
+	.refraction-control-field {
+		min-height: var(--rf-p-row);
+	}
+
+	.refraction-control-type-heading {
+		padding-block-start: 8px;
+
+		.refraction-control-field {
+			min-height: 0;
+		}
+
+		.refraction-control-title {
+			color: var(--rf-p-ink);
+			font-weight: 600;
+		}
+	}
+
+	// The lines between settings go: only sections are ruled off, settings are kept apart by space.
+	.refraction-control-separator-before::before,
+	.refraction-control-separator-after::after {
+		display: none;
+	}
+
+	.refraction-control-separator-before {
+		padding-block-start: 8px;
+	}
+
+	.refraction-control-separator-after {
+		padding-block-end: 16px;
+	}
+
+	.refraction-control-type-divider .refraction-control-content {
+		height: 6px;
+		border: 0;
+	}
+
+	.refraction-control-field-description,
+	.refraction-descriptor {
+		margin-block-start: 5px;
+		color: var(--rf-p-dim);
+		font-size: 11.5px;
+		font-style: normal;
+		line-height: 1.45;
+		text-wrap: pretty;
+
+		a {
+			color: var(--rf-p-accent);
+			text-decoration: underline;
+			text-underline-offset: 2px;
+		}
+	}
+
+	// The field column.
+	.refraction-label-inline > .refraction-control-content > .refraction-control-field {
+		gap: 0 8px;
+
+		> .refraction-control-title {
+			flex: 0 1 auto;
+			max-width: none;
+			margin: 0;
+		}
+
+		> .refraction-control-input-wrapper {
+			flex: 0 0 auto;
+			max-width: 78%;
+
+			&.refraction-control-unit-5 {
+				width: var(--rf-p-col);
+				max-width: none;
+			}
+		}
+	}
+
+	.rf-er-dots {
+		margin: 0 0 0 -4px;
+		padding: 4px;
+		border-radius: 5px;
+	}
+
+	.refraction-label-block > .refraction-control-content > .refraction-control-field {
+		gap: 0 8px;
+
+		> .refraction-control-title {
+			margin: 0;
+		}
+
+		> .refraction-control-input-wrapper {
+			margin-block-start: 4px;
+		}
+	}
+
+	// ----- Text, numbers, lists -----
+
+	.refraction-control:not(.refraction-control-type-wysiwyg):not(.refraction-control-type-code) {
+
+		input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]),
+		select,
+		textarea,
+		.e-input-style {
+			@include field;
+
+			padding: 0 9px;
+			font-size: 12.5px;
+
+			&:focus {
+				@include field-focus;
+			}
+
+			&::placeholder {
+				color: var(--rf-p-dim);
+				opacity: 1;
+			}
+		}
+
+		textarea,
+		.e-input-style {
+			height: auto;
+			min-height: 64px;
+			padding: 8px 9px;
+			line-height: 1.45;
+		}
+	}
+
+	.refraction-control-type-select .refraction-control-input-wrapper,
+	.refraction-control-type-font .refraction-control-input-wrapper {
+
+		select {
+			padding-inline-end: 24px !important;
+			appearance: none;
+			cursor: pointer;
+			text-overflow: ellipsis;
+		}
+
+		&::after {
+			color: var(--rf-p-dim);
+			inset-inline-end: 8px;
+		}
+	}
+
+	.refraction-control-type-font .refraction-control-input-wrapper:has(> select:not(.select2-hidden-accessible)) {
+		position: relative;
+
+		&::after {
+			content: "\e8ad";
+			position: absolute;
+			top: 50%;
+			transform: translateY(-50%);
+			font: 12px/1 rficons;
+			pointer-events: none;
+		}
+	}
+
+	.select2-container.select2-container--default .select2-selection--single,
+	.select2-container.select2-container--default .select2-selection--multiple {
+		@include field;
+
+		.select2-selection__rendered {
+			padding-inline: 9px 24px;
+			color: var(--rf-p-ink);
+			line-height: 28px;
+		}
+
+		.select2-selection__arrow {
+			height: 28px;
+		}
+	}
+
+	.select2-container.select2-container--default .select2-selection--multiple {
+		height: auto;
+		min-height: var(--rf-p-row);
+		padding: 1px 0 3px;
+
+		.select2-selection__rendered {
+			padding-inline: 4px;
+			line-height: 1;
+		}
+
+		.select2-selection__choice {
+			margin: 3px 3px 0 0;
+			padding: 4px 6px;
+			border-radius: 5px;
+			background: var(--rf-p-pill);
+			color: var(--rf-p-pill-ink, var(--rf-p-ink));
+			font-size: 11.5px;
+		}
+	}
+
+	// Buttons that sit at a field's end (Dynamic Tags, link options): the same ground as the field.
+	.refraction-control-dynamic-switcher:not(.refraction-control-media .refraction-control-dynamic-switcher):not(.e-control-tool),
+	.refraction-control-url-more {
+		height: var(--rf-p-row);
+		border: 1px solid var(--rf-p-field-line);
+		border-inline-start: 0;
+		border-radius: 0;
+		background: var(--rf-p-field);
+		color: var(--rf-p-dim);
+
+		&:last-child {
+			border-start-end-radius: 7px;
+			border-end-end-radius: 7px;
+		}
+
+		&:hover,
+		&:focus-visible {
+			background: var(--rf-p-field-hover);
+			color: var(--rf-p-ink);
+		}
+	}
+
+	.refraction-control-dynamic:not(.refraction-control-dynamic-value):not(.refraction-control-type-color),
+	.refraction-control-type-url {
+
+		.refraction-control-input-wrapper > :is(input, .refraction-slider-input > input):not(:last-child) {
+			border-start-end-radius: 0;
+			border-end-end-radius: 0;
+		}
+	}
+
+	.refraction-control-type-url .refraction-control-url-more-options input:not([type="checkbox"]) {
+		border-radius: 7px;
+	}
+
+	.refraction-control-type-textarea:not(.refraction-control-dynamic-value) .refraction-control-dynamic-switcher,
+	.refraction-control-type-code:not(.refraction-control-dynamic-value) .refraction-control-dynamic-switcher {
+		inset-block-start: 3px;
+		inset-inline-end: 3px;
+		width: 24px;
+		height: 24px;
+		border: 0;
+		border-radius: 5px;
+	}
+
+	// ----- Sliders: name, slider and number in one row, the unit inside the number -----
+
+	.refraction-control-type-slider {
+
+		.refraction-control-field {
+			position: relative;
+		}
+
+		.refraction-slider-input {
+			width: 72px;
+			min-width: 0;
+			flex: none;
+			margin-inline-start: 10px;
+		}
+
+		// The browser's own up / down arrows would cover the last figure of a four-figure number.
+		.refraction-slider-input input {
+			appearance: textfield;
+
+			&::-webkit-inner-spin-button,
+			&::-webkit-outer-spin-button {
+				appearance: none;
+				margin: 0;
+			}
+		}
+
+		.refraction-control-field:has(> .e-units-wrapper) .refraction-slider-input input {
+			padding-inline: 8px 25px !important;
+		}
+	}
+
+	.refraction-control-type-slider:not(.refraction-control-type-slider--multiple):not(.refraction-group-control-css-filter) > .refraction-control-content > .refraction-control-field {
+		flex-wrap: nowrap;
+
+		> .refraction-control-title {
+			flex: 0 1 auto;
+		}
+
+		> .refraction-control-input-wrapper {
+			flex: 0 0 var(--rf-p-col);
+			width: var(--rf-p-col);
+			max-width: none;
+			margin: 0;
+			margin-inline-start: auto;
+		}
+
+		> .e-units-wrapper {
+			position: absolute;
+			inset-inline-end: 1px;
+			inset-block-start: 1px;
+			margin: 0;
+			z-index: 1;
+		}
+	}
+
+	.refraction-control-type-slider.refraction-control-dynamic:not(.refraction-control-type-slider--multiple) .e-units-wrapper {
+		inset-inline-end: 28px !important;
+	}
+
+	.refraction-control-type-slider.e-units-custom .refraction-slider-input {
+		width: 100%;
+		margin: 0;
+	}
+
+	.e-units-wrapper .e-units-switcher {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 26px;
+		height: 28px;
+		margin: 0;
+		padding: 0 5px;
+		border-radius: 6px;
+		color: var(--rf-p-dim);
+		font-size: 11px;
+
+		i.rficon-angle-right {
+			display: none;
+		}
+
+		&:hover {
+			background: transparent;
+			color: var(--rf-p-ink);
+		}
+	}
+
+	.e-units-choices {
+		inset-inline: auto 0;
+		width: 52px;
+		padding: 4px;
+		border-radius: 8px;
+
+		.refraction-units-choices-label {
+			height: 26px;
+			border-radius: 5px;
+			color: var(--rf-p-ink);
+
+			&:hover {
+				background: var(--rf-p-field);
+				color: var(--rf-p-ink);
+			}
+		}
+
+		input:checked + label {
+			background: var(--rf-p-accent-soft);
+			font-weight: 600;
+		}
+	}
+
+	.refraction-slider {
+		height: 3px;
+		background-color: var(--rf-p-field-hover);
+
+		.noUi-connects {
+			height: 3px;
+		}
+
+		.noUi-connect {
+			background: var(--rf-p-accent);
+		}
+
+		.noUi-handle {
+			width: 14px;
+			height: 14px;
+			transform: translateY(calc(50% - 12.5px)) translateX(calc(7px * var(--direction-multiplier, 1)));
+			background: #fff; // A physical knob: white on every ground, held by its ring.
+			box-shadow: 0 0 0 1px color-mix(in srgb, var(--rf-p-ink) 30%, transparent), 0 1px 3px rgba(0, 0, 0, 0.25);
+			cursor: grab;
+
+			&:focus-visible {
+				outline: 2px solid var(--rf-p-accent);
+				outline-offset: 2px;
+			}
+		}
+	}
+
+	// ----- Four sides, corners and gaps: a small picture of the side in each field -----
+
+	:is(.refraction-control-type-dimensions, .refraction-control-type-gaps) {
+
+		.refraction-control-dimensions,
+		.refraction-control-gaps {
+			gap: 4px;
+		}
+
+		li {
+			position: relative;
+			min-width: 0;
+
+			input {
+				padding: 0 4px 0 21px !important;
+				border: 1px solid var(--rf-p-field-line) !important;
+				border-radius: 7px !important;
+				text-align: start;
+
+				&:focus {
+					width: 100%;
+					margin: 0;
+					border-color: var(--rf-p-accent) !important;
+				}
+			}
+
+			&:last-child {
+				flex: 0 0 28px;
+				max-width: 28px;
+			}
+		}
+
+		// The words stay for screen readers; the field's title says them on hover.
+		.refraction-control-dimension-label,
+		.refraction-control-gap-label {
+			position: absolute;
+			inset-block-start: 10px;
+			inset-inline-start: 7px;
+			width: 10px;
+			height: 10px;
+			padding: 0;
+			overflow: hidden;
+			border: 1px solid color-mix(in srgb, var(--rf-p-dim) 45%, transparent);
+			border-radius: 2px;
+			color: transparent;
+			font-size: 0;
+			pointer-events: none;
+		}
+
+		li:nth-child(1) label { border-block-start: 2px solid var(--rf-p-ink); }
+		li:nth-child(2) label { border-inline-end: 2px solid var(--rf-p-ink); }
+		li:nth-child(3) label { border-block-end: 2px solid var(--rf-p-ink); }
+		li:nth-child(4) label { border-inline-start: 2px solid var(--rf-p-ink); }
+
+		li button {
+			height: var(--rf-p-row);
+			border: 0 !important;
+			border-radius: 7px !important;
+			background: transparent !important;
+			color: var(--rf-p-dim) !important;
+
+			&:not(.unlinked) {
+				background: var(--rf-p-accent-soft) !important;
+				color: color-mix(in srgb, var(--rf-p-accent) 82%, var(--rf-p-ink)) !important;
+			}
+
+			&:hover {
+				background: var(--rf-p-field) !important;
+				color: var(--rf-p-ink) !important;
+			}
+		}
+	}
+
+	.refraction-control-type-gaps li:is(:nth-child(1), :nth-child(2)) label {
+		border-color: transparent;
+	}
+
+	.refraction-control-type-gaps li:nth-child(1) label {
+		border-inline: 2px solid var(--rf-p-ink);
+		border-block: 0;
+	}
+
+	.refraction-control-type-gaps li:nth-child(2) label {
+		border-block: 2px solid var(--rf-p-ink);
+		border-inline: 0;
+	}
+
+	// Corners: the first field is the top left one, then clockwise.
+	[class*="radius"].refraction-control-type-dimensions li {
+
+		&:nth-child(1) label { border-inline-start: 2px solid var(--rf-p-ink); border-start-start-radius: 6px; }
+		&:nth-child(2) label { border-block-start: 2px solid var(--rf-p-ink); border-start-end-radius: 6px; }
+		&:nth-child(3) label { border-inline-end: 2px solid var(--rf-p-ink); border-end-end-radius: 6px; }
+		&:nth-child(4) label { border-block-end: 2px solid var(--rf-p-ink); border-end-start-radius: 6px; }
+	}
+
+	// ----- Choices and state tabs -----
+
+	.refraction-choices {
+		@include track;
+
+		line-height: 1;
+
+		.refraction-choices-label {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			height: 100%;
+			min-width: 28px;
+			border: 0 !important;
+			border-radius: 5px !important;
+			color: var(--rf-p-dim);
+			font-size: 13px;
+
+			&:hover {
+				color: var(--rf-p-ink);
+			}
+		}
+
+		input:hover + .refraction-choices-label {
+			background: transparent;
+		}
+
+		input:is(.e-choose-placeholder, :checked) + .refraction-choices-label {
+			@include pill;
+		}
+	}
+
+	.refraction-label-block .refraction-choices {
+		width: 100%;
+
+		.refraction-choices-label {
+			flex: 1 1 28px;
+		}
+	}
+
+	.refraction-control-type-tabs:not(.refraction-hidden-control) {
+		padding-inline: var(--rf-p-pad);
+
+		&:has(> :not(.refraction-control-type-tab.refraction-hidden-control)) {
+			display: flex;
+		}
+
+		> .refraction-control-type-tab {
+			height: var(--rf-p-row);
+			margin: 0;
+			padding: 2px 0;
+			border: 1px solid var(--rf-p-field-line);
+			border-inline-width: 0;
+			border-radius: 0;
+			background: var(--rf-p-field);
+			color: var(--rf-p-dim);
+			font-weight: 500;
+			line-height: 1;
+
+			&:first-child {
+				padding-inline-start: 2px;
+				border-inline-start-width: 1px;
+				border-start-start-radius: 7px;
+				border-end-start-radius: 7px;
+			}
+
+			&:last-child {
+				padding-inline-end: 2px;
+				border-inline-end-width: 1px;
+				border-start-end-radius: 7px;
+				border-end-end-radius: 7px;
+			}
+
+			.refraction-control-content,
+			.refraction-panel-tab-heading {
+				height: 100%;
+				justify-content: center;
+			}
+
+			.refraction-panel-tab-heading {
+				display: flex;
+				align-items: center;
+				border-radius: 5px;
+			}
+
+			&:hover {
+				color: var(--rf-p-ink);
+			}
+
+			&.e-tab-active .refraction-panel-tab-heading {
+				@include pill;
+
+				font-weight: 600;
+			}
+		}
+	}
+
+	.refraction-visual-choice-element-image {
+
+		label {
+			border: 2px solid transparent;
+			border-radius: 8px;
+			background: var(--rf-p-field) !important;
+		}
+
+		input:not(:checked) + label {
+			opacity: 0.75;
+		}
+
+		input:checked + label {
+			border-color: var(--rf-p-accent);
+		}
+	}
+
+	// ----- On / off -----
+
+	.refraction-control-type-switcher .refraction-switch {
+		width: 34px;
+		height: 20px;
+		background: transparent;
+
+		.refraction-switch-label {
+			background: color-mix(in srgb, var(--rf-p-dim) 45%, var(--rf-p-field));
+
+			&::before,
+			&::after {
+				display: none;
+			}
+		}
+
+		.refraction-switch-handle {
+			inset-block-start: 2px;
+			inset-inline-start: 2px;
+			width: 16px;
+			height: 16px;
+			background: #fff;
+			box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+		}
+
+		.refraction-switch-input:checked {
+
+			~ .refraction-switch-label {
+				background: var(--rf-p-accent);
+			}
+
+			~ .refraction-switch-handle {
+				inset-inline: 16px auto;
+				background: var(--rf-p-accent-ink);
+			}
+		}
+	}
+
+	// ----- Colours: a swatch, what it is, and the site colours -----
+
+	.refraction-control-type-color:not(.refraction-control-dynamic-value) .refraction-control-input-wrapper {
+		position: relative;
+		width: var(--rf-p-col);
+		max-width: none;
+
+		.pickr {
+			position: relative;
+			order: 1;
+			flex: 1 1 auto;
+			width: auto;
+			min-width: 0;
+
+			@include field;
+
+			padding: 0;
+
+			.pcr-button {
+				display: block;
+				width: 100%;
+				height: 100%;
+				background-color: transparent;
+				border-radius: 6px;
+
+				&::before,
+				&::after {
+					top: 50%;
+					left: 7px;
+					width: 16px;
+					height: 16px;
+					border-radius: 4px;
+					transform: translateY(-50%);
+				}
+
+				&::after {
+					box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rf-p-ink) 22%, transparent);
+				}
+			}
+		}
+
+		.e-global__popover-toggle {
+			order: 2;
+		}
+
+		// The colour in words (panel.js writes data-rf-val): its hex value or the site colour's name.
+		&[data-rf-val]::before {
+			content: attr(data-rf-val);
+			position: absolute;
+			z-index: 1;
+			inset-inline: 30px 32px;
+			top: 50%;
+			transform: translateY(-50%);
+			color: var(--rf-p-ink);
+			font-size: 12px;
+			line-height: 1.3;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			pointer-events: none;
+		}
+
+		&[data-rf-empty]::before {
+			color: var(--rf-p-dim);
+		}
+	}
+
+	.refraction-control-type-color.e-control-global:not(.refraction-control-dynamic-value) .pickr {
+		border-start-end-radius: 0;
+		border-end-end-radius: 0;
+		border-inline-end: 0;
+	}
+
+	.refraction-control-type-color.e-control-color--no-value .pcr-button {
+		background: linear-gradient(135deg, transparent 46%, #ff3030 47%, #ff3030 53%, transparent 54%) 7px 50% / 16px 16px no-repeat;
+	}
+
+	// The shadow's own colour: only a swatch.
+	.refraction-shadow-box .pickr {
+		width: 30px;
+		height: var(--rf-p-row);
+		border: 1px solid var(--rf-p-field-line);
+		border-radius: 7px;
+		background: var(--rf-p-field);
+	}
+
+	// ----- Fonts, shadows, strokes: what is set, then the pencil that opens it -----
+
+	.refraction-control-type-popover_toggle .refraction-control-input-wrapper {
+		width: var(--rf-p-col);
+		max-width: none;
+		margin-inline-start: auto;
+		align-items: stretch;
+
+		.refraction-control-popover-toggle-toggle-label {
+			@include field;
+
+			order: 1;
+			flex: 1 1 auto;
+			width: auto;
+			min-width: 0;
+			gap: 6px;
+			padding-inline: 9px;
+			justify-content: space-between;
+			color: var(--rf-p-dim);
+			font-size: 12px;
+
+			&::before {
+				content: attr(data-rf-val);
+				flex: 1;
+				min-width: 0;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+				text-align: start;
+			}
+
+			&[data-rf-set]::before {
+				color: var(--rf-p-ink);
+			}
+		}
+
+		.refraction-control-popover-toggle-reset-label {
+			order: 0;
+			display: flex;
+			align-items: center;
+			margin-inline-end: 6px;
+			color: var(--rf-p-dim);
+		}
+
+		input:not(:checked) ~ .refraction-control-popover-toggle-reset-label {
+			display: none;
+		}
+
+		.e-global__popover-toggle {
+			order: 2;
+		}
+	}
+
+	.refraction-control-type-popover_toggle.e-control-global .refraction-control-popover-toggle-toggle-label {
+		border-start-start-radius: 7px;
+		border-end-start-radius: 7px;
+		border-start-end-radius: 0;
+		border-end-end-radius: 0;
+		border-inline-end: 0;
+	}
+
+	.e-global__popover-toggle {
+		width: 30px;
+		height: var(--rf-p-row);
+		flex: none;
+		border: 1px solid var(--rf-p-field-line);
+		border-inline-start: 0;
+		border-radius: 0 7px 7px 0;
+		background: var(--rf-p-field);
+		color: var(--rf-p-dim);
+
+		&:dir(rtl) {
+			border-radius: 7px 0 0 7px;
+		}
+
+		&:hover {
+			background: var(--rf-p-field-hover);
+			color: var(--rf-p-ink);
+		}
+
+		&--active {
+			background: var(--rf-p-field);
+			color: var(--rf-p-accent);
+		}
+	}
+
+	// ----- Pop-up cards -----
+
+	.refraction-controls-popover {
+		inset-inline: 10px;
+		width: auto;
+		margin: 0 0 8px;
+		padding-block: 14px 6px;
+		border: 1px solid var(--rf-p-line);
+		border-radius: 12px;
+		background: var(--rf-p-bg);
+
+		&::before {
+			display: none;
+		}
+
+		.refraction-control {
+			padding-inline: 14px;
+		}
+	}
+
+	.refraction-control.rf-group-in + .refraction-controls-popover {
+		margin-inline: 0;
+	}
+
+	.e-controls-popover--typography,
+	.refraction-controls-popover:has(> .e-group-control-header) {
+		padding-block-start: 0;
+	}
+
+	.e-group-control-header {
+		margin-block-end: 10px;
+		padding: 10px 10px 10px 14px;
+		border-block-end: 1px solid var(--rf-p-line);
+		box-shadow: none;
+		font-weight: 600;
+	}
+
+	.e-control-tool {
+		border-radius: 6px;
+		background: transparent;
+		color: var(--rf-p-dim);
+
+		&:hover {
+			background: var(--rf-p-field);
+			color: var(--rf-p-ink);
+		}
+	}
+
+	.refraction-shadow-box .refraction-shadow-slider {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-block-start: 8px;
+
+		.refraction-control-title {
+			flex: 1;
+			margin: 0;
+		}
+
+		.refraction-control-input-wrapper {
+			flex: 0 0 var(--rf-p-col);
+		}
+
+		.refraction-slider-input {
+			width: 52px;
+		}
+	}
+
+	// ----- Pictures and icons -----
+
+	.refraction-control-media {
+
+		.refraction-control-media__content,
+		.refraction-control-media-area {
+			border: 0;
+			border-radius: 9px;
+		}
+
+		.refraction-control-media-area {
+			overflow: hidden;
+			background-color: var(--rf-p-field);
+			background-image: none;
+		}
+
+		.refraction-control-media__preview,
+		.refraction-control-media__content__upload-button {
+			background-color: var(--rf-p-field);
+		}
+
+		.rficon-plus-circle {
+			color: var(--rf-p-dim);
+		}
+	}
+
+	.refraction-control-type-icons .refraction-control-media__preview {
+		background-color: transparent;
+		color: var(--rf-p-ink);
+
+		i {
+			font-size: 34px;
+		}
+
+		svg {
+			height: 50%;
+			fill: currentColor;
+		}
+	}
+
+	.refraction-control-type-gallery .refraction-control-media__content {
+		border: 0;
+		border-radius: 9px;
+		background: var(--rf-p-field);
+	}
+
+	// ----- Lists of items -----
+
+	.refraction-repeater-fields {
+		margin: 4px 0;
+	}
+
+	.refraction-repeater-fields-wrapper {
+		margin-block-start: 6px;
+	}
+
+	.refraction-repeater-row-tools {
+		border: 1px solid var(--rf-p-field-line);
+		border-radius: 8px;
+		background: var(--rf-p-field);
+		overflow: hidden;
+
+		> button {
+			height: 34px;
+			color: var(--rf-p-dim);
+
+			&:hover,
+			&:focus-visible {
+				background: var(--rf-p-field-hover);
+				color: var(--rf-p-ink);
+			}
+		}
+
+		.refraction-repeater-row-item-title {
+			color: var(--rf-p-ink);
+			font-weight: 500;
+		}
+
+		.refraction-repeater-row-tool {
+			width: 30px;
+			border: 0;
+			font-size: 13px;
+		}
+
+		.refraction-repeater-row-handle-sortable {
+			border: 0;
+		}
+	}
+
+	.refraction-repeater-fields:has(> .refraction-repeater-row-controls.editable) .refraction-repeater-row-tools {
+		border-end-start-radius: 0;
+		border-end-end-radius: 0;
+	}
+
+	.refraction-repeater-row-controls {
+		padding-block-start: 12px;
+		border: 1px solid var(--rf-p-line);
+		border-block-start: 0;
+		border-radius: 0 0 8px 8px;
+	}
+
+	.refraction-control-type-repeater .refraction-control:not(.refraction-control-type-tab) {
+		padding-inline: 10px;
+	}
+
+	.refraction-control-type-repeater .refraction-button-wrapper {
+		padding-block-start: 4px;
+	}
+
+	.refraction-repeater-add {
+		width: 100%;
+		height: var(--rf-p-row);
+		border: 1px dashed color-mix(in srgb, var(--rf-p-dim) 55%, transparent);
+		background: transparent;
+		color: var(--rf-p-ink);
+
+		&:hover {
+			border: 1px dashed var(--rf-p-accent);
+			background: var(--rf-p-accent-soft);
+			color: var(--rf-p-ink);
+		}
+	}
+
+	.refraction-button {
+		min-height: var(--rf-p-row);
+		border-radius: 7px;
+	}
+
+	.refraction-panel-alert,
+	.refraction-control-notice {
+		border: 0;
+		border-radius: 9px;
+		padding: 10px 12px;
+		background: var(--rf-p-accent-soft);
+		color: var(--rf-p-ink);
+		font-size: 12px;
+		font-style: normal;
+		font-weight: 400;
+		line-height: 1.45;
+
+		* {
+			font-style: normal;
+		}
+	}
+
+	:is(.refraction-panel-alert, .refraction-control-notice):is([class*="-warning"], [class*="-danger"]) {
+		background: color-mix(in srgb, var(--rf-p-bad) 12%, var(--rf-p-bg));
+	}
+
+	// ----- Groups inside a long section -----
+
+	.rf-section-groups.rf-grp {
+		margin: 0 var(--rf-p-pad) 6px;
+		padding: 0;
+
+		&.is-open {
+			margin-block-end: 0;
+		}
+
+		.rf-grp__head {
+			min-height: 36px;
+			padding: 6px 11px;
+			border: 1px solid var(--rf-p-line);
+			border-radius: 9px;
+			color: var(--rf-p-ink);
+			font-size: 12.5px;
+
+			&:hover {
+				background: var(--rf-p-field);
+			}
+
+			&:focus-visible {
+				outline-color: var(--rf-p-accent);
+			}
+		}
+
+		&.is-open .rf-grp__head {
+			border-block-end-color: transparent;
+			border-radius: 9px 9px 0 0;
+			background: transparent;
+			box-shadow: none;
+		}
+
+		.rf-grp__caret {
+			order: 3;
+			width: 6px;
+			height: 6px;
+			border: solid var(--rf-p-dim);
+			border-width: 0 1.5px 1.5px 0;
+			opacity: 1;
+			transform: translateY(-2px) rotate(45deg);
+		}
+
+		&.is-open .rf-grp__caret {
+			transform: translateY(2px) rotate(225deg);
+		}
+
+		.rf-grp__count {
+			background: var(--rf-p-accent-soft);
+			color: color-mix(in srgb, var(--rf-p-accent) 82%, var(--rf-p-ink));
+			font-size: 11px;
+		}
+	}
+
+	.refraction-control.rf-group-in {
+		margin-inline: var(--rf-p-pad);
+		padding-inline: 11px;
+		border-color: var(--rf-p-line);
+		background: transparent;
+
+		&.rf-group-end {
+			border-color: var(--rf-p-line);
+			border-end-start-radius: 9px;
+			border-end-end-radius: 9px;
+		}
+	}
+
+	.rf-section-groups + .refraction-control.rf-group-in {
+		padding-block-start: 4px;
+	}
+
+	// The state tabs' own parts carry the group's class too: only their holder is framed.
+	.refraction-control-type-tabs > .refraction-control.rf-group-in {
+		margin: 0;
+		padding-inline: 0;
+	}
+
+	.refraction-control-type-heading.rf-panel-category .refraction-control-title {
+		color: var(--rf-p-ink);
+		font-size: 12.5px;
+	}
+}
+
+// ---------- Lists that open outside the panel ----------
+
+body.rf-er {
+
+	.e-global__popover-container,
+	.pcr-app,
+	.refraction-tags-list,
+	.refraction-tag-settings-popup,
+	.refraction-autocomplete-menu,
+	.select2-dropdown {
+		border: 1px solid var(--rf-p-line);
+		border-radius: 12px;
+		background-color: var(--rf-p-bg);
+		box-shadow: var(--rf-p-shadow);
+		color: var(--rf-p-ink);
+	}
+
+	.select2-dropdown,
+	.refraction-autocomplete-menu {
+		border-radius: 9px;
+		overflow: hidden;
+	}
+
+	.refraction-color-picker__header {
+		box-shadow: none;
+		padding: 12px 14px 0;
+	}
+
+	.pcr-app .pcr-interaction input.pcr-result,
+	.select2-search--dropdown .select2-search__field {
+		border: 1px solid var(--rf-p-field-line);
+		border-radius: 7px;
+		background: var(--rf-p-field);
+		color: var(--rf-p-ink);
+	}
+
+	.select2-container.select2-container--default .select2-results__option {
+		padding: 7px 10px;
+
+		&[aria-selected="true"] {
+			background: var(--rf-p-accent-soft);
+			color: var(--rf-p-ink);
+		}
+
+		&--highlighted[aria-selected] {
+			background: var(--rf-p-field-hover);
+			color: var(--rf-p-ink);
+		}
+	}
+
+	.refraction-tags-list__item {
+		font-size: 12px;
+	}
+}
+
+// ---------- Add panel, Site Settings ----------
+
+body.rf-er #refraction-panel {
+
+	#refraction-panel-elements-search-area {
+		padding: 10px var(--rf-p-pad) 8px;
+		background: var(--rf-p-bg);
+	}
+
+	#refraction-panel-elements-search-input {
+		@include field;
+
+		height: 34px;
+		padding-block: 0;
+		font-size: 13px;
+		font-style: normal;
+
+		&:focus {
+			@include field-focus;
+		}
+
+		&::placeholder {
+			color: var(--rf-p-dim);
+			opacity: 1;
+		}
+
+		+ i {
+			color: var(--rf-p-dim);
+		}
+	}
+
+	.refraction-panel-category-items {
+		padding-block-end: 14px;
+	}
+
+	.refraction-panel-menu-group + .refraction-panel-menu-group {
+		margin-block-start: 18px;
+	}
+
+	.refraction-panel-menu-group-title {
+		margin-block-end: 8px;
+	}
+
+	.refraction-element {
+		border: 1px solid var(--rf-p-field-line);
+		border-radius: 9px;
+		background: var(--rf-p-field);
+		color: var(--rf-p-ink);
+
+		&:hover,
+		&:focus-visible {
+			border-color: var(--rf-p-accent);
+			background: var(--rf-p-bg);
+			box-shadow: none;
+		}
+	}
+
+	.refraction-responsive-panel {
+		padding-inline: var(--rf-p-pad);
+		padding-block-end: 12px;
+	}
+
+	.refraction-kit-edit-hint {
+		margin: 0 !important;
+	}
+
+	// Site Settings' Save Changes strip: React draws it white in every theme.
+	#refraction-panel-inner > .MuiPaper-root {
+		padding: 12px var(--rf-p-pad);
+		border-block-start: 1px solid var(--rf-p-line);
+		border-radius: 0;
+		background: var(--rf-p-bg);
+		box-shadow: none;
+
+		.MuiButton-root {
+			min-height: 36px;
+			border-radius: 8px;
+			background: var(--rf-p-accent);
+			color: var(--rf-p-accent-ink);
+
+			&:hover {
+				background: var(--e-a-btn-bg-primary-hover);
+			}
+
+			&.Mui-disabled {
+				background: var(--rf-p-field);
+				color: var(--rf-p-dim);
+			}
+		}
+	}
+
+	#refraction-panel-page-menu {
+		padding: 8px var(--rf-p-pad) 24px;
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+
+	.refraction-panel-menu-items {
+		margin: 8px 0 4px;
+		border: 0;
+		border-radius: 10px;
+		background: var(--rf-p-field);
+	}
+
+	.refraction-panel-menu-item {
+		color: var(--rf-p-ink);
+		font-size: 12.5px;
+
+		&:not(:last-child) {
+			border-block-end-color: var(--rf-p-line);
+		}
+
+		&:hover,
+		&:focus-visible {
+			background: var(--rf-p-field-hover);
+		}
+	}
+
+	.refraction-panel-menu-item-icon {
+		color: var(--rf-p-dim);
+		font-size: 17px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	body.rf-er #refraction-panel :is(.refraction-panel-heading-toggle i, .rf-grp__caret, input, select, .refraction-panel-navigation-tab) {
+		transition: none;
+	}
+}
+
+// ---------- Small order and wording fixes ----------
+
+body.rf-er {
+
+	// Widgets that get their Style tab late (HTML) still show it before Advanced.
+	#refraction-panel .refraction-panel-navigation .refraction-tab-control-style {
+		order: 1;
+	}
+
+	#refraction-panel .refraction-panel-navigation .refraction-tab-control-advanced {
+		order: 2;
+	}
+
+	#refraction-panel .refraction-repeater-row-item-title {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	#refraction-navigator__header__title {
+		font-size: 15px;
+		font-weight: 600;
+		text-align: start;
+	}
+}
+
+// ---------- The text editor and the code box ----------
+
+body.rf-er #refraction-panel {
+
+	.refraction-control-type-wysiwyg {
+
+		.mce-panel,
+		.mce-container,
+		.mce-container-body,
+		.mce-statusbar,
+		.mce-tinymce {
+			border-color: var(--rf-p-line);
+			background-color: transparent;
+		}
+
+		.mce-toolbar-grp,
+		.quicktags-toolbar {
+			border-color: var(--rf-p-line);
+			background-color: var(--rf-p-field);
+		}
+
+		.mce-toolbar .mce-btn-group .mce-btn.mce-listbox {
+			border: 0;
+			border-radius: 6px;
+			background-color: var(--rf-p-bg);
+		}
+
+		.mce-caret {
+			border-block-start-color: var(--rf-p-dim);
+		}
+
+		.mce-path,
+		.mce-path-item,
+		.mce-statusbar .mce-ico {
+			color: var(--rf-p-dim);
+		}
+	}
+
+	.refraction-code-editor {
+		border: 0;
+		border-radius: 8px;
+	}
+
+	.ace-merbivore-soft,
+	.ace-merbivore-soft .ace_gutter {
+		background-color: var(--rf-p-field);
+		color: var(--rf-p-ink);
+	}
+
+	.ace-merbivore-soft .ace_gutter {
+		color: var(--rf-p-dim);
+	}
+}

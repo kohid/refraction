@@ -71,14 +71,42 @@ export function isChanged( settings, control ) {
 	return canon( settings.get( control.name ) ) !== canon( control.default );
 }
 
+// The site's colours and fonts by name, asked for once and again when a new one is met; `redraw` runs when they come.
+let siteStyles = null;
+let asking = false;
+let redraw = () => {};
+
+export function onSiteStyles( fn ) {
+	redraw = fn;
+}
+
+function siteStyle( id ) {
+	const found = siteStyles?.colors?.[ id ] || siteStyles?.typography?.[ id ];
+
+	if ( ! found && ! asking ) {
+		asking = true;
+		Promise.resolve( $e.data.get( 'globals/index', {}, { refresh: !! siteStyles } ) ).then( ( result ) => {
+			siteStyles = result?.data || {};
+			redraw();
+		}, () => {} );
+		// One that is really gone is not asked for again on every redraw.
+		setTimeout( () => {
+			asking = false;
+		}, 30000 );
+	}
+
+	return found;
+}
+
 // A Site Settings colour or font by its id ("globals/colors?id=primary" => "Primary").
 export function globalTitle( ref ) {
 	const id = ( String( ref ).split( 'id=' )[ 1 ] || '' );
 	const kit = refraction.documents.get( refraction.config.kit_id );
 	const settings = kit?.container?.settings;
 
+	// The site's own settings are only loaded once Site Settings has been opened.
 	if ( ! settings ) {
-		return __( 'Site setting', 'refraction' );
+		return siteStyle( id )?.title || __( 'Site setting', 'refraction' );
 	}
 
 	const lists = [ 'system_colors', 'custom_colors', 'system_typography', 'custom_typography' ];

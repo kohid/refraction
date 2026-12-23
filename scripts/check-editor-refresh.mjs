@@ -323,13 +323,14 @@ async function main() {
 			colour: getComputedStyle( document.documentElement ).getPropertyValue( '--rf-er-c-mobile' ).trim(),
 			title: getComputedStyle( document.querySelector( '.refraction-control-align_mobile .refraction-control-title' ) || document.body ).color,
 			tab: document.querySelector( '.rf-er-size.is-on' )?.textContent.trim(),
-			railColour: getComputedStyle( document.querySelector( '.rf-er-size.is-on' ) ).backgroundColor,
+			railColour: getComputedStyle( document.querySelector( '.rf-er-size.is-on' ), '::before' ).backgroundColor,
+			plain: getComputedStyle( document.querySelector( '.refraction-control-html_tag .refraction-control-title, .refraction-control-header_size .refraction-control-title' ) || document.body ).color,
 			labelIcon: !! document.querySelector( '.rf-er-frame-label i.rficon-device-mobile' ),
 			settingIcon: !! document.querySelector( '.refraction-control-align_mobile .rf-er-dots i.rficon-device-mobile' ),
 		} ) );
 		check( 'sizes', 'on 768 px the frame label and the setting show the phone icon', small.labelIcon && small.settingIcon, JSON.stringify( small ) );
 		check( 'sizes', 'picking 768 px edits Mobile; the frame label says 481 to 768 px', 'mobile' === small.mode && /481 to 768 px/.test( small.label || '' ), JSON.stringify( small ) );
-		check( 'sizes', 'the frame, the rail\'s size and the setting being changed wear Mobile\'s colour', small.outline === small.title && small.outline === small.railColour && '768' === small.tab && '' !== small.colour, JSON.stringify( small ) );
+		check( 'sizes', 'the frame and the rail\'s size wear Mobile\'s colour, and the setting being changed is tinted with it', small.title !== small.plain && small.outline === small.railColour && '768' === small.tab && '' !== small.colour, JSON.stringify( small ) );
 		check( 'sizes', 'the label gives Mobile\'s width', /· 768 px/.test( small.label || '' ), small.label );
 		await p.screenshot( { path: join( SHOTS, '4-mobile.png' ) } );
 

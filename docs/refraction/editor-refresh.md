@@ -21,17 +21,35 @@ Released in `0.186.0` on `main`, after six test builds on the branch `claude/edi
 | Rail | `chrome.js drawRail()` | A dark icon rail on the left, full height: the logo menu, Add, Structure, Site Settings, Page settings, Templates, History, Search, Ask Claude (when present); the screen-size button; Preview, Publish, save options. Tooltips on hover and focus. |
 | Publish at work | `publishing.js` | (0.198.0) While a save runs a line goes round the button, its arrow keeps leaving upwards and a note beside it says "Publishing…" ("Submitting…", "Saving draft…"); then green with a tick, "Published"; a refused save turns it red, "Not saved". It hooks `document/save/save` (before, after, catch), so Ctrl + S, the save options and Site Settings show it too; the timed autosave stays quiet. animejs (`refraction-anime`, registered here because the editor page does not run `Frontend::register_scripts()`); reduced motion keeps the colours, icons and note only. |
 | Breadcrumb | `chrome.js drawCrumbs()` | Page › parents › selected element under the canvas; click a step to select it. |
-| Panel skin | `editor.scss` | Segmented Content / Style / Advanced tabs, each with a count of changed settings. |
+| Panel look | `_panel-look.scss` | (0.204.0) See "The panel's look" below. Segmented Content / Style / Advanced tabs, each with a count of changed settings. |
 | Find a setting | `panel.js drawFinder()` | A search box under the tabs ("/" focuses it). Lists matching settings with their tab and section; Enter opens the tab and section, scrolls to the setting and flashes it. |
 | Section summaries | `panel.js summary()` | A closed section says what is set in it ("46 px, Start") and carries a dot when something in it changed. |
-| Groups in a section | core `regions/panel/pages/editor.js groupSection()`, `_controls.scss` | (0.186.0-ui.3, for every editor) A long section's groups (General, Play / Pause, Count...) are framed boxes: a filled caret before the name (the old chevron at the far right read as a link to another page), an "N set" count of the group's changed settings, and the open group's settings inside its frame on a tint. One group open at a time; the count follows changes. A section registered with `'groups' => false` stays one plain list, its headings shown as headings: Advanced > Layout of widgets and containers (0.198.0, owner's request). |
+| Groups in a section | core `regions/panel/pages/editor.js groupSection()`, `_controls.scss` | (0.186.0-ui.3, for every editor) A long section's groups (General, Play / Pause, Count...) are framed boxes: a thin arrow at the right end, as on the sections (0.204.0; before it a filled caret stood before the name), an "N set" count of the group's changed settings, and the open group's settings inside its frame. One group open at a time; the count follows changes. A section registered with `'groups' => false` stays one plain list, its headings shown as headings: Advanced > Layout of widgets and containers (0.198.0, owner's request). |
 | Changed mark | `panel.js drawControls()` | A changed setting's title carries a mark. |
-| Responsive device icon | `panel.js drawDots()` | Responsive settings show the device icon of the size being edited (Desktop, Laptop, Tablet, Phone; `devices.js iconOf()`), darker when that size has its own value, instead of the core device buttons. Coloured dots were replaced by the icons at the owner's say in 0.196.0. Click for the sizes popover: every size with its device icon, its value or "from Desktop", a reset per size; clicking a row switches to that size. The canvas frame label shows the icon too. When not on Desktop, titles take the size's colour. |
+| Responsive device icon | `panel.js drawDots()` | Responsive settings show the device icon of the size being edited (Desktop, Laptop, Tablet, Phone; `devices.js iconOf()`), darker when that size has its own value, instead of the core device buttons. Coloured dots were replaced by the icons at the owner's say in 0.196.0. Click for the sizes popover: every size with its device icon, its value or "from Desktop", a reset per size; clicking a row switches to that size. The canvas frame label shows the icon too. When not on Desktop, titles are tinted with the size's colour (mixed with the text colour, so they stay readable in every theme). |
 | Advanced effects | `panel.js drawFxHead()` | On Advanced, unused closed sections wait as two-across chips under "Add an effect", below the sections in use. |
 | One search (Ctrl/Cmd K) | `palette.js` | Add a widget (after the selected one, inside a selected container, or in a new container), jump to a setting of the selected element, or run a command. Also works with focus in the canvas. |
 | Structure | `dock.js`, `index.js`, `editor.scss` | Structure opens at the right edge in the panel's place, full height. Any way of opening Structure puts it there. |
 | Site Settings menu | `chrome.js drawSiteMenu()` | Global Colors shows the swatches, Global Fonts shows "Aa" samples; group titles in sentence case. |
 | Panel beside | `editor-preferences/model.php`, `dock.js` | `panel_position` defaults to "beside"; with the module on the panel is always beside the page. |
+
+## The panel's look (0.204.0)
+
+Asked for by the owner: different from Elementor, easier to read, and right in every Refraction theme.
+
+- **One layer of colours, `--rf-p-*`** (ground, ink, dim, line, field, pill, accent, rail, ok, bad...). Automatic's values are
+  in `theme-light.scss` / `theme-dark.scss`; the five themes' values come from their own `--rf-*` in `ui-theme-bridge.css`.
+  `_panel-look.scss` derives every editor variable (`--e-a-*`) from them, so all seven looks share one mapping. **Never
+  write a colour in the editor's stylesheets: use a `--rf-p-*` one.**
+- **Rows**: name at the left, field at the right in one column (`--rf-p-col`), 30 px high (`--rf-p-row`), 16 px from the
+  edges (`--rf-p-pad`). Long fields (text, link, media, lists) stand under their name.
+- **Fields** are filled, without a border; the unit is inside the number. Four-sided settings show a small picture of
+  the side in each field, with the side's name as its `title`.
+- **Values in words**: `panel.js drawValue()` writes `data-rf-val` on colour, typography, shadow, stroke and filter
+  fields. A site colour or font shows its own name (`values.js siteStyle()`, asked for once).
+- **Choices and state tabs** are a track with the chosen one raised; Contrast uses black on white with real borders.
+- **Text editor and code box**: the code box picks its dark colours by the panel's real background (`controls/code.js`).
+- Width 320 px from 1200 px wide screens up, 280 px below.
 
 ## Not built yet
 
@@ -39,6 +57,11 @@ Released in `0.186.0` on `main`, after six test builds on the branch `claude/edi
 - On/off switches on the effect chips.
 
 ## Check
+
+`node scripts/check-panel-design.mjs --site DIR --port N [--themes a,b] [--only scene,scene] [--shots DIR]` opens 20 parts of
+the editor in each look and measures every visible word (4.5 : 1) and icon (3 : 1) against what is really behind it, that
+Publish wears the theme's colour, that no number is cut off and that the panel stands at the right. Run it after any
+change to the editor's styles; split the themes over several test sites to finish sooner.
 
 `node scripts/check-editor-refresh.mjs --site DIR --port N [--shots DIR]` makes a page with a container, a heading
 (responsive alignment and size, a margin) and a text block, then checks every part above in the browser at 1440 px

@@ -13,7 +13,7 @@ export default class PanelMenu extends MenuPageView {
 			this.$el.prepend( jQuery( '<div>', {
 				class: 'refraction-kit-edit-hint refraction-panel-alert refraction-panel-alert-info',
 				css: { margin: '15px 15px 0' },
-				text: __( 'Click anything on the page to go back to editing it. To see the page as visitors do, use Preview (the eye in the top bar).', 'refraction' ),
+				text: __( 'Click anything on the page to go back to editing it. To see the page as visitors do, use Preview (the eye at the left).', 'refraction' ),
 			} ) );
 		}
 	}

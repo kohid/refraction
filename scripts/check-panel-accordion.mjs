@@ -151,8 +151,8 @@ async function main() {
 		check( 'panel', 'opening Colors closes General and shows its settings right under its header', heads.filter( ( h ) => h.open ).map( ( h ) => h.label ).join() === 'Colors' && colourPlace.below && colourPlace.visible, JSON.stringify( { heads, colourPlace } ) );
 		check( 'panel', 'Colour 1 has the globe to pick a Global Color, like every other colour', colourPlace.globe, JSON.stringify( colourPlace ) );
 
-		// 0.186.0-ui.3: each group is a framed box, a caret before its name (no chevron at the far right, which read
-		// as a link), a count of its changed settings, and the open group's settings inside its frame.
+		// Each group is a framed box: its name, a thin arrow at the far right that turns when it opens (0.204.0, as on
+		// the sections), a count of its changed settings, and the open group's settings inside its frame.
 		const frame3 = await a.evaluate( () => {
 			const head = [ ...document.querySelectorAll( '.rf-section-groups.rf-grp' ) ].find( ( h ) => 'Colors' === h.querySelector( '.rf-grp__label' )?.textContent.trim() );
 			const btn = head?.querySelector( '.rf-grp__head' );
@@ -164,17 +164,16 @@ async function main() {
 			const c1 = document.querySelector( '.refraction-control-rf_fs_color_1' )?.getBoundingClientRect();
 			const cs = btn ? getComputedStyle( btn ) : null;
 			return {
-				caretFirst: !! ( caret && label && caret.right <= label.left ),
+				caretLast: !! ( caret && label && hb && caret.left >= label.right && hb.right - caret.right < 24 ),
 				framed: !! cs && '0px' !== cs.borderTopWidth && 'none' !== cs.borderTopStyle,
 				noChevron: ! head?.querySelector( '.rf-acc__chevron' ),
 				inFrame: !! ( c1 && hb && c1.left >= hb.left - 1 && c1.right <= hb.right + 1 ),
 				oneEnd: 1 === ends.length && inside[ inside.length - 1 ] === ends[ 0 ],
-				tinted: inside[ 0 ] ? 'rgba(0, 0, 0, 0)' !== getComputedStyle( inside[ 0 ] ).backgroundColor : false,
 				count: head?.querySelector( '.rf-grp__count' )?.textContent.trim() || '',
 			};
 		} );
-		check( 'panel', 'groups: framed box, caret before the name, no far-right chevron', frame3.caretFirst && frame3.framed && frame3.noChevron, JSON.stringify( frame3 ) );
-		check( 'panel', 'groups: the open group\'s settings sit inside its frame on a tint, closed off at the last one', frame3.inFrame && frame3.oneEnd && frame3.tinted, JSON.stringify( frame3 ) );
+		check( 'panel', 'groups: framed box, one arrow, at the right end', frame3.caretLast && frame3.framed && frame3.noChevron, JSON.stringify( frame3 ) );
+		check( 'panel', 'groups: the open group\'s settings sit inside its frame, closed off at the last one', frame3.inFrame && frame3.oneEnd, JSON.stringify( frame3 ) );
 		check( 'panel', 'groups: Colors counts its changed settings (the global colour)', /^\d+ set$/.test( frame3.count ), JSON.stringify( frame3 ) );
 		const before3 = parseInt( frame3.count, 10 ) || 0;
 		await a.evaluate( () => { const c = refraction.getContainer( 'fs' ); $e.run( 'document/elements/settings', { container: c, settings: { rf_fs_opacity: { unit: 'px', size: 0.3, sizes: [] } } } ); } );

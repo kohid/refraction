@@ -108,7 +108,7 @@ class Control_Dimensions extends Control_Base_Units {
 					foreach ( $this->get_dimensions() as $dimension_key => $dimension_title ) :
 						?>
 						<li class="refraction-control-<?php echo esc_attr( $class_name ); ?>">
-							<input id="<?php $this->print_control_uid( $dimension_key ); ?>" type="text" data-setting="<?php
+							<input id="<?php $this->print_control_uid( $dimension_key ); ?>" type="text" title="<?php echo esc_attr( $dimension_title ); ?>" data-setting="<?php
 								// PHPCS - the variable $dimension_key is a plain text.
 								echo $dimension_key; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 							?>" placeholder="<#

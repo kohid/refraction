@@ -91,6 +91,31 @@
 	--e-a-dark-color-txt:		#{$e-gray-300};
 	--e-a-dark-color-txt-hover:	#{$e-gray-100};
 
+	//Edit Mode's own look (modules/editor-refresh): the panel, its fields, the rail and Publish
+	--rf-p-bg: #1d1f23;
+	--rf-p-ink: #eef0f3;
+	--rf-p-dim: #a6adb8;
+	--rf-p-line: #32363d;
+	--rf-p-field: #2a2d33;
+	--rf-p-field-hover: #343841;
+	--rf-p-field-line: transparent;
+	--rf-p-pill: #474d58;
+	--rf-p-pill-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+	--rf-p-accent: #86abff;
+	--rf-p-accent-ink: #0d1526;
+	--rf-p-accent-soft: #2a3650;
+	--rf-p-chrome: #15171a;
+	--rf-p-chrome-ink: #c6cbd4;
+	--rf-p-chrome-strong: #ffffff;
+	--rf-p-chrome-line: #2a2d33;
+	--rf-p-tip: #eef0f3;
+	--rf-p-tip-ink: #1c1f26;
+	--rf-p-ok: #55d98d;
+	--rf-p-bad: #ff8078;
+	--rf-p-status-ink: #0c1410;
+	--rf-p-canvas: #101114;
+	--rf-p-shadow: 0 1px 3px rgba(0, 0, 0, 0.5), 0 14px 40px rgba(0, 0, 0, 0.6);
+
 	//Fonts
 	--e-a-font-family:			#{$admin-font-family};
 

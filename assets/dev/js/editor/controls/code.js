@@ -18,8 +18,9 @@ ControlCodeEditorItemView = ControlBaseDataView.extend( {
 		}
 
 		const langTools = ace.require( 'ace/ext/language_tools' ),
-			uiTheme = refraction.settings.editorPreferences.model.get( 'ui_theme' ),
-			userPrefersDark = matchMedia( '(prefers-color-scheme: dark)' ).matches;
+			// The panel's own background says whether it is dark: Display mode alone knows nothing of the Refraction themes.
+			ground = getComputedStyle( refraction.panel.el ).backgroundColor.match( /[\d.]+/g )?.map( Number ) || [ 255, 255, 255 ],
+			isDark = ( ground[ 0 ] * 0.3 ) + ( ground[ 1 ] * 0.59 ) + ( ground[ 2 ] * 0.11 ) < 128;
 
 		self.editor = ace.edit( this.ui.editor[ 0 ] );
 
@@ -36,7 +37,7 @@ ControlCodeEditorItemView = ControlBaseDataView.extend( {
 			enableLiveAutocompletion: true,
 		} );
 
-		if ( 'dark' === uiTheme || ( 'auto' === uiTheme && userPrefersDark ) ) {
+		if ( isDark ) {
 			self.editor.setTheme( 'ace/theme/merbivore_soft' );
 		}
 

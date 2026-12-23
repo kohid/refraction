@@ -30,6 +30,10 @@ A per-user theme for Refraction's own interface: its wp-admin screens and the ed
 - Ajax `refraction_save_ui_theme`: nonce `refraction_ui_theme`, capability `edit_posts`; `scope=site` needs `manage_options`; unknown values give 400; config reaches the script through a localized object (no inline script).
 - The WordPress admin menu, toolbar and other plugins' pages are not touched. The content area background of Refraction pages is painted.
 
+**In the editor (0.204.0)** the themes go through one more layer, `--rf-p-*`, set at the end of `ui-theme-bridge.css` and used by
+`modules/editor-refresh` (see `editor-refresh.md`, "The panel's look"). A new theme needs its `--rf-*` values only; check it with
+`scripts/check-panel-design.mjs --themes <name>`.
+
 ## Admin design (0.107.0)
 
 One look for every Refraction admin screen, written for Refraction (inspired by dashboard templates such as Metronic 8; no template code is used):
