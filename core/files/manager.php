@@ -261,6 +261,7 @@ class Manager {
 		add_action( 'deactivated_plugin', [ $this, 'clear_cache' ] );
 		add_action( 'switch_theme', [ $this, 'clear_cache' ] );
 		add_action( 'upgrader_process_complete', [ $this, 'on_upgrader_process_complete' ], 10, 2 );
+		add_action( 'admin_init', [ Asset_Headers::class, 'maybe_install' ] );
 
 		add_action( 'update_option_refraction_element_cache_ttl', [ $this, 'clear_cache' ] );
 	}

@@ -64,7 +64,15 @@ export default class CommandHistoryDebounceBase extends CommandHistoryBase {
 
 		if ( this.isHistoryActive() ) {
 			if ( this.isDebounceRequired ) {
-				this.constructor.debounce( () => $e.internal( 'document/history/end-transaction' ) );
+				this.constructor.debounce( () => {
+					// The page was left meanwhile, its undo steps with it, and the next one is still on its way.
+					if ( ! refraction.documents.getCurrent() ) {
+						$e.components.get( 'document/history' ).transactions = [];
+						return;
+					}
+
+					$e.internal( 'document/history/end-transaction' );
+				} );
 			} else {
 				$e.internal( 'document/history/end-transaction' );
 			}

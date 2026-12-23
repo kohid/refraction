@@ -1,4 +1,4 @@
-import LocalStorage from './storages/local-storage';
+import TabStorage from './storages/tab-storage';
 
 /**
  * @typedef {{}} RequestData
@@ -21,7 +21,7 @@ export default class Cache {
 	constructor( manager ) {
 		this.manager = manager;
 
-		this.storage = new LocalStorage();
+		this.storage = new TabStorage();
 	}
 
 	/**

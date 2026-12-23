@@ -1214,10 +1214,12 @@ export default class EditorBase extends Marionette.Application {
 			}
 		} );
 
+		// Sent at once: a timer is held back in a background tab, and this answer is the slowest of the opening.
 		refractionCommon.ajax.addRequest( 'get_widgets_config', {
 			data: {
 				exclude: excludeWidgets,
 			},
+			retry: 'read',
 			success: ( data ) => {
 				this.addWidgetsCache( data );
 
@@ -1235,7 +1237,7 @@ export default class EditorBase extends Marionette.Application {
 					} );
 				}
 			},
-		} );
+		}, true );
 	}
 
 	async refreshWidgets() {
@@ -1308,6 +1310,9 @@ export default class EditorBase extends Marionette.Application {
 		}
 
 		this.initPreview();
+
+		// The server answers for the page being edited: say which one before the first request.
+		refractionCommon.ajax.addRequestConstant( 'editor_post_id', this.config.initial_document.id );
 
 		this.requestWidgetsConfig();
 

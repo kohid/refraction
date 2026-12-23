@@ -4,6 +4,7 @@ import PanelMenuView from './panel-menu';
 import PanelHeaderBehavior from './panel-header-behavior';
 import EditFromPreview from './edit-from-preview';
 import GlobalControlSelect from './globals/global-select-behavior';
+import KitGlobals from './globals/kit-globals';
 import ControlsCSSParser from 'refraction-assets-js/editor/utils/controls-css-parser';
 
 const V4_GROUP = 'v4';
@@ -41,6 +42,8 @@ export default class Manager extends refractionModules.editor.utils.Module {
 		if ( ! refraction.config.user.can_edit_kit ) {
 			return;
 		}
+
+		this.globals = new KitGlobals();
 
 		$e.components.register( new Component( { manager: this } ) );
 

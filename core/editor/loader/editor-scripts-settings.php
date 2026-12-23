@@ -51,6 +51,8 @@ class Editor_Scripts_Settings {
 					'colors' => $kits_manager->is_custom_colors_enabled(),
 					'typography' => $kits_manager->is_custom_typography_enabled(),
 				],
+				// The site's Global Colors and Fonts, so that opening the editor needs no request for them.
+				'items' => Plugin::$instance->data_manager_v2->run( 'globals' ),
 			],
 			'icons' => [
 				'libraries' => Icons_Manager::get_icon_manager_tabs_config(),

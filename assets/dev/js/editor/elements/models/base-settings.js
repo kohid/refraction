@@ -135,7 +135,8 @@ BaseSettingsModel = Backbone.Model.extend( {
 
 		jQuery.each( controls, function() {
 			var control = this,
-				controlDefaultSettings = refraction.config.controls[ control.type ];
+				controlDefaultSettings = refraction.config.controls[ control.type ],
+				hasSelectors = ! _.isEmpty( control.selectors );
 
 			control = jQuery.extend( {}, controlDefaultSettings, control );
 
@@ -153,7 +154,7 @@ BaseSettingsModel = Backbone.Model.extend( {
 				control.styleFields = styleFields;
 			}
 
-			if ( control.fields || ( control.dynamic?.active ) || self.isGlobalControl( control, controls ) || self.isStyleControl( control.name, controls ) ) {
+			if ( control.fields || ( control.dynamic?.active ) || self.isGlobalControl( control, controls ) || hasSelectors ) {
 				styleControls.push( control );
 			}
 		} );

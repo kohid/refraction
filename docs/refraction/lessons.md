@@ -582,3 +582,20 @@ Things that went wrong once and how to get them right the first time. Read this 
 - `overflow: hidden` does not cut a `position: fixed` child; `clip-path` does, and it needs no script while the page scrolls.
 - To test a fix on a live page without touching the site: open it in Playwright and answer the plugin's own js and css files from
   `build/` with `page.route()`.
+
+## Global Colors in Edit Mode, slow opening (0.204.0-foundation.10)
+
+- `$e.data`'s cache is `localStorage`, so it is shared by every tab of the site. What one tab empties is empty for all: a colour
+  bound in another tab then drew nothing. What the editor starts over on opening belongs in `TabStorage`.
+- "Delete the cache, the next one asks again" is wrong for a cache that is read without asking (CSS parsing). Replace it.
+- A setting that works on the site and not in Edit Mode, or only until something is saved: compare what the two read. PHP asks
+  the kit, the editor asks its cache.
+- PHP: `data_manager_v2->run( 'globals' )`; `'globals/index'` is the JavaScript name and answers `[]`.
+- Time a slow request on a site with much data. The widgets' settings took 0.8 s on a small test site and 15 s on a full one.
+- In a check, `page.evaluate()` must not return what `$e.run()` gives back (see "Execution context was destroyed" above).
+- A check that changes Site Settings puts them back in `finally`, with the browser started before anything is changed.
+- A setting asked of every element at opening: look at the one value first (`settings.get()`), never `settings.toJSON()` (it copies
+  everything), and never search the whole control list for a control you already hold.
+- A check that counts elements on a page also counts a header or footer template another check left behind: `check-theme-builder.mjs`
+  leaves "F_ALL".
+- `check-site-settings.mjs` still expects the floating panel (the docked one replaced it) and leaves its Site Settings on the test site.

@@ -480,25 +480,14 @@ module.exports = {
 
 	isActiveControl( controlModel, values, controls ) {
 		const condition = controlModel.condition || controlModel.get?.( 'condition' );
-		let conditions = controlModel.conditions || controlModel.get?.( 'conditions' );
+		const conditions = controlModel.conditions || controlModel.get?.( 'conditions' );
 
-		// If there is a 'condition' format, convert it to a 'conditions' format.
-		if ( condition ) {
-			const terms = [];
+		// Each 'condition' entry is converted to the 'conditions' format and checked, until one does not hold.
+		const holds = Object.entries( condition || {} ).every( ( [ name, value ] ) => refraction.conditions.check( {
+			terms: [ refraction.conditions.convertConditionToConditions( name, value, controlModel, values, controls ) ],
+		}, values, controls ) );
 
-			Object.entries( condition ).forEach( ( [ conditionName, conditionValue ] ) => {
-				const convertedCondition = refraction.conditions.convertConditionToConditions( conditionName, conditionValue, controlModel, values, controls );
-
-				terms.push( convertedCondition );
-			} );
-
-			conditions = {
-				relation: 'and',
-				terms: conditions ? terms.concat( conditions ) : terms,
-			};
-		}
-
-		return ! ( conditions && ! refraction.conditions.check( conditions, values, controls ) );
+		return holds && ( ! conditions || refraction.conditions.check( conditions, values, controls ) );
 	},
 
 	/**

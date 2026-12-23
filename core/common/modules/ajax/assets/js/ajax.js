@@ -169,7 +169,8 @@ export default class extends refractionModules.Module {
 			this.requests = {};
 		}
 
-		const canRetry = Object.values( requests ).every( ( request ) => request.options.retry );
+		const retries = Object.values( requests ).map( ( request ) => request.options.retry );
+		const canRetry = retries.every( ( retry ) => 'read' === retry ) ? 'read' : retries.every( Boolean );
 
 		Object.entries( requests ).forEach( ( [ id, request ] ) => actions[ id ] = {
 			action: request.action,
@@ -257,7 +258,9 @@ export default class extends refractionModules.Module {
 
 	send( action, options ) {
 		const ajaxParams = this.prepareSend( action, options );
-		const retryEnabled = true === ajaxParams.retry;
+		// `true`: sent again after a 429. 'read': the request only reads, so also after a server error (5xx).
+		const { retry } = ajaxParams;
+		const canRetry = ( status ) => ( retry && 429 === status ) || ( 'read' === retry && status >= 500 );
 
 		delete ajaxParams.retry;
 
@@ -309,11 +312,11 @@ export default class extends refractionModules.Module {
 		// Hosts rate-limit admin-ajax.php, and a burst of editor requests can draw HTTP
 		// 429 responses that would otherwise leave components unloaded. Retry only
 		// explicitly opted-in requests, since a batch may contain write actions; a 5xx
-		// may follow a partial write and is never retried.
+		// may follow a partial write and is retried only for requests that declare they just read.
 		ajaxParams.error = ( errorJqXHR, textStatus, errorThrown ) => {
 			jqXhr = null;
 
-			if ( aborted || 'abort' === textStatus || ! retryEnabled || 429 !== errorJqXHR.status || attempt >= MAX_RETRIES ) {
+			if ( aborted || 'abort' === textStatus || ! canRetry( errorJqXHR.status ) || attempt >= MAX_RETRIES ) {
 				markTransportComplete( xhrFacade, errorJqXHR );
 
 				settled = true;

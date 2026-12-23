@@ -321,7 +321,7 @@ async function main() {
 		await sleep( 1200 );
 		await ed.locator( '.refraction-tab-control-style a, .refraction-tab-control-style' ).first().click();
 		await sleep( 800 );
-		const sections = await ed.evaluate( () => [ ...document.querySelectorAll( '#refraction-controls .refraction-control-type-section' ) ].map( ( s ) => s.textContent.trim() ) );
+		const sections = await ed.evaluate( () => [ ...document.querySelectorAll( '#refraction-controls .refraction-control-type-section' ) ].map( ( s ) => s.textContent.trim().split( '\n' )[ 0 ].trim() ) ); // The first line: the panel adds what is set under it.
 		const hi = sections.indexOf( 'Hover animation' );
 		check( 'panel', 'Style tab: a Floating section right after Hover animation', hi > -1 && 'Floating' === sections[ hi + 1 ], sections.join( ' | ' ) );
 		await ed.locator( '.refraction-control-section_rf_float' ).click();
@@ -414,6 +414,7 @@ async function main() {
 		await pvFrame.evaluate( () => document.querySelector( '.refraction-element-fledg30' ).scrollIntoView( { block: 'center' } ) );
 		await sleep( 600 );
 		const target = await pv.locator( '.refraction-element-flabs01' ).boundingBox();
+		const startLeft = await pvFrame.evaluate( () => document.querySelector( '.refraction-element-flabs01' ).getBoundingClientRect().left );
 		await ed.mouse.move( target.x + 40, target.y + 12 );
 		await ed.mouse.down();
 		for ( let i = 1; i <= 20; i++ ) {
@@ -422,11 +423,11 @@ async function main() {
 		}
 		await ed.mouse.up();
 		await sleep( 1500 );
-		const dropped = await pvFrame.evaluate( () => {
+		const dropped = await pvFrame.evaluate( ( from ) => {
 			const host = document.querySelector( '.refraction-element-fledg30' ).getBoundingClientRect();
 			const el = document.querySelector( '.refraction-element-flabs01' ).getBoundingClientRect();
-			return { dt: Math.round( el.top - host.top ), dr: Math.round( host.right - el.right ), moved: el.left > 700 };
-		} );
+			return { dt: Math.round( el.top - host.top ), dr: Math.round( host.right - el.right ), moved: el.left > from + 40 };
+		}, startLeft );
 		const saved = await ed.evaluate( () => {
 			const st = refraction.getContainer( 'flabs01' ).settings;
 			return { x: st.get( '_offset_x' ).size, y: st.get( '_offset_y' ).size };

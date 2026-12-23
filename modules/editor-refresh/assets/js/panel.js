@@ -13,7 +13,7 @@
  * code is untouched.
  */
 import { devices, current, shortName, settingName, iconOf } from './devices';
-import { isChanged, format, hasValue, plain, globalOf, globalTitle, onSiteStyles } from './values';
+import { isChanged, format, hasValue, plain, globalOf, globalTitle } from './values';
 
 const { __, sprintf, _n } = wp.i18n;
 
@@ -366,13 +366,38 @@ function drawControls( view, settings ) {
 		if ( responsive && ! model.get( 'popover' )?.start ) {
 			drawDots( node, settings, base );
 		}
-
-		if ( 'color' === control.type || 'popover_toggle' === control.type ) {
-			drawValue( node, settings, control );
-		}
 	} );
 
 	drawFxHead( view, idle );
+}
+
+// The words of every colour, font, shadow and stroke field shown, in an element's settings and in Site Settings, rows of a
+// list included.
+function drawValues( view ) {
+	view.children?.each( ( child ) => {
+		const type = child.model?.get( 'type' );
+		const settings = child.container?.settings;
+
+		// A Global Colors row writes its colour's hex itself.
+		if ( settings && ( 'popover_toggle' === type || ( 'color' === type && ! child.el.closest( '.refraction-control-type-global-style-repeater' ) ) ) ) {
+			drawValue( child.el, settings, child.model.attributes );
+		}
+
+		if ( child.children ) {
+			drawValues( child );
+		}
+	} );
+}
+
+// Site Settings' panel page, when it is the one shown.
+function siteSettingsView() {
+	try {
+		const panel = refraction.getPanelView();
+
+		return 'kit_settings' === panel.getCurrentPageName() ? panel.getCurrentPageView().content.currentView || null : null;
+	} catch ( e ) {
+		return null;
+	}
 }
 
 // What a colour or a font / shadow / stroke setting holds, written in its field (the stylesheet shows data-rf-val).
@@ -392,6 +417,8 @@ function drawValue( node, settings, control ) {
 	}
 
 	field.dataset.rfVal = text || ( isColor ? __( 'None', 'refraction' ) : __( 'Default', 'refraction' ) );
+	// The whole of it, where the field is too narrow.
+	field.title = text;
 	field.toggleAttribute( isColor ? 'data-rf-empty' : 'data-rf-set', isColor ? ! text : !! text );
 }
 
@@ -597,6 +624,12 @@ function draw() {
 
 	document.body.classList.toggle( 'rf-er-editing', !! view );
 
+	const shown = view || siteSettingsView();
+
+	if ( shown?.isRendered && ! shown.isDestroyed ) {
+		drawValues( shown );
+	}
+
 	if ( ! view || ! view.isRendered || view.isDestroyed ) {
 		return;
 	}
@@ -625,8 +658,6 @@ export function schedule() {
 }
 
 export function initPanel() {
-	onSiteStyles( schedule );
-
 	const target = document.getElementById( 'refraction-panel-content-wrapper' ) || document.getElementById( 'refraction-panel' );
 
 	if ( target ) {

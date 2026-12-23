@@ -10,9 +10,23 @@ class Collections {
 
 	const OPTION = 'refraction_form_builder_collections';
 
+	/**
+	 * The definitions as last read: what was stored, in which language, and what came of it. Building them is slow with
+	 * many forms, and the editor asks for them for every Record widget.
+	 *
+	 * @var array{0:mixed,1:string,2:array<string,array>}|null
+	 */
+	private static $read = null;
+
 	/** @return array<string,array> slug => definition */
 	public function all(): array {
 		$stored = get_option( self::OPTION, [] );
+		$locale = determine_locale();
+
+		if ( null !== self::$read && self::$read[1] === $locale && self::$read[0] === $stored ) {
+			return self::$read[2];
+		}
+
 		$all = [];
 
 		foreach ( is_array( $stored ) ? $stored : [] as $definition ) {
@@ -22,6 +36,8 @@ class Collections {
 				$all[ $definition['slug'] ] = $definition;
 			}
 		}
+
+		self::$read = [ $stored, $locale, $all ];
 
 		return $all;
 	}

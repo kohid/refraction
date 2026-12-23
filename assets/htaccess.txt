@@ -1,0 +1,16 @@
+# Refraction's own scripts, styles, fonts and pictures. Put in place as .htaccess by core/files/asset-headers.php.
+# A file asked for with its version (?ver=) never changes, so the browser may keep it.
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteCond %{QUERY_STRING} (^|&)ver=[^&]
+RewriteRule ^ - [E=REFRACTION_VERSIONED:1]
+<IfModule mod_headers.c>
+Header set Cache-Control "public, max-age=31536000, immutable" env=REFRACTION_VERSIONED
+</IfModule>
+</IfModule>
+
+<IfModule mod_deflate.c>
+<IfModule mod_filter.c>
+AddOutputFilterByType DEFLATE text/css text/javascript application/javascript application/x-javascript application/json image/svg+xml
+</IfModule>
+</IfModule>

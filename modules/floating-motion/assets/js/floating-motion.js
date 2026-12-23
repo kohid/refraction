@@ -84,8 +84,21 @@ import { animate } from 'animejs/animation';
 		}
 	}
 
+	// Most elements do not float. Editor: asked first, so their settings are not all copied to find that out.
+	function mayFloat( el ) {
+		if ( ! editing ) {
+			return true;
+		}
+
+		try {
+			return !! window.parent.refraction.getContainer( el.getAttribute( 'data-id' ) )?.settings.get( 'rf_float' );
+		} catch ( e ) {
+			return false;
+		}
+	}
+
 	function config( el ) {
-		const s = settingsOf( el );
+		const s = mayFloat( el ) ? settingsOf( el ) : {};
 
 		if ( ! s.rf_float || ! PATHS[ s.rf_float ] ) {
 			return null;
@@ -747,7 +760,12 @@ import { animate } from 'animejs/animation';
 
 	// Edit Mode: offsets, sizes and the Edge change without a new render; looked at again a few times a second.
 	if ( editing ) {
-		window.setInterval( keepInside, 400 );
+		window.setInterval( () => {
+			// Not while the page is still being built behind the loading screen: every look lays the whole page out again.
+			if ( window.parent.refraction?.loaded ) {
+				keepInside();
+			}
+		}, 400 );
 	}
 
 	const start = () => {

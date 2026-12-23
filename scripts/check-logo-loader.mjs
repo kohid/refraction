@@ -93,7 +93,7 @@ async function main() {
 	wp( [ 'post', 'meta', 'update', pid, '_refraction_edit_mode', 'builder' ] );
 	wp( [ 'post', 'meta', 'update', pid, '_refraction_data', JSON.stringify( [ { id: 'lc00001', elType: 'container', settings: {}, elements: [ { id: 'lc00002', elType: 'widget', widgetType: 'heading', settings: { title: 'Hello' }, elements: [] } ] } ] ) ] );
 
-	const browser = await chromium.launch();
+	const browser = await chromium.launch( { executablePath: arg( 'chromium', '/opt/pw-browsers/chromium' ) } );
 
 	try {
 		const ctx = await browser.newContext( { viewport: { width: 1400, height: 900 } } );

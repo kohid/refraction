@@ -1,3 +1,14 @@
+// "image_overlay[url]" => name and sub key, by term name: the same few are asked for on every render of every element.
+const parsedNames = new Map();
+
+function parseName( name ) {
+	if ( ! parsedNames.has( name ) ) {
+		parsedNames.set( name, name.match( /(@?[\w-]+)(?:\[([\w-]+)])?/ ) );
+	}
+
+	return parsedNames.get( name );
+}
+
 export default class Conditions {
 	compare( leftValue, rightValue, operator ) {
 		switch ( operator ) {
@@ -82,10 +93,7 @@ export default class Conditions {
 	}
 
 	check( conditions, comparisonObject ) {
-		const isOrCondition = 'or' === conditions.relation;
-		let conditionSucceed = ! isOrCondition;
-
-		conditions.terms.forEach( ( term ) => {
+		const holds = ( term ) => {
 			let comparisonResult;
 
 			if ( term.terms ) {
@@ -95,7 +103,7 @@ export default class Conditions {
 				// an object. For example, a term can look like 'image_overlay[url]' (the 'url' is the sub key). Here
 				// we want to isolate the condition name and the sub key, so later it can be retrieved and examined.
 				// A leading "@" (a repeater field reading its widget's setting) is part of the name.
-				const parsedName = term.name.match( /(@?[\w-]+)(?:\[([\w-]+)])?/ ),
+				const parsedName = parseName( term.name ),
 					conditionRealName = parsedName[ 1 ],
 					conditionSubKey = parsedName[ 2 ];
 
@@ -105,19 +113,10 @@ export default class Conditions {
 					this.compare( value, term.value, term.operator );
 			}
 
-			if ( isOrCondition ) {
-				if ( comparisonResult ) {
-					conditionSucceed = true;
-				}
+			return comparisonResult;
+		};
 
-				return ! comparisonResult;
-			}
-
-			if ( ! comparisonResult ) {
-				return conditionSucceed = false;
-			}
-		} );
-
-		return conditionSucceed;
+		// Stops at the first term that settles it.
+		return 'or' === conditions.relation ? conditions.terms.some( holds ) : conditions.terms.every( holds );
 	}
 }

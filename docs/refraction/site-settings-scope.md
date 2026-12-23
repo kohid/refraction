@@ -27,3 +27,15 @@ Editor Preferences > Panel > **Position** (`panel_position`): *Float over the pa
 page*: `body.refraction-panel--beside` puts the panel back in the layout (`position: relative`, no shadow) and the
 preview takes what is left (`--e-preview-width: calc(100% - panel width)`), so the page's left side is never under the
 panel. Set live by the editor preferences manager (`onPanelPositionChanged`).
+
+## Fields and Global Colors in Edit Mode (0.204.0-foundation.10)
+
+- The words in the panel's colour and font fields (`data-rf-val`, `modules/editor-refresh/assets/js/panel.js`,
+  `drawValues()`) are drawn in Site Settings too, and in rows of a list. A Global Colors row writes its own hex.
+- The editor's list of Global Colors and Fonts (`$e.components.get( 'globals' ).getGlobalData()`) is what the globe lists and the
+  CSS of every bound setting read (`getSelectorGlobalValue()`): **an id missing from it draws nothing**. It comes with the
+  page (`refraction.config.globals.items`), belongs to one browser tab (`TabStorage`), and
+  `core/kits/assets/js/globals/kit-globals.js` keeps it in step with Site Settings while that is open. Leaving without
+  saving takes the changes back; saving keeps the list and refreshes it when the server answers.
+
+Check: `node scripts/check-global-colors-editor.mjs --site DIR --port N`.

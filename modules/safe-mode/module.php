@@ -390,6 +390,10 @@ class Module extends \Refraction\Core\Base\Module {
 					return true;
 				};
 
+				// Only the time this tab is looked at counts: a browser holds a background tab back, and nothing is wrong then.
+				var step = 500,
+					waited = 0;
+
 				var handleTrySafeModeNotice = function() {
 					var $notice = jQuery( '#refraction-try-safe-mode' );
 
@@ -398,16 +402,17 @@ class Module extends \Refraction\Core\Base\Module {
 						return;
 					}
 
-					if ( ! $notice.data( 'visible' ) ) {
+					waited += document.hidden ? 0 : step;
+
+					if ( waited >= <?php Utils::print_unescaped_internal_string( self::EDITOR_NOTICE_TIMEOUT ); ?> && ! $notice.data( 'visible' ) ) {
 						$notice.attr( 'style', 'display: flex;' );
 					}
 
-					// Re-check after 500ms.
-					setTimeout( handleTrySafeModeNotice, 500 );
+					setTimeout( handleTrySafeModeNotice, step );
 				};
 
 				var init = function() {
-					setTimeout( handleTrySafeModeNotice, <?php Utils::print_unescaped_internal_string( self::EDITOR_NOTICE_TIMEOUT ); ?> );
+					setTimeout( handleTrySafeModeNotice, step );
 
 					attachEvents();
 				};

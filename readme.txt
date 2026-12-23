@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.204.0-foundation.9
+Stable tag: 0.204.0-foundation.10
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,14 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.204.0-foundation.10 =
+* Fixed: Site Settings fields say what is set. A Typography field shows its font, size and weight, a color its hex or the name of its Global Color, and each Global Fonts row its font. Point at a field to read all of it.
+* Fixed: a color linked to a Global or Custom Color could show nothing in Edit Mode until it was unlinked: when the Global Color was new, after Site Settings had been saved, or when the editor was opened in another browser tab. New Global Colors and Fonts are also in the globe list at once.
+* The editor opens faster. Sites with many forms gain the most. The list of widgets is asked for at once, also in a background tab, and the Global Colors and Fonts need no request of their own.
+* On Apache servers the browser keeps Refraction's own files and they are sent compressed. The rules are put in place only when the server accepts them.
+* A server error while the editor opens is tried again, where the panel used to stay on its loading state.
+* The "Can't Edit?" notice no longer counts time spent in another browser tab.
 
 = 0.204.0-foundation.9 =
 * Fixed: a Live Background in Page Settings could not be seen on the site when the page's sections have backgrounds of their own. It now shows over the sections' backgrounds and under their content. Looks that fill the screen leave sections with a picture, video or slideshow as they are. A new Layer setting can put it behind the sections.

@@ -148,3 +148,23 @@ inner-tabs behaviour, so placing next to it put the new control inside that row:
 choosing Classic, on every widget's Advanced tab (and any Normal / Hover tabs with conditional settings). Tab buttons
 are no longer used as neighbours. Check: `scripts/check-panel-tabs.mjs`. `scripts/audit-widget-settings.mjs` sets each
 style setting of every Refraction widget in the editor and lists those that change nothing (none in 0.118.0).
+
+## What the opening waits for (0.204.0-foundation.10)
+
+- `get_widgets_config` built all widgets in 15 s on a site with 202 forms (0.8 s on a small one): about 30 Record widgets asked
+  for `Collections::all()`, 0.2 s each time. It is read once per request now (`scripts/test-collections-cache.php`).
+  Measured there, page to usable: 20.4 s before, 4.9 s after.
+- It is sent at once instead of after the 500 ms batch timer, which a background tab holds back. The server checks
+  `editor_post_id`, so `onStart()` sets that before the first request; without it the answer is "Not found." and the panel
+  stays covered.
+- The Global Colors and Fonts are in the page's config: no request between the preview and the panel.
+- `retry: 'read'` on an ajax request: tried again after a 5xx as well as a 429. Only for requests that just read.
+- The editor asks for about 400 files (7 MB). `core/files/asset-headers.php` puts `assets/htaccess.txt` in place as
+  `assets/.htaccess` once per version on Apache: files asked for with `?ver=` may be kept for a year, text is compressed
+  (`editor.min.js` 1.24 MB to 273 KB). The site then asks itself for one file and takes the rules away unless it answers 200
+  (`scripts/test-asset-headers.php`). Nginx and hosts that ignore .htaccess are not changed.
+- The safe mode notice counts 30 s of visible time only.
+- A long page (40 sections, 80 headings) from click to usable: 13.3 s before, 8 to 9.5 s after (CPU profile). Conditions stop at
+  the first term that settles them and term names are parsed once; `getStyleControls()` looks at a control's own selectors
+  instead of searching the whole list for it (once per control, for every control); the Floating script no longer copies the
+  settings of elements that do not float, nor lays the page out again while the loading screen is up.
