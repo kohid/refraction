@@ -152,7 +152,8 @@ async function main() {
 		check( 'type wizard', 'its form reads "Workshop: add an event" with every event field', /Workshop: add an event/.test( data ) && /rfb-field-event-start/.test( data ) && /Add the event/.test( data ), data.slice( 0, 200 ) );
 		const templates = wp( [ 'post', 'list', '--post_type=refraction_library', '--fields=post_title', '--format=csv' ] );
 		check( 'type wizard', 'both page designs were made (event page and archive)', /Workshop: event page/.test( templates ) && /Workshop: archive/.test( templates ), templates );
-		const archive = await ( await fetch( `${ BASE }/workshops/` ) ).status;
+		// The browser's own request: Node's fetch crashes when an answer's body is left unread.
+		const archive = ( await a.request.get( `${ BASE }/workshops/` ) ).status();
 		check( 'type wizard', '/workshops/ answers at once', 200 === archive, String( archive ) );
 
 		// ------------------------------------------------------------ the Builder

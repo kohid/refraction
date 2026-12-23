@@ -215,7 +215,7 @@ class Stat_Card extends Widget_Base {
 			$label = sprintf( /* translators: 1: up or down, 2: the change. */ __( '%1$s %2$s', 'refraction' ), 'up' === $dir ? __( 'Up', 'refraction' ) : ( 'down' === $dir ? __( 'Down', 'refraction' ) : __( 'No change', 'refraction' ) ), abs( $change ) . (string) ( $s['change_suffix'] ?? '' ) );
 
 			printf(
-				'<div class="rf-stat__change"><span class="rf-stat__badge is-%1$s" aria-label="%2$s"><span aria-hidden="true">%3$s %4$s</span></span>%5$s</div>',
+				'<div class="rf-stat__change"><span class="rf-stat__badge is-%1$s" role="img" aria-label="%2$s"><span aria-hidden="true">%3$s %4$s</span></span>%5$s</div>',
 				esc_attr( $good ),
 				esc_attr( $label ),
 				esc_html( $arrow ),

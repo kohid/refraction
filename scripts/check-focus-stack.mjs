@@ -487,7 +487,7 @@ async function main() {
 		await p.waitForTimeout( 1500 );
 		let triedTips = 0;
 		for ( let i = 0; i < 24; i++ ) {
-			const target = ( await p.$$( '#refraction-panel .tooltip-target' ) )[ i ];
+			const target = ( await p.$$( '#refraction-panel .tooltip-target:visible' ) )[ i ];
 			if ( ! target ) {
 				break;
 			}

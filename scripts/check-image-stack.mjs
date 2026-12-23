@@ -336,7 +336,8 @@ async function main() {
 		const titles = await ed.$$eval( '.refraction-control-type-section .refraction-section-title', ( els ) => els.filter( ( x ) => x.offsetParent ).map( ( x ) => x.textContent.trim() ) );
 		await ed.click( '.refraction-control-section_effects' );
 		await sleep( 600 );
-		const first = await ed.evaluate( () => [ ...document.querySelectorAll( '#refraction-controls .refraction-control' ) ].filter( ( x ) => x.offsetParent && ! x.classList.contains( 'refraction-control-type-section' ) ).slice( 0, 2 ).map( ( x ) => x.className.match( /refraction-control-(rf_own_reveal_heading|intro)\b/ )?.[ 1 ] || '?' ) );
+		// Small groups are open at once since 0.204.0-foundation.2, so the two are looked for in their order, not as the first rows.
+		const first = await ed.evaluate( () => [ ...document.querySelectorAll( '#refraction-controls .refraction-control' ) ].filter( ( x ) => x.offsetParent ).map( ( x ) => x.className.match( /refraction-control-(section_intro|rf_own_reveal_heading|intro)(?=\s|$)/ )?.[ 1 ] ).filter( ( x ) => x && 'section_intro' !== x ) );
 		check( 'edit mode', 'Style: Cards, Content, Reveal animation (its entrance first) and Hover animation', [ 'Cards', 'Content', 'Reveal animation', 'Hover animation' ].every( ( t ) => titles.includes( t ) ) && 'rf_own_reveal_heading,intro' === first.join(), `${ titles.join( '|' ) } / ${ first }` );
 		await ed.screenshot( { path: join( SHOTS, 'editor-panel.png' ) } );
 

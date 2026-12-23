@@ -122,7 +122,7 @@ async function main() {
 	const consoleErrors = [];
 	const watch = ( page, label ) => {
 		page.on( 'console', ( m ) => {
-			if ( m.type() === 'error' && ! /favicon\.ico|nothing-lives-here|Transition was skipped/.test( m.location().url + m.text() ) ) { consoleErrors.push( `[${ label }] ${ m.text() } @ ${ m.location().url }` ); }
+			if ( m.type() === 'error' && ! /favicon\.ico|nothing-lives-here|Transition was (?:skipped|aborted)/.test( m.location().url + m.text() ) ) { consoleErrors.push( `[${ label }] ${ m.text() } @ ${ m.location().url }` ); }
 		} );
 		page.on( 'pageerror', ( e ) => ! /Transition was (skipped|aborted because of invalid state)/.test( e.message ) && consoleErrors.push( `[${ label }] pageerror ${ e.message } @ ${ page.url() }` ) );
 	};
@@ -365,7 +365,7 @@ async function main() {
 			watch( editorPage, 'editor' );
 			const open = async ( id ) => {
 				await editorPage.goto( `${ BASE }/wp-admin/post.php?post=${ id }&action=refraction` );
-				await editorPage.waitForSelector( '#refraction-panel', { timeout: 90000 } );
+				await editorPage.waitForSelector( '#refraction-panel', { state: 'attached', timeout: 90000 } );
 				await editorPage.waitForSelector( '#refraction-preview-iframe', { state: 'attached' } );
 				await editorPage.frameLocator( '#refraction-preview-iframe' ).locator( '.refraction-widget-theme-page-title, .refraction-widget-theme-post-title, .refraction-widget-theme-site-title' ).first().waitFor( { timeout: 60000 } );
 				await sleep( 1500 );
@@ -428,7 +428,7 @@ async function main() {
 			await expectText( 'preview', 'single: preview as a specific post (title escaped)', 'post-title', ( t ) => t === 'Alpha Post <i>x</i> & more' );
 			check( 'preview', 'the choice is stored in the template settings', JSON.parse( wp( [ 'post', 'meta', 'get', String( ids.S_PREV ), '_refraction_page_settings', '--format=json' ] ) ).refraction_preview_target?.id === c.alpha );
 			await editorPage.reload();
-			await editorPage.waitForSelector( '#refraction-panel', { timeout: 90000 } );
+			await editorPage.waitForSelector( '#refraction-panel', { state: 'attached', timeout: 90000 } );
 			await openPreviewSettings();
 			await sleep( 1200 );
 			check( 'preview', 'reopening the editor shows the saved choice with the real title', ( await editorPage.locator( '.rtb-cond__picked-text' ).innerText() ).startsWith( 'Alpha Post' ), await editorPage.locator( '.rtb-prev' ).innerText() );
@@ -467,7 +467,7 @@ async function main() {
 			wp( [ 'post', 'create', '--post_type=page', '--post_title=Plain', '--post_status=publish', '--porcelain' ] );
 			const plain = wp( [ 'post', 'list', '--post_type=page', '--title=Plain', '--field=ID' ] ).split( '\n' )[ 0 ];
 			await editorPage.goto( `${ BASE }/wp-admin/post.php?post=${ plain }&action=refraction` );
-			await editorPage.waitForSelector( '#refraction-panel', { timeout: 90000 } );
+			await editorPage.waitForSelector( '#refraction-panel', { state: 'attached', timeout: 90000 } );
 			await sleep( 2500 );
 			const plainWidgets = await editorPage.evaluate( () => Object.values( refraction.widgetsCache || {} ).filter( ( w ) => w.show_in_panel && ( w.categories || [] ).includes( 'theme-elements' ) ).map( ( w ) => w.widget_type || w.name ).sort() );
 			check( 'editor', 'a normal page offers only the widgets that make sense outside templates', plainWidgets.length > 0 && plainWidgets.length < 16 && ! plainWidgets.includes( 'theme-post-content' ) && plainWidgets.includes( 'theme-site-logo' ), plainWidgets.join( ',' ) );

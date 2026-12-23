@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Site Settings scope and the floating panel (SQLite test site, Chromium):
+ * Site Settings scope and the editor's panel (SQLite test site, Chromium):
  * - Buttons styles the Button widget only (not other buttons, such as a menu toggle); Images the Image widget only.
  * - Typography > "Use as the default": off, a Heading widget uses the Global Font; on, it follows Typography's H2.
- * - In the editor the panel floats over a full-width preview, with a shadow, and preview mode slides it away.
+ * - In the editor the panel sits at the right edge beside the page, once something is chosen; preview mode hides it.
  *
  * Usage: node scripts/check-site-settings.mjs [--site /tmp/rf-ss-site] [--port 8930] [--shots /tmp/site-settings-shots]
  */
@@ -84,7 +84,7 @@ async function main() {
 	const logStart = logSize();
 	const browser = await chromium.launch( { executablePath: findChromium(), args: [ '--no-sandbox' ] } );
 	const errors = [];
-	const watch = ( p ) => p.on( 'pageerror', ( e ) => 'Transition was skipped' !== e.message && errors.push( `${ e.message } @ ${ p.url() }` ) );
+	const watch = ( p ) => p.on( 'pageerror', ( e ) => ! /^Transition was (skipped|aborted)/.test( e.message ) && errors.push( `${ e.message } @ ${ p.url() }` ) );
 
 	try {
 		const kit = php( 'echo Refraction\\Plugin::$instance->kits_manager->get_active_id();' );
@@ -146,7 +146,7 @@ async function main() {
 		check( 'typography', 'a widget given its own font keeps it', 'Lora' === own.heading, own.heading );
 		wp( [ 'post', 'meta', 'update', id, '_refraction_data', JSON.stringify( data ) ] );
 
-		// ------------------------------------------------------------ the floating panel
+		// ------------------------------------------------------------ the panel
 		const ctx = await browser.newContext( { viewport: { width: 1400, height: 900 } } );
 		const p = await ctx.newPage();
 		watch( p );
@@ -162,29 +162,41 @@ async function main() {
 			const panel = document.querySelector( '#refraction-panel' );
 			return { panel: [ Math.round( r( '#refraction-panel' ).left ), Math.round( r( '#refraction-panel' ).width ) ], preview: [ Math.round( r( '#refraction-preview' ).left ), Math.round( r( '#refraction-preview' ).width ) ], position: getComputedStyle( panel ).position, shadow: getComputedStyle( panel ).boxShadow, window: window.innerWidth, navigatorDocked: document.body.classList.contains( 'refraction-navigator-docked' ) };
 		} );
-		check( 'panel', 'the panel floats over the preview, with a shadow', 'absolute' === layout.position && 0 === layout.panel[ 0 ] && layout.panel[ 1 ] > 250 && 'none' !== layout.shadow, JSON.stringify( layout ) );
-		check( 'panel', 'the preview takes the whole width of the window', 0 === layout.preview[ 0 ] && ( layout.navigatorDocked || layout.preview[ 1 ] === layout.window ), JSON.stringify( layout ) );
+		check( 'panel', 'the settings panel waits out of sight until something is chosen, the page takes the room', 0 === layout.panel[ 1 ] && layout.preview[ 1 ] > 1000, JSON.stringify( layout ) );
+
 		await p.screenshot( { path: join( SHOTS, 'editor-floating-panel.png' ) } );
 		await p.evaluate( () => refraction.changeEditMode( 'preview' ) );
 		await sleep( 900 );
-		const hidden = await p.evaluate( () => Math.round( document.querySelector( '#refraction-panel' ).getBoundingClientRect().right ) );
-		check( 'panel', 'preview mode slides it away', hidden <= 0, String( hidden ) );
+		const hidden = await p.evaluate( () => {
+			const r = document.querySelector( '#refraction-panel' ).getBoundingClientRect();
+			return 0 === Math.round( r.width ) || r.right <= 0 || r.left >= window.innerWidth;
+		} );
+		check( 'panel', 'nothing of the panel shows in preview mode', hidden );
 		await p.evaluate( () => refraction.changeEditMode( 'edit' ) );
 		await sleep( 900 );
-		const back = await p.evaluate( () => Math.round( document.querySelector( '#refraction-panel' ).getBoundingClientRect().left ) );
-		check( 'panel', 'and back', 0 === back, String( back ) );
 
-		// Editor Preferences > Panel > Position: beside the page.
-		wp( [ 'eval', "$u = get_user_by( 'login', 'admin' ); update_user_meta( $u->ID, 'refraction_preferences', [ 'panel_position' => 'beside' ] );" ] );
-		await p.reload();
-		await p.waitForFunction( () => window.refraction?.documents?.getCurrent?.()?.container?.children?.length > 0, null, { timeout: 120000 } );
-		await sleep( 2500 );
+		// Choosing an element shows the panel beside the page, at the right edge, the default.
+		await p.evaluate( () => $e.run( 'document/elements/select', { container: refraction.documents.getCurrent().container.children[ 0 ] } ) );
+		await sleep( 800 );
 		const beside = await p.evaluate( () => {
 			const panel = document.querySelector( '#refraction-panel' ).getBoundingClientRect();
 			const preview = document.querySelector( '#refraction-preview' ).getBoundingClientRect();
-			return { panelRight: Math.round( panel.right ), previewLeft: Math.round( preview.left ), position: getComputedStyle( document.querySelector( '#refraction-panel' ) ).position };
+			return { left: Math.round( panel.left ), right: Math.round( panel.right ), previewRight: Math.round( preview.right ), window: window.innerWidth };
 		} );
-		check( 'panel', 'set beside the page in Editor Preferences, the preview starts where the panel ends', 'relative' === beside.position && Math.abs( beside.panelRight - beside.previewLeft ) <= 1, JSON.stringify( beside ) );
+		check( 'panel', 'an element\'s settings open at the right edge, beside the page', beside.right === beside.window && Math.abs( beside.left - beside.previewRight ) <= 1, JSON.stringify( beside ) );
+		// Editor Preferences > Panel > Position: float over the page.
+		wp( [ 'eval', "$u = get_user_by( 'login', 'admin' ); update_user_meta( $u->ID, 'refraction_preferences', [ 'panel_position' => 'float' ] );" ] );
+		await p.reload();
+		await p.waitForFunction( () => window.refraction?.documents?.getCurrent?.()?.container?.children?.length > 0, null, { timeout: 120000 } );
+		await sleep( 2500 );
+		await p.evaluate( () => $e.run( 'document/elements/select', { container: refraction.documents.getCurrent().container.children[ 0 ] } ) );
+		await sleep( 800 );
+		const float = await p.evaluate( () => {
+			const panel = document.querySelector( '#refraction-panel' ).getBoundingClientRect();
+			const preview = document.querySelector( '#refraction-preview' ).getBoundingClientRect();
+			return { panelRight: Math.round( panel.right ), panelWidth: Math.round( panel.width ), previewRight: Math.round( preview.right ), window: window.innerWidth };
+		} );
+		check( 'panel', 'set to float in Editor Preferences, the page keeps the full width under it', float.panelWidth > 250 && float.panelRight === float.window && float.previewRight === float.window, JSON.stringify( float ) );
 		wp( [ 'eval', "$u = get_user_by( 'login', 'admin' ); delete_user_meta( $u->ID, 'refraction_preferences' );" ] );
 		await ctx.close();
 

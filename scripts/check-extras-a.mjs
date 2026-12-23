@@ -113,7 +113,7 @@ async function main() {
 	const consoleErrors = [];
 	const watch = ( page, label ) => {
 		page.on( 'console', ( m ) => {
-			if ( m.type() === 'error' && ! /favicon\.ico|Transition was skipped|evil\.test|page=refraction-custom-code/.test( m.location().url + m.text() ) ) { consoleErrors.push( `[${ label }] ${ m.text() } @ ${ m.location().url }` ); }
+			if ( m.type() === 'error' && ! /favicon\.ico|Transition was (?:skipped|aborted)|evil\.test|page=refraction-custom-code/.test( m.location().url + m.text() ) ) { consoleErrors.push( `[${ label }] ${ m.text() } @ ${ m.location().url }` ); }
 		} );
 		page.on( 'pageerror', ( e ) => ! /Transition was (skipped|aborted because of invalid state)/.test( e.message ) && consoleErrors.push( `[${ label }] pageerror ${ e.message } @ ${ page.url() }` ) );
 	};
@@ -340,7 +340,7 @@ async function main() {
 		console.log( '\n== editor ==' );
 		wp( [ 'theme', 'activate', themes[ 0 ] ] );
 		await p.goto( `${ BASE }/wp-admin/post.php?post=${ ids.dc }&action=refraction` );
-		await p.waitForSelector( '#refraction-panel', { timeout: 90000 } );
+		await p.waitForSelector( '#refraction-panel', { state: 'attached', timeout: 90000 } );
 		await p.waitForFunction( () => window.refraction?.documents?.getCurrent?.()?.container?.children?.length > 0, null, { timeout: 90000 } );
 		await p.waitForSelector( '#refraction-preview-iframe', { timeout: 30000 } );
 		await sleep( 2500 );

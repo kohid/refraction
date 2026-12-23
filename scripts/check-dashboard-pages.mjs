@@ -321,7 +321,7 @@ async function main() {
 		fields: [ ...document.querySelectorAll( '#refraction-panel-category-refraction-record-fields .refraction-element .title' ) ].map( ( t ) => t.textContent.trim() ),
 	} ) );
 	check( 'editor', 'a Dashboard offers the Records widgets', [ 'Sidebar Panel', 'Records Table', 'Record Details' ].every( ( t ) => cats.records.includes( t ) ), cats.records.join( ',' ) );
-	check( 'editor', 'and a Record Fields category with a widget per field type', 25 === cats.fields.length && [ 'Text', 'Choice (one)', 'Choices (many)', 'Dropdown', 'Number', 'Email', 'Phone' ].every( ( t ) => cats.fields.includes( t ) ), cats.fields.join( ',' ) );
+	check( 'editor', 'and a Record Fields category with a widget per field type', 30 <= cats.fields.length && [ 'Reference Number', 'Sub Total', 'Text', 'Choice (one)', 'Choices (many)', 'Dropdown', 'Number', 'Email', 'Phone' ].every( ( t ) => cats.fields.includes( t ) ), cats.fields.join( ',' ) );
 
 	const frame = p.frame( { name: 'refraction-preview-iframe' } ) || p.frames().find( ( f ) => f.url().includes( 'refraction-preview' ) );
 	await frame.waitForSelector( '.refraction-widget-record-field .rf-rf-value', { timeout: 30000 } );

@@ -118,7 +118,7 @@ const browser = await chromium.launch( { executablePath: '/opt/pw-browsers/chrom
 const visit = async ( key, options = {} ) => {
 	const p = await ( await browser.newContext( { viewport: { width: 1280, height: 900 }, ...options } ) ).newPage();
 	p.setDefaultTimeout( 8000 );
-	p.on( 'pageerror', ( e ) => 'Transition was skipped' !== e.message && errors.push( `${ key }: ${ e.message }` ) );
+	p.on( 'pageerror', ( e ) => ! /^Transition was (skipped|aborted)/.test( e.message ) && errors.push( `${ key }: ${ e.message }` ) );
 	await p.goto( `${ BASE }/?page_id=${ ids[ key ] }`, { timeout: 60000 } );
 	await p.waitForTimeout( 700 );
 	return p;
@@ -412,7 +412,7 @@ const parts = {
 
 	async editor() {
 		const p = await ( await browser.newContext( { viewport: { width: 1500, height: 950 } } ) ).newPage();
-		p.on( 'pageerror', ( e ) => 'Transition was skipped' !== e.message && errors.push( `editor: ${ e.message }` ) );
+		p.on( 'pageerror', ( e ) => ! /^Transition was (skipped|aborted)/.test( e.message ) && errors.push( `editor: ${ e.message }` ) );
 		await p.goto( `${ BASE }/wp-login.php`, { timeout: 60000 } );
 		await p.fill( '#user_login', 'admin' );
 		await p.fill( '#user_pass', 'admin' );

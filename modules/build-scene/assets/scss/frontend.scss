@@ -294,8 +294,13 @@
 	.rf3d-cap-bottom & {
 		bottom: 16px;
 
-		li span {
-			display: none;
+		li span { // Unseen, still read out: it is the button's name.
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
 		}
 	}
 }
@@ -311,8 +316,13 @@
 		transform: translateX(-50%);
 	}
 
-	.rf3d-progress li span {
-		display: none;
+	.rf3d-progress li span { // Unseen, still read out: it is the button's name.
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 }
 

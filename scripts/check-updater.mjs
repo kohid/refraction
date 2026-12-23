@@ -186,7 +186,7 @@ async function main() {
 
 		await scenario( page, 'no release', { scenario: 'norelease', version: NEW_VERSION }, async () => {
 			const n = await clickCheck( page, 'no release' );
-			check( n && /no (published )?release/i.test( n.text ) && n.cls.includes( 'notice-error' ), 'HTTP 404 says no release is published', n?.text );
+			check( n && /no (published |foundation )?release/i.test( n.text ) && n.cls.includes( 'notice-error' ), 'HTTP 404 says no release is published', n?.text );
 		} );
 
 		await scenario( page, 'no asset', { scenario: 'noasset', version: NEW_VERSION }, async () => {

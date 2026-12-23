@@ -15,7 +15,7 @@ const BASE = `http://127.0.0.1:${ PORT }`;
 const wp = ( a ) => execFileSync( 'php', [ '-d', 'memory_limit=512M', '/tmp/rsite-dl/wpcli.phar', `--path=${ SITE }/wordpress`, '--allow-root', ...a ], { encoding: 'utf8' } );
 const id = wp( [ 'post', 'create', '--post_type=page', '--post_status=publish', '--post_title=Audit editor', '--porcelain' ] ).trim();
 wp( [ 'post', 'meta', 'update', id, '_refraction_edit_mode', 'builder' ] );
-const b = await chromium.launch(); const e = await ( await b.newContext( { viewport: { width: 1500, height: 950 } } ) ).newPage();
+const b = await chromium.launch( { executablePath: '/opt/pw-browsers/chromium' } ); const e = await ( await b.newContext( { viewport: { width: 1500, height: 950 } } ) ).newPage();
 await e.goto( `${ BASE }/wp-login.php` ); await e.fill( '#user_login', 'admin' ); await e.fill( '#user_pass', 'admin' );
 await Promise.all( [ e.waitForURL( /wp-admin/ ), e.click( '#wp-submit' ) ] );
 await e.goto( `${ BASE }/wp-admin/post.php?post=${ id }&action=refraction` );

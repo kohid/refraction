@@ -24,7 +24,10 @@ if ( '/download/refraction.zip' === $path ) {
 	return;
 }
 
-if ( '/repos/kohid/refraction/releases/latest' !== $path ) {
+// Foundation builds read the release list, the main line the latest release.
+$is_list = '/repos/kohid/refraction/releases' === $path;
+
+if ( ! $is_list && '/repos/kohid/refraction/releases/latest' !== $path ) {
 	http_response_code( 404 );
 	header( 'Content-Type: application/json' );
 	echo '{"message":"Not Found"}';
@@ -42,6 +45,10 @@ switch ( $scenario ) {
 		echo '{"message":"API rate limit exceeded for 203.0.113.9.","documentation_url":"https://docs.github.com/rest/overview/resources-in-the-rest-api#rate-limiting"}';
 		return;
 	case 'norelease':
+		if ( $is_list ) {
+			echo '[]';
+			return;
+		}
 		http_response_code( 404 );
 		echo '{"message":"Not Found"}';
 		return;
@@ -66,7 +73,7 @@ if ( 'noasset' !== $scenario ) {
 	] );
 }
 
-echo json_encode( [
+$release = [
 	'tag_name' => 'v' . $version,
 	'name' => 'v' . $version,
 	'draft' => false,
@@ -75,4 +82,6 @@ echo json_encode( [
 	'published_at' => '2026-10-18T12:00:00Z',
 	'body' => "## What's new\n\n- Fake release notes for the updater test.\n- <script>alert(1)</script> must be escaped.",
 	'assets' => $assets,
-] );
+];
+
+echo json_encode( $is_list ? [ $release ] : $release );

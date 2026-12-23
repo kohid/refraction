@@ -301,7 +301,7 @@ async function main() {
 		check( 'webhook', 'delivered webhooks are logged as success, the dead one as failed', ( log2.match( /webhook\s+success/g ) || [] ).length === 1 && ( log2.match( /webhook\s+failed/g ) || [] ).length === 1 && /discord\s+success/.test( log2 ) && /slack\s+success/.test( log2 ), log2 );
 
 		// ------------------------------------------------------------------ no JavaScript
-		const nojs = await newVisitor( { javaScriptEnabled: false } );
+		const nojs = await newVisitor( { javaScriptEnabled: false, reducedMotion: 'reduce' } ); // Playwright never calls a page "stable" with JavaScript off and smooth scrolling
 		await nojs.page.goto( url( 'form-basic' ) );
 		await nojs.page.fill( '#rf-frmbasic-name', 'NoJS Nora' );
 		await nojs.page.fill( '#rf-frmbasic-email', 'nora@example.org' );
@@ -661,7 +661,7 @@ async function main() {
 
 		// ------------------------------------------------------------------ the editor
 		await admin.page.goto( `${ BASE }/wp-admin/post.php?post=${ ids.basic }&action=refraction` );
-		await admin.page.waitForSelector( '#refraction-panel', { timeout: 90000 } );
+		await admin.page.waitForSelector( '#refraction-panel', { state: 'attached', timeout: 90000 } );
 		await sleep( 3000 );
 		const frame = admin.page.frameLocator( '#refraction-preview-iframe' );
 		check( 'editor', 'the form widget renders in the preview', ( await frame.locator( '#refraction-form-frmbasic form' ).count() ) === 1 );
@@ -697,7 +697,7 @@ async function main() {
 		// A new page with a new form built through the editor API.
 		const newId = Number( wp( [ 'post', 'create', '--post_type=page', '--post_status=publish', '--post_title=Editor Built Form', '--porcelain' ] ) );
 		await admin.page.goto( `${ BASE }/wp-admin/post.php?post=${ newId }&action=refraction` );
-		await admin.page.waitForSelector( '#refraction-panel', { timeout: 90000 } );
+		await admin.page.waitForSelector( '#refraction-panel', { state: 'attached', timeout: 90000 } );
 		await sleep( 2500 );
 		await admin.page.evaluate( () => {
 			const container = $e.run( 'document/elements/create', { container: refraction.getPreviewContainer(), model: { elType: 'container' } } );

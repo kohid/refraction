@@ -23,7 +23,7 @@ const wp = ( a ) => execFileSync( 'php', [ '-d', 'memory_limit=512M', WPCLI, `--
 const pid = wp( [ 'post', 'create', '--post_type=page', '--post_status=publish', '--post_title=Work', '--porcelain' ] ).trim();
 wp( [ 'post', 'meta', 'update', pid, '_refraction_edit_mode', 'builder' ] );
 wp( [ 'post', 'meta', 'update', pid, '_refraction_data', JSON.stringify( [ { id: 'wrk0001', elType: 'container', settings: {}, elements: [] } ] ) ] );
-const br = await chromium.launch();
+const br = await chromium.launch( { executablePath: '/opt/pw-browsers/chromium' } );
 const p = await br.newPage( { viewport: { width: 1400, height: 900 } } );
 const errors = [];
 p.on( 'pageerror', ( e ) => errors.push( e.message.slice( 0, 160 ) ) );

@@ -198,7 +198,7 @@ class Field_Renderer {
 				echo self::icon_list( $field ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from bundled icons and escaped parts.
 			} elseif ( 'summary' === $type ) {
 				// Filled by the script with the answers given so far (labels and values), for a last look before sending.
-				echo '<div class="rfb-summary" data-rfb-summary data-rfb-empty="' . esc_attr__( 'Your answers will show here.', 'refraction' ) . '">' . ( '' !== $field['content'] ? '<div class="rfb-summary-title">' . esc_html( $field['content'] ) . '</div>' : '' ) . '<dl class="rfb-summary-list"></dl></div>';
+				echo '<div class="rfb-summary" data-rfb-summary data-rfb-empty="' . esc_attr__( 'Your answers will show here.', 'refraction' ) . '">' . ( '' !== $field['content'] ? '<div class="rfb-summary-title">' . esc_html( $field['content'] ) . '</div>' : '' ) . '<dl class="rfb-summary-list" role="group"></dl></div>';
 			} else {
 				echo '<hr class="rfb-divider">';
 			}

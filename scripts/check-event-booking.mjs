@@ -106,7 +106,7 @@ async function main() {
 	const errors = [];
 	const watch = ( p ) => {
 		// WordPress's own admin view transitions report a skipped transition when a form post redirects (not ours).
-		p.on( 'pageerror', ( e ) => 'Transition was skipped' !== e.message && ! /user-profile/.test( String( e.stack ) ) && errors.push( `${ e.message } @ ${ p.url() }` ) );
+		p.on( 'pageerror', ( e ) => ! /^Transition was (skipped|aborted)/.test( e.message ) && ! /user-profile/.test( String( e.stack ) ) && errors.push( `${ e.message } @ ${ p.url() }` ) );
 		p.on( 'console', ( m ) => {
 			if ( 'error' === m.type() && ! /favicon/.test( m.location().url ) ) {
 				errors.push( `${ m.text() } @ ${ m.location().url }` );

@@ -414,6 +414,19 @@ async function main() {
 		await p.click( '#refraction-navigator .refraction-navigator__element-widget .refraction-navigator__item >> nth=0' );
 		await sleep( 700 );
 		check( 'structure', 'clicking an element in Structure opens its settings; Structure closes', await p.evaluate( () => 'editor' === refraction.getPanelView().getCurrentPageName() && !! document.querySelector( '#refraction-panel-page-editor' )?.offsetParent && ! refraction.navigator.isOpen() ) );
+
+		// Double-clicking a name renames it: the first click must not close Structure before the second.
+		await p.click( '[data-rail="structure"]' );
+		await sleep( 500 );
+		const name = await p.locator( '#refraction-navigator .refraction-navigator__element-container .refraction-navigator__element__title__text >> nth=0' ).boundingBox();
+		await p.mouse.dblclick( name.x + 8, name.y + ( name.height / 2 ), { delay: 40 } );
+		await sleep( 700 );
+		await p.keyboard.type( 'Renamed here' );
+		await p.keyboard.press( 'Enter' );
+		await sleep( 300 );
+		check( 'structure', 'double-clicking a name in Structure renames it, Structure stays open', await p.evaluate( () => refraction.navigator.isOpen() && [ ...document.querySelectorAll( '#refraction-navigator .refraction-navigator__element__title__text' ) ].some( ( x ) => 'Renamed here' === x.textContent.trim() ) ) );
+		await p.keyboard.press( 'Control+z' ); // back to its name; undo also shows the element's settings, in Structure's place
+		await sleep( 500 );
 		await p.click( '[data-rail="structure"]' );
 		await sleep( 500 );
 		await p.click( '[data-rail="structure"]' );

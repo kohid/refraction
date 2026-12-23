@@ -112,7 +112,7 @@ async function main() {
 	const watch = ( p ) => {
 		// WordPress's own admin view transitions report a skipped transition when a form post redirects (not ours).
 		// ...and the profile page's password strength script (where a subscriber lands after logging in).
-		p.on( 'pageerror', ( e ) => 'Transition was skipped' !== e.message && ! /user-profile/.test( String( e.stack ) ) && errors.push( `${ e.message } @ ${ p.url() } ${ String( e.stack || '' ).split( '\n' ).slice( 1, 4 ).join( ' ' ) }` ) );
+		p.on( 'pageerror', ( e ) => ! /^Transition was (skipped|aborted)/.test( e.message ) && ! /user-profile/.test( String( e.stack ) ) && errors.push( `${ e.message } @ ${ p.url() } ${ String( e.stack || '' ).split( '\n' ).slice( 1, 4 ).join( ' ' ) }` ) );
 		p.on( 'console', ( m ) => {
 			if ( 'error' === m.type() && ! /favicon/.test( m.location().url ) ) {
 				errors.push( `${ m.text() } @ ${ m.location().url }` );

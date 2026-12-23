@@ -101,7 +101,7 @@ async function visitor( browser, url, width = 1280, height = 900, opts = {} ) {
 /** Open the Refraction editor for a post and wait until the preview is ready. */
 async function openEditor( admin, id ) {
 	await admin.page.goto( `${ BASE }/wp-admin/post.php?post=${ id }&action=refraction` );
-	await admin.page.waitForSelector( '#refraction-panel', { timeout: 90000 } );
+	await admin.page.waitForSelector( '#refraction-panel', { state: 'attached', timeout: 90000 } );
 	await admin.page.waitForFunction( () => window.refraction?.documents?.getCurrent?.()?.container?.children?.length > 0, null, { timeout: 90000 } );
 	await admin.page.waitForSelector( '#refraction-preview-iframe', { timeout: 30000 } );
 	await sleep( 1500 );

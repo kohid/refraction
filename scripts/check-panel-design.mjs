@@ -67,7 +67,7 @@ const context = await browser.newContext( { viewport: { width: 1440, height: 950
 async function editor() {
 	const p = await context.newPage();
 	p.setDefaultTimeout( 15000 );
-	p.on( 'pageerror', ( e ) => 'Transition was skipped' !== e.message && errors.push( e.message ) );
+	p.on( 'pageerror', ( e ) => ! /^Transition was (skipped|aborted)/.test( e.message ) && errors.push( e.message ) );
 	await p.goto( `${ BASE }/wp-admin/post.php?post=${ id }&action=refraction`, { timeout: 90000 } );
 	await p.waitForFunction( () => window.refraction?.documents?.getCurrent?.()?.container?.children?.length > 0 && ! document.querySelector( '#refraction-preview-loading' )?.offsetParent, null, { timeout: 90000 } );
 	await p.waitForFunction( () => document.querySelector( '.rf-er-rail' ) && ! document.querySelector( '#refraction-panel.refraction-panel-loading, .refraction-panel-loading' ), null, { timeout: 60000 } );

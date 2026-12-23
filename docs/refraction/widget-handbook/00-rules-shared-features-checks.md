@@ -165,6 +165,7 @@ All browser checks use `--site DIR --port N` on a SQLite test site (`PORT=8777 b
 | `scripts/check-global-colors-editor.mjs --site --port [--shots]` | | Site Settings' fields in words; new, saved and other-tab Global Colors draw in Edit Mode and on the site (phone too); opening requests and the safe mode notice. |
 | `scripts/check-editor-speed.mjs --site --port [--max-document 12000] [--max-ready 16000]` | | Edit Mode load time on a 40-section page, shared merged controls. |
 | `scripts/check-ask-claude.mjs [--api-port]` | | Every design-guide recipe passes the sanitizer; widgets, MCP, retired sections. Also `php scripts/test-ask-claude.php`. |
+| `scripts/check-a11y-widgets.mjs` | | axe-core on every widget's default content at 1280 and 390 px. |
 | `scripts/check-branding.mjs`, `node scripts/check-brand-static.mjs` | | No visible "Elementor" text or requests; static branding scan. |
 | `scripts/check-admin-menu.mjs`, `check-admin-ui.mjs` (plain permalinks), `check-updater.mjs`, `check-theme-builder.mjs` | | Admin and editor entry points (the earlier-listed pitfalls). |
 | `scripts/audit-widget-settings.mjs --site --port [--widgets a,b]` | | Drops each widget and sets every style setting with CSS; lists settings that change nothing (about 20 minutes). Full audit procedure with `scripts/audit-settings/` (`dump.php`, `match.cjs`, `colors.cjs`, `anim.cjs`, `pad.cjs`, `make-pages.php`) is in `widget-settings-audit.md` (needs `REST_REQUEST` defined so style selectors load). |

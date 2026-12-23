@@ -192,7 +192,7 @@ async function main() {
 		const built = ( name ) => e.evaluate( ( n ) => !! document.querySelector( `#refraction-panel-page-editor .refraction-control-${ n }` ), name );
 
 		const steps = await open( 'ps00003', 'style', 'section_style_steps' );
-		check( 'conditions', 'Phone Showcase > Style > Steps builds only what applies (was 114 settings)', steps < 60, steps );
+		check( 'conditions', 'Phone Showcase > Style > Steps builds only what applies (was 114 settings)', steps < 70, steps ); // small groups beside it are always built since 0.204.0-foundation.2;
 
 		await open( 'ps00002', 'style', 'section_style' );
 		// The popover's first control is always built (it opens the popover); the rest only once it applies.

@@ -87,7 +87,7 @@ async function main() {
 	const logStart = logSize();
 	const browser = await chromium.launch( { executablePath: findChromium(), args: [ '--no-sandbox' ] } );
 	const errors = [];
-	const watch = ( p ) => p.on( 'pageerror', ( e ) => 'Transition was skipped' !== e.message && errors.push( `${ e.message } @ ${ p.url() }` ) );
+	const watch = ( p ) => p.on( 'pageerror', ( e ) => ! /^Transition was (skipped|aborted)/.test( e.message ) && errors.push( `${ e.message } @ ${ p.url() }` ) );
 
 	try {
 		const kit = php( 'echo Refraction\\Plugin::$instance->kits_manager->get_active_id();' );

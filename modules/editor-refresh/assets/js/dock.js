@@ -100,11 +100,34 @@ export function initDock() {
 		}
 	}, true );
 
+	// A name in Structure is renamed by double-clicking it. The first click opens the element's settings, so Structure
+	// stays long enough for a second one, and for as long as the name is being typed.
+	const DOUBLE_CLICK = 350;
+	let nameClicked = 0;
+	let waiting = 0;
+
+	document.addEventListener( 'click', ( event ) => {
+		nameClicked = event.target.closest?.( '#refraction-navigator .refraction-navigator__element__title__text' ) ? Date.now() : 0;
+	}, true );
+
 	// Any panel page opening (a rail button, choosing an element, Site Settings...) shows the panel, in place of
 	// Structure.
 	$e.routes.on( 'run:after', ( component, route ) => {
-		if ( 'string' === typeof route && route.startsWith( 'panel/' ) && ( panelHidden() || structureOpen() ) ) {
-			showPanel();
+		if ( 'string' !== typeof route || ! route.startsWith( 'panel/' ) || ( ! panelHidden() && ! structureOpen() ) ) {
+			return;
 		}
+
+		clearTimeout( waiting );
+
+		if ( structureOpen() && Date.now() - nameClicked < DOUBLE_CLICK ) {
+			waiting = setTimeout( () => {
+				if ( ! document.querySelector( '#refraction-navigator [contenteditable="true"]' ) ) {
+					showPanel();
+				}
+			}, DOUBLE_CLICK );
+			return;
+		}
+
+		showPanel();
 	} );
 }

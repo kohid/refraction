@@ -1,3 +1,5 @@
+import showBesidePanel from '../show-beside-panel';
+
 export default class GlobalColorIntroduction {
 	introductionKey;
 
@@ -17,7 +19,7 @@ export default class GlobalColorIntroduction {
 				return;
 			}
 
-			this.tooltip.show( controlView.el );
+			showBesidePanel( this.tooltip, controlView.el );
 			this.tooltip.setViewed();
 		} );
 	}
@@ -44,10 +46,6 @@ export default class GlobalColorIntroduction {
 					__( 'Save time by applying Global Colors to change the style of multiple elements at once. Click %s to see what Global Colors you already have.', 'refraction' ),
 					"<i class='rficon-globe'></i>",
 				),
-				position: {
-					my: ( refractionCommon.config.isRTL ? 'left' : 'right' ) + '0 top0',
-					at: ( refractionCommon.config.isRTL ? 'left' : 'right' ) + ' top-10',
-				},
 				hide: {
 					onOutsideClick: false,
 					onBackgroundClick: false,

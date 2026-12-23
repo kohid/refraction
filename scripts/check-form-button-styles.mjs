@@ -169,7 +169,10 @@ async function main() {
 		check( 'panel', 'Submit > Style: typography, text shadow, text color, background, shadow, border, radius, padding; earlier colors hidden while empty', style.length === 8 && legacy.length === 0, style.join( '|' ) + ' / ' + legacy.join( '|' ) );
 		await page.locator( '.refraction-control-button_hover' ).first().click();
 		await page.waitForTimeout( 400 );
-		const hover = await visible( [ 'color_hover', 'background_hover_background', 'hover_border_color', 'shadow_hover_box_shadow_type', 'transition', 'hover_animation' ] );
+		// Hover Animation has its place under Style > Hover animation since 0.204.0-foundation.2.
+		const hover = await visible( [ 'color_hover', 'background_hover_background', 'hover_border_color', 'shadow_hover_box_shadow_type', 'transition' ] );
+		await sectionOpen( 'section_rf_hover_motion' );
+		hover.push( ...await visible( [ 'hover_animation' ] ) );
 		check( 'panel', 'Submit > Style > Hover: text color, background, border color, shadow, transition duration, hover animation', hover.length === 6, hover.join( '|' ) );
 		await page.screenshot( { path: join( SHOTS, 'panel-submit-style.png' ), clip: { x: 0, y: 0, width: 420, height: 1000 } } );
 		await tab( 'advanced' );

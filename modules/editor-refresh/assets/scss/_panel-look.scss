@@ -899,8 +899,9 @@ body.rf-er .dialog-widget {
 			background: var(--rf-p-field) !important;
 		}
 
+		// The pictures keep their real colors; the border marks the chosen one.
 		input:not(:checked) + label {
-			opacity: 0.75;
+			opacity: 1;
 		}
 
 		input:checked + label {

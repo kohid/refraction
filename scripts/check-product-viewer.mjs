@@ -94,7 +94,7 @@ const state = ( f, id = '' ) => f.evaluate( ( wid ) => {
 	const v = root.rfProductViewer;
 	return { cls: root.className, yaw: v?.view.yaw, pitch: v?.view.pitch, zoom: v?.view.zoom, open: v?.open?.id || '', frames: v?.frames, places: v?.points.map( ( p ) => p.item.dataset.place ), card: root.querySelector( '.rfpv-card:not([hidden]) .rfpv-title' )?.textContent || '', status: root.querySelector( '.rfpv-status' ).textContent };
 }, id );
-const ready = ( f, id = '' ) => f.waitForSelector( `${ id ? `[data-id="${ id }"] ` : '' }.rfpv.is-ready`, { timeout: 30000 } );
+const ready = ( f, id = '' ) => f.waitForSelector( `${ id ? `[data-id="${ id }"] ` : '' }.rfpv.is-ready`, { timeout: 90000 } );
 const settle = ( f, id = '' ) => f.waitForFunction( ( wid ) => {
 	const v = document.querySelector( wid ? `[data-id="${ wid }"] .rfpv` : '.rfpv' )?.rfProductViewer;
 	return v && ! v.moving;

@@ -90,7 +90,7 @@ async function main() {
 	const logStart = logSize();
 	const browser = await chromium.launch( { executablePath: findChromium(), args: [ '--no-sandbox' ] } );
 	const errors = [];
-	const watch = ( p ) => p.on( 'pageerror', ( e ) => 'Transition was skipped' !== e.message && errors.push( `${ e.message } @ ${ p.url() }` ) );
+	const watch = ( p ) => p.on( 'pageerror', ( e ) => ! /^Transition was (skipped|aborted)/.test( e.message ) && errors.push( `${ e.message } @ ${ p.url() }` ) );
 
 	try {
 		// ------------------------------------------------------------ an existing site's saved devices list
@@ -149,13 +149,21 @@ async function main() {
 		await p.goto( `${ BASE }/wp-admin/post.php?post=${ id }&action=refraction` );
 		await p.waitForFunction( () => window.refraction?.documents?.getCurrent?.()?.container?.children?.length > 0, null, { timeout: 120000 } );
 		await sleep( 2500 );
-		const tabs = await p.evaluate( () => [ ...document.querySelectorAll( '[data-testid^="switch-device-to-"]' ) ].map( ( t ) => t.getAttribute( 'data-testid' ).replace( 'switch-device-to-', '' ) + ':' + t.textContent.trim() ) );
-		check( 'editor', 'the top bar offers the eight views with their widths', 'desktop:,tablet:1024,mobile_extra:820,mobile:768,phone_lg:480,phone_md:430,phone_sm:393,phone_xs:375' === tabs.join( ',' ), tabs.join( ',' ) );
-		await p.screenshot( { path: join( SHOTS, 'top-bar.png' ), clip: { x: 0, y: 0, width: 1500, height: 60 } } );
+		// The screen sizes are on the rail since 0.186.0: one button that opens the row of sizes.
+		const openSizes = async () => {
+			await p.click( '.rf-er-size' );
+			await p.waitForSelector( '.rf-er-sizebar__item' );
+		};
+		await openSizes();
+		const tabs = await p.evaluate( () => [ ...document.querySelectorAll( '.rf-er-sizebar__item' ) ].map( ( t ) => t.getAttribute( 'data-device' ) + ':' + t.textContent.trim() ) );
+		check( 'editor', 'the rail offers the eight views with their widths', 'desktop:,tablet:1024,mobile_extra:820,mobile:768,phone_lg:480,phone_md:430,phone_sm:393,phone_xs:375' === tabs.join( ',' ), tabs.join( ',' ) );
+		await p.screenshot( { path: join( SHOTS, 'screen-sizes.png' ) } );
+		await p.keyboard.press( 'Escape' );
 
 		const previewWidths = {};
 		for ( const view of VIEWS ) {
-			await p.click( `[data-testid="switch-device-to-${ view }"]` );
+			await openSizes();
+			await p.click( `.rf-er-sizebar__item[data-device="${ view }"]` );
 			await sleep( 900 );
 			previewWidths[ view ] = await p.evaluate( () => Math.round( document.querySelector( '#refraction-preview-iframe' ).getBoundingClientRect().width / ( parseFloat( getComputedStyle( document.querySelector( '#refraction-preview-responsive-wrapper' ) ).getPropertyValue( '--e-preview-scale' ) ) || 1 ) ) );
 		}
@@ -170,13 +178,13 @@ async function main() {
 		await p.click( '.refraction-tab-control-style' );
 		await sleep( 800 );
 		const control = p.locator( '.refraction-control-align_phone_xs' ).first(); // the editor is on the 375px view
-		const picker = await control.evaluate( ( el ) => [ ...el.querySelectorAll( '.refraction-responsive-switcher' ) ].map( ( b ) => b.getAttribute( 'data-device' ) + ':' + ( b.querySelector( '.refraction-responsive-switcher__width' )?.textContent || '' ) ) );
-		check( 'widget settings', 'a responsive setting has the eight views in its device picker, with their widths', 'desktop:,tablet:1024,mobile_extra:820,mobile:768,phone_lg:480,phone_md:430,phone_sm:393,phone_xs:375' === picker.join( ',' ), picker.join( ',' ) );
-		await control.locator( '.refraction-control-responsive-switchers' ).first().click();
-		await sleep( 400 );
-		const box = await control.locator( '.refraction-control-responsive-switchers__holder' ).first().boundingBox();
-		await p.screenshot( { path: join( SHOTS, 'device-picker.png' ), clip: { x: Math.max( 0, box.x - 120 ), y: Math.max( 0, box.y - 10 ), width: 300, height: Math.min( 420, box.height + 30 ) } } );
-		await control.locator( '.refraction-responsive-switcher-phone_sm' ).click();
+		// The core device buttons became one device icon that opens the list of sizes (0.186.0).
+		await control.locator( '.rf-er-dots' ).first().click();
+		await p.waitForSelector( '.rf-er-sizes__row' );
+		const picker = await p.$$eval( '.rf-er-sizes__name', ( els ) => els.map( ( e ) => e.textContent.trim() ) );
+		check( 'widget settings', 'a responsive setting has the eight views in its list of sizes, with their widths', 'Desktop,1024 px,820 px,768 px,480 px,430 px,393 px,375 px' === picker.join( ',' ), picker.join( ',' ) );
+		await p.screenshot( { path: join( SHOTS, 'device-picker.png' ) } );
+		await p.locator( '.rf-er-sizes__row', { hasText: '393 px' } ).click();
 		await sleep( 800 );
 		const phoneSm = await p.evaluate( () => ( { mode: refraction.channels.deviceMode.request( 'currentMode' ), controls: [ ...document.querySelectorAll( '.refraction-control-align_phone_sm' ) ].filter( ( el ) => el.offsetParent ).length } ) );
 		check( 'widget settings', 'choosing 393 in the picker switches the editor to it and shows that view\'s Alignment', 'phone_sm' === phoneSm.mode && 1 === phoneSm.controls, JSON.stringify( phoneSm ) );

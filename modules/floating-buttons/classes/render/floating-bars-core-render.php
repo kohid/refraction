@@ -113,7 +113,7 @@ class Floating_Bars_Core_Render extends Floating_Bars_Render_Base {
 				$accessible_name,
 			),
 			'type' => 'button',
-			'aria-controls' => 'e-floating-bars',
+			'aria-controls' => $this->get_layout_id(),
 		] );
 
 		?>

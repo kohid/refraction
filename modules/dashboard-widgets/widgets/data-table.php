@@ -469,7 +469,7 @@ class Data_Table extends Widget_Base {
 			case 'progress':
 				$n = max( 0, min( 100, (float) D::number( $text ) ) );
 
-				return [ '<span class="rf-table__progress-wrap"><span class="rf-table__progress" role="progressbar" aria-valuenow="' . esc_attr( (string) $n ) . '" aria-valuemin="0" aria-valuemax="100"><i style="width:' . esc_attr( (string) $n ) . '%"></i></span><span class="rf-table__progress-num">' . esc_html( round( $n ) . '%' ) . '</span></span>', (string) $n ];
+				return [ '<span class="rf-table__progress-wrap"><span class="rf-table__progress" role="progressbar" aria-label="' . esc_attr( (string) ( $col['heading'] ?? '' ) ?: __( 'Progress', 'refraction' ) ) . '" aria-valuenow="' . esc_attr( (string) $n ) . '" aria-valuemin="0" aria-valuemax="100"><i style="width:' . esc_attr( (string) $n ) . '%"></i></span><span class="rf-table__progress-num">' . esc_html( round( $n ) . '%' ) . '</span></span>', (string) $n ];
 
 			case 'date':
 				$time = strtotime( $text );

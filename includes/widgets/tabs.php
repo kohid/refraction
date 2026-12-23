@@ -535,7 +535,7 @@ class Widget_Tabs extends Widget_Base {
 					?></div>
 				<?php endforeach; ?>
 			</div>
-			<div class="refraction-tabs-content-wrapper" role="tablist" aria-orientation="vertical">
+			<div class="refraction-tabs-content-wrapper">
 				<?php
 				foreach ( $tabs as $index => $item ) :
 					$tab_count = $index + 1;
@@ -556,10 +556,9 @@ class Widget_Tabs extends Widget_Base {
 
 					$this->add_render_attribute( $tab_title_mobile_setting_key, [
 						'class' => [ 'refraction-tab-title', 'refraction-tab-mobile-title' ],
-						'aria-selected' => 1 === $tab_count ? 'true' : 'false',
 						'data-tab' => $tab_count,
-						'role' => 'tab',
-						'tabindex' => 1 === $tab_count ? '0' : '-1',
+						'role' => 'button',
+						'tabindex' => '0',
 						'aria-controls' => 'refraction-tab-content-' . $id_int . $tab_count,
 						'aria-expanded' => 'false',
 					] );
@@ -617,7 +616,7 @@ class Widget_Tabs extends Widget_Base {
 
 	protected function content_template() {
 		?>
-		<div class="refraction-tabs" role="tablist" aria-orientation="vertical">
+		<div class="refraction-tabs">
 			<# if ( settings.tabs ) {
 				var elementUid = view.getIDInt().toString().substr( 0, 3 ); #>
 				<div class="refraction-tabs-wrapper" role="tablist">
@@ -653,7 +652,7 @@ class Widget_Tabs extends Widget_Base {
 						} );
 
 						view.addInlineEditingAttributes( tabContentKey, 'advanced' ); #>
-						<div class="refraction-tab-title refraction-tab-mobile-title" data-tab="{{ tabCount }}" role="tab">{{{ item.tab_title }}}</div>
+						<div class="refraction-tab-title refraction-tab-mobile-title" data-tab="{{ tabCount }}" role="button" tabindex="0" aria-controls="refraction-tab-content-{{ elementUid }}{{ tabCount }}" aria-expanded="false">{{{ item.tab_title }}}</div>
 						<div {{{ view.getRenderAttributeString( tabContentKey ) }}}>{{{ item.tab_content }}}</div>
 					<# } ); #>
 				</div>

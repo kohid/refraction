@@ -62,7 +62,7 @@ async function login( browser, user ) {
 	const page = await ctx.newPage();
 	const errors = [];
 	page.on( 'console', ( m ) => { if ( m.type() === 'error' && ! /favicon\.ico/.test( m.location().url ) ) { errors.push( `${ m.text() } @ ${ m.location().url }` ); } } );
-	page.on( 'pageerror', ( e ) => { if ( ! /Transition was skipped|reading 'hasClass'/.test( e.message ) ) { errors.push( `pageerror ${ e.message }` ); } } ); // WordPress core noise, not ours: a view-transition notice, and wp-auth-check.js reading its dialog before the editor page prints it (also on upstream)
+	page.on( 'pageerror', ( e ) => { if ( ! /Transition was (skipped|aborted)|reading 'hasClass'/.test( e.message ) ) { errors.push( `pageerror ${ e.message }` ); } } ); // WordPress core noise, not ours: a view-transition notice, and wp-auth-check.js reading its dialog before the editor page prints it (also on upstream)
 	page.on( 'response', ( r ) => { if ( r.status() >= 400 && ! /favicon\.ico/.test( r.url() ) ) { errors.push( `HTTP ${ r.status() } ${ r.url() }` ); } } );
 	await page.goto( `${ BASE }/wp-login.php` );
 	await page.fill( '#user_login', user );
@@ -202,15 +202,15 @@ async function admin( browser ) {
 	await page.waitForTimeout( 2500 );
 	check( role, 'Editor', 'inserting a saved template adds its elements', ( await page.evaluate( () => refraction.getPreviewContainer().children.length ) ) > 0, '' );
 	check( role, 'Editor', 'no JS errors opening the library/inserting', ! errors.length, errs() );
-	// Save the current page as a local template from the app bar (Publish > Save Options > Save as Template)
+	// Save the current page as a local template from the rail (save options > Save as template)
 	await page.evaluate( () => $e.run( 'library/close' ) ).catch( () => {} );
-	await page.click( 'button[aria-label="Save Options"]' ).catch( () => {} );
-	await page.getByText( 'Save as Template' ).click().catch( () => {} );
+	await page.click( '[data-rail="save-options"]' ).catch( () => {} );
+	await page.locator( '.rf-er-menu__item', { hasText: 'Save as template' } ).click().catch( () => {} );
 	await page.fill( '#refraction-template-library-save-template-name', 'Saved From Check' ).catch( () => {} );
 	await page.click( '#refraction-template-library-save-template-submit' ).catch( () => {} );
 	await page.waitForTimeout( 3000 );
 	const savedListed = ( await page.locator( '#refraction-template-library-modal' ).innerText().catch( () => '' ) ).includes( 'Saved From Check' );
-	check( role, 'Editor', 'Save as Template (app bar) stores a local template and lists it', savedListed && wpTry( 'post', 'list', '--post_type=refraction_library', '--s=Saved From Check', '--format=count' ) !== '0', '' );
+	check( role, 'Editor', 'Save as template (rail) stores a local template and lists it', savedListed && wpTry( 'post', 'list', '--post_type=refraction_library', '--s=Saved From Check', '--format=count' ) !== '0', '' );
 	await page.screenshot( { path: join( SHOTS, 'editor-save-template.png' ) } );
 	check( role, 'Editor', 'no JS errors in template library', ! errors.length, errs() );
 	// Add New via the legacy admin-bar / Home URL (post-new.php) must lead to the template-type dialog too

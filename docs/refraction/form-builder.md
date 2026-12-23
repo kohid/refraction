@@ -334,6 +334,7 @@ Check: `scripts/check-form-conditions.mjs`.
   county, postcode (`Address::labels()`), and keeps each answer for a week (transients). The field's own addresses
   that match come first. In the editor the lookup is tried with the field's settings (editors only, nonce). "Only
   addresses from the list" asks the lookup again on submit.
+  At most 120 new outside lookups per connection in ten minutes (`Address::ONLINE_TRIES`); answers already kept do not count.
 - **Style > Input > Focus > Focus ring**: the form's ring, None (`--rfb-focus-ring: none`, border back to the box's
   own), or My own color and width.
 

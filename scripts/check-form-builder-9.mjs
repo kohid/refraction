@@ -135,6 +135,9 @@ async function main() {
 		check( 'editor', 'the new Form page opens in the editor (no loop, no error)', page.url().includes( 'action=refraction' ) && Date.now() - t0 < 60000, page.url() );
 		await page.waitForTimeout( 2500 );
 
+		// The widgets are behind the rail's plus since 0.186.0.
+		await page.evaluate( () => $e.route( 'panel/elements/categories' ) );
+		await page.waitForTimeout( 800 );
 		const cats = await page.$$eval( '.refraction-panel-category', ( els ) => els.filter( ( e ) => e.offsetParent ).map( ( e ) => ( e.querySelector( '.refraction-panel-heading-title, .refraction-panel-category-title' ) || {} ).textContent?.trim() ) );
 		check( 'panel', 'the Form Builder category is first, above Layout', cats[ 0 ] === 'Form Builder' && cats.indexOf( 'Layout' ) > 0, cats.join( '|' ) );
 		const tiles = await page.$$eval( '.refraction-panel-category', ( els ) => [ ...els[ 0 ].querySelectorAll( '.refraction-element' ) ].map( ( e ) => e.textContent.trim() ) );
@@ -165,7 +168,7 @@ async function main() {
 		// a field's panel: Content / Style / Advanced, with Records table under Advanced
 		await preview.locator( '.refraction-widget-rfb-field-text' ).click();
 		await page.waitForTimeout( 800 );
-		const tabs = await page.$$eval( '.refraction-panel-navigation-tab', ( els ) => els.filter( ( e ) => e.offsetParent ).map( ( e ) => e.textContent.trim() ) );
+		const tabs = await page.$$eval( '.refraction-panel-navigation-tab', ( els ) => els.filter( ( e ) => e.offsetParent ).map( ( e ) => e.textContent.trim().replace( /\s*\d+$/, '' ) ) ); // without the count of changed settings
 		check( 'field panel', 'a field opens with Content, Style and Advanced tabs', [ 'Content', 'Style', 'Advanced' ].every( ( t ) => tabs.includes( t ) ), tabs.join( '|' ) );
 		const contentSections = await page.$$eval( '.refraction-control-type-section .refraction-section-title, .refraction-panel .refraction-section-title', ( els ) => els.map( ( e ) => e.textContent.trim() ) );
 		check( 'field panel', 'Content holds the field', contentSections.includes( 'Text' ) || contentSections.length > 0, contentSections.join( '|' ) );

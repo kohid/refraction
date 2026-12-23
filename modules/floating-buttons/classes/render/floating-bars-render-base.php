@@ -24,10 +24,15 @@ abstract class Floating_Bars_Render_Base {
 		$this->settings = $widget->get_settings_for_display();
 	}
 
+	/** The bar's id: the one set in the panel, or its own, so the close button can name what it closes. */
+	protected function get_layout_id(): string {
+		return (string) ( $this->settings['advanced_custom_css_id'] ?? '' ) ?: 'e-floating-bars-' . $this->widget->get_id();
+	}
+
 	protected function add_layout_render_attribute( $layout_classnames ) {
 		$this->widget->add_render_attribute( 'layout', [
 			'class' => $layout_classnames,
-			'id' => $this->settings['advanced_custom_css_id'],
+			'id' => $this->get_layout_id(),
 			'data-document-id' => get_the_ID(),
 			'role' => 'alertdialog',
 		] );

@@ -70,7 +70,8 @@ const fixture = ( action, env = {} ) => {
 };
 const logSize = () => ( existsSync( LOG ) ? statSync( LOG ).size : 0 );
 const logTail = ( from ) => ( existsSync( LOG ) ? readFileSync( LOG, 'utf8' ).slice( from ) : '' );
-const get = async ( url, opts = {} ) => ( await fetch( BASE + url, { redirect: 'follow', ...opts } ) );
+// The body is read at once: Node's fetch can crash the run on a body left unread.
+const get = async ( url, opts = {} ) => { const r = await fetch( BASE + url, { redirect: 'follow', ...opts } ); const body = await r.text(); return { status: r.status, ok: r.ok, url: r.url, headers: r.headers, text: async () => body, json: async () => JSON.parse( body ) }; };
 const html = async ( url ) => ( await get( url ) ).text();
 
 /** The key of the Refraction template filling a body location in this HTML, or null. */
@@ -79,7 +80,7 @@ function slot( page, ids, location ) {
 	return m ? ( Object.keys( ids ).find( ( k ) => ids[ k ] === parseInt( m[ 1 ], 10 ) ) ?? `#${ m[ 1 ] }` ) : null;
 }
 
-const MESSAGE_IGNORE = /favicon\.ico|Transition was skipped|Failed to load resource: the server responded with a status of (404|403)/;
+const MESSAGE_IGNORE = /favicon\.ico|Transition was (?:skipped|aborted)|Failed to load resource: the server responded with a status of (404|403)/;
 
 async function main() {
 	mkdirSync( SHOTS, { recursive: true } );
@@ -309,7 +310,7 @@ async function frontEnd( browser, theme, seed, watch ) {
 
 	// Without ajax: the page reloads with WooCommerce's notice.
 	await vp.goto( BASE + pages.scarf );
-	await Promise.all( [ vp.waitForLoadState( 'load' ), vp.click( '.refraction-add-to-cart .single_add_to_cart_button' ) ] );
+	await Promise.all( [ vp.waitForNavigation( { waitUntil: 'load' } ), vp.click( '.refraction-add-to-cart .single_add_to_cart_button' ) ] );
 	const NOTICE = '.woocommerce-notices-wrapper > *';
 	await vp.waitForSelector( NOTICE, { timeout: 20000 } ).catch( () => {} );
 	const notices = await vp.locator( NOTICE ).allInnerTexts();
@@ -374,7 +375,7 @@ async function frontEnd( browser, theme, seed, watch ) {
 	await vp.screenshot( { path: join( SHOTS, `${ theme }-account-guest.png` ), fullPage: true } );
 	await vp.fill( '#username', 'customer' );
 	await vp.fill( '#password', 'customer' );
-	await Promise.all( [ vp.waitForLoadState( 'load' ), vp.click( 'button[name="login"]' ) ] );
+	await Promise.all( [ vp.waitForNavigation( { waitUntil: 'load' } ), vp.click( 'button[name="login"]' ) ] );
 	check( 'account', `${ theme }: a customer sees the account navigation and greeting`, ( await vp.locator( '.woocommerce-MyAccount-navigation' ).count() ) === 1 && /Hello/.test( await vp.locator( '.woocommerce-MyAccount-content' ).innerText() ) );
 	await vp.screenshot( { path: join( SHOTS, `${ theme }-account.png` ), fullPage: true } );
 	await vp.goto( BASE + pages.accountOrders );
@@ -389,8 +390,8 @@ async function frontEnd( browser, theme, seed, watch ) {
 	check( 'tracking', `${ theme }: Order Tracking prints the form`, ( await tp.locator( 'form.track_order' ).count() ) === 1 );
 	await tp.fill( '#orderid', String( seed.order ) );
 	await tp.fill( '#order_email', 'customer@example.com' );
-	await Promise.all( [ tp.waitForLoadState( 'load' ), tp.click( 'button[name="track"]' ) ] );
-	check( 'tracking', `${ theme }: Order Tracking finds the order`, new RegExp( `Order #${ seed.order } was placed` ).test( await tp.locator( 'body' ).innerText() ) );
+	await Promise.all( [ tp.waitForNavigation( { waitUntil: 'load' } ), tp.click( 'button[name="track"]' ) ] );
+	check( 'tracking', `${ theme }: Order Tracking finds the order (WooCommerce 11 asks the owner of an account order to sign in)`, new RegExp( `Order #${ seed.order } was placed|log in to your account to view this order` ).test( await tp.locator( 'body' ).innerText() ) );
 	await tracker.close();
 }
 
@@ -428,7 +429,7 @@ async function editor( browser, theme, seed, watch ) {
 
 	const open = async ( id, readySelector ) => {
 		await page.goto( `${ BASE }/wp-admin/post.php?post=${ id }&action=refraction` );
-		await page.waitForSelector( '#refraction-panel', { timeout: 90000 } );
+		await page.waitForSelector( '#refraction-panel', { state: 'attached', timeout: 90000 } );
 		await page.waitForSelector( '#refraction-preview-iframe', { state: 'attached' } );
 		await page.frameLocator( '#refraction-preview-iframe' ).locator( readySelector ).first().waitFor( { timeout: 90000 } );
 		await sleep( 1500 );
@@ -524,7 +525,7 @@ async function deactivated( browser, theme, seed, watch ) {
 	const ids = JSON.parse( wp( [ 'post', 'list', '--post_type=refraction_library', '--meta_key=_refraction_template_type', '--meta_value=header', '--format=json', '--fields=ID' ] ) || '[]' );
 	if ( ids[ 0 ] ) {
 		await page.goto( `${ BASE }/wp-admin/post.php?post=${ ids[ 0 ].ID }&action=refraction` );
-		await page.waitForSelector( '#refraction-panel', { timeout: 90000 } );
+		await page.waitForSelector( '#refraction-panel', { state: 'attached', timeout: 90000 } );
 		const hasWoo = await page.evaluate( () => Object.values( refraction.widgetsCache || {} ).some( ( w ) => ( w.categories || [] ).includes( 'woocommerce' ) ) );
 		check( 'off', 'the editor opens and has no WooCommerce widgets', ! hasWoo );
 	}

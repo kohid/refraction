@@ -191,6 +191,9 @@ for ( const [ t, info ] of Object.entries( made ) ) {
 	// Rename in Structure.
 	let renamed = 'n/a';
 	if ( await item.count() ) {
+		// The click above opened the slide's settings in Structure's place.
+		await e.evaluate( () => $e.run( 'navigator/open' ) );
+		await e.waitForTimeout( 500 );
 		await item.locator( '.refraction-navigator__element__title__text' ).first().dblclick();
 		await e.keyboard.type( 'Renamed ' + t.slice( 11, 16 ) );
 		await e.keyboard.press( 'Enter' );

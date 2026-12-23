@@ -3144,6 +3144,7 @@
 			const list = box.querySelector( '.rfb-summary-list' );
 
 			list.textContent = '';
+			emptyList( list, ! rows.length );
 
 			if ( ! rows.length ) {
 				const empty = document.createElement( 'div' );
@@ -3168,6 +3169,14 @@
 	}
 
 	// ---------------------------------------------------------------- number field on a choice, itemization (0.153.0)
+
+	/**
+	 * A list of terms with only its "nothing yet" line in it is not a list for a screen reader.
+	 *
+	 * @param {Element} list  The dl.
+	 * @param {boolean} empty Whether it holds no rows.
+	 */
+	const emptyList = ( list, empty ) => empty ? list.setAttribute( 'role', 'group' ) : list.removeAttribute( 'role' );
 
 	/**
 	 * A label's words without its tooltip.
@@ -3556,6 +3565,7 @@
 			};
 
 			list.textContent = '';
+			emptyList( list, ! picked && ! editing );
 
 			if ( ! picked && ! editing ) {
 				const empty = document.createElement( 'div' );

@@ -322,7 +322,7 @@ html.rf-sbp-lock body {
 	display: inline-flex;
 	position: fixed;
 	z-index: 2147483000;
-	bottom: 16px;
+	bottom: 64px; // above the editor's screen size label and breadcrumb
 	left: 50%;
 	transform: translateX(-50%);
 	align-items: center;

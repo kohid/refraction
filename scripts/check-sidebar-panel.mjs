@@ -310,7 +310,7 @@ async function main() {
 			const r = document.querySelector( '.rf-sbp__reopen' ).getBoundingClientRect();
 			return { mid: Math.round( r.left + ( r.width / 2 ) - ( innerWidth / 2 ) ), bottom: Math.round( innerHeight - r.bottom ) };
 		} );
-		check( 'editor', 'the "Show again" button sits at the bottom middle of the preview (side panels can not cover it)', Math.abs( spot.mid ) <= 2 && spot.bottom >= 8 && spot.bottom <= 40, JSON.stringify( spot ) );
+		check( 'editor', 'the "Show again" button sits at the bottom middle of the preview, above the size label and breadcrumb', Math.abs( spot.mid ) <= 2 && spot.bottom >= 50 && spot.bottom <= 90, JSON.stringify( spot ) );
 		await frame.click( '.rf-sbp__reopen' );
 		await sleep( 900 );
 		s = await state( frame );

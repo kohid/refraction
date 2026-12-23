@@ -603,3 +603,34 @@ Things that went wrong once and how to get them right the first time. Read this 
   of a 500 that PHP did not answer itself (no `X-Powered-By` header). Look at the status, then the host's PHP error log and process
   and memory limits. `contentscript.js` lines (`ObjectMultiplex`, `MaxListenersExceededWarning`) come from a browser extension.
 - Heaviest request at editor opening on a full test site: `get_widgets_config`, 159 MB; the editor page 115 MB; a page 79 MB.
+
+## Whole-plugin QA (0.204.0-foundation.11)
+
+- **A pattern that accepts words is no proof.** Records search asked `Settings::is_reference()` first, and any 4 to 12
+  letter word passes it, so "Smith" was looked up as a booking reference and found nothing. Ask whether a reference
+  exists (`Records::has_reference()`) before treating the words as one.
+- **Look up which class an element really has before styling it.** The Animated Button's faded design pictures were
+  "fixed" twice through `.has-names`, which that control does not carry (it has `rf-ab-designs`); its check showed it.
+- **A tip or popover placed "to the right" covers the settings now that the panel is on the right.** Use
+  `introduction-tooltips/show-beside-panel.js`.
+- **`wp_kses` drops what its list does not name.** The audio player's iframe lost its `title` (its name for screen readers).
+- **Roles go with what the thing does at that size.** Tabs' phone titles are buttons (`role="button"`), `aria-selected`
+  belongs to `role="tab"` only, and an empty `<dl>` needs a role to carry a label. `scripts/check-a11y-widgets.mjs`
+  (axe-core on every widget, 1280 and 390) guards it.
+- **Checks: snapshot the database and `uploads` together**, after clearing the CSS files; a new database with old uploads
+  gives 404 for `custom-frontend.min.css` and false fails.
+- **Checks: Node's `fetch` with an unread body can crash the run** (undici); use Playwright's `request.get`.
+- **Checks: Playwright never calls a page "stable" with JavaScript off and smooth scrolling on**; use
+  `reducedMotion: 'reduce'` there.
+- **Checks: the editor panel is hidden until something needs it**: wait for `#refraction-panel` with `state: 'attached'`.
+  Small groups are always open, so never read "the first controls" as those of the section just opened.
+- **Every full build leaves the 194 tracked files of `assets/dev/scss/direction` missing** (they are generated): check
+  them out again before committing.
+- **`check-ask-claude.mjs` also uses port + 1**: give `--api-port` when several sites run side by side.
+- **A check that hangs on `waitForURL /wp-admin/` never sent the sign-in**: WordPress's login page focuses the username
+  200 ms after loading, and `fill()` typed at that moment leaves the password empty. It looked like a slow server; the
+  screenshot said "Please fill out this field". `setup-menu-test-site.sh` now switches that focus off on test sites.
+- **In Structure, a click on a name must not close Structure at once**: a double-click renames, and its first click
+  opens the settings panel in the same place (`dock.js` waits 350 ms).
+- **Try a setting before calling it dead**: User Preferences > Panel > Position looked overruled by `dock.js`, yet "Float"
+  works (the preferences manager takes the class off again when the preview loads). It was nearly removed.

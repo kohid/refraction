@@ -123,7 +123,7 @@ class Model extends BaseModel {
 					'float' => esc_html__( 'Float over the page (full width view)', 'refraction' ),
 					'beside' => esc_html__( 'Beside the page', 'refraction' ),
 				],
-				'description' => esc_html__( 'Floating, the page is shown at the full width of the window and the panel covers its left side (the arrow on its edge slides it away). Beside, the panel takes its own space.', 'refraction' ),
+				'description' => esc_html__( 'Floating, the page is shown at the full width of the window and the panel covers its right side (close it with its ×). Beside, the panel takes its own space.', 'refraction' ),
 			]
 		);
 

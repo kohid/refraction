@@ -63,6 +63,6 @@ class Summary extends Widget_Base {
 		$s = $this->get_settings_for_display();
 		$title = trim( (string) ( $s['title'] ?? '' ) );
 
-		echo '<div class="rfb-summary" data-rfb-summary data-rfb-empty="' . esc_attr( (string) ( $s['empty'] ?? '' ) ) . '">' . ( '' !== $title ? '<div class="rfb-summary-title">' . esc_html( $title ) . '</div>' : '' ) . '<dl class="rfb-summary-list"><div class="rfb-summary-empty">' . esc_html( (string) ( $s['empty'] ?? '' ) ) . '</div></dl></div>';
+		echo '<div class="rfb-summary" data-rfb-summary data-rfb-empty="' . esc_attr( (string) ( $s['empty'] ?? '' ) ) . '">' . ( '' !== $title ? '<div class="rfb-summary-title">' . esc_html( $title ) . '</div>' : '' ) . '<dl class="rfb-summary-list" role="group"><div class="rfb-summary-empty">' . esc_html( (string) ( $s['empty'] ?? '' ) ) . '</div></dl></div>';
 	}
 }

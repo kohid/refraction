@@ -83,7 +83,7 @@ const contrast = ( a, b ) => {
 	return ( x + 0.05 ) / ( y + 0.05 );
 };
 
-const browser = await chromium.launch();
+const browser = await chromium.launch( { executablePath: '/opt/pw-browsers/chromium' } );
 const page = await browser.newPage( { viewport: { width: 1400, height: 900 } } );
 const errors = [];
 page.on( 'console', ( m ) => {

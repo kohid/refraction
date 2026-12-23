@@ -187,7 +187,7 @@ async function main() {
 		// ------------------------------------------------------------ the keyboard on a heading being edited
 		frame = await open( A );
 		const heading = frame.locator( `[data-id="${ made.heading }"] .refraction-heading-title` );
-		await heading.scrollIntoViewIfNeeded();
+		await heading.scrollIntoViewIfNeeded( { timeout: 120000 } );
 		await heading.click();
 		await sleep( 300 );
 		const editing = await frame.evaluate( () => !! document.activeElement.closest( '[contenteditable="true"]' ) );

@@ -198,7 +198,8 @@ async function main() {
 		const slug = Object.keys( map ).find( ( k ) => map[ k ] === docId );
 		const def = seed( 'definition', { collection: slug } );
 		const shape = def.fields.map( ( f ) => f.type + ':' + f.key + ( f.children.length ? '[' + f.children.map( ( c ) => c.key ).join( ',' ) + ']' : '' ) ).join( ' ' );
-		check( 'save', 'the collection keeps the steps, the group and the repeater with the fields inside them, in order', shape === 'step:about_you text:your_name group:address[street,city] step:your_booking repeater:guests[guest_name] toggle:wants_mail email:email file:photo signature:signature', shape );
+		// Keys are named for what a field holds since 0.166.0 ("Street" is an address, the group already has that name), steps since 0.200.0.
+		check( 'save', 'the collection keeps the steps, the group and the repeater with the fields inside them, in order', shape === 'step:step_about_you text:your_name group:address[address_2,city] step:step_your_booking repeater:guests[guest_name] toggle:wants_mail email:email file:photo signature:signature', shape );
 		const email = def.fields.find( ( f ) => f.key === 'email' );
 		const rep = def.fields.find( ( f ) => f.key === 'guests' );
 		const photo = def.fields.find( ( f ) => f.key === 'photo' );
@@ -216,8 +217,8 @@ async function main() {
 		await v.click( '.rfb-next' );
 		check( 'site', 'Next is refused while a required field of the step is empty', await visible( '[data-rfb-key="your_name"]' ) );
 		await v.fill( '[data-rfb-key="your_name"] input', 'Ann' );
-		check( 'site', 'fields inside the group are named under the group', ( await v.locator( '[data-rfb-key="street"] input' ).getAttribute( 'name' ) ) === 'values[address][street]' );
-		await v.fill( '[data-rfb-key="street"] input', 'Main street 1' );
+		check( 'site', 'fields inside the group are named under the group', ( await v.locator( '[data-rfb-key="address_2"] input' ).getAttribute( 'name' ) ) === 'values[address][address_2]' );
+		await v.fill( '[data-rfb-key="address_2"] input', 'Main street 1' );
 		await v.fill( '[data-rfb-key="city"] input', 'Town' );
 		await v.click( '.rfb-next' );
 		await sleep( 300 );
@@ -245,7 +246,7 @@ async function main() {
 		check( 'site', 'the success message shows', ( await v.locator( 'body' ).textContent() ).includes( 'Booking received.' ) );
 		const rec = seed( 'latest', { collection: slug } ).record;
 		const val = rec ? rec.values : {};
-		check( 'site', 'the record keeps the nesting: address, two guests, the email, the photo and the signature', val.your_name === 'Ann' && val.address && val.address.street === 'Main street 1' && val.address.city === 'Town' && Array.isArray( val.guests ) && val.guests.length === 2 && val.guests[ 1 ].guest_name === 'Cleo' && val.wants_mail === '1' && val.email === 'ann@example.com' && Array.isArray( val.photo ) && val.photo.length === 1 && val.photo[ 0 ].name === 'room.png' && Array.isArray( val.signature ) && val.signature.length === 1, JSON.stringify( val ).slice( 0, 500 ) );
+		check( 'site', 'the record keeps the nesting: address, two guests, the email, the photo and the signature', val.your_name === 'Ann' && val.address && val.address.address_2 === 'Main street 1' && val.address.city === 'Town' && Array.isArray( val.guests ) && val.guests.length === 2 && val.guests[ 1 ].guest_name === 'Cleo' && val.wants_mail === '1' && val.email === 'ann@example.com' && Array.isArray( val.photo ) && val.photo.length === 1 && val.photo[ 0 ].name === 'room.png' && Array.isArray( val.signature ) && val.signature.length === 1, JSON.stringify( val ).slice( 0, 500 ) );
 		await vctx.close();
 
 		// the email rule on the server: without "Email me" the email is not required and not stored
@@ -253,7 +254,7 @@ async function main() {
 		const v2 = await v2c.newPage();
 		await v2.goto( formPage.url );
 		await v2.fill( '[data-rfb-key="your_name"] input', 'Dan' );
-		await v2.fill( '[data-rfb-key="street"] input', 'Side road' );
+		await v2.fill( '[data-rfb-key="address_2"] input', 'Side road' );
 		await v2.click( '.rfb-next' );
 		await v2.fill( '[data-rfb-key="guests"] .rfb-rows [data-rfb-key="guest_name"] input', 'Eve' );
 		await Promise.all( [ v2.waitForLoadState( 'load' ), v2.click( 'button.rfb-submit' ) ] );

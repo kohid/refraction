@@ -40,6 +40,11 @@ PHP
 	WP user create editor editor@example.com --role=editor --user_pass=editor
 fi
 
+# WordPress moves the login page's cursor to the username 200 ms after loading: in the middle of a check's typing that
+# left the password empty, and the check waited two minutes for a sign-in that was never sent (about 1 in 13).
+mkdir -p "$SITE/wordpress/wp-content/mu-plugins"
+echo "<?php add_filter( 'enable_login_autofocus', '__return_false' );" > "$SITE/wordpress/wp-content/mu-plugins/no-login-focus.php"
+
 # (Re)install the plugin from the zip exactly as a user would.
 WP plugin deactivate refraction >/dev/null 2>&1 || true
 rm -rf "$SITE/wordpress/wp-content/plugins/refraction"

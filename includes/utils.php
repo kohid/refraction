@@ -80,6 +80,7 @@ class Utils {
 				'referrerpolicy' => true,
 				'sandbox' => true,
 				'src' => true,
+				'title' => true,
 				'width' => true,
 			],
 		],

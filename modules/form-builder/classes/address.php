@@ -215,6 +215,24 @@ class Address {
 		return array_column( self::lookup_places( $field, $typed, $max ), 'label' );
 	}
 
+	/** New questions a connection may send to the outside service in ten minutes. Typing one address takes about ten. */
+	const ONLINE_TRIES = 120;
+
+	/** Counts one more question to the outside service from this connection; true when it had its share. */
+	private static function over_limit(): bool {
+		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$key = 'rfb_osmtry_' . md5( $ip . '|' . (int) floor( time() / ( 10 * MINUTE_IN_SECONDS ) ) );
+		$tries = (int) get_transient( $key );
+
+		if ( $tries >= self::ONLINE_TRIES ) {
+			return true;
+		}
+
+		set_transient( $key, $tries + 1, 10 * MINUTE_IN_SECONDS );
+
+		return false;
+	}
+
 	/** OpenStreetMap places for what was typed, each with its label and parts (see places()). */
 	public static function lookup_places( array $field, string $typed, int $max = 8 ): array {
 		$typed = trim( preg_replace( '/\s+/u', ' ', $typed ) );
@@ -237,6 +255,11 @@ class Address {
 		$labels = get_transient( $cache );
 
 		if ( ! is_array( $labels ) ) {
+			// A question already answered costs nothing; a new one asks the outside service, so a connection gets a fair share.
+			if ( self::over_limit() ) {
+				return [];
+			}
+
 			$response = wp_remote_get( add_query_arg( array_map( 'rawurlencode', $query ), self::PHOTON ), [ 'timeout' => 5, 'user-agent' => 'Refraction Form Builder address field' ] );
 
 			if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {

@@ -358,8 +358,8 @@
 // A theme's button style (Twenty Twenty-One: button and three :not()) drew a dark box behind the arrow. Three classes and
 // the tags win from it, and still lose to Style > Submenu Icon (four classes).
 nav ul li > button.refraction-nav-menu__subtoggle.refraction-nav-menu__subtoggle.refraction-nav-menu__subtoggle {
-	min-width: 0;
-	min-height: 0;
+	min-width: 24px; // The smallest a finger or a shaky hand can hit (WCAG 2.5.8).
+	min-height: 24px;
 	padding: 0.5em;
 	border: 0;
 	background: transparent;

@@ -317,6 +317,6 @@ class Itemization extends Widget_Base {
 		// The rows are drawn by the form's script (applyItemization), on the site and in the editor's preview.
 		echo '<div class="rfb-itemization" data-rfb-cur data-rfb-itemization="' . esc_attr( (string) wp_json_encode( $config ) ) . '" data-rfb-empty="' . esc_attr( (string) ( $s['empty'] ?? '' ) ) . '">';
 		echo '' !== $title ? '<div class="rfb-it-title">' . esc_html( $title ) . '</div>' : '';
-		echo '<dl class="rfb-it-list" aria-live="polite"><div class="rfb-it-empty">' . esc_html( (string) ( $s['empty'] ?? '' ) ) . '</div></dl></div>';
+		echo '<dl class="rfb-it-list" role="group" aria-live="polite"><div class="rfb-it-empty">' . esc_html( (string) ( $s['empty'] ?? '' ) ) . '</div></dl></div>';
 	}
 }

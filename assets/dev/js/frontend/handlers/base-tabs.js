@@ -2,7 +2,8 @@ export default class baseTabs extends refractionModules.frontend.handlers.Base {
 	getDefaultSettings() {
 		return {
 			selectors: {
-				tablist: '[role="tablist"]',
+				// The second: the phone view of Tabs, whose titles are buttons that open and close (not a tablist).
+				tablist: '[role="tablist"], .refraction-tabs-content-wrapper',
 				tabTitle: '.refraction-tab-title',
 				tabContent: '.refraction-tab-content',
 			},
@@ -62,7 +63,7 @@ export default class baseTabs extends refractionModules.frontend.handlers.Base {
 			$tabList = jQuery( tab.closest( this.getSettings( 'selectors' ).tablist ) ),
 			// eslint-disable-next-line @wordpress/no-unused-vars-before-return
 			$tabs = $tabList.find( this.getSettings( 'selectors' ).tabTitle ),
-			isVertical = 'vertical' === $tabList.attr( 'aria-orientation' );
+			isVertical = 'vertical' === $tabList.attr( 'aria-orientation' ) || $tabList.hasClass( 'refraction-tabs-content-wrapper' );
 
 		switch ( event.key ) {
 			case 'ArrowLeft':
@@ -111,11 +112,10 @@ export default class baseTabs extends refractionModules.frontend.handlers.Base {
 			$activeContent = this.elements.$tabContents.filter( activeFilter );
 
 		$activeTitle.add( $activeContent ).removeClass( activeClass );
-		$activeTitle.attr( {
-			tabindex: '-1',
-			'aria-selected': 'false',
-			'aria-expanded': 'false',
-		} );
+		$activeTitle.attr( 'aria-expanded', 'false' );
+		$activeTitle.filter( '[role="tab"]' ).attr( 'aria-selected', 'false' );
+		// A phone title is a button of its own: the Tab key reaches every one.
+		$activeTitle.not( '.refraction-tab-mobile-title' ).attr( 'tabindex', '-1' );
 
 		$activeContent[ settings.hideTabFn ]();
 		$activeContent.attr( 'hidden', 'hidden' );
@@ -131,9 +131,10 @@ export default class baseTabs extends refractionModules.frontend.handlers.Base {
 		$requestedTitle.add( $requestedContent ).addClass( activeClass );
 		$requestedTitle.attr( {
 			tabindex: '0',
-			'aria-selected': 'true',
 			'aria-expanded': 'true',
 		} );
+		// Only a tab is "selected"; the titles of Accordion and Toggle are buttons.
+		$requestedTitle.filter( '[role="tab"]' ).attr( 'aria-selected', 'true' );
 
 		$requestedContent[ settings.showTabFn ](
 			animationDuration,

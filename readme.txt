@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.204.0-foundation.10
+Stable tag: 0.204.0-foundation.11
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,16 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.204.0-foundation.11 =
+* Fixed: searching records by a single word ("Smith", "Aileen") found nothing, because the word was read as a booking reference.
+* Fixed: the Animated Button's design pictures looked faded in the panel; they show their real colors again.
+* Fixed: the "Check out Global Fonts" and "Check out Global Colors" tips covered the settings; they open beside the panel.
+* Accessibility: classic Tabs, Accordion, Toggle, Floating Bar, Data Table, Stat Card, Summary, Itemization and Build Scene describe themselves correctly to screen readers; the audio player keeps its title; the Nav Menu's submenu arrow is easier to hit.
+* Fixed: double-clicking a name in Structure renames it again; the first click used to close Structure.
+* Fixed: in Edit Mode, the Sidebar Panel's "Show the popup again" button was hidden under the screen size label.
+* Safer: a visitor can only send a fair number of address searches to the outside lookup service.
+* Safer: the library that cleans HTML in the lightbox, Text Path and the editor (DOMPurify) is updated to 3.5.2.
 
 = 0.204.0-foundation.10 =
 * Fixed: Site Settings fields say what is set. A Typography field shows its font, size and weight, a color its hex or the name of its Global Color, and each Global Fonts row its font. Point at a field to read all of it.

@@ -162,7 +162,7 @@ async function main() {
 			await a.locator( `.refraction-panel-navigation-tab:has-text("${ tab }")` ).first().click();
 			await a.waitForTimeout( 600 );
 		};
-		const sections = () => a.evaluate( () => [ ...document.querySelectorAll( '.refraction-control-type-section' ) ].filter( ( s ) => s.offsetParent ).map( ( s ) => s.textContent.trim() ) );
+		const sections = () => a.evaluate( () => [ ...document.querySelectorAll( '.refraction-control-type-section' ) ].filter( ( s ) => s.offsetParent ).map( ( s ) => ( s.querySelector( '.refraction-section-title' ) || s ).textContent.trim() ) ); // without "4 changed"
 
 		await edit( 'Content' );
 		await a.locator( '.refraction-control-steps .refraction-repeater-fields >> nth=1' ).locator( '.refraction-repeater-row-item-title' ).click();

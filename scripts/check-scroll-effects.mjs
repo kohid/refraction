@@ -103,7 +103,7 @@ async function main() {
 	const browser = await chromium.launch( { executablePath: findChromium(), args: [ '--no-sandbox' ] } );
 	const open = async ( url, options = {} ) => {
 		const p = await ( await browser.newContext( { viewport: { width: 1280, height: 800 }, ...options } ) ).newPage();
-		p.on( 'pageerror', ( e ) => 'Transition was skipped' !== e.message && errors.push( `${ e.message } @ ${ p.url() }` ) );
+		p.on( 'pageerror', ( e ) => ! /^Transition was (skipped|aborted)/.test( e.message ) && errors.push( `${ e.message } @ ${ p.url() }` ) );
 		await p.goto( url, { waitUntil: 'load' } );
 		await sleep( 400 );
 		return p;
@@ -288,7 +288,7 @@ async function main() {
 		async editor() {
 			const ed = page( 'Editor effects', [ section( 'x0', 0 ), section( 'x1', 1 ), section( 'x2', 2, { rf_door: 'cube' } ), section( 'x3', 3 ) ] );
 			const e = await ( await browser.newContext( { viewport: { width: 1500, height: 950 } } ) ).newPage();
-			e.on( 'pageerror', ( err ) => 'Transition was skipped' !== err.message && errors.push( `${ err.message } @ editor` ) );
+			e.on( 'pageerror', ( err ) => ! /^Transition was (skipped|aborted)/.test( err.message ) && errors.push( `${ err.message } @ editor` ) );
 			await e.goto( `${ BASE }/wp-login.php` );
 			await e.fill( '#user_login', 'admin' );
 			await e.fill( '#user_pass', 'admin' );

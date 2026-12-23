@@ -60,7 +60,7 @@ for ( let i = 0; i < plan.length; i += 12 ) {
 	}
 	pages.push( { pid, chunk } );
 }
-const b = await chromium.launch( { args: [ '--use-gl=swiftshader', '--enable-unsafe-swiftshader' ] } );
+const b = await chromium.launch( { executablePath: '/opt/pw-browsers/chromium', args: [ '--use-gl=swiftshader', '--enable-unsafe-swiftshader' ] } );
 const results = {};
 const rgb = ( h ) => `rgb(${ parseInt( h.slice( 1, 3 ), 16 ) }, ${ parseInt( h.slice( 3, 5 ), 16 ) }, ${ parseInt( h.slice( 5, 7 ), 16 ) })`;
 for ( const { pid, chunk } of pages ) {

@@ -196,7 +196,8 @@ class Records {
 			// A reference typed in the search finds its record (0.147.0): it is kept in meta, not in the searched text.
 			$typed = strtoupper( trim( (string) $args['search'] ) );
 
-			if ( Settings::is_reference( $typed ) ) {
+			// A plain word can look like a reference too ("AILEEN"): only one that is really a record's counts as one.
+			if ( Settings::is_reference( $typed ) && $this->has_reference( $definition['slug'], $typed ) ) {
 				$reference_search = $typed;
 			} else {
 				$query_args['s'] = (string) $args['search'];
@@ -298,6 +299,14 @@ class Records {
 		$result = new \WP_Query( $this->base_args( $slug ) + [ 'posts_per_page' => 1, 'fields' => 'ids' ] );
 
 		return (int) $result->found_posts;
+	}
+
+	/** Whether a record of the collection has this very reference. */
+	private function has_reference( string $slug, string $reference ): bool {
+		$args = $this->base_args( $slug );
+		$args['meta_query'][] = [ 'key' => self::META_REFERENCE, 'value' => $reference ];
+
+		return [] !== get_posts( $args + [ 'fields' => 'ids', 'posts_per_page' => 1, 'no_found_rows' => true ] );
 	}
 
 	private function base_args( string $slug ): array {

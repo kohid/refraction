@@ -61,6 +61,7 @@ const up = async () => { try { await fetch( `${ BASE }/wp-login.php` ); return t
 function page( title, elements ) {
 	const id = wp( [ 'post', 'create', '--post_type=page', '--post_status=publish', `--post_title=${ title }`, '--porcelain' ] ).trim();
 	wp( [ 'post', 'meta', 'update', id, '_refraction_edit_mode', 'builder' ] );
+	wp( [ 'user', 'meta', 'delete', '1', 'refraction_introduction' ], { allowFail: true } ); // the tips count as not seen yet
 	wp( [ 'post', 'meta', 'update', id, '_refraction_template_type', 'wp-page' ] );
 	wp( [ 'post', 'meta', 'update', id, '_refraction_data', JSON.stringify( elements ) ] );
 	wp( [ 'post', 'update', id, '--page_template=refraction_canvas' ] );
@@ -166,6 +167,9 @@ async function main() {
 		// ------------------------------------------------------------ shadow color from the global colors
 		await a.locator( '.refraction-control-text_shadow_text_shadow_type .refraction-control-popover-toggle-toggle-label' ).click();
 		await a.waitForTimeout( 700 );
+		const tip = await a.evaluate( () => { const t = [ ...document.querySelectorAll( '.dialog-tooltip-widget' ) ].find( ( x ) => x.offsetParent ); return t && { right: Math.round( t.getBoundingClientRect().right ), panel: Math.round( document.querySelector( '#refraction-panel' ).getBoundingClientRect().left ) }; } );
+		check( 'shadow', 'the "Check out Global Fonts" tip opens beside the panel, not over its settings', tip && tip.right <= tip.panel + 24, JSON.stringify( tip ) );
+		await a.screenshot( { path: join( SHOTS, 'global-tip.png' ) } );
 		await a.locator( '.refraction-control-text_shadow_text_shadow .pcr-button' ).click();
 		await a.waitForTimeout( 600 );
 		const globe = a.locator( '.pcr-app.visible .rf-shadow-globals__toggle' );
