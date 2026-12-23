@@ -599,3 +599,7 @@ Things that went wrong once and how to get them right the first time. Read this 
 - A check that counts elements on a page also counts a header or footer template another check left behind: `check-theme-builder.mjs`
   leaves "F_ALL".
 - `check-site-settings.mjs` still expects the floating panel (the docked one replaced it) and leaves its Site Settings on the test site.
+- A console naming `sedoparking.com/.../IONOSParkingUK/park.js` on an IONOS site is not a parked domain: IONOS puts that page in place
+  of a 500 that PHP did not answer itself (no `X-Powered-By` header). Look at the status, then the host's PHP error log and process
+  and memory limits. `contentscript.js` lines (`ObjectMultiplex`, `MaxListenersExceededWarning`) come from a browser extension.
+- Heaviest request at editor opening on a full test site: `get_widgets_config`, 159 MB; the editor page 115 MB; a page 79 MB.
