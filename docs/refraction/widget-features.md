@@ -65,6 +65,7 @@ When a widget reuses one of these as a part, it carries these too (the coverage 
 | Container | Texture (main containers), Keep Inside This Container, Floating, Background image over gradient | see above |
 | Google Maps | Markers by address (looked up when an address is typed in the editor; the point is saved in the page) | `map-markers.md` |
 | Hotspot | Container Instead Of Text per item; drag markers in Edit Mode | `map-markers.md`, `pro-widgets-2.md` |
+| Archive Posts, Posts, Blog Posts, Blog Archive | the "nothing found" message also shows when a filter leaves the list empty (0.204.0) | `loop-builder.md` |
 | Nested Carousel | back to its first version (0.167.0): no Stack effect | `nested.md` |
 
 ## Refraction's own widgets that reuse core parts

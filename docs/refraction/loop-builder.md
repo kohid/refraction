@@ -1,6 +1,6 @@
 # Loop Builder
 
-Query controls, the **Loop Item** template type and six widgets that list posts. Built in and always on (module
+Query controls, the **Loop Item** template type and eight widgets that list posts. Built in and always on (module
 `modules/loop-builder`, namespace `Refraction\Modules\LoopBuilder`). Original code; nothing is copied from any external
 Pro plugin. Plan: [loop-builder-plan.md](loop-builder-plan.md). Dynamic tags: [dynamic-tags.md](dynamic-tags.md).
 
@@ -10,14 +10,46 @@ Pro plugin. Plan: [loop-builder-plan.md](loop-builder-plan.md). Dynamic tags: [d
 |---|---|
 | Posts | Grid of posts. Skins: Classic, Cards, Full content. Columns per device, image, title, meta, excerpt, read more. |
 | Archive Posts | Posts with the query of the page being viewed (category, tag, author, date, search, post type archive, blog page). Elsewhere it shows the latest posts. |
+| Blog Posts (0.204.0) | Posts in one of seven layouts: Cards, Lead story, Picture tiles, Mosaic, List, Headlines, Timeline. See below. |
+| Blog Archive (0.204.0) | The same layouts for the page being viewed, with its name and description, and a filter, search box and order menu. See below. |
 | Portfolio | Image tiles in a grid or masonry layout with a filter bar built from a taxonomy (filters the tiles on the page). |
 | Loop Grid | Prints a chosen **Loop Item** template for every post of a query, in a grid. |
 | Loop Carousel | The same in a Swiper carousel (the existing carousel handler). |
 | Taxonomy Filter | Buttons for the terms of a taxonomy; filters a Loop Grid or Posts widget of the same page without reloading. |
 
-Pagination (Posts, Archive Posts, Portfolio, Loop Grid): none, numbers, previous/next, numbers + previous/next, load more
+Pagination (Posts, Archive Posts, Blog Posts, Blog Archive, Portfolio, Loop Grid): none, numbers, previous/next, numbers + previous/next, load more
 button, infinite load. Links are real links (`?rpage-<widget id>=2`); with JavaScript they load through the REST
 endpoint without leaving the page.
+
+## Blog Posts and Blog Archive (0.204.0)
+
+New widgets beside Posts and Archive Posts, which stay as they are: pages that use those do not change.
+
+| Layout | What it is | Tablet | Phone |
+|---|---|---|---|
+| Cards | A grid of posts | 2 columns | one under another, or a row to swipe |
+| Lead story | One large post, up to 8 small ones beside it, the rest as cards below. One or two beside it get their picture above the text | the large one full width, the small ones two by two | small ones as rows |
+| Picture tiles | The text on the picture | 2 columns | stack or swipe |
+| Mosaic | Tiles of different sizes that always fill their rows, for any number of posts | 2 columns | one under another, the large ones taller |
+| List | Picture beside the text: before, after, or in turns | the same | picture above the text |
+| Headlines | Large titles in rows; the picture follows the pointer | the same | small picture beside the title |
+| Timeline | Posts under their month or year, with the day | the same | month above its posts |
+
+* **Places** come from `classes/blog-layout.php` (no WordPress; `php scripts/test-blog-layout.php`): the server gives
+  each post its class (`is-lead`, `is-side`, `is-card`, `is-w2 is-h2`), so nothing moves when scripts load.
+* **Shared parts**: Read More (`rm_`) and Load More (`lm_`) are the Button widget; the archive's name (`ttl_`) is the
+  Heading widget, with Pill, Dual Heading and Highlight Words. The posts' own titles have settings of the widget, as in
+  Posts: one widget draws titles of several sizes.
+* **Blog Archive's tools** are a GET form and links: `?rcat-<id>` (term), `?rfind-<id>` (search), `?rsort-<id>` (order).
+  They work without scripts and can be shared. With scripts `frontend.js` (`initBlogTools`) sends them to
+  `loop-page` as `filter`, `search`, `sort`, and the address follows. The filter lists only terms this archive has posts
+  in (read from its newest 1000 posts), not the archive's own term, and shows only when there are two or more.
+* **Safety**: the endpoint takes an order from a fixed list, a term of a public taxonomy, and at most 100 characters of
+  search; a tool that is switched off is not listened to. The published-only rule below holds for searches too.
+* **Motion**: Style > Reveal animation > Posts Arrive (none until chosen). `assets/js/frontend/handlers/blog.js` (animejs)
+  plays it in view and for posts that Load more or the tools bring (`refraction:loop:loaded` on `.refraction-loop`).
+* Text on pictures: the shade is the text box's own background, so it is always as tall as the text.
+* Check: `node scripts/check-blog-widgets.mjs --site DIR --port N`; `check-edit-and-site.mjs --preset blog`.
 
 ## Loop Item template
 

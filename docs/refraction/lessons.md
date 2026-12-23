@@ -502,3 +502,15 @@ Things that went wrong once and how to get them right the first time. Read this 
 - In a browser that never opened the editor, the Structure list opens first and takes the settings panel's place: a check
   must wait for `refraction.documents.getCurrent().container`, not for `#refraction-panel` to be visible (it is, only for
   a moment).
+- A Heading part that takes `section_rf_dual_style` must take `section_rf_hl` too: its style's conditions name
+  `rf_hl_words`, and a condition on a setting the widget does not have writes a PHP warning on every page.
+- Never print `data-id="<element id>"` on markup inside a widget: the editor and checks find elements by it (Blog
+  Archive's form first had it). Use another name (`data-loop`).
+- A widget's own entrance (`rf_reveal_part`) is under `section_effects` in the editor, not under its own section id: a
+  check opens that section and changes the field in the panel (`onElementChange` answers the panel, not `$e.run`).
+- Pictures with `decoding="async"` are loaded (`complete`, `naturalWidth > 0`) before they are painted: a check waits for
+  that and then for `img.decode()` before a full-page screenshot, or some pictures are blank in it.
+- Text on a picture: the shade belongs to the text's box, not to a share of the picture's height. In a small tile the
+  text is taller than the shade, and its first line is lost on a pale picture (Blog Posts' Mosaic).
+- `getCurrentPageView().render()` called from a check leaves the panel drawing the old tab's sections after the next tab
+  click: click section headings instead.

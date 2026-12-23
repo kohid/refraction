@@ -1,7 +1,6 @@
 <?php
 namespace Refraction\Modules\LoopBuilder\Classes;
 
-use Refraction\Modules\LoopBuilder\Widgets\Archive_Posts;
 use Refraction\Modules\LoopBuilder\Widgets\Base_Loop_Widget;
 use Refraction\Plugin;
 use Refraction\TemplateLibrary\Source_Local;
@@ -14,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * REST endpoint behind pagination links, "load more", infinite load and the Taxonomy Filter.
  *
  * POST refraction/v1/loop-page with the header `X-Refraction-Nonce` and the fields `token` (the signed context
- * the widget printed), `page` and optionally `filter` (`taxonomy`, `term_id`). The visitor never sends
+ * the widget printed), `page` and optionally `filter` (`taxonomy`, `term_id`), `sort` and `search` (Blog Archive). The visitor never sends
  * settings: the widget is rebuilt from the saved document, so the only inputs are a page number, one term of
  * a public taxonomy and a token that verifies. Only published documents without a password are served, and
  * the query itself asks for published posts without a password.
@@ -25,7 +24,7 @@ class Rest_Controller {
 	const ROUTE = '/loop-page';
 	const NONCE = 'refraction_loop';
 	const MAX_PAGE = 1000;
-	const WIDGETS = [ 'posts', 'archive-posts', 'loop-grid', 'portfolio' ];
+	const WIDGETS = [ 'posts', 'archive-posts', 'loop-grid', 'portfolio', 'blog-posts', 'blog-archive' ];
 
 	public function __construct() {
 		add_action( 'rest_api_init', [ $this, 'register_routes' ] );
@@ -43,6 +42,9 @@ class Rest_Controller {
 					'token' => [ 'type' => 'string', 'required' => true ],
 					'page' => [ 'type' => 'integer', 'default' => 1 ],
 					'filter' => [ 'type' => [ 'object', 'null' ], 'default' => null ],
+					// Blog Archive's own order and search box; the widget keeps only what it knows (Blog_Archive::state()).
+					'sort' => [ 'type' => 'string', 'default' => '' ],
+					'search' => [ 'type' => 'string', 'default' => '' ],
 				],
 			]
 		);
@@ -102,9 +104,11 @@ class Rest_Controller {
 			$opts = [
 				'rest' => true,
 				'url' => isset( $data['url'] ) ? esc_url_raw( (string) $data['url'] ) : '',
+				'sort' => (string) $request->get_param( 'sort' ),
+				'search' => (string) $request->get_param( 'search' ),
 			];
 
-			if ( $widget instanceof Archive_Posts ) {
+			if ( $widget->uses_archive_query() ) {
 				$opts['archive_vars'] = isset( $data['archive'] ) && is_array( $data['archive'] ) ? $data['archive'] : [];
 			}
 

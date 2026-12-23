@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Loop Builder: the Loop Item template type, the Query controls and the widgets that list posts (Posts,
- * Archive Posts, Portfolio, Loop Grid, Loop Carousel, Taxonomy Filter).
+ * Archive Posts, Portfolio, Loop Grid, Loop Carousel, Taxonomy Filter, Blog Posts, Blog Archive).
  *
  * See docs/refraction/loop-builder.md.
  */
@@ -35,7 +35,7 @@ class Module extends BaseModule {
 	}
 
 	protected function get_widgets() {
-		return [ 'Posts', 'Archive_Posts', 'Portfolio', 'Loop_Grid', 'Loop_Carousel', 'Taxonomy_Filter' ];
+		return [ 'Posts', 'Archive_Posts', 'Portfolio', 'Loop_Grid', 'Loop_Carousel', 'Taxonomy_Filter', 'Blog_Posts', 'Blog_Archive' ];
 	}
 
 	public function __construct() {
@@ -83,6 +83,7 @@ class Module extends BaseModule {
 		$suffix = Utils::is_script_debug() ? '' : '.min';
 
 		wp_register_style( 'refraction-loop-frontend', REFRACTION_ASSETS_URL . 'css/modules/loop-builder/frontend' . $suffix . '.css', [], REFRACTION_VERSION );
+		wp_register_style( 'refraction-blog-frontend', REFRACTION_ASSETS_URL . 'css/modules/loop-builder/blog' . $suffix . '.css', [ 'refraction-loop-frontend' ], REFRACTION_VERSION );
 		wp_register_script( 'refraction-loop-frontend', REFRACTION_ASSETS_URL . 'js/loop-builder-frontend' . $suffix . '.js', [ 'jquery', 'refraction-frontend' ], REFRACTION_VERSION, true );
 
 		wp_localize_script(

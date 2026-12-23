@@ -60,7 +60,7 @@ abstract class Base_Loop_Widget extends Widget_Base {
 	}
 
 	/** True when the list is the current archive instead of a configured query. */
-	protected function uses_archive_query(): bool {
+	public function uses_archive_query(): bool {
 		return false;
 	}
 
@@ -344,7 +344,7 @@ abstract class Base_Loop_Widget extends Widget_Base {
 	/**
 	 * Print-ready data for one page: the items markup, the pagination markup and the numbers.
 	 *
-	 * @return array{items:string,pagination:string,page:int,total:int,has_more:bool,count:int}
+	 * @return array{items:string,pagination:string,page:int,total:int,has_more:bool,count:int,found:int}
 	 */
 	public function render_page( int $page, ?array $filter = null, array $opts = [] ): array {
 		$settings = $this->get_settings_for_display();
@@ -375,13 +375,15 @@ abstract class Base_Loop_Widget extends Widget_Base {
 		$items = '';
 		$ids = [];
 		$index = 0;
+		// What a widget needs to place a post among the others of its page (Blog_Layout).
+		$place = [ 'page' => $page, 'count' => count( $query->posts ) ];
 
 		foreach ( $query->posts as $post ) {
 			if ( ! $post instanceof \WP_Post ) {
 				continue;
 			}
 
-			$html = $this->render_item( $post, $settings, $index, $opts + [ 'first' => 0 === $index ] );
+			$html = $this->render_item( $post, $settings, $index, $opts + $place + [ 'first' => 0 === $index ] );
 
 			if ( '' !== $html ) {
 				$items .= $html;
@@ -403,6 +405,7 @@ abstract class Base_Loop_Widget extends Widget_Base {
 			'total' => $total,
 			'has_more' => $page < $total,
 			'count' => $index,
+			'found' => (int) $query->found_posts,
 		];
 	}
 
@@ -512,8 +515,9 @@ abstract class Base_Loop_Widget extends Widget_Base {
 		?>
 		<div <?php $this->print_render_attribute_string( 'loop' ); ?>>
 			<?php echo $this->get_before_items_html( $result ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts. ?>
+			<?php // Always there: a filter that finds nothing (frontend.js) shows it. ?>
+			<p class="refraction-loop-empty"<?php echo 0 === $result['count'] ? '' : ' hidden'; ?>><?php echo esc_html( (string) ( $settings['nothing_found_message'] ?? '' ) ); ?></p>
 			<?php if ( 0 === $result['count'] ) : ?>
-				<p class="refraction-loop-empty"><?php echo esc_html( (string) ( $settings['nothing_found_message'] ?? '' ) ); ?></p>
 				<div class="<?php echo esc_attr( $this->get_items_class() ); ?>" hidden></div>
 			<?php else : ?>
 				<div class="<?php echo esc_attr( $this->get_items_class() ); ?>">

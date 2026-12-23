@@ -388,6 +388,16 @@ Skeleton loading uses `.is-loading` and `.rf-sk-ghost` copies of loop cards, whi
 - Extends Posts and uses the current archive's query (`uses_archive_query()`). Its only query setting is `archive_posts_per_page`. Layout class `refraction-loop--posts refraction-loop--archive`.
 - The signed token carries `Query_Runner::archive_vars()`. Elsewhere it shows the latest posts.
 
+### Blog Posts `blog-posts` — blog-posts.php
+- 0.204.0. Seven layouts (`layout`: cards, lead, overlay, mosaic, list, index, timeline), described in `loop-builder.md`. Places from `classes/blog-layout.php`; styles in `assets/scss/blog.scss` (`refraction-blog-frontend`); animejs handler `assets/js/frontend/handlers/blog.js`.
+- Wrapper prefix classes `rf-blog-side-`, `rf-blog-between-`, `rf-blog-hover-`, `rf-blog-underline-`. Layout class `rf-blog rf-blog--<layout>` (`rf-blog--swipe`, `rf-blog--picture-follow`). Items are `<article class="rf-blog-post refraction-loop-item">` with `__pic (with __open, and the __terms on it)/__terms/__term/__body/__title/__meta/__excerpt/__more/__day`; months are `.rf-blog-date` between them.
+- Sizes go through custom properties on `.rf-blog` (`--rf-blog-ratio`, `--rf-blog-tile`, `--rf-blog-pic`, `--rf-blog-gap`, `--rf-blog-line`...). Selectors for a layout's grid start `.rf-blog.rf-blog--x > .refraction-loop-items`, to win over the loop's own grid.
+- Button part: Read More `rm_`, Load More `lm_`. Box_Style prefix `post`. Own entrance `arrive` (`rf_reveal_part`). `is_filterable()` true.
+
+### Blog Archive `blog-archive` — blog-archive.php
+- Extends Blog Posts with `Archive_Query_Trait` (shared with Archive Posts). Adds the archive's name (Heading part `ttl_`, empty = the archive's own), description, and the tools: `show_filter`, `show_search`, `show_sort`, `show_count`. State is read in `read_state()`, kept in page links by `get_page_url()`.
+- Heading's `render_part()` prints the title through `refraction/widget/render_content`, so Highlight Words works in the part.
+
 ### Portfolio `portfolio` — portfolio.php
 - Image tiles in a grid or masonry layout. Controls: `layout`, columns, image size and ratio, Title on hover, filter bar (`show_filter`, `filter_taxonomy`, `filter_all_label`). The filter acts client-side on the tiles already on the page.
 - Layout class `refraction-loop--portfolio refraction-portfolio--<layout>`. The filter bar is built in `get_before_items_html()` as `.refraction-portfolio-filter` buttons with `data-filter-term`. Items are `.refraction-portfolio-item` with `data-terms`.

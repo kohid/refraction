@@ -422,6 +422,17 @@ const PRESETS = {
 			widget( 'refraction-animated-button', { design: 'icon-cycle', text: '', aria_label: 'Pay' }, '.rf-ab__btn.is-bare .rf-ab__icon' ),
 		],
 	},
+	// Blog Posts and Blog Archive (0.204.0) beside the widgets whose loop, button and heading styles they share.
+	blog: {
+		type: 'page',
+		elements: () => [
+			widget( 'heading', { title: 'Core heading' }, '.refraction-heading-title', [], [ 'Core heading' ] ),
+			widget( 'button', { text: 'Core button', link: { url: '#core' } }, '.refraction-button', [], [ 'Core button' ] ),
+			widget( 'posts', { query_posts_per_page: 2 }, '.refraction-post__title' ),
+			...[ 'cards', 'lead', 'overlay', 'mosaic', 'list', 'index', 'timeline' ].map( ( layout ) => widget( 'blog-posts', { layout, query_posts_per_page: 5, show_read_more: 'yes' }, `.rf-blog--${ layout } .rf-blog-post__title` ) ),
+			widget( 'blog-archive', { archive_posts_per_page: 3, ttl_title: 'From the notebook' }, '.rf-blog-head h1', [], [ 'From the notebook' ] ),
+		],
+	},
 	// Content Text (0.186.0-ui.3) and Content (0.190.0) beside the core widgets whose styles they share.
 	text: {
 		type: 'page',

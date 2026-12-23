@@ -33,7 +33,7 @@ const LOG = join( SITE, 'php-error.log' );
 // Nodes a widget may draw at its defaults. Widgets that list the site's own pages and posts are left out, and the Country
 // field (its real select holds about 250 options; its own check below keeps it under 400 nodes).
 const BUDGET = 260;
-const LISTS_SITE_CONTENT = [ 'theme-sitemap', 'wp-widget-pages', 'wp-widget-categories', 'wp-widget-archives', 'wp-widget-recent-posts', 'wp-widget-recent-comments', 'wp-widget-meta', 'wp-widget-calendar', 'archive-posts', 'posts', 'portfolio', 'refraction-nav-menu', 'nav-menu', 'rfb-field-country' ];
+const LISTS_SITE_CONTENT = [ 'theme-sitemap', 'wp-widget-pages', 'wp-widget-categories', 'wp-widget-archives', 'wp-widget-recent-posts', 'wp-widget-recent-comments', 'wp-widget-meta', 'wp-widget-calendar', 'archive-posts', 'posts', 'blog-posts', 'blog-archive', 'portfolio', 'refraction-nav-menu', 'nav-menu', 'rfb-field-country' ];
 
 let failures = 0;
 const check = ( area, name, pass, evidence = '' ) => {

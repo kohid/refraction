@@ -461,7 +461,7 @@ async function main() {
 
 		const pick = async ( name, title, fill ) => {
 			if ( name === 't_color' ) {
-				await ap.locator( '.refraction-control-t_color .pcr-button, .refraction-control-t_color [class*=color-picker]' ).first().click();
+				await ap.locator( '.refraction-control-t_color .pcr-button:visible, .refraction-control-t_color .refraction-control-input-wrapper [role=button]:visible' ).first().click();
 				await ap.locator( '.pcr-app .refraction-control-dynamic-switcher' ).first().click();
 			} else {
 				const sw = ap.locator( `.refraction-control-${ name } .refraction-control-dynamic-switcher` );

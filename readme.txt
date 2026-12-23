@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.204.0-foundation.2
+Stable tag: 0.204.0-foundation.3
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,12 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.204.0-foundation.3 =
+* New widget: Blog Posts. Seven layouts chosen from pictures: Cards, Lead story, Picture tiles, Mosaic, List, Headlines (the picture follows the pointer) and Timeline (by month or year). Each has its own arrangement for tablets and phones, with a row to swipe where it fits.
+* New widget: Blog Archive. The same layouts for category, tag, author, date, search and blog pages, with the archive's name and description, a filter, a search box, an order menu and the number of posts. They work without leaving the page, and the address of a filtered list can be shared.
+* Both: reading time, author with picture, comments, category above the title or on the picture, a panel for posts without a picture, and Read More and Load More buttons with every setting of the Button widget.
+* Posts and Archive Posts are unchanged. A filter that finds nothing now shows their "Nothing found" message.
 
 = 0.204.0-foundation.2 =
 * Settings panel, every widget: a small group of settings (Duotone on the Button, and about 300 more) is no longer something to open. It is shown at once, under its name. Only a tall group opens and closes.

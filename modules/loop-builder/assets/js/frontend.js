@@ -1,6 +1,6 @@
 /**
  * Front end of the Loop Builder widgets: pagination links, load more, infinite load, the Taxonomy Filter,
- * the Portfolio filter and masonry layout, and the Loop Carousel. Server work goes through the REST endpoint
+ * the Portfolio filter and masonry layout, the Loop Carousel, and Blog Archive's filter, search and order. Server work goes through the REST endpoint
  * whose URL and nonce the page prints in `window.refractionLoop`; the context token on each `.refraction-loop`
  * tells the server which widget to rebuild. Without JavaScript the pagination links still work as links.
  *
@@ -13,7 +13,7 @@
 
 	const stateOf = ( loop ) => {
 		if ( ! state.has( loop ) ) {
-			state.set( loop, { filter: null, busy: false, observer: null } );
+			state.set( loop, { filter: null, sort: '', search: '', busy: false, next: null, observer: null } );
 		}
 
 		return state.get( loop );
@@ -138,7 +138,7 @@
 			method: 'POST',
 			credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/json', 'X-Refraction-Nonce': config.nonce },
-			body: JSON.stringify( { token: loop.getAttribute( 'data-token' ), page, filter: current.filter } ),
+			body: JSON.stringify( { token: loop.getAttribute( 'data-token' ), page, filter: current.filter, sort: current.sort, search: current.search } ),
 		} ).then( ( response ) => {
 			if ( ! response.ok ) {
 				throw new Error( 'http ' + response.status );
@@ -184,12 +184,20 @@
 		loop.setAttribute( 'data-total', String( result.total ) );
 		refreshHandlers( itemsBox, nodes );
 		watchInfinite( loop );
+
+		// For widgets that do something with new posts (Blog Posts and Blog Archive animate them).
+		loop.dispatchEvent( new CustomEvent( 'refraction:loop:loaded', { detail: { nodes: nodes.filter( ( node ) => 1 === node.nodeType ), append, result } } ) );
 	};
 
 	const load = ( loop, page, append ) => {
 		const current = stateOf( loop );
 
 		if ( current.busy ) {
+			// A filter chosen while the last one still loads is the one the visitor wants: it runs next.
+			if ( ! append ) {
+				current.next = page;
+			}
+
 			return Promise.resolve();
 		}
 
@@ -212,6 +220,13 @@
 				current.busy = false;
 				loop.classList.remove( 'is-loading', 'is-appending' );
 				loop.removeAttribute( 'aria-busy' );
+
+				if ( current.next ) {
+					const next = current.next;
+
+					current.next = null;
+					load( loop, next, false );
+				}
 			} );
 	};
 
@@ -311,12 +326,108 @@
 		} );
 	};
 
+	// --- Blog Archive: filter, search and order ------------------------------------------------------
+	const initBlogTools = ( loop ) => {
+		const tools = loop.querySelector( '.rf-blog-tools' );
+
+		if ( ! tools || ! loop.getAttribute( 'data-token' ) || ! config.restUrl ) {
+			return;
+		}
+
+		const current = stateOf( loop );
+		const id = tools.dataset.loop;
+		const chips = Array.from( tools.querySelectorAll( '.rf-blog-chip' ) );
+		const search = tools.querySelector( 'input[type="search"]' );
+		const sort = tools.querySelector( 'select' );
+		let timer = 0;
+
+		// The page may open already filtered (a shared address): Load more goes on from there.
+		const read = () => {
+			const chip = chips.find( ( item ) => item.classList.contains( 'is-active' ) );
+			const term = chip ? parseInt( chip.dataset.termId, 10 ) || 0 : 0;
+
+			current.filter = term ? { taxonomy: tools.dataset.taxonomy, term_id: term } : null;
+			current.sort = sort ? sort.value : '';
+			current.search = search ? search.value.trim() : '';
+		};
+
+		// The address follows, so a reload, a bookmark or the way back from a post finds the same list.
+		const remember = () => {
+			const url = new URL( window.location.href );
+			const values = { rcat: current.filter ? String( current.filter.term_id ) : '', rsort: current.sort, rfind: current.search, rpage: '' };
+
+			Object.entries( values ).forEach( ( [ name, value ] ) => {
+				if ( value ) {
+					url.searchParams.set( `${ name }-${ id }`, value );
+				} else {
+					url.searchParams.delete( `${ name }-${ id }` );
+				}
+			} );
+			window.history.replaceState( window.history.state, '', url );
+		};
+
+		const update = () => {
+			const before = JSON.stringify( [ current.filter, current.sort, current.search ] );
+
+			clearTimeout( timer );
+			read();
+
+			if ( before === JSON.stringify( [ current.filter, current.sort, current.search ] ) ) {
+				return;
+			}
+
+			remember();
+			load( loop, 1, false );
+		};
+
+		read();
+
+		tools.addEventListener( 'click', ( event ) => {
+			const chip = event.target.closest( '.rf-blog-chip' );
+
+			// Ctrl, middle click: the link opens as links do.
+			if ( ! chip || event.ctrlKey || event.metaKey || event.shiftKey ) {
+				return;
+			}
+
+			event.preventDefault();
+			chips.forEach( ( item ) => {
+				item.classList.toggle( 'is-active', item === chip );
+
+				if ( item === chip ) {
+					item.setAttribute( 'aria-current', 'true' );
+				} else {
+					item.removeAttribute( 'aria-current' );
+				}
+			} );
+			chip.scrollIntoView( { block: 'nearest', inline: 'center', behavior: 'smooth' } );
+			update();
+		} );
+		tools.addEventListener( 'submit', ( event ) => {
+			event.preventDefault();
+			update();
+		} );
+		sort?.addEventListener( 'change', update );
+		search?.addEventListener( 'input', () => {
+			clearTimeout( timer );
+			timer = setTimeout( update, 350 );
+		} );
+
+		loop.addEventListener( 'refraction:loop:loaded', ( event ) => {
+			const count = tools.querySelector( '.rf-blog-count' );
+
+			if ( count && event.detail.result.summary ) {
+				count.textContent = event.detail.result.summary;
+			}
+		} );
+	};
+
 	// --- Wiring ----------------------------------------------------------------------------------------
 	const register = () => {
 		const frontend = window.refractionFrontend;
 		const hooks = frontend.hooks;
 
-		[ 'posts', 'archive-posts', 'loop-grid', 'portfolio' ].forEach( ( name ) => {
+		[ 'posts', 'archive-posts', 'loop-grid', 'portfolio', 'blog-posts', 'blog-archive' ].forEach( ( name ) => {
 			hooks.addAction( `frontend/element_ready/${ name }.default`, ( $scope ) => {
 				const loop = $scope[ 0 ].querySelector( '.refraction-loop' );
 
@@ -324,6 +435,7 @@
 					return;
 				}
 
+				initBlogTools( loop );
 				initServerList( loop );
 				initPortfolioFilter( loop );
 				watchMasonry( loop );

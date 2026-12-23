@@ -405,6 +405,19 @@ class Widget_Heading extends Widget_Base implements Sanitizable {
 	}
 
 	/**
+	 * Draws the heading as a part of another widget (Part_Render, 0.204.0): its own markup, with what modules add to a
+	 * heading as it is printed (Pill Label's badge).
+	 */
+	public function render_part(): void {
+		ob_start();
+		$this->render();
+		// Typing into the preview would write into the host widget's own `title`: a part is edited in the panel.
+		$html = (string) preg_replace( [ '/ data-refraction-(setting-key|inline-editing-toolbar)="[^"]*"/', '/ refraction-inline-editing\b/' ], '', (string) ob_get_clean() );
+
+		echo apply_filters( 'refraction/widget/render_content', $html, $this, [] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built by render().
+	}
+
+	/**
 	 * Render heading widget output on the frontend.
 	 *
 	 * Written in PHP and used to generate the final HTML.
