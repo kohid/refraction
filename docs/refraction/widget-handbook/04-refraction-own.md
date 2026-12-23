@@ -25,6 +25,7 @@ Facts that apply to all widgets:
   - 0.192.1: the core Icon List's Icon View, Shape and Icon Animation were put back after being left out wrongly.
 - **Content tab:**
   - **Content:** Elements (repeater). Row fields: Element (type), Text, HTML Tag (Auto: Heading H2, Sub Heading H4), Link (headings and Icon List items), Icon (Icon List), Space above (r, not on Icon List items).
+  - **Read More** and **Read More Button** (0.203.0): cut by lines, height or elements; faded or colored edge; button words, look, place, opening, icon turn. The button is the core Button (part `rm`).
   - **Layout:** Alignment, Space between elements (14/12/10 px), Text width.
   - **Paragraph:** Columns and Columns Gap (Text Editor part `ds`, 0.192.0).
   - **Icon List:** Layout, Apply Link On, and since 0.192.1 Icon View and Shape (part `li`).
@@ -34,13 +35,14 @@ Facts that apply to all widgets:
   - PHP `render()` only, no `content_template`, so Edit Mode shows the exact site markup.
   - Adjacent Icon List rows are gathered by `render()` into one `<ul class="refraction-icon-list-items rf-part-li">`. They use the core Icon List markup and the `widget-icon-list` stylesheet.
   - Old multi-line `lines` still render one item per line.
+  - Cut text: `cut_html()` keeps the first headings outside and puts the rest in `.rf-ctx-more`; `read-more.js` (global) opens it with animejs.
   - No front-end script of its own. The core `icon-box` handler is registered for `content-text.default` so Icon Animation "once in view" works.
   - The editor script `modules/content-text/assets/js/editor.js` (entry `content-text`) builds the Add Content menu. It listens for `.refraction-repeater-add` in the capture phase.
   - Shared parts come from `Part_Controls::add( ..., 'root' )` and `Part_Render`.
   - `migrate_settings()` renames the old `list_*` keys to `li_*` (`Content_Text::RENAMES`).
-  - No animejs of its own. Icon Animation is the core CSS system.
+  - Icon Animation is the core CSS system; on hover it can be another one (0.203.0).
 - **Phone/tablet:** every element is a wrapping block, the gap shrinks on tablet and phone, and list lines wrap beside their icon. Checked at 390 px for no horizontal overflow.
-- **Checks:** `scripts/check-content-text.mjs` and `scripts/check-content-text-parts.mjs`. Together they verify:
+- **Checks:** `scripts/check-read-more.mjs` (0.203.0), `scripts/check-content-text.mjs` and `scripts/check-content-text-parts.mjs`. Together they verify:
   - the Add Content menu and rows;
   - an Icon List row's Text, Icon and Link, and that rows make one list;
   - a `tel:` link on the site and in the preview;

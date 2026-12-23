@@ -861,6 +861,21 @@ class Widget_Icon_List extends Widget_Base {
 		);
 
 		$this->add_control(
+			'text_hover_effect',
+			[
+				'label' => esc_html__( 'Words', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'Stay as they are', 'refraction' ),
+					'underline' => esc_html__( 'A line is drawn under them', 'refraction' ),
+					'nudge' => esc_html__( 'Move forward', 'refraction' ),
+				],
+				'prefix_class' => 'refraction-icon-list--words-',
+			]
+		);
+
+		$this->add_control(
 			'text_color_hover_transition',
 			[
 				'label' => esc_html__( 'Transition Duration', 'refraction' ),

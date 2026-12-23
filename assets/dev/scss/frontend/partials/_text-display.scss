@@ -22,19 +22,71 @@
 	}
 }
 
-// Opened with Show more.
-.refraction-box-desc-clamp.is-text-expanded .refraction-box-description:not(.refraction-box-tooltip) {
+// Cut After: a height (0.203.0); the place of the last line when the text has icon lists, whose items the browser does
+// not count (the handler measures it).
+.refraction-box-desc-clamp.refraction-more-by-height .refraction-box-description:not(.refraction-box-tooltip),
+.refraction-box-desc-clamp.refraction-more-by-elements .refraction-box-description:not(.refraction-box-tooltip),
+.refraction-box-desc-clamp .refraction-box-description.is-cut-measured:not(.refraction-box-tooltip),
+.refraction-box-desc-clamp .refraction-box-description.is-measuring:not(.refraction-box-tooltip) {
 	display: block;
 	-webkit-line-clamp: none;
 	line-clamp: none;
+}
+
+.refraction-box-desc-clamp.refraction-more-by-height .refraction-box-description:not(.refraction-box-tooltip) {
+	max-height: var(--rf-more-cut, 160px);
+}
+
+.refraction-box-desc-clamp .refraction-box-description.is-cut-measured:not(.refraction-box-tooltip) {
+	max-height: var(--rf-more-measured, none);
+}
+
+// Opened with Show more, or on its way (the handler moves its height).
+.refraction-box-desc-clamp:is(.is-text-expanded, .is-text-moving) .refraction-box-description:not(.refraction-box-tooltip) {
+	display: block;
+	-webkit-line-clamp: none;
+	line-clamp: none;
+	max-height: none;
 	overflow: visible;
+}
+
+.refraction-box-desc-clamp.is-text-moving .refraction-box-description:not(.refraction-box-tooltip) {
+	overflow: hidden;
+}
+
+// End Of The Cut Text (0.203.0): faded out with a mask (any background), or under a gradient of the chosen colors.
+.refraction-box-desc-clamp:not(.is-text-expanded, .is-text-short) {
+
+	&.refraction-more-fade-fade .refraction-box-description:not(.refraction-box-tooltip) {
+		mask-image: linear-gradient(#000 calc(100% - var(--rf-more-fade, min(4em, 60%))), transparent);
+	}
+
+	&.refraction-more-fade-color .refraction-box-description:not(.refraction-box-tooltip) {
+		position: relative;
+
+		&::after {
+			content: "";
+			position: absolute;
+			inset: auto 0 0;
+			height: var(--rf-more-fade, min(5em, 70%));
+			max-height: 100%;
+			background: linear-gradient(to top, var(--rf-more-c1, var(--e-global-color-accent, #1a5fd0)), var(--rf-more-c2, color-mix(in srgb, var(--rf-more-c1, var(--e-global-color-accent, #1a5fd0)) 65%, transparent)) 45%, transparent);
+			pointer-events: none;
+		}
+	}
 }
 
 // The toggle: a full-width button (or a text link at the start) under the text.
 .refraction-read-more-wrap {
 	display: flex;
 	justify-content: var(--rf-read-more-justify, flex-start);
-	margin-block-start: 12px;
+	margin-block-start: var(--rf-more-space, 12px);
+
+	// The Button widget's button (Content Text): its Position works inside the full width.
+	> .rf-part {
+		flex: 1 1 100%;
+		min-width: 0;
+	}
 }
 
 .refraction-read-more {
@@ -95,27 +147,265 @@
 	&__less {
 		display: none;
 	}
+}
 
-	&[aria-expanded="true"] {
+.refraction-read-more-button .refraction-button-icon {
+	transition: rotate 0.25s ease;
+}
 
-		.refraction-read-more__more {
-			display: none;
-		}
+.refraction-read-more-wrap [aria-expanded="true"] {
 
-		.refraction-read-more__less {
-			display: inline;
-		}
+	.refraction-read-more__more {
+		display: none;
+	}
 
-		.refraction-read-more__icon {
-			rotate: 180deg;
+	.refraction-read-more__less {
+		display: inline;
+	}
+
+	:is(.refraction-read-more__icon, .refraction-button-icon) {
+		rotate: var(--rf-more-turn, 180deg);
+	}
+}
+
+.refraction-more-turn-quarter {
+	--rf-more-turn: 90deg;
+}
+
+.refraction-more-turn-cross {
+	--rf-more-turn: 45deg;
+}
+
+.refraction-more-turn-none {
+	--rf-more-turn: 0deg;
+}
+
+// Button Look (0.203.0, where the button is the Button widget): what it starts from. Lighter than its Style settings,
+// and Filled also lighter than the site's own button style (Site Settings > Buttons), which it takes.
+.refraction-read-more-button {
+	font-size: 1em;
+}
+
+:where(.refraction-more-look-fill) .refraction-read-more-button {
+	background-color: var(--e-global-color-accent, #1a5fd0);
+}
+
+[class*="refraction-more-look-"]:not(.refraction-more-look-fill) .refraction-read-more-wrap .refraction-read-more-button {
+	--rf-more-ink: var(--e-global-color-accent, #1a5fd0);
+
+	background: none;
+	color: var(--rf-more-ink);
+	fill: currentColor;
+	box-shadow: none;
+}
+
+.refraction-more-look-outline .refraction-read-more-wrap .refraction-read-more-button {
+	border: 1px solid currentColor;
+
+	&:is(:hover, :focus-visible) {
+		border-color: var(--rf-more-ink);
+		background-color: var(--rf-more-ink);
+		color: #fff;
+	}
+}
+
+.refraction-more-look-soft .refraction-read-more-wrap .refraction-read-more-button {
+	background-color: color-mix(in srgb, var(--rf-more-ink) 12%, transparent);
+
+	&:is(:hover, :focus-visible) {
+		background-color: color-mix(in srgb, var(--rf-more-ink) 22%, transparent);
+	}
+}
+
+:is(.refraction-more-look-link, .refraction-more-look-underline) .refraction-read-more-wrap .refraction-read-more-button {
+	padding: 0;
+	border: 0;
+	border-radius: 2px;
+	line-height: inherit;
+
+	.refraction-read-more__more,
+	.refraction-read-more__less {
+		background: linear-gradient(currentColor 0 0) 0 100% / 0 1px no-repeat;
+		transition: background-size 0.3s ease;
+	}
+
+	&:is(:hover, :focus-visible) :is(.refraction-read-more__more, .refraction-read-more__less) {
+		background-size: 100% 1px;
+	}
+}
+
+.refraction-more-look-underline .refraction-read-more-wrap .refraction-read-more-button {
+
+	.refraction-read-more__more,
+	.refraction-read-more__less {
+		background-size: 100% 1px;
+	}
+
+	&:is(:hover, :focus-visible) :is(.refraction-read-more__more, .refraction-read-more__less) {
+		background-size: 0 1px;
+	}
+}
+
+// Button Place (0.203.0). Over the text, on its last line and on its edge are for the closed text: the button takes no
+// room of its own (height 0, it reaches up), and goes under the text once it is open.
+.refraction-box-desc-clamp:is(.refraction-more-at-inline, .refraction-more-at-lines, .refraction-more-at-overlay, .refraction-more-at-round) .refraction-read-more {
+	width: auto;
+}
+
+.refraction-box-desc-clamp:is(.refraction-more-at-overlay, .refraction-more-at-round) .refraction-read-more-wrap {
+	justify-content: var(--rf-read-more-justify, center);
+	text-align: center;
+}
+
+.refraction-box-desc-clamp:is(.refraction-more-at-overlay, .refraction-more-at-inline, .refraction-more-at-round):not(.is-text-expanded, .is-text-short) .refraction-read-more-wrap {
+	position: relative;
+	z-index: 1;
+	align-items: flex-end;
+	height: 0;
+	margin-block-start: 0;
+}
+
+.refraction-more-at-inline {
+
+	.refraction-read-more-wrap {
+		justify-content: flex-end;
+
+		> .rf-part {
+			flex: none;
 		}
 	}
+
+	&.is-text-expanded .refraction-read-more-wrap {
+		justify-content: var(--rf-read-more-justify, flex-start);
+	}
+
+	&.is-text-expanded .refraction-read-more-wrap > .rf-part {
+		flex: 1 1 100%;
+	}
+}
+
+// The last line gives way to the button at its end.
+.refraction-box-desc-clamp.refraction-more-at-inline:not(.is-text-expanded, .is-text-short) .refraction-box-description:not(.refraction-box-tooltip) {
+	--rf-more-side: to right;
+
+	mask-image: linear-gradient(#000 0 0), linear-gradient(var(--rf-more-side), #000 calc(100% - var(--rf-more-w, 8em) - 4em), transparent calc(100% - var(--rf-more-w, 8em) - 0.5em));
+	mask-position: 0 0, 0 100%;
+	mask-size: 100% calc(100% - var(--rf-more-line-h, 1lh)), 100% var(--rf-more-line-h, 1lh);
+	mask-repeat: no-repeat;
+
+	[dir="rtl"] & {
+		--rf-more-side: to left;
+	}
+}
+
+.refraction-more-at-lines .refraction-read-more-wrap {
+	align-items: center;
+	gap: 1em;
+
+	&::before,
+	&::after {
+		content: "";
+		flex: 1;
+		height: 1px;
+		background: var(--rf-more-line, color-mix(in srgb, currentColor 25%, transparent));
+	}
+
+	> .rf-part {
+		flex: none;
+	}
+
+	&:has(> .refraction-align-left)::before,
+	&:has(> .refraction-align-right)::after {
+		content: none;
+	}
+}
+
+.refraction-more-at-round .refraction-read-more-wrap:has(.refraction-button-icon, .refraction-read-more__icon) {
+
+	:is(.refraction-read-more, .refraction-read-more-button) {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.8em;
+		height: 2.8em;
+		padding: 0;
+		border-radius: 50%;
+	}
+
+	.refraction-read-more__more,
+	.refraction-read-more__less,
+	.refraction-button-text {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.refraction-button-content-wrapper {
+		gap: 0;
+	}
+}
+
+// Half on the text, half under it.
+.refraction-box-desc-clamp.refraction-more-at-round:not(.is-text-expanded, .is-text-short) .refraction-read-more-wrap {
+	align-items: center;
+	margin-block-end: 1.6em;
+}
+
+// Invite A Press (0.203.0), while the text is closed.
+@keyframes rf-more-bob { 0%, 100% { translate: 0 -2px; } 50% { translate: 0 3px; } }
+@keyframes rf-more-nudge { 0%, 100% { translate: -2px 0; } 50% { translate: 3px 0; } }
+@keyframes rf-more-pulse { from { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent); } 70%, to { box-shadow: 0 0 0 12px transparent; } }
+
+.refraction-more-cue-bob .refraction-read-more-wrap [aria-expanded="false"] :is(.refraction-read-more__icon, .refraction-button-icon) {
+	animation: rf-more-bob 1.4s ease-in-out infinite;
+}
+
+.refraction-more-cue-nudge .refraction-read-more-wrap [aria-expanded="false"] :is(.refraction-read-more__icon, .refraction-button-icon) {
+	animation: rf-more-nudge 1.4s ease-in-out infinite;
+}
+
+.refraction-more-cue-pulse .refraction-read-more-wrap [aria-expanded="false"] {
+	animation: rf-more-pulse 1.8s ease-out infinite;
 }
 
 // Short enough not to be cut (the handler checks), or open with no Show less text: no toggle.
 .refraction-box-desc-clamp.is-text-short .refraction-read-more-wrap,
 .refraction-box-desc-clamp.is-text-expanded .refraction-read-more-wrap:has(.refraction-read-more--once) {
 	display: none;
+}
+
+// In Edit Mode it stays, faint, so the setting is seen to work (its title says why it is not on the site).
+.refraction-editor-active .refraction-box-desc-clamp.is-text-short .refraction-read-more-wrap {
+	display: flex;
+	opacity: 0.45;
+}
+
+// Printed whole.
+@media print {
+
+	.refraction-box-desc-clamp .refraction-box-description:not(.refraction-box-tooltip):not(#_):not(#_) {
+		display: block;
+		-webkit-line-clamp: none;
+		line-clamp: none;
+		max-height: none;
+		overflow: visible;
+		mask-image: none;
+
+		&::after {
+			content: none;
+		}
+
+		> .rf-ctx-rest {
+			display: revert;
+		}
+	}
+
+	.refraction-box-desc-clamp .refraction-read-more-wrap {
+		display: none;
+	}
 }
 
 // The tooltip. It hangs from the widget (or from the box wrapper, or from the trigger's anchor in widgets that give
@@ -240,7 +530,13 @@
 @media (prefers-reduced-motion: reduce) {
 
 	.refraction-box-tooltip,
-	.refraction-read-more__icon {
+	.refraction-read-more__icon,
+	.refraction-read-more-button .refraction-button-icon {
 		transition: none;
+	}
+
+	.refraction-read-more-wrap [aria-expanded],
+	.refraction-read-more-wrap [aria-expanded] :is(.refraction-read-more__icon, .refraction-button-icon) {
+		animation: none !important;
 	}
 }

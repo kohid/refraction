@@ -5,6 +5,7 @@ use Refraction\Controls_Manager;
 use Refraction\Group_Control_Typography;
 use Refraction\Icons_Manager;
 use Refraction\Includes\Widgets\Parts\Part_Controls;
+use Refraction\Includes\Widgets\Traits\Text_Display_Trait;
 use Refraction\Modules\ContentText\Module;
 use Refraction\Repeater;
 use Refraction\Utils;
@@ -28,6 +29,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * part's class itself (`root` for the heading: no wrapper), so the core selectors aim at the block.
  */
 class Content_Text extends Widget_Base {
+
+	use Text_Display_Trait;
 
 	/** Block types, in the order Add Content offers them. */
 	const TYPES = [ 'heading', 'subheading', 'description', 'text', 'list' ];
@@ -131,6 +134,7 @@ class Content_Text extends Widget_Base {
 
 	protected function register_controls() {
 		$this->register_content_controls();
+		$this->register_read_more_controls();
 		$this->register_layout_controls();
 		$this->register_style_controls();
 	}
@@ -263,6 +267,38 @@ class Content_Text extends Widget_Base {
 		];
 	}
 
+	/** The Read More button is the Button widget (Part_Controls), under this prefix. */
+	protected function read_more_part(): string {
+		return 'rm';
+	}
+
+	/**
+	 * Read More (0.203.0): the text cut after a number of lines, a height or its first elements, with a button that
+	 * opens and closes it: the Text Editor's Long Text settings (Text_Display_Trait) for the whole widget. The headings
+	 * the text starts with always show.
+	 */
+	private function register_read_more_controls(): void {
+		$this->start_controls_section( 'section_read_more', [
+			'label' => esc_html__( 'Read More', 'refraction' ),
+		] );
+
+		$this->add_text_display_controls( [
+			'label' => esc_html__( 'Show The Text', 'refraction' ),
+			'tooltip' => false,
+			'elements' => true,
+			'defaults' => [
+				'box_fade' => 'fade',
+				'box_read_more' => 'yes',
+				'box_read_more_words' => 'read',
+				'box_read_more_motion' => 'slide',
+				'box_read_more_back' => 'yes',
+			],
+		] );
+
+		$this->end_controls_section();
+		$this->add_read_more_button_content();
+	}
+
 	private function register_layout_controls(): void {
 		$this->start_controls_section( 'section_layout', [
 			'label' => esc_html__( 'Layout', 'refraction' ),
@@ -303,7 +339,7 @@ class Content_Text extends Widget_Base {
 			'type' => Controls_Manager::SLIDER,
 			'size_units' => [ 'px', 'ch', '%' ],
 			'range' => [ 'px' => [ 'min' => 200, 'max' => 1400 ], 'ch' => [ 'min' => 20, 'max' => 120 ] ],
-			'selectors' => [ '{{WRAPPER}} > .rf-ctx-b' => 'max-width: {{SIZE}}{{UNIT}};' ],
+			'selectors' => [ '{{WRAPPER}} > .rf-ctx-b, {{WRAPPER}} > .rf-ctx-more > .rf-ctx-b' => 'max-width: {{SIZE}}{{UNIT}};' ],
 		] );
 
 		$this->end_controls_section();
@@ -328,6 +364,7 @@ class Content_Text extends Widget_Base {
 			'exclude' => [ 'align' ],
 		] );
 
+		$this->add_text_display_style_controls();
 		$this->register_paragraph_columns( 'ds', esc_html__( 'Paragraph', 'refraction' ) );
 		$this->register_list_style();
 	}
@@ -381,6 +418,7 @@ class Content_Text extends Widget_Base {
 	protected function render() {
 		$settings = $this->get_settings_for_display();
 		$items = '';
+		$out = [];
 		$this->list_pos = 0;
 
 		foreach ( (array) ( $settings['blocks'] ?? [] ) as $index => $block ) {
@@ -393,11 +431,52 @@ class Content_Text extends Widget_Base {
 			}
 
 			$this->list_pos = 0;
-			echo $this->list_html( $items, $settings ) . $this->block_html( $block, (int) $index ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts below.
+			$out[] = [ 'list', $this->list_html( $items, $settings ) ];
+			$out[] = [ $block['type'] ?? '', $this->block_html( $block, (int) $index ) ];
 			$items = '';
 		}
 
-		echo $this->list_html( $items, $settings ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts below.
+		$out[] = [ 'list', $this->list_html( $items, $settings ) ];
+		$out = array_values( array_filter( $out, static fn( $element ) => '' !== $element[1] ) );
+
+		if ( 'clamp' === $this->text_display_mode( $settings ) ) {
+			$out = $this->cut_html( $out, $settings );
+		}
+
+		echo implode( '', array_column( $out, 1 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts below.
+	}
+
+	/**
+	 * Read More: the elements after the headings the text starts with go in one box, which is what is cut, and the
+	 * button comes after it. Without Read More the elements stay the widget's own children, with no box.
+	 *
+	 * @param array $out      The elements printed: [ [ type, html ] ].
+	 * @param array $settings The settings for display.
+	 */
+	private function cut_html( array $out, array $settings ): array {
+		$start = 0;
+
+		while ( isset( $out[ $start ] ) && in_array( $out[ $start ][0], [ 'heading', 'subheading' ], true ) ) {
+			++$start;
+		}
+
+		$rest = array_column( array_slice( $out, $start ), 1 );
+
+		if ( ! $rest ) {
+			return $out;
+		}
+
+		if ( 'elements' === ( $settings['box_clamp_by'] ?? '' ) ) {
+			$shown = max( 1, (int) ( $settings['box_clamp_elements'] ?? 1 ) );
+
+			foreach ( $rest as $i => $html ) {
+				$rest[ $i ] = $i < $shown ? $html : (string) preg_replace( '/\brf-ctx-b\b/', 'rf-ctx-b rf-ctx-rest', $html, 1 );
+			}
+		}
+
+		$html = implode( '', $rest );
+
+		return array_merge( array_slice( $out, 0, $start ), [ [ 'more', '<div class="rf-ctx-more ' . esc_attr( implode( ' ', $this->text_display_classes( $settings ) ) ) . '">' . $html . '</div>' . $this->text_display_after_html( $settings, $html ) ] ] );
 	}
 
 	/** One block's element (empty when it has nothing to show). */

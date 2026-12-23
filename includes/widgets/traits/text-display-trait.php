@@ -5,6 +5,8 @@ use Refraction\Controls_Manager;
 use Refraction\Group_Control_Border;
 use Refraction\Group_Control_Typography;
 use Refraction\Icons_Manager;
+use Refraction\Includes\Widgets\Parts\Part_Controls;
+use Refraction\Includes\Widgets\Parts\Part_Render;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -18,22 +20,47 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * The widget gives its text element the classes from text_display_classes() and prints text_display_after_html()
  * after it; in tooltip mode, a widget with nothing else to hover prints text_display_trigger_html() too.
+ *
+ * Read More (0.203.0): the cut can be a height, end in a fade or a gradient color, and the toggle has ready wording,
+ * five places and ways to open. A widget made with it from the start (Content Text) draws its toggle as the Button
+ * widget (read_more_part()); the older ones keep their own toggle and its saved style.
  */
 trait Text_Display_Trait {
 
 	/** Whether the widget offers the tooltip modes (add_text_display_controls()'s tooltip argument). */
 	private bool $text_display_tooltips = true;
 
+	/** The prefix of the Button part drawing the toggle ('' for the older toggle with its own style settings). */
+	protected function read_more_part(): string {
+		return '';
+	}
+
+	/** The toggle's ready wording: what it says closed and open. */
+	protected static function read_more_words(): array {
+		return [
+			'read' => [ __( 'Read more', 'refraction' ), __( 'Read less', 'refraction' ) ],
+			'learn' => [ __( 'Learn more', 'refraction' ), __( 'Show less', 'refraction' ) ],
+			'view' => [ __( 'View more', 'refraction' ), __( 'View less', 'refraction' ) ],
+			'see' => [ __( 'See more', 'refraction' ), __( 'See less', 'refraction' ) ],
+			'show' => [ __( 'Show more', 'refraction' ), __( 'Show less', 'refraction' ) ],
+			'full' => [ __( 'Read the full text', 'refraction' ), __( 'Close', 'refraction' ) ],
+			'details' => [ __( 'View details', 'refraction' ), __( 'Hide details', 'refraction' ) ],
+		];
+	}
+
 	/**
 	 * @param array $args label: the select's label; trigger: whether tooltip mode needs a trigger text (the widget has
 	 *                    nothing else to hover); tooltip: false where a tooltip would be cut off (a box that clips
-	 *                    what overflows it); condition: when the controls show.
+	 *                    what overflows it); condition: when the controls show; elements: whether the text can be cut after its first elements;
+	 *                    defaults: [ setting => value to start with ].
 	 */
 	protected function add_text_display_controls( array $args = [] ): void {
 		$condition = $args['condition'] ?? [];
 		$when = static fn( array $more ) => array_merge( $condition, $more );
 		$tooltips = $args['tooltip'] ?? true;
 		$this->text_display_tooltips = $tooltips;
+		$starts = $args['defaults'] ?? [];
+		$cut = $when( [ 'box_description_display' => 'clamp' ] );
 		$options = [
 			'text' => esc_html__( 'As text', 'refraction' ),
 			'clamp' => esc_html__( 'Cut to a number of lines', 'refraction' ),
@@ -51,10 +78,56 @@ trait Text_Display_Trait {
 				'default' => 'text',
 				'options' => $options,
 				'prefix_class' => 'refraction-box-desc-',
+				// The markup changes with it, not only the class (a widget drawn by the server would keep the old one).
+				'render_type' => 'template',
 				'separator' => 'before',
 				'condition' => $condition,
 			]
 		);
+
+		$this->add_control(
+			'box_clamp_by',
+			[
+				'label' => esc_html__( 'Cut After', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'A number of lines', 'refraction' ),
+					'height' => esc_html__( 'A height', 'refraction' ),
+				] + ( empty( $args['elements'] ) ? [] : [ 'elements' => esc_html__( 'The first elements', 'refraction' ) ] ),
+				'prefix_class' => 'refraction-more-by-',
+				'render_type' => 'template',
+				'condition' => $cut,
+			]
+		);
+
+		$this->add_responsive_control(
+			'box_clamp_height',
+			[
+				'label' => esc_html__( 'Height', 'refraction' ),
+				'type' => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem', 'vh' ],
+				'range' => [ 'px' => [ 'min' => 20, 'max' => 800 ], 'em' => [ 'min' => 1, 'max' => 50 ], 'rem' => [ 'min' => 1, 'max' => 50 ] ],
+				'default' => [ 'size' => 160, 'unit' => 'px' ],
+				'selectors' => [ '{{WRAPPER}}' => '--rf-more-cut: {{SIZE}}{{UNIT}};' ],
+				'condition' => $when( [ 'box_description_display' => 'clamp', 'box_clamp_by' => 'height' ] ),
+			]
+		);
+
+		if ( ! empty( $args['elements'] ) ) {
+			$this->add_control(
+				'box_clamp_elements',
+				[
+					'label' => esc_html__( 'Elements To Show', 'refraction' ),
+					'type' => Controls_Manager::NUMBER,
+					'min' => 1,
+					'max' => 50,
+					'default' => 1,
+					'description' => esc_html__( 'Counted after the headings the text starts with, which always show. An icon list counts as one.', 'refraction' ),
+					'condition' => $when( [ 'box_description_display' => 'clamp', 'box_clamp_by' => 'elements' ] ),
+				]
+			);
+		}
 
 		$this->add_responsive_control(
 			'box_description_lines',
@@ -65,15 +138,67 @@ trait Text_Display_Trait {
 				'max' => 30,
 				'default' => 3,
 				'selectors' => [ '{{WRAPPER}}' => '--rf-box-lines: {{VALUE}};' ],
-				'condition' => $when( [ 'box_description_display' => 'clamp' ] ),
+				'render_type' => 'template',
+				'condition' => $when( [ 'box_description_display' => 'clamp', 'box_clamp_by' => '' ] ),
+			]
+		);
+
+		$this->add_control(
+			'box_fade',
+			[
+				'label' => esc_html__( 'End Of The Cut Text', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => $starts['box_fade'] ?? '',
+				'options' => [
+					'' => esc_html__( 'Plain', 'refraction' ),
+					'fade' => esc_html__( 'Fade out', 'refraction' ),
+					'color' => esc_html__( 'Gradient color', 'refraction' ),
+				],
+				'prefix_class' => 'refraction-more-fade-',
+				'description' => esc_html__( 'Fade out works on any background, pictures too. Gradient color covers the last lines with your colors.', 'refraction' ),
+				'condition' => $cut,
+			]
+		);
+
+		$this->add_control(
+			'box_fade_color',
+			[
+				'label' => esc_html__( 'Color', 'refraction' ),
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [ '{{WRAPPER}}' => '--rf-more-c1: {{VALUE}};' ],
+				'condition' => $when( [ 'box_description_display' => 'clamp', 'box_fade' => 'color' ] ),
+			]
+		);
+
+		$this->add_control(
+			'box_fade_color_b',
+			[
+				'label' => esc_html__( 'Second Color', 'refraction' ),
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [ '{{WRAPPER}}' => '--rf-more-c2: {{VALUE}};' ],
+				'description' => esc_html__( 'Halfway up. Empty: the first color, thinner.', 'refraction' ),
+				'condition' => $when( [ 'box_description_display' => 'clamp', 'box_fade' => 'color' ] ),
+			]
+		);
+
+		$this->add_responsive_control(
+			'box_fade_size',
+			[
+				'label' => esc_html__( 'Fade Height', 'refraction' ),
+				'type' => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', '%' ],
+				'range' => [ 'px' => [ 'min' => 10, 'max' => 400 ], 'em' => [ 'min' => 1, 'max' => 20, 'step' => 0.1 ] ],
+				'selectors' => [ '{{WRAPPER}}' => '--rf-more-fade: {{SIZE}}{{UNIT}};' ],
+				'condition' => $when( [ 'box_description_display' => 'clamp', 'box_fade!' => '' ] ),
 			]
 		);
 
 		$this->add_control(
 			'box_read_more',
 			[
-				'label' => esc_html__( 'Show More Toggle', 'refraction' ),
+				'label' => $this->read_more_part() ? esc_html__( 'Read More Button', 'refraction' ) : esc_html__( 'Show More Toggle', 'refraction' ),
 				'type' => Controls_Manager::SWITCHER,
+				'default' => $starts['box_read_more'] ?? '',
 				'description' => esc_html__( 'A text link or button under the cut text that opens the whole text (and closes it again). Hidden when the text is short enough not to be cut.', 'refraction' ),
 				'condition' => $when( [ 'box_description_display' => 'clamp' ] ),
 			]
@@ -81,13 +206,26 @@ trait Text_Display_Trait {
 
 		$read_more = $when( [ 'box_description_display' => 'clamp', 'box_read_more' => 'yes' ] );
 
+		$own_words = array_merge( $read_more, [ 'box_read_more_words' => '' ] );
+
+		$this->add_control(
+			'box_read_more_words',
+			[
+				'label' => esc_html__( 'Wording', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => $starts['box_read_more_words'] ?? '',
+				'options' => [ '' => esc_html__( 'Own words', 'refraction' ) ] + array_map( static fn( $pair ) => esc_html( $pair[0] . ' / ' . $pair[1] ), static::read_more_words() ),
+				'condition' => $read_more,
+			]
+		);
+
 		$this->add_control(
 			'box_read_more_text',
 			[
 				'label' => esc_html__( 'Show More Text', 'refraction' ),
 				'type' => Controls_Manager::TEXT,
 				'default' => esc_html__( 'Show more', 'refraction' ),
-				'condition' => $read_more,
+				'condition' => $own_words,
 			]
 		);
 
@@ -98,36 +236,59 @@ trait Text_Display_Trait {
 				'type' => Controls_Manager::TEXT,
 				'default' => esc_html__( 'Show less', 'refraction' ),
 				'description' => esc_html__( 'Empty: the toggle disappears once the text is open.', 'refraction' ),
-				'condition' => $read_more,
+				'condition' => $own_words,
 			]
 		);
 
-		$this->add_control(
-			'box_read_more_style',
-			[
-				'label' => esc_html__( 'Toggle Style', 'refraction' ),
-				'type' => Controls_Manager::SELECT,
-				'default' => 'button',
-				'options' => [
-					'button' => esc_html__( 'Button', 'refraction' ),
-					'text' => esc_html__( 'Text link', 'refraction' ),
-				],
-				'condition' => $read_more,
-			]
-		);
+		if ( ! $this->read_more_part() ) {
+			$this->add_control(
+				'box_read_more_style',
+				[
+					'label' => esc_html__( 'Toggle Style', 'refraction' ),
+					'type' => Controls_Manager::SELECT,
+					'default' => 'button',
+					'options' => [
+						'button' => esc_html__( 'Button', 'refraction' ),
+						'text' => esc_html__( 'Text link', 'refraction' ),
+					],
+					'condition' => $read_more,
+				]
+			);
 
-		$this->add_control(
-			'box_read_more_icon',
-			[
-				'label' => esc_html__( 'Toggle Icon', 'refraction' ),
-				'type' => Controls_Manager::ICONS,
-				'skin' => 'inline',
-				'label_block' => false,
-				'default' => [ 'value' => 'fas fa-chevron-down', 'library' => 'fa-solid' ],
-				'description' => esc_html__( 'Turns upside down when the text is open.', 'refraction' ),
-				'condition' => $read_more,
-			]
-		);
+			$this->add_control(
+				'box_read_more_icon',
+				[
+					'label' => esc_html__( 'Toggle Icon', 'refraction' ),
+					'type' => Controls_Manager::ICONS,
+					'skin' => 'inline',
+					'label_block' => false,
+					'default' => [ 'value' => 'fas fa-chevron-down', 'library' => 'fa-solid' ],
+					'description' => esc_html__( 'Turns upside down when the text is open.', 'refraction' ),
+					'condition' => $read_more,
+				]
+			);
+		} else {
+			$this->add_control(
+				'box_read_more_look',
+				[
+					'label' => esc_html__( 'Button Look', 'refraction' ),
+					'type' => Controls_Manager::SELECT,
+					'default' => 'link',
+					'options' => [
+						'fill' => esc_html__( 'Filled', 'refraction' ),
+						'outline' => esc_html__( 'Outline', 'refraction' ),
+						'soft' => esc_html__( 'Soft', 'refraction' ),
+						'link' => esc_html__( 'Text link', 'refraction' ),
+						'underline' => esc_html__( 'Underlined link', 'refraction' ),
+					],
+					'prefix_class' => 'refraction-more-look-',
+					'description' => esc_html__( 'A start: every part of it can be changed in Style > Read More Button.', 'refraction' ),
+					'condition' => $read_more,
+				]
+			);
+		}
+
+		$this->add_read_more_place_controls( $read_more, $starts );
 
 		if ( ! $tooltips ) {
 			return;
@@ -197,8 +358,159 @@ trait Text_Display_Trait {
 		);
 	}
 
+	/** The toggle's place, its icon's moves and how the text opens (0.203.0). They are classes, so every widget has them. */
+	private function add_read_more_place_controls( array $read_more, array $starts ): void {
+		$this->add_control(
+			'box_read_more_place',
+			[
+				'label' => esc_html__( 'Button Place', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'Under the text', 'refraction' ),
+					'overlay' => esc_html__( 'Over the end of the text', 'refraction' ),
+					'inline' => esc_html__( 'At the end of the last line', 'refraction' ),
+					'lines' => esc_html__( 'Between two lines', 'refraction' ),
+					'round' => esc_html__( 'Round, icon only, on the edge', 'refraction' ),
+				],
+				'prefix_class' => 'refraction-more-at-',
+				'condition' => $read_more,
+			]
+		);
+
+		$this->add_control(
+			'box_read_more_line_color',
+			[
+				'label' => esc_html__( 'Lines Color', 'refraction' ),
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [ '{{WRAPPER}}' => '--rf-more-line: {{VALUE}};' ],
+				'condition' => array_merge( $read_more, [ 'box_read_more_place' => 'lines' ] ),
+			]
+		);
+
+		if ( $this->read_more_part() ) {
+			$this->add_responsive_control(
+				'box_read_more_spacing',
+				[
+					'label' => esc_html__( 'Space Above', 'refraction' ),
+					'type' => Controls_Manager::SLIDER,
+					'size_units' => [ 'px', 'em' ],
+					'range' => [ 'px' => [ 'min' => 0, 'max' => 80 ] ],
+					'selectors' => [ '{{WRAPPER}}' => '--rf-more-space: {{SIZE}}{{UNIT}};' ],
+					'condition' => $read_more,
+				]
+			);
+		}
+
+		$this->add_control(
+			'box_read_more_motion',
+			[
+				'label' => esc_html__( 'The Text Opens', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => $starts['box_read_more_motion'] ?? '',
+				'options' => [
+					'' => esc_html__( 'At once', 'refraction' ),
+					'slide' => esc_html__( 'Sliding', 'refraction' ),
+					'soft' => esc_html__( 'Sliding, words fading in', 'refraction' ),
+					'cascade' => esc_html__( 'Paragraph by paragraph', 'refraction' ),
+					'spring' => esc_html__( 'With a spring', 'refraction' ),
+				],
+				'prefix_class' => 'refraction-more-motion-',
+				'separator' => 'before',
+				'condition' => $read_more,
+			]
+		);
+
+		$this->add_control(
+			'box_read_more_speed',
+			[
+				'label' => esc_html__( 'Duration', 'refraction' ) . ' (ms)',
+				'type' => Controls_Manager::SLIDER,
+				'range' => [ 'px' => [ 'min' => 100, 'max' => 2000, 'step' => 50 ] ],
+				'selectors' => [ '{{WRAPPER}}' => '--rf-more-speed: {{SIZE}};' ],
+				'condition' => array_merge( $read_more, [ 'box_read_more_motion!' => '' ] ),
+			]
+		);
+
+		$this->add_control(
+			'box_read_more_back',
+			[
+				'label' => esc_html__( 'Back To The Start When Closed', 'refraction' ),
+				'type' => Controls_Manager::SWITCHER,
+				'default' => $starts['box_read_more_back'] ?? '',
+				'prefix_class' => 'refraction-more-back-',
+				'description' => esc_html__( 'After closing a long text, the page scrolls back to where it starts.', 'refraction' ),
+				'condition' => $read_more,
+			]
+		);
+
+		$this->add_control(
+			'box_read_more_turn',
+			[
+				'label' => esc_html__( 'Icon When Open', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'Upside down', 'refraction' ),
+					'quarter' => esc_html__( 'A quarter turn', 'refraction' ),
+					'cross' => esc_html__( 'Tilted (a plus becomes a cross)', 'refraction' ),
+					'none' => esc_html__( 'The same', 'refraction' ),
+				],
+				'prefix_class' => 'refraction-more-turn-',
+				'condition' => $read_more,
+			]
+		);
+
+		$this->add_control(
+			'box_read_more_cue',
+			[
+				'label' => esc_html__( 'Invite A Press', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'None', 'refraction' ),
+					'bob' => esc_html__( 'Icon moves up and down', 'refraction' ),
+					'nudge' => esc_html__( 'Icon moves to the side', 'refraction' ),
+					'pulse' => esc_html__( 'A ring spreads from the button', 'refraction' ),
+				],
+				'prefix_class' => 'refraction-more-cue-',
+				'description' => esc_html__( 'While the text is closed.', 'refraction' ),
+				'condition' => $read_more,
+			]
+		);
+	}
+
+	/** The toggle's icon, icon position and spacing: the Button widget's content settings (its words are above). */
+	protected function add_read_more_button_content(): void {
+		Part_Controls::add( $this, 'button', $this->read_more_part(), [
+			'section_button' => [ 'label' => esc_html__( 'Read More Button', 'refraction' ) ],
+		], $this->read_more_part_args() );
+	}
+
+	private function read_more_part_args(): array {
+		return [
+			'condition' => [ 'box_description_display' => 'clamp', 'box_read_more' => 'yes' ],
+			'defaults' => [
+				'selected_icon' => [ 'value' => 'fas fa-chevron-down', 'library' => 'fa-solid' ],
+				'icon_align' => is_rtl() ? 'row' : 'row-reverse',
+			],
+			'exclude' => [ 'text', 'link' ],
+			// Button Look gives the colors to start with: a global one would win over it.
+			'global_defaults' => false,
+		];
+	}
+
 	/** Style > Show More Toggle and Style > Tooltip, after the widget's last style section. */
 	protected function add_text_display_style_controls(): void {
+		if ( $this->read_more_part() ) {
+			Part_Controls::add( $this, 'button', $this->read_more_part(), [
+				'section_style' => [ 'label' => esc_html__( 'Read More Button', 'refraction' ) ],
+				'section_style_icon' => [ 'label' => esc_html__( 'Read More Button Icon', 'refraction' ) ],
+			], $this->read_more_part_args() );
+
+			return;
+		}
+
 		$toggle = '{{WRAPPER}} .refraction-read-more';
 
 		$this->start_controls_section(
@@ -457,13 +769,28 @@ trait Text_Display_Trait {
 		}
 
 		if ( 'yes' === ( $settings['box_read_more'] ?? '' ) ) {
-			$more = (string) ( $settings['box_read_more_text'] ?? '' );
-			$less = (string) ( $settings['box_read_less_text'] ?? '' );
+			[ $more, $less ] = static::read_more_words()[ $settings['box_read_more_words'] ?? '' ] ?? [ (string) ( $settings['box_read_more_text'] ?? '' ), (string) ( $settings['box_read_less_text'] ?? '' ) ];
+			$words = '<span class="refraction-read-more__more">' . esc_html( '' !== trim( $more ) ? $more : __( 'Show more', 'refraction' ) ) . '</span>'
+				. '<span class="refraction-read-more__less">' . esc_html( $less ) . '</span>';
+			$once = '' === trim( $less ) ? ' refraction-read-more--once' : '';
+
+			if ( ! empty( $settings['box_read_more_motion'] ) ) {
+				wp_enqueue_script( 'refraction-anime' );
+			}
+
+			if ( $this->read_more_part() ) {
+				// The Button widget's own markup, with both wordings in its text. It is a link with the role of a button:
+				// the handler gives it the keyboard's Space and Enter.
+				$button = Part_Render::html( $this, 'button', $this->read_more_part(), $settings, [ 'text' => 'rfReadMoreWords', 'link' => [ 'url' => '' ] ] );
+				$button = str_replace( [ 'rfReadMoreWords', 'class="refraction-button ' ], [ $words, 'tabindex="0" aria-expanded="false" class="refraction-button refraction-read-more-button' . $once . ' ' ], $button );
+
+				return $html . '<div class="refraction-read-more-wrap">' . $button . '</div>';
+			}
+
 			$icon = ! empty( $settings['box_read_more_icon']['value'] ) ? (string) Icons_Manager::try_get_icon_html( $settings['box_read_more_icon'], [ 'aria-hidden' => 'true' ] ) : '';
 
-			$html .= '<div class="refraction-read-more-wrap"><button type="button" class="refraction-read-more refraction-read-more--' . ( 'text' === ( $settings['box_read_more_style'] ?? '' ) ? 'text' : 'button' ) . ( '' === trim( $less ) ? ' refraction-read-more--once' : '' ) . '" aria-expanded="false">'
-				. '<span class="refraction-read-more__more">' . esc_html( '' !== trim( $more ) ? $more : __( 'Show more', 'refraction' ) ) . '</span>'
-				. '<span class="refraction-read-more__less">' . esc_html( $less ) . '</span>'
+			$html .= '<div class="refraction-read-more-wrap"><button type="button" class="refraction-read-more refraction-read-more--' . ( 'text' === ( $settings['box_read_more_style'] ?? '' ) ? 'text' : 'button' ) . $once . '" aria-expanded="false">'
+				. $words
 				. ( '' !== $icon ? '<span class="refraction-read-more__icon">' . $icon . '</span>' : '' )
 				. '</button></div>';
 		}
@@ -502,10 +829,11 @@ trait Text_Display_Trait {
 
 			if ( 'yes' === settings.box_read_more ) {
 				var textMoreIcon = settings.box_read_more_icon && settings.box_read_more_icon.value ? refraction.helpers.renderIcon( view, settings.box_read_more_icon, { 'aria-hidden': true }, 'i', 'object' ) : null,
-					textLess = ( settings.box_read_less_text || '' ).trim();
+					textWords = ( <?php echo wp_json_encode( static::read_more_words() ); ?> )[ settings.box_read_more_words ] || [ settings.box_read_more_text, settings.box_read_less_text ],
+					textLess = ( textWords[ 1 ] || '' ).trim();
 
 				textAfter += '<div class="refraction-read-more-wrap"><button type="button" class="refraction-read-more refraction-read-more--' + ( 'text' === settings.box_read_more_style ? 'text' : 'button' ) + ( textLess ? '' : ' refraction-read-more--once' ) + '" aria-expanded="false">'
-					+ '<span class="refraction-read-more__more">' + _.escape( ( settings.box_read_more_text || '' ).trim() || 'Show more' ) + '</span>'
+					+ '<span class="refraction-read-more__more">' + _.escape( ( textWords[ 0 ] || '' ).trim() || 'Show more' ) + '</span>'
 					+ '<span class="refraction-read-more__less">' + _.escape( textLess ) + '</span>'
 					+ ( textMoreIcon && textMoreIcon.rendered ? '<span class="refraction-read-more__icon">' + textMoreIcon.value + '</span>' : '' )
 					+ '</button></div>';

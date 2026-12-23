@@ -78,3 +78,18 @@ Add Content under the Elements list; on Content Text, the Content widget removed
 Check: `scripts/check-content-text-parts.mjs` (Add Content menu, rows, an Icon List row's Text / Icon / Link, one list
 from rows, tel: link on the site and in the preview, Icon / Text colours and hover, Heading hover, old settings and
 spacing, Paragraph columns, the core settings present, Normal and Hover tabs) and `scripts/check-content-text.mjs`.
+
+## Read More and the icons' hover animation (0.203.0)
+
+Owner's request: Icon List icons that move differently on hover than at rest; Read More / Learn More / View More to
+show and hide the full text, a gradient on the cut text, and a button with style, animation and layout settings.
+
+- **Content > Read More**: Show The Text, Cut After (lines, height, elements), End Of The Cut Text (fade or colors), Wording,
+  Button Place, The Text Opens. Settings in `text-display.md`, "0.203.0: Read More". The first headings stay outside the cut;
+  the rest is printed in `.rf-ctx-more` only when the text is cut, so other widgets keep their markup.
+- **The button is the core Button** (part `rm`): Content > Read More Button (icon, size) and all of its Style settings.
+- **Style > Icon List Icon > Hover**: Icon Animation On Hover, Play, Duration (`icon-box.md`, "0.203.0").
+- **Style > Icon List Text > Hover**: Words On Hover (underline, nudge).
+- Fixed: a gradient on any button drawn as a shared part had no colors.
+
+Check: `scripts/check-read-more.mjs`.

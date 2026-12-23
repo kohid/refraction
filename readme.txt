@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.202.0
+Stable tag: 0.203.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,14 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.203.0 =
+* Content Text: Read More. Cut the text to a number of lines, a height or a number of elements, and show and hide the rest with a button: Read, Learn, View, See or Show more, or your own words.
+* Content Text: the cut text can fade out or run into one or two colors.
+* Content Text: the Read More button has the Button widget's settings, five looks, five places (under the text, over its edge, at the end of the last line, between two lines, a round icon) and four ways to open.
+* Text Editor, Icon Box, Image Box, Testimonial, Alert, Author Box and Call to Action: the same cut, edge, words, places and openings for their Show More.
+* Icon, Icon List, Icon Box and Content Text: the icons can have another animation on hover than the one at rest. Icon List: words that underline or move on hover.
+* Fixed: a gradient background on a button inside another widget had no colors.
 
 = 0.202.0 =
 * Nav Menu: a Layout section. Columns (submenus always open), items that fill the row, a line, dot, slash or diamond between items, submenus in columns, and submenus that open to the side of a vertical menu.

@@ -129,7 +129,16 @@ async function main() {
 			const el = document.querySelector( `[data-id="${ wid }"]` );
 			const text = el.querySelector( '.refraction-box-description' );
 			const btn = el.querySelector( '.refraction-read-more' );
-			const lh = parseFloat( getComputedStyle( text ).lineHeight );
+			// A theme may set no line height ("normal"): then the first line's own box, as drawn.
+			const lh = parseFloat( getComputedStyle( text ).lineHeight ) || ( () => {
+				const probe = document.createElement( 'span' );
+				probe.textContent = 'x';
+				probe.style.display = 'block';
+				( text.querySelector( 'p' ) || text ).append( probe );
+				const { height } = probe.getBoundingClientRect();
+				probe.remove();
+				return height;
+			} )();
 			return {
 				lines: Math.round( text.getBoundingClientRect().height / lh ), width: Math.round( text.getBoundingClientRect().width ), cut: text.scrollHeight > text.clientHeight + 1,
 				toggle: btn ? { shown: !! btn.offsetParent, label: [ ...btn.children ].filter( ( c ) => c.offsetParent && c.textContent.trim() ).map( ( c ) => c.textContent.trim() ).join( '|' ), expanded: btn.getAttribute( 'aria-expanded' ), width: Math.round( btn.getBoundingClientRect().width ), wrap: Math.round( btn.parentElement.getBoundingClientRect().width ), icon: btn.querySelector( '.refraction-read-more__icon' ) ? getComputedStyle( btn.querySelector( '.refraction-read-more__icon' ) ).rotate : null } : null,
@@ -231,7 +240,7 @@ async function main() {
 		const phone = await at( p1.url, 375, 800 );
 		await sleep( 600 );
 		const ph = await phone.evaluate( () => {
-			const t = document.querySelector( '[data-id="te01"] .refraction-box-description' ); return { lines: Math.round( t.getBoundingClientRect().height / parseFloat( getComputedStyle( t ).lineHeight ) ), sideways: document.documentElement.scrollWidth > window.innerWidth };
+			const t = document.querySelector( '[data-id="te01"] .refraction-box-description' ); return { lines: Math.round( t.getBoundingClientRect().height / ( parseFloat( getComputedStyle( t ).lineHeight ) || 1.17 * parseFloat( getComputedStyle( t ).fontSize ) ) ), sideways: document.documentElement.scrollWidth > window.innerWidth };
 		} );
 		await phone.click( '[data-id="te01"] .refraction-read-more' );
 		await sleep( 300 );
@@ -256,11 +265,12 @@ async function main() {
 		const inEditor = await frame.evaluate( () => ( {
 			toggles: [ ...document.querySelectorAll( '.refraction-read-more' ) ].filter( ( x ) => x.offsetParent ).length,
 			trigger: !! document.querySelector( '[data-id="te03"] .refraction-text-tooltip-trigger' ),
+			faint: parseFloat( getComputedStyle( document.querySelector( '[data-id="te02"] .refraction-read-more-wrap' ) ).opacity ),
 			cut: ( () => {
 				const t = document.querySelector( '[data-id="te01"] .refraction-box-description' ); return t.scrollHeight > t.clientHeight + 1;
 			} )(),
 		} ) );
-		check( 'editor', 'the preview shows the toggles (not on the short text), the cut text and the tooltip trigger', 7 === inEditor.toggles && inEditor.trigger && inEditor.cut, JSON.stringify( inEditor ) );
+		check( 'editor', 'the preview shows the toggles (faint on the short text, 0.203.0), the cut text and the tooltip trigger', 8 === inEditor.toggles && inEditor.faint < 1 && inEditor.trigger && inEditor.cut, JSON.stringify( inEditor ) );
 		// The floating panel covers the preview's left side: click the button's right end.
 		const edBox = await frame.locator( '[data-id="te01"] .refraction-read-more' ).boundingBox();
 		await frame.click( '[data-id="te01"] .refraction-read-more', { position: { x: edBox.width - 40, y: edBox.height / 2 } } );

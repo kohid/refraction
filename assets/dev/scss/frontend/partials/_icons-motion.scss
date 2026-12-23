@@ -7,6 +7,18 @@
 $rf-ib-loops: pulse, float, bounce, spin, swing, shake, heartbeat;
 $rf-ib-once: fade-in, zoom-in;
 
+// Icon Animation > Hover (0.203.0, class refraction-icons-hover-NAME): what plays while hovered, and what changes and
+// stays (the individual transform properties, so they add to a loop's transform).
+$rf-ib-hover-loops: pulse, float, bounce, spin, swing, shake, heartbeat, jelly, flip, fly;
+$rf-ib-hover-stays: (
+	grow: ( scale: 1.2 ),
+	shrink: ( scale: 0.82 ),
+	lift: ( translate: 0 -5px ),
+	nudge: ( translate: 5px 0 ),
+	tilt: ( rotate: -14deg ),
+	turn: ( rotate: 180deg ),
+);
+
 @mixin rf-icons-motion-keyframes {
 	@keyframes rf-ib-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
 	@keyframes rf-ib-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
@@ -15,8 +27,57 @@ $rf-ib-once: fade-in, zoom-in;
 	@keyframes rf-ib-swing { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(15deg); } 40% { transform: rotate(-10deg); } 60% { transform: rotate(5deg); } 80% { transform: rotate(-5deg); } }
 	@keyframes rf-ib-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 	@keyframes rf-ib-heartbeat { 0%, 28%, 70%, 100% { transform: scale(1); } 14%, 42% { transform: scale(1.18); } }
+	@keyframes rf-ib-jelly { 0%, 100% { transform: scale(1, 1); } 25% { transform: scale(1.2, 0.8); } 45% { transform: scale(0.85, 1.15); } 65% { transform: scale(1.08, 0.92); } 82% { transform: scale(0.97, 1.03); } }
+	@keyframes rf-ib-flip { from { transform: perspective(200px) rotateY(0); } to { transform: perspective(200px) rotateY(360deg); } }
+	@keyframes rf-ib-fly { 0%, 100% { transform: none; opacity: 1; } 45% { transform: translate(80%, -80%); opacity: 0; } 46% { transform: translate(-80%, 80%); opacity: 0; } }
 	@keyframes rf-ib-fade-in { from { opacity: 0; transform: translateY(12px); } to { opacity: var(--rf-ib-opacity, 1); transform: none; } }
 	@keyframes rf-ib-zoom-in { from { opacity: 0; transform: scale(0.4); } to { opacity: var(--rf-ib-opacity, 1); transform: none; } }
+}
+
+// Icon Animation > Hover. The animation at rest stays first in the list, so it goes on where it was (and a one-time
+// entrance does not play again) when the pointer leaves; the hover one, last, is what shows.
+@mixin rf-icons-hover( $widget, $icon, $hovered: '' ) {
+	$end: ' #{$hovered}:is(:hover, :focus-visible, :has(:focus-visible)) #{$icon}';
+
+	@if $hovered == '' {
+		$end: ':is(:hover, :has(:focus-visible)) #{$icon}';
+	} @else if $hovered == 'self' {
+		$end: ' #{$icon}:is(:hover, :focus-visible)';
+	}
+
+	:where(#{$widget}[class*="refraction-icons-hover-"]) #{$icon} {
+		transition: scale, rotate, translate;
+		transition-duration: var(--rf-icons-hover-duration, 300ms);
+	}
+
+	@each $name in $rf-ib-hover-loops {
+		#{$widget}.refraction-icons-hover-#{$name}#{$end} {
+			animation-name: var(--rf-ib-now, none), rf-ib-#{$name};
+			animation-duration: var(--rf-icons-anim-duration, 1200ms), var(--rf-icons-hover-duration, 900ms);
+			animation-delay: calc(var(--i, 0) * var(--rf-icons-anim-stagger, 150ms)), 0s;
+			animation-iteration-count: var(--rf-ib-times, 1), var(--rf-icons-hover-count, infinite);
+			animation-timing-function: var(--rf-ib-ease, ease-in-out), if( $name == spin, linear, ease-in-out );
+			animation-fill-mode: both, none;
+		}
+	}
+
+	@each $name, $change in $rf-ib-hover-stays {
+		#{$widget}.refraction-icons-hover-#{$name}#{$end} {
+			animation-play-state: paused;
+
+			@each $property, $value in $change {
+				#{$property}: $value;
+			}
+		}
+	}
+
+	#{$widget}.refraction-icons-hover-still#{$end} {
+		animation-play-state: paused;
+	}
+
+	[dir="rtl"] #{$widget}.refraction-icons-hover-nudge#{$end} {
+		translate: -5px 0;
+	}
 }
 
 // $widget-class: the widget's class (.refraction-widget-icon-box); $icon: each animated icon inside it; $hovered: what is
@@ -36,7 +97,7 @@ $rf-ib-once: fade-in, zoom-in;
 	#{$widget}[class*="refraction-icons-anim-"] #{$icon} {
 		animation-duration: var(--rf-icons-anim-duration, 1200ms);
 		animation-delay: calc(var(--i, 0) * var(--rf-icons-anim-stagger, 150ms));
-		animation-timing-function: ease-in-out;
+		animation-timing-function: var(--rf-ib-ease, ease-in-out);
 		animation-fill-mode: both;
 	}
 
@@ -57,12 +118,15 @@ $rf-ib-once: fade-in, zoom-in;
 
 	#{$widget}.refraction-icons-anim-on-loop #{$icon},
 	#{$hover} {
-		animation-name: var(--rf-ib-anim, var(--rf-ib-box-anim, none));
-		animation-iteration-count: var(--rf-ib-count, var(--rf-ib-box-count, 1));
+		--rf-ib-now: var(--rf-ib-anim, var(--rf-ib-box-anim, none));
+		animation-name: var(--rf-ib-now);
+		--rf-ib-times: var(--rf-ib-count, var(--rf-ib-box-count, 1));
+		animation-iteration-count: var(--rf-ib-times);
 	}
 
 	#{$widget}.refraction-icons-anim-on-view.is-visible #{$icon} {
-		animation-name: var(--rf-ib-anim, var(--rf-ib-box-anim, none));
+		--rf-ib-now: var(--rf-ib-anim, var(--rf-ib-box-anim, none));
+		animation-name: var(--rf-ib-now);
 		animation-iteration-count: 1;
 	}
 
@@ -75,12 +139,14 @@ $rf-ib-once: fade-in, zoom-in;
 	}
 
 	#{$widget}.refraction-icons-anim-spin #{$icon} {
-		animation-timing-function: linear;
+		--rf-ib-ease: linear;
 	}
+
+	@include rf-icons-hover( $widget, $icon, $hovered );
 
 	@media (prefers-reduced-motion: reduce) {
 
-		#{$widget}[class*="refraction-icons-anim-"] #{$icon} {
+		#{$widget}:is([class*="refraction-icons-anim-"], [class*="refraction-icons-hover-"]) #{$icon} {
 			animation: none !important;
 			opacity: 1 !important;
 		}

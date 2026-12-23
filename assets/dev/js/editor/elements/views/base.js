@@ -1150,7 +1150,7 @@ BaseElementView = BaseContainer.extend( {
 			anchor?.getAttribute( 'href' ) ||
 			this.model?.get( 'settings' )?.get( 'link' )?.url ||
 			'';
-		if ( hash && hash.startsWith( '#' ) && ! hash.includes( 'refraction-action' ) ) {
+		if ( hash.length > 1 && hash.startsWith( '#' ) && ! hash.includes( 'refraction-action' ) ) {
 			const scrollTargetElem = event.target?.ownerDocument.querySelector( hash );
 
 			if ( scrollTargetElem ) {

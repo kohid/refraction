@@ -61,6 +61,7 @@ class Module extends BaseModule {
 			],
 			'*' => [
 				'box_description_display' => esc_html__( 'Long Text', 'refraction' ),
+				'box_read_more' => esc_html__( 'Read More', 'refraction' ),
 				'box_description_full_tooltip' => esc_html__( 'Tooltip', 'refraction' ),
 			],
 			'*/section_rf_stack' => [

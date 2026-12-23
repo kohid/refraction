@@ -165,7 +165,7 @@ All of this is read from the code and docs, not from a running editor.
 - Additions (0.179.0):
   - Content: **Icon View** `icon_view` (Default, Stacked, Framed) and **Shape** `icon_shape`.
   - Style > Icon: Icon Color `icon_stacked_color` and Background Color `icon_bg_color` (stacked), Frame Color `icon_frame_color` and Background Color `icon_frame_bg_color` (framed), hover Background and Frame colors, Space Around The Icon `icon_view_padding` (`--rf-il-icon-pad`), Frame Width `icon_frame_width` (`--rf-il-frame-w`), Border Radius `icon_view_radius`.
-  - Icon Animation block (Play: all the time, while its item is hovered, or once in view).
+  - Icon Animation block (Play: all the time, while its item is hovered, or once in view), with its own animation on hover, and Words On Hover `text_hover_effect` (0.203.0).
   - Each icon carries `--i`.
   - Duotone, Highlight Words, swaps ("Changes with the answers" can build a whole new list).
 - Drawn by `render()` and `content_template()` (line 996). Handler `icon-list.default` loads `icon-box.js`; `content-text.default` is registered to it too. Style `widget-icon-list`.
@@ -433,7 +433,8 @@ Pitfalls (loop-builder.md "Limits"):
     - with `trigger => true`, `box_tooltip_trigger` and `box_tooltip_trigger_icon`;
     - `box_tooltip_position` (prefix_class `refraction-box-tooltip-`);
     - the Style sections `section_style_read_more` and Tooltip.
-  - Used by Text Editor, Alert, Testimonial, Author Box, Image Box and Icon Box (via `Box_Extras_Trait`), and Call to Action (the doc says no tooltip there).
+  - Since 0.203.0: cut by height or elements, faded or colored edge, button words, places, openings, icon turns (`text-display.md`). A widget whose toggle is the Button part overrides `read_more_part()` (Content Text: `rm`).
+  - Used by Content Text (whole widget), Text Editor, Alert, Testimonial, Author Box, Image Box and Icon Box (via `Box_Extras_Trait`), and Call to Action (the doc says no tooltip there).
   - Reuse it by calling `add_text_display_controls()` in the Content section, `add_text_display_style_controls()` after the last Style section, `text_display_classes()` on the text element and `text_display_after_html()` after it, and `print_text_display_template()` in the JS template. Styles `_text-display.scss`, script `handlers/read-more.js` (global).
   - Pitfalls: names start with `box_` because they began in the box widgets; the cut uses `-webkit-line-clamp`; a widget without a place to hover needs `trigger => true`; a tooltip is cut off in a box that clips overflow, so pass `tooltip => false` (Call to Action does).
 - **`Box_Extras_Trait`** (`traits/box-extras-trait.php`)
@@ -444,6 +445,7 @@ Pitfalls (loop-builder.md "Limits"):
   - Used by Image Box and Icon Box. The button is hand-written, not the Button part (listed in `shared-parts.md` as still to convert).
 - **`Icons_Motion_Trait`** (`traits/icons-motion-trait.php`)
   - `add_icons_motion_controls( $hover_label, $description = '', $hide_when_none = true )` adds `icons_animation`, `icons_animation_trigger` (prefix_class `refraction-icons-anim-on-`), `icons_animation_duration` (`--rf-icons-anim-duration`) and `icons_animation_stagger` (`--rf-icons-anim-stagger`).
+  - Since 0.203.0 it has Normal and Hover tabs: `icons_hover_anim`, `icons_hover_play`, `icons_hover_duration`.
   - Used by Icon Box (`hide_when_none` false), Icon and Icon List. Content Text reuses the Icon List's.
   - Styles come from the `rf-icons-motion()` mixin (`_icons-motion.scss`). The handler is `handlers/icon-box.js`, registered for `icon-box`, `icon`, `icon-list` and `content-text`.
   - Each icon needs `--i` (its place in its list), counted per list.

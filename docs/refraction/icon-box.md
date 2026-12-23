@@ -104,3 +104,11 @@ the item's row (Icon List). "Once, when it comes into view" uses `handlers/icon-
   `--i` (its index) for the delay between icons.
 
 Check: `node scripts/check-icon-widgets.mjs --site DIR --port N` and `node scripts/check-edit-and-site.mjs --preset icons`.
+
+## 0.203.0: another animation on hover
+
+Icon, Icon Box, Icon List and Content Text's Icon List: the Icon Animation has a Normal and a Hover tab. **Icon Animation
+On Hover** (`icons_hover_anim`): the same as now, stand still, any of the resting ones, Jelly, Flip, Fly through, or a held
+Grow, Shrink, Lift, Nudge, Tilt, Turn; with Play (`icons_hover_play`) and Duration (`icons_hover_duration`). The hover
+animation is added after the resting one (`--rf-ib-now`), so the resting one does not start over. Styles:
+`rf-icons-hover` in `_icons-motion.scss`.

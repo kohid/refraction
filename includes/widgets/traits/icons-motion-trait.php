@@ -12,6 +12,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * a page moves between them without losing it. The widget carries refraction-icons-anim-NAME and
  * refraction-icons-anim-on-loop|hover|view; styles in frontend/partials/_icons-motion.scss, and the handler
  * frontend/handlers/icon-box.js starts "Once, when it comes into view". Each icon waits --i times the delay.
+ *
+ * Normal and Hover tabs (0.203.0): Hover gives the icon another animation while it (its item, its box) is hovered or
+ * has the keyboard focus, over the one it has at rest, which goes on where it was afterwards.
  */
 trait Icons_Motion_Trait {
 
@@ -22,6 +25,9 @@ trait Icons_Motion_Trait {
 	 *                               they also play each icon's own animation).
 	 */
 	protected function add_icons_motion_controls( string $hover_label, string $description = '', bool $hide_when_none = true ): void {
+		$this->start_controls_tabs( 'icons_motion_tabs', [ 'separator' => 'before' ] );
+		$this->start_controls_tab( 'icons_motion_normal', [ 'label' => esc_html__( 'Normal', 'refraction' ) ] );
+
 		$condition = $hide_when_none ? [ 'condition' => [ 'icons_animation!' => 'none' ] ] : [];
 
 		$this->add_control(
@@ -43,7 +49,6 @@ trait Icons_Motion_Trait {
 					'zoom-in' => esc_html__( 'Zoom in', 'refraction' ),
 				],
 				'prefix_class' => 'refraction-icons-anim-',
-				'separator' => 'before',
 			]
 		);
 
@@ -82,5 +87,86 @@ trait Icons_Motion_Trait {
 				'selectors' => [ '{{WRAPPER}}' => '--rf-icons-anim-stagger: {{SIZE}}ms;' ],
 			] + $condition
 		);
+
+		$this->end_controls_tab();
+		$this->start_controls_tab( 'icons_motion_hover', [ 'label' => esc_html__( 'Hover', 'refraction' ) ] );
+
+		$moves = [
+			'pulse' => esc_html__( 'Pulse', 'refraction' ),
+			'float' => esc_html__( 'Float', 'refraction' ),
+			'bounce' => esc_html__( 'Bounce', 'refraction' ),
+			'spin' => esc_html__( 'Spin', 'refraction' ),
+			'swing' => esc_html__( 'Swing', 'refraction' ),
+			'shake' => esc_html__( 'Shake', 'refraction' ),
+			'heartbeat' => esc_html__( 'Heartbeat', 'refraction' ),
+			'jelly' => esc_html__( 'Jelly', 'refraction' ),
+			'flip' => esc_html__( 'Flip', 'refraction' ),
+			'fly' => esc_html__( 'Fly out and back in', 'refraction' ),
+		];
+
+		$this->add_control(
+			'icons_hover_anim',
+			[
+				'label' => esc_html__( 'Icon Animation On Hover', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'groups' => [
+					[
+						'label' => esc_html__( 'Nothing new', 'refraction' ),
+						'options' => [
+							'' => esc_html__( 'The same as Normal', 'refraction' ),
+							'still' => esc_html__( 'Stands still', 'refraction' ),
+						],
+					],
+					[
+						'label' => esc_html__( 'Moves', 'refraction' ),
+						'options' => $moves,
+					],
+					[
+						'label' => esc_html__( 'Changes and stays', 'refraction' ),
+						'options' => [
+							'grow' => esc_html__( 'Grows', 'refraction' ),
+							'shrink' => esc_html__( 'Shrinks', 'refraction' ),
+							'lift' => esc_html__( 'Rises', 'refraction' ),
+							'nudge' => esc_html__( 'Moves forward', 'refraction' ),
+							'tilt' => esc_html__( 'Tilts', 'refraction' ),
+							'turn' => esc_html__( 'Turns around', 'refraction' ),
+						],
+					],
+				],
+				'prefix_class' => 'refraction-icons-hover-',
+				'description' => esc_html__( 'Hover it in the preview to see it.', 'refraction' ),
+			]
+		);
+
+		$this->add_control(
+			'icons_hover_play',
+			[
+				'label' => esc_html__( 'Play', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => 'loop',
+				'options' => [
+					'loop' => $hover_label,
+					'once' => esc_html__( 'Once', 'refraction' ),
+				],
+				'selectors_dictionary' => [ 'loop' => 'infinite', 'once' => '1' ],
+				'selectors' => [ '{{WRAPPER}}' => '--rf-icons-hover-count: {{VALUE}};' ],
+				'condition' => [ 'icons_hover_anim' => array_keys( $moves ) ],
+			]
+		);
+
+		$this->add_control(
+			'icons_hover_duration',
+			[
+				'label' => esc_html__( 'Duration', 'refraction' ) . ' (ms)',
+				'type' => Controls_Manager::SLIDER,
+				'range' => [ 'px' => [ 'min' => 100, 'max' => 5000, 'step' => 50 ] ],
+				'selectors' => [ '{{WRAPPER}}' => '--rf-icons-hover-duration: {{SIZE}}ms;' ],
+				'condition' => [ 'icons_hover_anim!' => [ '', 'still' ] ],
+			]
+		);
+
+		$this->end_controls_tab();
+		$this->end_controls_tabs();
 	}
 }

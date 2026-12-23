@@ -3,15 +3,25 @@
 .refraction-widget-content-text {
 	--rf-ctx-gap: 14px;
 
-	> .rf-ctx-b {
+	> .rf-ctx-b,
+	> .rf-ctx-more > .rf-ctx-b {
 		margin: 0;
 	}
 
-	> .rf-ctx-b + .rf-ctx-b {
+	// Read More (0.203.0): the text that is cut is in one box after the headings it starts with; its first element keeps
+	// its own space, inside the box.
+	> .rf-ctx-b + .rf-ctx-b,
+	> .rf-ctx-b + .rf-ctx-more > .rf-ctx-b:first-child,
+	> .rf-ctx-more > .rf-ctx-b + .rf-ctx-b {
 		margin-block-start: var(--rf-ctx-above, var(--rf-ctx-gap));
 	}
 
-	> .rf-ctx-text > :last-child {
+	&.refraction-more-by-elements:not(.is-text-expanded, .is-text-moving) > .rf-ctx-more > .rf-ctx-rest {
+		display: none;
+	}
+
+	> .rf-ctx-text > :last-child,
+	> .rf-ctx-more > .rf-ctx-text > :last-child {
 		margin-block-end: 0;
 	}
 

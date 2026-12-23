@@ -461,3 +461,17 @@ Things that went wrong once and how to get them right the first time. Read this 
 - Playwright's `fullPage` picture makes the window 1 px wide for a moment: wait before reading a style after it.
 - `check-pro-widgets.mjs` waited for a panel that the editor now opens closed: wait for `attached`.
 - PHP tests that call WordPress need `wp eval-file`; the first lines of the file say so.
+
+## Read More and shared buttons (0.203.0)
+
+- A selector value may read another setting (`{{color.VALUE}}` in a gradient). `Part_Controls` prefixed the selectors and
+  not those names, so a gradient on any shared part printed no colors: test a group control on the part, not only colors.
+- A setting that changes the markup needs `render_type => template` as well as its `prefix_class`; with the class alone, a
+  widget drawn by the server keeps the old markup in Edit Mode.
+- A trait property set while registering controls is missing on the instance that renders: use a method to override.
+- To change an animation on hover without starting the resting one over, append it to the list; don't replace the list.
+- `line-clamp` does not count lines in flex rows (icon lists): measure and set a height.
+- An `<a>` without an address gets `#` from some settings: the editor's anchor click handler must not query a bare `#`.
+- To check a movement, press and sample every frame in the page; a screenshot "after 150 ms" fails on a busy machine.
+- For about half a minute after an update the clean-up removes the generated CSS once: a page loading at that moment gets
+  404s and shows unstyled. Open the site once and wait before running checks on a newly installed build.

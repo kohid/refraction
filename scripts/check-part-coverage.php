@@ -32,6 +32,8 @@ $reasons = [
 	'icon_list' => 'the host\'s rows are the items (repeaters cannot nest)',
 	'image' => 'the host supplies the picture',
 	'editor' => 'the host\'s rows carry the text',
+	'box_read_more_style' => 'the host\'s Read More button is the Button widget (Button Look, and the Button\'s Style settings)',
+	'box_read_more_icon' => 'the host\'s Read More button is the Button widget (its Icon)',
 ];
 
 // Core sections a host may not take, and why (a host that has a section of the same id, added by a shared module
@@ -100,7 +102,14 @@ foreach ( $parts as $part ) {
 	$host_controls = $host ? $host->get_controls() : [];
 	$gaps = $pending[ $part['widget'] ][ $part['source'] ] ?? [];
 	$notes = [];
-	$note = function ( string $name, string $what ) use ( &$notes, &$failures, &$open, $gaps, $part, $reasons, $section_reasons ) {
+	$note = function ( string $name, string $what ) use ( &$notes, &$failures, &$open, $gaps, $part, $reasons, $section_reasons, $host_controls ) {
+		// The host carries the very setting itself, once for the whole widget (Content Text's Read More, 0.203.0).
+		if ( 'setting' === $what && isset( $host_controls[ $name ] ) ) {
+			$notes[] = '`' . $name . '` (the widget has it, for all of its text)';
+
+			return;
+		}
+
 		$reason = 'section' === $what ? ( $section_reasons[ $part['source'] ][ $name ] ?? null ) : ( $reasons[ $name ] ?? null );
 
 		if ( null !== $reason ) {

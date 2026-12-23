@@ -253,3 +253,39 @@ $rf-il-host: ':is(.refraction-widget-icon-list, ul.refraction-icon-list-items)';
 @import "../partials/icons-motion";
 @include rf-icons-motion-keyframes;
 @include rf-icons-motion( $rf-il-host, '.refraction-icon-list-icon', '.refraction-icon-list-item' );
+
+// Style > Text > Hover > Words (0.203.0): the words answer the pointer too. Only the properties are set: the time is
+// Transition Duration's.
+#{$rf-il-host}[class*="refraction-icon-list--words-"] .refraction-icon-list-item .refraction-icon-list-text {
+	transition-property: color, background-size, translate;
+}
+
+#{$rf-il-host}.refraction-icon-list--words-underline .refraction-icon-list-text {
+	align-self: auto;
+	background: linear-gradient(currentColor 0 0) 0 100% / 0 1px no-repeat;
+	background-origin: content-box;
+	background-clip: border-box;
+
+	[dir="rtl"] & {
+		background-position-x: 100%;
+	}
+}
+
+#{$rf-il-host}.refraction-icon-list--words-underline .refraction-icon-list-item:is(:hover, :has(:focus-visible)) .refraction-icon-list-text {
+	background-size: 100% 1px;
+}
+
+#{$rf-il-host}.refraction-icon-list--words-nudge .refraction-icon-list-item:is(:hover, :has(:focus-visible)) .refraction-icon-list-text {
+	translate: 5px 0;
+
+	[dir="rtl"] & {
+		translate: -5px 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	#{$rf-il-host}[class*="refraction-icon-list--words-"] .refraction-icon-list-item .refraction-icon-list-text {
+		transition-duration: 0s;
+	}
+}

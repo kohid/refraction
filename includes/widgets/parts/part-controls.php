@@ -127,7 +127,7 @@ class Part_Controls {
 			$selectors = [];
 
 			foreach ( (array) $control['selectors'] as $selector => $css ) {
-				$selectors[ self::scope_selector( (string) $selector, $prefix, $args['root'] ) ] = $css;
+				$selectors[ self::scope_selector( (string) $selector, $prefix, $args['root'] ) ] = self::prefix_values( $css, $prefix );
 			}
 
 			$control['selectors'] = $selectors;
@@ -205,6 +205,14 @@ class Part_Controls {
 		}
 
 		return str_replace( [ '{{WRAPPER}}', '{{PART_ROOT}}' ], [ $scope, $scope ], $selector );
+	}
+
+	/**
+	 * A rule that reads another setting (a gradient reads both its colors: `{{background_color.VALUE}}`) reads the
+	 * part's own copy of it (0.203.0): without this a gradient on a part had no colors.
+	 */
+	private static function prefix_values( $css, string $prefix ) {
+		return is_string( $css ) ? (string) preg_replace( '/(\{\{|\|\|)(\s*)([a-z][a-z0-9_]*)\.([A-Z_]+)/', '$1$2' . $prefix . '_$3.$4', $css ) : $css;
 	}
 
 	private static function prefix_conditions( array $conditions, string $prefix, array $exclude = [] ): array {
