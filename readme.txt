@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.204.0-foundation.13
+Stable tag: 0.204.0-foundation.14
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,11 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.204.0-foundation.14 =
+* New: Refraction > Add-ons. Turn Form Builder and Event Builder on or off for this site. What is off is not loaded; everything made with it is kept and comes back when it is turned on. Event Builder needs Form Builder, so they follow each other.
+* Fixed: a page with a widget whose add-on or plugin is off lost that widget when the page was saved. The editor now shows a box in its place that says what it needs, and saving keeps the widget as it was.
+* Fixed: a form, event or dashboard page saved while its add-on is off stays what it was.
 
 = 0.204.0-foundation.13 =
 * Refraction in the WordPress dashboard is redrawn: one frame in the colors of the Refraction mark, with a menu in groups (Build, Forms and events, Fonts, icons and code, This site) beside every Refraction screen. It follows your Interface theme.

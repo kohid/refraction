@@ -675,3 +675,14 @@ Things that went wrong once and how to get them right the first time. Read this 
   whichever answer came last, so two rows clicked quickly could show the first one's data. The check holds the first
   requests back to prove it.
 - A WooCommerce test site runs out of stock after enough check runs; the add to cart buttons then go away. Restock it.
+
+## Widgets whose code is not there (0.204.0)
+
+- `Document::get_elements_raw_data()` skipped every widget it could not create, for the editor and for the save, so
+  one save of a page removed them for good (an add-on or plugin that is off, a widget turned off). It now goes through
+  `Addons\Classes\Missing_Widgets::wrap()` / `unwrap()`. Any new way to load or save elements must use that function.
+- `save()` writes the document type of the class that opened the page: with a type nothing registers that is the plain
+  `post` document, which turned a form page into a post. `is_type_missing()` guards it.
+- The stand-in carries the element as base64, because `kses` over JSON breaks it. That skips the cleaning, so `unwrap()`
+  cleans the unpacked element for people without `unfiltered_html`.
+- A class constant of an add-on (`Account::META`) needs `class_exists()` first, `isset()` does not save it.

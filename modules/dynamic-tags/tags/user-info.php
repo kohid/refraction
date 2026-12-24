@@ -57,7 +57,8 @@ class User_Info extends Tag {
 		$field = (string) $this->get_settings( 'field' );
 		$allowed = [ 'display_name', 'user_login', 'user_email', 'first_name', 'last_name', 'ID' ];
 
-		if ( isset( Account::META[ $field ] ) ) {
+		// Account is Form Builder's, an add-on that may not be there.
+		if ( class_exists( Account::class ) && isset( Account::META[ $field ] ) ) {
 			$this->render_detail( $field );
 
 			return;

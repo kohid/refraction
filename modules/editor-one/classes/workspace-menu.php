@@ -29,7 +29,7 @@ class Workspace_Menu {
 			],
 			'site' => [
 				'label' => __( 'This site', 'refraction' ),
-				'slugs' => [ 'refraction-settings', 'refraction-element-manager', 'refraction-role-manager', 'refraction-tools', 'refraction-system-info' ],
+				'slugs' => [ 'refraction-settings', 'refraction-addons', 'refraction-element-manager', 'refraction-role-manager', 'refraction-tools', 'refraction-system-info' ],
 			],
 			'more' => [
 				'label' => __( 'More', 'refraction' ),

@@ -48,6 +48,7 @@ const PAGES = [
 	[ 'custom-icons', 'admin.php?page=refraction-custom-icons', 'Custom Icons' ],
 	[ 'custom-code', 'admin.php?page=refraction-custom-code', 'Custom Code' ],
 	[ 'settings', 'admin.php?page=refraction-settings', 'Settings' ],
+	[ 'addons', 'admin.php?page=refraction-addons', 'Add-ons' ],
 	[ 'element-manager', 'admin.php?page=refraction-element-manager', 'Element Manager' ],
 	[ 'role-manager', 'admin.php?page=refraction-role-manager', 'Role Manager' ],
 	[ 'tools', 'admin.php?page=refraction-tools', 'Tools' ],

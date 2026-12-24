@@ -1,6 +1,7 @@
 <?php
 namespace Refraction\Core\Base;
 
+use Refraction\Modules\Addons\Classes\Missing_Widgets;
 use Refraction\Core\Base\Elements_Iteration_Actions\Assets as Assets_Iteration_Action;
 use Refraction\Core\Base\Elements_Iteration_Actions\Base as Elements_Iteration_Action;
 use Refraction\Core\Behaviors\Interfaces\Lock_Behavior;
@@ -865,7 +866,10 @@ abstract class Document extends Controls_Stack {
 			$this->save_elements( $data['elements'] );
 		}
 
-		$this->save_template_type();
+		// A form or event page saved while its add-on is off opens as a plain document: it stays what it is.
+		if ( ! $this->is_type_missing() ) {
+			$this->save_template_type();
+		}
 
 		$this->save_version();
 
@@ -1091,6 +1095,9 @@ abstract class Document extends Controls_Stack {
 
 		$editor_data = [];
 
+		// Widgets nothing registers now (an add-on or plugin that is off) would be dropped here, and lost with the save.
+		$data = Missing_Widgets::wrap( $data );
+
 		foreach ( $data as $element_data ) {
 			if ( ! is_array( $element_data ) ) {
 				throw new \Exception( 'Invalid data: ' . wp_json_encode( [
@@ -1115,6 +1122,10 @@ abstract class Document extends Controls_Stack {
 		}
 
 		Plugin::$instance->documents->restore_document();
+
+		if ( $this->is_saving ) {
+			$editor_data = Missing_Widgets::unwrap( $editor_data );
+		}
 
 		return $editor_data;
 	}
@@ -1448,6 +1459,13 @@ abstract class Document extends Controls_Stack {
 			 */
 			do_action( 'refraction/document/save_version', $this );
 		}
+	}
+
+	/** The post has a document type nothing registers now. */
+	private function is_type_missing(): bool {
+		$type = $this->get_main_meta( self::TYPE_META_KEY );
+
+		return is_string( $type ) && '' !== $type && ! isset( Plugin::$instance->documents->get_document_types()[ $type ] );
 	}
 
 	/**

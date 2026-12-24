@@ -285,7 +285,11 @@ class Home {
 				<?php endif; ?>
 			</div>
 			<?php if ( ! $messages && ! $collections ) : ?>
-				<p class="rfws-empty"><?php echo esc_html__( 'What people send through your forms shows up here.', 'refraction' ); ?> <a href="<?php echo esc_url( Workspace_Menu::url( 'refraction-builder' ) . '#new' ); ?>"><?php echo esc_html__( 'Make a form', 'refraction' ); ?></a></p>
+				<p class="rfws-empty"><?php echo esc_html__( 'What people send through your forms shows up here.', 'refraction' ); ?>
+					<?php if ( Workspace_Menu::has( 'refraction-builder' ) ) : ?>
+						<a href="<?php echo esc_url( Workspace_Menu::url( 'refraction-builder' ) . '#new' ); ?>"><?php echo esc_html__( 'Make a form', 'refraction' ); ?></a>
+					<?php endif; ?>
+				</p>
 			<?php else : ?>
 				<ul>
 					<?php foreach ( $messages as $row ) : ?>

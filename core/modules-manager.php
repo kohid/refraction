@@ -2,6 +2,7 @@
 namespace Refraction\Core;
 
 use Refraction\Core\Base\Module;
+use Refraction\Modules\Addons\Classes\Registry;
 use Refraction\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -41,7 +42,8 @@ class Modules_Manager {
 	public function __construct() {
 		$modules_namespace_prefix = $this->get_modules_namespace_prefix();
 
-		foreach ( $this->get_modules_names() as $module_name ) {
+		// Add-ons that are off, or whose code is in a plugin that is not there (Refraction > Add-ons).
+		foreach ( array_diff( $this->get_modules_names(), Registry::modules_off() ) as $module_name ) {
 			$class_name = str_replace( '-', ' ', $module_name );
 
 			$class_name = str_replace( ' ', '', ucwords( $class_name ) );
@@ -178,6 +180,7 @@ class Modules_Manager {
 			'highlight-words',
 			'panel-categories',
 			'organic-fx',
+			'addons',
 		];
 	}
 
