@@ -105,13 +105,13 @@ abstract class Profile_Widget extends Pro_Widget {
 		$this->button_part( $prefix, $text, [ 'label' => $label, 'which' => $which, 'exclude' => [ 'link' ], 'condition' => $condition, 'defaults' => $defaults, 'global_defaults' => $quiet ? 'fonts' : true ] );
 	}
 
-	/** What a visitor who is not signed in gets, and the colors all of it uses. */
-	protected function shared_content(): void {
+	/** What a visitor who is not signed in gets. `$show`: what it starts with. */
+	protected function shared_content( string $show = 'message' ): void {
 		$this->content_section( 'section_out', esc_html__( 'Not Signed In', 'refraction' ) );
 		$this->choose( 'out_show', esc_html__( 'Show', 'refraction' ), [
 			'message' => esc_html__( 'A line and a link', 'refraction' ),
 			'nothing' => esc_html__( 'Nothing', 'refraction' ),
-		], 'message' );
+		], $show );
 		$on = [ 'condition' => [ 'out_show' => 'message' ] ];
 		$this->words( 'out_text', esc_html__( 'Text', 'refraction' ), esc_html__( 'Sign in to see your profile.', 'refraction' ), $on );
 		$this->words( 'out_link_text', esc_html__( 'Link text', 'refraction' ), esc_html__( 'Sign in', 'refraction' ), $on );
@@ -167,6 +167,7 @@ abstract class Profile_Widget extends Pro_Widget {
 			'data-words' => (string) wp_json_encode( [
 				'show' => __( 'Show', 'refraction' ),
 				'hide' => __( 'Hide', 'refraction' ),
+				'copied' => __( 'Copied.', 'refraction' ),
 				'failed' => __( 'The site did not answer. Check your connection and try again.', 'refraction' ),
 			] ),
 		];

@@ -48,6 +48,33 @@ class Fields {
 		];
 	}
 
+	/** Added fields that have a widget of their own (User Birthday...): key => [ label, type, autocomplete ]. The business lists use the same names. */
+	public static function ready(): array {
+		return [
+			'birthday' => [ __( 'Date of birth', 'refraction' ), 'date', 'bday' ],
+			'company' => [ __( 'Company', 'refraction' ), 'text', 'organization' ],
+			'job_title' => [ __( 'Job title', 'refraction' ), 'text', 'organization-title' ],
+		];
+	}
+
+	/** The field a User Details widget adds, from its settings as they are saved: what was left as it started is not in them. */
+	public static function of_widget( string $widget, array $settings, string $id ): ?array {
+		$key = str_replace( '-', '_', substr( $widget, strlen( 'refraction-user-' ) ) );
+		$ready = self::ready()[ $key ] ?? null;
+
+		if ( $ready ) {
+			$label = trim( (string) ( $settings['label'] ?? '' ) );
+
+			return self::clean( [ 'key' => $key, 'type' => $ready[1], 'label' => '' !== $label ? $label : $ready[0] ] + $settings );
+		}
+
+		if ( 'field' !== $key || '' !== (string) ( $settings['use'] ?? '' ) ) {
+			return null;
+		}
+
+		return self::clean( [ '_id' => $id ] + $settings + [ 'label' => __( 'New field', 'refraction' ) ] );
+	}
+
 	public static function own_labels(): array {
 		return array_map( static fn( array $field ): string => $field[0], self::own() );
 	}
@@ -157,8 +184,14 @@ class Fields {
 		$found = [];
 
 		Plugin::$instance->db->iterate_data( $data['elements'], static function ( $element ) use ( &$found ) {
-			if ( 'refraction-profile-details' === ( $element['widgetType'] ?? '' ) ) {
-				$found += array_filter( self::rows( $element['settings']['fields'] ?? [] ), static fn( array $field ): bool => ! $field['own'] );
+			$widget = (string) ( $element['widgetType'] ?? '' );
+			$settings = is_array( $element['settings'] ?? null ) ? $element['settings'] : [];
+
+			if ( 'refraction-profile-details' === $widget ) {
+				$found += array_filter( self::rows( $settings['fields'] ?? [] ), static fn( array $field ): bool => ! $field['own'] );
+			} elseif ( 0 === strpos( $widget, 'refraction-user-' ) ) {
+				$field = self::of_widget( $widget, $settings, (string) ( $element['id'] ?? '' ) );
+				$found += $field ? [ $field['key'] => $field ] : [];
 			}
 
 			return $element;
@@ -398,6 +431,34 @@ class Fields {
 		$fields = '' !== $json && hash_equals( self::signature( $json ), $signature ) ? json_decode( $json, true ) : null;
 
 		return is_array( $fields ) ? $fields : null;
+	}
+
+	/** The fields of every form that was sent, together; null when one of them was changed. */
+	public static function verify_all( array $forms ): ?array {
+		$all = [];
+
+		foreach ( array_slice( $forms, 0, 100 ) as $form ) {
+			$form = is_array( $form ) ? $form : [];
+			$fields = self::verify( is_string( $form['config'] ?? null ) ? $form['config'] : '', is_string( $form['sig'] ?? null ) ? $form['sig'] : '' );
+
+			if ( null === $fields ) {
+				return null;
+			}
+
+			foreach ( $fields as $key => $field ) {
+				// What a widget shows is signed too, and is no list of fields.
+				if ( ! is_array( $field ) || ! isset( $field['key'], $field['type'] ) || $key !== $field['key'] ) {
+					return null;
+				}
+
+				// Two widgets with the same field: the stricter one counts.
+				$field['staff'] = $field['staff'] || ! empty( $all[ $key ]['staff'] );
+				$field['required'] = $field['required'] || ! empty( $all[ $key ]['required'] );
+				$all[ $key ] = $field;
+			}
+		}
+
+		return $all ? $all : null;
 	}
 
 	private static function signature( string $json ): string {

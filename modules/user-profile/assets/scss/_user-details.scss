@@ -1,0 +1,640 @@
+//
+// User Details widgets: one for each piece of a person's information. One markup, ten layouts:
+// icon, then the label and the answer, then the small buttons.
+//
+
+.rf-pf--info {
+	--rf-uf-align: start;
+	--rf-uf-on: #fff;
+	--rf-pf-photo: 120px;
+
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	text-align: var(--rf-uf-align);
+
+	// White or black on the solid color, whichever can be read.
+	@supports (color: oklch(from red l c h)) {
+		--rf-uf-on: oklch(from var(--rf-pf-accent) clamp(0, (.57 / l - 1) * 1000, 1) 0 h);
+	}
+}
+
+.rf-uf {
+	--rf-uf-back: color-mix(in srgb, var(--rf-pf-accent) 12%, transparent);
+	--rf-uf-frame: transparent;
+	--rf-uf-ink: inherit;
+
+	display: flex;
+	align-items: center;
+	justify-content: var(--rf-uf-align);
+	gap: var(--rf-uf-gap, 10px);
+	min-width: 0;
+
+	&.is-shy.is-empty {
+		display: none;
+	}
+
+	&.is-tone-solid {
+		--rf-uf-back: var(--rf-pf-accent);
+		--rf-uf-ink: var(--rf-uf-on);
+	}
+
+	&.is-tone-outline {
+		--rf-uf-back: transparent;
+		--rf-uf-frame: color-mix(in srgb, var(--rf-pf-accent) 55%, transparent);
+	}
+
+	&.is-tone-none {
+		--rf-uf-back: transparent;
+	}
+
+	&__text {
+		display: grid;
+		gap: var(--rf-uf-label-gap, 2px);
+		min-width: 0;
+	}
+
+	&__label {
+		color: var(--rf-pf-soft);
+		font-size: .9em;
+		font-weight: 500;
+		overflow-wrap: anywhere;
+	}
+
+	.rf-uf__value {
+		min-width: 0;
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+
+	div.rf-uf__value,
+	p.rf-uf__value {
+		font-weight: 600;
+	}
+
+	&__more {
+		font-weight: 400;
+	}
+
+	&__icon {
+		display: grid;
+		place-items: center;
+		flex: none;
+		color: var(--rf-pf-accent);
+		font-size: var(--rf-uf-icon, 1.1em);
+		line-height: 1;
+
+		svg {
+			display: block;
+			width: 1em;
+			height: 1em;
+			fill: currentColor;
+		}
+	}
+
+	&__tools {
+		display: flex;
+		flex: none;
+		gap: 2px;
+		// The height of what can be pressed does not make the line taller.
+		margin-block: -6px;
+	}
+
+	&:is(.is-plain, .is-pill) div.rf-uf__value {
+		font-weight: inherit;
+	}
+
+	&.is-under .rf-uf__text {
+		// The label stays first for whoever listens to the page.
+		.rf-uf__value {
+			order: -1;
+		}
+	}
+
+	&.is-line {
+		padding-block: 12px;
+
+		// An email address fits on one line of a phone.
+		@media (max-width: 767px) {
+			column-gap: var(--rf-uf-gap, 2px);
+		}
+
+		border-block-end: var(--rf-uf-edge, 1px) solid var(--rf-pf-line);
+
+		// A grid: with a row that wraps, Chrome leaves the widget as tall as it would be wrapped.
+		&:not(.is-bare) .rf-uf__text {
+			display: grid;
+			flex: 1;
+			grid-template-columns: minmax(0, var(--rf-uf-label-width, 11em)) minmax(0, 1fr);
+			align-items: baseline;
+			gap: var(--rf-uf-label-gap, 20px);
+
+			@media (max-width: 767px) {
+				grid-template-columns: minmax(0, var(--rf-uf-label-width, 5.5em)) minmax(0, 1fr);
+				column-gap: var(--rf-uf-label-gap, 10px);
+			}
+		}
+	}
+
+	&.is-icon {
+		gap: var(--rf-uf-gap, 14px);
+
+		.rf-uf__icon {
+			width: var(--rf-uf-tile, 44px);
+			height: var(--rf-uf-tile, 44px);
+			border: 1px solid var(--rf-uf-frame);
+			border-radius: var(--rf-uf-tile-radius, 10px);
+			background: var(--rf-uf-back);
+		}
+
+		&.is-tone-solid .rf-uf__icon {
+			color: var(--rf-uf-on);
+		}
+
+		&.is-tone-none .rf-uf__icon {
+			width: auto;
+			height: auto;
+			border: 0;
+		}
+	}
+
+	&:is(.is-card, .is-pill) {
+		border: var(--rf-uf-edge, 1px) solid var(--rf-uf-frame);
+		background: var(--rf-uf-back);
+		color: var(--rf-uf-ink);
+
+		&.is-tone-solid {
+			--rf-pf-soft: currentColor;
+
+			a:not(.refraction-button),
+			.rf-uf__icon {
+				color: inherit;
+			}
+		}
+	}
+
+	&.is-card {
+		position: relative;
+		flex-direction: column;
+		align-items: var(--rf-uf-align);
+		justify-content: flex-start;
+		gap: var(--rf-uf-gap, 16px);
+		height: 100%;
+		padding: var(--rf-uf-space, 20px);
+		border-radius: var(--rf-uf-radius, 14px);
+
+		.rf-uf__icon {
+			width: var(--rf-uf-tile, 40px);
+			height: var(--rf-uf-tile, 40px);
+			border-radius: var(--rf-uf-tile-radius, 10px);
+			background: color-mix(in srgb, var(--rf-pf-accent) 14%, transparent);
+		}
+
+		&.is-tone-solid .rf-uf__icon {
+			background: color-mix(in srgb, currentColor 18%, transparent);
+		}
+
+		.rf-uf__value {
+			order: -1;
+			font-size: 1.35em;
+			line-height: 1.25;
+		}
+
+		.rf-uf__tools {
+			position: absolute;
+			inset-block-start: 10px;
+			inset-inline-end: 10px;
+			margin: 0;
+		}
+	}
+
+	&.is-pill {
+		justify-self: var(--rf-uf-align);
+		gap: var(--rf-uf-gap, 8px);
+		max-width: 100%;
+		padding: calc(var(--rf-uf-space, 16px) * .4) var(--rf-uf-space, 16px);
+		border-radius: var(--rf-uf-radius, 99px);
+
+		.rf-uf__text {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--rf-uf-label-gap, 6px);
+		}
+	}
+
+	&.is-tab {
+		align-items: stretch;
+		gap: 0;
+		overflow: hidden;
+		border: var(--rf-uf-edge, 1px) solid var(--rf-pf-line);
+		border-radius: var(--rf-uf-radius, 10px);
+
+		.rf-uf__icon,
+		.rf-uf__tools {
+			align-self: center;
+			margin-block: 0;
+			padding-inline: 10px 4px;
+		}
+
+		.rf-uf__text {
+			display: flex;
+			flex: 1;
+			gap: 0;
+		}
+
+		.rf-uf__label {
+			display: flex;
+			align-items: center;
+			max-width: 45%;
+			padding: var(--rf-uf-space, 12px);
+			border-inline-end: 1px solid var(--rf-uf-frame);
+			background: var(--rf-uf-back);
+			color: var(--rf-uf-ink);
+		}
+
+		.rf-uf__value {
+			flex: 1;
+			align-self: center;
+			padding: var(--rf-uf-space, 12px);
+			padding-inline-start: calc(var(--rf-uf-space, 12px) + var(--rf-uf-label-gap, 2px));
+		}
+	}
+
+	&.is-bar {
+		padding: calc(var(--rf-uf-space, 18px) * .3) 0;
+		padding-inline-start: var(--rf-uf-space, 18px);
+		border-inline-start: var(--rf-uf-edge, 3px) solid var(--rf-pf-accent);
+		border-start-start-radius: var(--rf-uf-radius, 0);
+		border-end-start-radius: var(--rf-uf-radius, 0);
+	}
+
+	// The label sits in a gap of the frame: the line at the top is drawn beside it, so any background can be behind.
+	&.is-frame {
+		--rf-uf-frame: var(--rf-pf-line);
+		--rf-uf-round: var(--rf-uf-radius, 10px);
+		--rf-uf-width: var(--rf-uf-edge, 1px);
+
+		position: relative;
+		margin-block-start: .7em;
+		padding: var(--rf-uf-space, 16px);
+		border-radius: var(--rf-uf-round);
+
+		&.is-bare {
+			margin-block-start: 0;
+			border: var(--rf-uf-width) solid var(--rf-uf-frame);
+		}
+
+		&:not(.is-bare)::before {
+			content: "";
+			position: absolute;
+			inset: var(--rf-uf-round) 0 0;
+			border: var(--rf-uf-width) solid var(--rf-uf-frame);
+			border-block-start: 0;
+			border-end-start-radius: var(--rf-uf-round);
+			border-end-end-radius: var(--rf-uf-round);
+			pointer-events: none;
+		}
+
+		.rf-uf__text {
+			flex: 1;
+		}
+
+		.rf-uf__label {
+			position: absolute;
+			inset-block-start: -.5lh;
+			inset-inline: 0;
+			display: flex;
+			gap: 8px;
+			pointer-events: none;
+
+			&::before,
+			&::after {
+				content: "";
+				flex: none;
+				width: max(12px, var(--rf-uf-round));
+				height: var(--rf-uf-round);
+				margin-block-start: .5lh;
+				border-block-start: var(--rf-uf-width) solid var(--rf-uf-frame);
+			}
+
+			&::before {
+				border-inline-start: var(--rf-uf-width) solid var(--rf-uf-frame);
+				border-start-start-radius: var(--rf-uf-round);
+			}
+
+			&::after {
+				flex: 1;
+				border-inline-end: var(--rf-uf-width) solid var(--rf-uf-frame);
+				border-start-end-radius: var(--rf-uf-round);
+			}
+		}
+	}
+}
+
+.rf-pf button.rf-uf__tool {
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	padding: 0;
+	border-radius: 8px;
+	opacity: .75;
+
+	.rf-pf-icon {
+		width: 17px;
+		height: 17px;
+	}
+
+	&:hover,
+	&:focus-visible {
+		background: color-mix(in srgb, currentColor 10%, transparent);
+		opacity: 1;
+	}
+
+	&.is-save {
+		background: var(--rf-pf-accent);
+		color: var(--rf-uf-on);
+		opacity: 1;
+
+		&:hover {
+			filter: brightness(.92);
+		}
+	}
+}
+
+@media (pointer: coarse) {
+
+	.rf-pf button.rf-uf__tool {
+		width: 44px;
+		height: 44px;
+	}
+
+	.rf-uf__tools {
+		margin-block: -10px;
+	}
+}
+
+/* ---------- changing it ---------- */
+
+.rf-uf-form {
+	text-align: start;
+
+	.rf-pf-fields {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr));
+		gap: 14px 16px;
+	}
+
+	:is(input, select, textarea) {
+		// Room for Save and Cancel at the bottom of the screen.
+		scroll-margin-block: 90px 140px;
+	}
+
+	&__tools {
+		display: flex;
+		gap: 6px;
+		margin-block-start: 8px;
+	}
+
+	.is-together &__tools {
+		display: none;
+	}
+}
+
+.rf-uf-do {
+	&__bar {
+		border: 0;
+		background: none;
+		color: inherit;
+
+		.rf-pf-status {
+			margin: 0 !important;
+		}
+
+		&.is-fixed {
+			position: fixed;
+			z-index: 9999;
+			inset: auto 16px max(16px, env(safe-area-inset-bottom));
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: center;
+			gap: 8px 20px;
+			width: fit-content;
+			max-width: calc(100% - 32px);
+			margin: 0 auto;
+			padding: 12px;
+			overflow: visible;
+			border: 1px solid rgba(29, 31, 35, .14);
+			border-radius: var(--rf-uf-bar-radius, 14px);
+			background: var(--rf-uf-bar, #fff);
+			box-shadow: 0 14px 34px -10px rgba(20, 24, 32, .32);
+			color: var(--rf-uf-bar-ink, #1d1f23);
+		}
+	}
+
+	&__start,
+	&__bar .rf-pf-buttons {
+		justify-content: var(--rf-uf-align);
+	}
+}
+
+/* ---------- User Photo ---------- */
+
+.rf-up {
+	--rf-up-round: 50%;
+	--rf-up-inset: calc(var(--rf-pf-photo) * .146 - 22px);
+
+	justify-self: var(--rf-uf-align);
+	max-width: 100%;
+
+	&.is-square {
+		--rf-up-round: 0;
+		--rf-up-inset: -10px;
+	}
+
+	&.is-rounded {
+		--rf-up-round: 18%;
+		--rf-up-inset: -10px;
+	}
+
+	&.is-arch {
+		--rf-up-round: 50% 50% 8% 8%;
+		--rf-up-inset: -10px;
+	}
+
+	&.is-leaf {
+		--rf-up-round: 8% 50%;
+	}
+
+	&.is-blob {
+		--rf-up-round: 62% 38% 46% 54% / 48% 56% 44% 52%;
+	}
+
+	&.is-hexagon {
+		--rf-up-round: 0;
+		--rf-up-clip: polygon(50% 0, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+		--rf-up-inset: calc(var(--rf-pf-photo) * .19 - 22px);
+	}
+
+	&.is-diamond {
+		--rf-up-round: 0;
+		--rf-up-clip: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+		--rf-up-inset: calc(var(--rf-pf-photo) * .25 - 22px);
+	}
+
+	.rf-pf-change {
+		margin-inline: auto;
+	}
+
+	&__frame,
+	&__inner,
+	.rf-pf-photo,
+	&__over {
+		border-radius: var(--rf-up-round);
+		clip-path: var(--rf-up-clip, none);
+	}
+
+	&__frame {
+		width: max-content;
+		padding: var(--rf-up-ring, 0);
+		background: var(--rf-pf-accent);
+	}
+
+	&__inner {
+		padding: var(--rf-up-gap, 0);
+		background: var(--rf-up-inner, #fff);
+	}
+
+	// The tint is on white: what is behind it is the ring.
+	.rf-pf-photo {
+		background-color: var(--rf-pf-photo-back, color-mix(in srgb, var(--rf-pf-accent) 16%, #fff));
+		color: var(--rf-pf-photo-ink, #26292e);
+	}
+
+	.rf-pf-change__button {
+		inset-block-end: var(--rf-up-inset);
+		inset-inline-end: var(--rf-up-inset);
+		color: var(--rf-up-button-ink, #fff);
+
+		&::before,
+		&:hover::before {
+			background: var(--rf-up-button, #26292e);
+		}
+	}
+
+	a {
+		display: block;
+	}
+
+	&__links {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0 16px;
+		margin-block-start: 6px;
+
+		.rf-pf-link {
+			min-height: 36px;
+			color: var(--rf-up-button-ink, var(--rf-pf-soft));
+		}
+	}
+}
+
+.rf-pf button.rf-up__over {
+	position: absolute;
+	inset: var(--rf-up-ring, 0);
+	display: flex;
+	align-items: flex-end;
+	padding: 0;
+	overflow: hidden;
+
+	span {
+		width: 100%;
+		padding: 7px 10px 10px;
+		background: var(--rf-up-button, rgba(24, 26, 30, .74));
+		color: var(--rf-up-button-ink, #fff);
+		font-size: .85em;
+		font-weight: 600;
+		line-height: 1.25;
+		text-align: center;
+	}
+
+	&:focus-visible span {
+		outline: 2px solid currentColor;
+		outline-offset: -4px;
+	}
+}
+
+/* ---------- User Cover ---------- */
+
+.rf-uc {
+	position: relative;
+
+	.rf-pf-cover {
+		position: relative;
+		overflow: hidden;
+
+		&::after {
+			content: "";
+			position: absolute;
+			inset: 0;
+			pointer-events: none;
+		}
+	}
+
+	&__picture {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100% !important;
+		max-width: none;
+		object-fit: cover;
+	}
+
+	&__tools {
+		position: absolute;
+		inset: 14px 14px auto auto;
+		display: flex;
+		gap: 8px;
+
+		&.is-top-start {
+			inset: 14px auto auto 14px;
+		}
+
+		&.is-bottom-start {
+			inset: auto auto 14px 14px;
+		}
+
+		&.is-bottom-end {
+			inset: auto 14px 14px auto;
+		}
+	}
+}
+
+.rf-pf button.rf-uc__button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-width: 40px;
+	min-height: 40px;
+	padding: 6px 12px;
+	border-radius: 8px;
+	background: var(--rf-up-button, #26292e);
+	color: var(--rf-up-button-ink, #fff);
+	font-size: .9em;
+	font-weight: 600;
+
+	.rf-pf-icon {
+		width: 17px;
+		height: 17px;
+	}
+
+	&:hover {
+		filter: brightness(1.25);
+	}
+
+	&:focus-visible {
+		outline-color: currentColor;
+		outline-offset: -4px;
+	}
+}

@@ -52,3 +52,25 @@ Mode", "Open in Edit Mode", "Show it in Edit Mode" (empty list, not signed in) l
 saved from the editor. "Use these fields" (`assets/js/editor.js`, lists in `classes/presets.php`) is one undo step.
 
 Check: `scripts/check-user-profile.mjs`; `check-edit-and-site.mjs --preset profile`.
+
+## User Details: one widget for each piece of information
+
+The seven widgets above are ready-made blocks. The User Details group (`refraction-user-*`) is for a page with its own
+design: every detail is a widget, with ten layouts, four color styles, alignment, sizes, colors and fonts, and a photo in
+eight shapes. They work on any page, header or template, for the signed-in person only.
+
+- **Changing.** Put one Edit Profile Button on the page: it opens the form of every detail where it stands, and Save
+  sends them in one request (`forms[i][config|sig]`, `Fields::verify_all()`); one wrong answer and nothing is saved.
+  Or give a widget its own pencil. A field that two widgets have is asked once. Name opens first and last name; Address
+  opens its parts. On the site the button is hidden when the page has nothing to change.
+- **New fields.** User Field makes one (type, list, help, who can change it, name in the database) or shows a known one.
+  Birthday, Company and Job Title save as `birthday`, `company`, `job_title`, the names the business lists use.
+  `Fields::remember()` finds them in the saved page, where settings left as they started are missing: `of_widget()`
+  fills those in.
+- **After a save** the page sends back each widget's signed view (`views[i][config|sig]`) and gets it drawn again. A view
+  is no list of fields: `verify_all()` refuses it as one.
+- **Cover.** `_rfpx_cover`, at most 1600 x 640, beside the photo, with the same limits, export and erase.
+- **Edit Mode** shows an example where the person building the page has no answer; the site never does.
+- **Not signed in**: nothing, unless the widget is set to show a line and a link.
+
+Check: `scripts/check-user-details.mjs`; `check-edit-and-site.mjs --preset user-details`.

@@ -429,6 +429,39 @@ const PRESETS = {
 			widget( 'refraction-profile-card', {}, '.rf-pf-card__code', [], [ 'M-0' ] ),
 		],
 	},
+	// 0.204.0: the User Details widgets, every one of them and every layout.
+	'user-details': {
+		type: 'page',
+		elements: () => {
+			const fact = ( name, look, has = [], more = {} ) => widget( `refraction-user-${ name }`, { look, ...more }, `.rf-uf.is-${ look }`, [], has );
+			return [
+				widget( 'refraction-user-cover', {}, '.rf-uc__button', [], [ 'Change cover' ] ),
+				widget( 'refraction-user-photo', { shape: 'hexagon' }, '.rf-up.is-hexagon .rf-pf-photo' ),
+				fact( 'name', 'plain' ),
+				fact( 'first-name', 'stack', [ 'First name' ] ),
+				fact( 'last-name', 'under', [ 'Last name' ] ),
+				fact( 'username', 'line', [ 'Username' ] ),
+				fact( 'email', 'icon', [ 'Email', '@' ], { copy: 'yes' } ),
+				fact( 'phone', 'card', [ 'Phone' ], { editing: 'pencil' } ),
+				fact( 'address', 'tab', [ 'Address' ] ),
+				fact( 'city', 'bar', [ 'City' ] ),
+				fact( 'state', 'frame', [ 'State' ] ),
+				fact( 'zip', 'line', [ 'Zip / postal code' ] ),
+				fact( 'website', 'icon', [ 'Website' ], { tone: 'solid' } ),
+				fact( 'about', 'frame', [ 'About me' ] ),
+				fact( 'birthday', 'bar', [ 'Date of birth' ] ),
+				fact( 'company', 'tab', [ 'Company' ], { tone: 'solid' } ),
+				fact( 'job-title', 'icon', [ 'Job title' ], { tone: 'outline' } ),
+				fact( 'since', 'card', [ 'Member since' ], { tone: 'solid' } ),
+				fact( 'role', 'pill', [ 'Administrator' ] ),
+				fact( 'number', 'card', [ 'M-0' ], { tone: 'outline' } ),
+				fact( 'stat', 'pill' ),
+				fact( 'field', 'stack', [ 'Shoe size' ], { label: 'Shoe size', type: 'number' } ),
+				widget( 'refraction-user-edit', {}, '.rf-uf-do__start .refraction-button', [], [ 'Edit profile' ] ),
+				widget( 'refraction-user-logout', {}, '.rf-pf-quiet .refraction-button', [], [ 'Log out' ] ),
+			];
+		},
+	},
 	// 0.199.0: Animated Button (its texts bound for in-place editing) beside the core Button.
 	buttons: {
 		type: 'page',

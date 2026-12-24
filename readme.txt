@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.204.0-foundation.15
+Stable tag: 0.204.0-foundation.16
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,12 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.204.0-foundation.16 =
+* New: 24 User Details widgets, one for each piece of a person's information, to design a profile page (or any page) your own way: Photo, Cover, Name, First Name, Last Name, Username, Email, Phone, Address, City, State, Zip Code, Website, About Me, Birthday, Company, Job Title, Member Since, Role, Member Number, Activity Count, any field of your own, Edit Profile Button and Log Out Button.
+* New: each detail has ten layouts (icon tile, card, pill, line, frame and more) and four color styles; photos have eight shapes and a ring.
+* New: one Edit Profile Button opens all the details on the page and saves them together, or give a detail its own pencil.
+* New: people can add a cover picture to their profile.
 
 = 0.204.0-foundation.15 =
 * New: seven User Profile widgets for a "my account" page on any kind of site: Profile Header (with a photo people upload themselves), Profile Details, Profile Completion, My Activity, Account Menu, Security And Privacy, and Member Card with a barcode.

@@ -133,21 +133,11 @@ class Profile_Details extends Profile_Widget {
 	}
 
 	private function form( \WP_User $user, array $fields, array $settings, bool $open ): string {
-		$known = Fields::known();
 		list( $config, $signature ) = Fields::sign( $fields );
 		$html = '<form class="rf-pf-form" novalidate data-config="' . esc_attr( $config ) . '" data-sig="' . esc_attr( $signature ) . '"' . ( $open ? '' : ' hidden' ) . '><div class="rf-pf-fields is-form">';
 
 		foreach ( $fields as $key => $field ) {
-			$id = 'rf-pf-' . $this->get_id() . '-' . $key;
-			$staff = $field['staff'] || ! empty( $known[ $key ]['staff'] );
-			$help = $staff ? __( 'Set by our team.', 'refraction' ) : ( '' === $field['help'] && 'email' === $key && $field['own'] ? __( 'We send a link to a new address to confirm it.', 'refraction' ) : $field['help'] );
-			$label = esc_html( $field['label'] ) . ( $field['required'] && ! $staff ? ' <span class="rf-pf-required">' . esc_html__( '(required)', 'refraction' ) . '</span>' : '' );
-			$more = ( '' !== $help ? ' aria-describedby="' . esc_attr( $id ) . '-help"' : '' ) . ( $field['required'] ? ( 'choices' === $field['type'] ? '' : ' aria-required="true"' ) : '' );
-			$html .= '<div class="rf-pf-field is-' . esc_attr( $field['type'] ) . ( $field['wide'] ? ' is-wide' : '' ) . '" data-key="' . esc_attr( $key ) . '">';
-			// Several boxes, and an answer that is only read, have no one box to be the label of.
-			$html .= $staff || 'choices' === $field['type'] ? '<span class="rf-pf-label" id="' . esc_attr( $id ) . '-label">' . $label . '</span>' : '<label class="rf-pf-label" for="' . esc_attr( $id ) . '">' . $label . '</label>';
-			$html .= $staff ? '<span class="rf-pf-value">' . View::value( $user, $field ) . '</span>' : View::input( $field, Fields::value( $user, $field ), $id, 'values[' . $key . ']', 'rf-pf-input', $more );
-			$html .= ( '' !== $help ? '<span class="rf-pf-help" id="' . esc_attr( $id ) . '-help">' . esc_html( $help ) . '</span>' : '' ) . '<span class="rf-pf-error" hidden></span></div>';
+			$html .= View::field( $user, $field, 'rf-pf-' . $this->get_id() . '-' . $key );
 		}
 
 		return $html . '</div><div class="rf-pf-buttons">' . $this->action( $settings, 'sb', [ 'type' => 'submit' ] ) . ( 'button' === $settings['editing'] ? $this->action( $settings, 'cb', [ 'data-rf-pf-cancel' => true ], [], true ) : '' ) . '</div></form>';

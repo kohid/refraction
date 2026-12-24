@@ -17,6 +17,9 @@ class View {
 		'event' => '<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>',
 		'order' => '<path d="M5 8h14l1 13H4zM8.5 10V7a3.5 3.5 0 0 1 7 0v3"/>',
 		'message' => '<path d="M3 6h18v13H3zM3 7l9 7 9-7"/>',
+		'pencil' => '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
+		'close' => '<path d="m6 6 12 12M18 6 6 18"/>',
+		'copy' => '<path d="M9 9h11v11H9zM15 9V4H4v11h5"/>',
 		'comment' => '<path d="M4 4h16v12h-8l-5 4v-4H4z"/>',
 	];
 
@@ -24,9 +27,9 @@ class View {
 		return '<svg class="rf-pf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . self::ICONS[ $name ] . '</svg>';
 	}
 
-	/** A value as the visitor reads it: links that open, or a quiet dash. */
-	public static function value( \WP_User $user, array $field ): string {
-		$value = Fields::value( $user, $field );
+	/** A value as the visitor reads it: links that open, or a quiet line. `$value`: what to show instead of the saved one. */
+	public static function value( \WP_User $user, array $field, $value = null ): string {
+		$value = $value ?? Fields::value( $user, $field );
 
 		if ( 'toggle' !== $field['type'] && in_array( $value, [ '', [] ], true ) ) {
 			return '<span class="rf-pf-none">' . esc_html__( 'Not added yet', 'refraction' ) . '</span>';
@@ -83,7 +86,7 @@ class View {
 		}
 
 		$types = [ 'email' => 'email', 'phone' => 'tel', 'url' => 'text', 'number' => 'number', 'date' => 'date' ];
-		$own = ! empty( $field['own'] ) ? Fields::own()[ $field['key'] ][2] : 'off';
+		$own = ( ! empty( $field['own'] ) ? Fields::own() : Fields::ready() )[ $field['key'] ][2] ?? 'off';
 
 		return '<input type="' . ( $types[ $field['type'] ] ?? 'text' ) . '"' . $attrs . $named . $class . ' value="' . esc_attr( $value ) . '" autocomplete="' . esc_attr( $own ) . '"' . ( 'number' === $field['type'] ? ' step="any"' : '' ) . ( 'url' === $field['type'] ? ' inputmode="url"' : '' ) . '>';
 	}
@@ -94,6 +97,21 @@ class View {
 		$url = '' === $url && 'avatar' === $fallback ? (string) get_avatar_url( $user->ID, [ 'size' => 256 ] ) : $url;
 
 		return '<span class="rf-pf-photo" aria-hidden="true"><span class="rf-pf-photo__initials">' . esc_html( Fields::initials( $user ) ) . '</span><img alt=""' . ( '' !== $url ? ' src="' . esc_url( $url ) . '"' : ' hidden' ) . '></span>';
+	}
+
+	/** A box, list or switch with its label, help and the place for what is wrong. A staff field is only read. */
+	public static function field( \WP_User $user, array $field, string $id ): string {
+		$key = $field['key'];
+		$staff = $field['staff'] || ! empty( Fields::known()[ $key ]['staff'] );
+		$help = $staff ? __( 'Set by our team.', 'refraction' ) : ( '' === $field['help'] && 'email' === $key && $field['own'] ? __( 'We send a link to a new address to confirm it.', 'refraction' ) : $field['help'] );
+		$label = esc_html( $field['label'] ) . ( $field['required'] && ! $staff ? ' <span class="rf-pf-required">' . esc_html__( '(required)', 'refraction' ) . '</span>' : '' );
+		$more = ( '' !== $help ? ' aria-describedby="' . esc_attr( $id ) . '-help"' : '' ) . ( $field['required'] ? ( 'choices' === $field['type'] ? '' : ' aria-required="true"' ) : '' );
+
+		return '<div class="rf-pf-field is-' . esc_attr( $field['type'] ) . ( $field['wide'] ? ' is-wide' : '' ) . '" data-key="' . esc_attr( $key ) . '">'
+			// Several boxes, and an answer that is only read, have no one box to be the label of.
+			. ( $staff || 'choices' === $field['type'] ? '<span class="rf-pf-label" id="' . esc_attr( $id ) . '-label">' . $label . '</span>' : '<label class="rf-pf-label" for="' . esc_attr( $id ) . '">' . $label . '</label>' )
+			. ( $staff ? '<span class="rf-pf-value">' . self::value( $user, $field ) . '</span>' : self::input( $field, Fields::value( $user, $field ), $id, 'values[' . $key . ']', 'rf-pf-input', $more ) )
+			. ( '' !== $help ? '<span class="rf-pf-help" id="' . esc_attr( $id ) . '-help">' . esc_html( $help ) . '</span>' : '' ) . '<span class="rf-pf-error" hidden></span></div>';
 	}
 
 	/** Fills in {first_name} and the rest in escaped markup, each in a span the script can write again. */

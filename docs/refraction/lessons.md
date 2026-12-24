@@ -700,4 +700,11 @@ Things that went wrong once and how to get them right the first time. Read this 
   is given. Code that signs in or checks a password tries both.
 - Match a person's things by user id, never by email: Form Builder's registration does not confirm addresses.
 - Front-end handlers have no `wp.i18n`: put the words in a data attribute from PHP.
+- `.rf-pf button:not(.refraction-button)` (the reset of theme button styles) is stronger than `.rf-pf .my-button`: a small
+  button's background was lost. Write such rules as `.rf-pf button.my-button`.
+- A widget with `flex-wrap: wrap` inside a grid or flex root, in a column container, kept the height of its wrapped state
+  on a phone (50 px of nothing under it). A grid with fixed tracks does not. Compare the widget's height with its root's.
+- Two signed payloads with one signing key can be sent in each other's place: check the shape after the signature.
+- A bar that has to stay on the screen goes in the top layer (`popover="manual"`): `position: fixed` alone is held by any
+  container with a transform, a filter or a scrolling effect.
 - Do not run `ship.sh` while `build-scripts.mjs` runs: the zip lacks scripts and the editor never opens.

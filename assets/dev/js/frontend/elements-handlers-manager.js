@@ -53,6 +53,10 @@ module.exports = function( $ ) {
 	[ 'header', 'details', 'completion', 'menu', 'security', 'card' ].forEach( ( name ) => {
 		this.elementsHandlers[ 'refraction-profile-' + name + '.default' ] = () => import( /* webpackChunkName: 'user-profile' */ 'refraction/modules/user-profile/assets/js/frontend/handlers/user-profile' );
 	} );
+	// User Details widgets (0.204.0): one for each piece of information, changed together or one by one.
+	[ 'photo', 'cover', 'name', 'first-name', 'last-name', 'username', 'email', 'phone', 'address', 'city', 'state', 'zip', 'website', 'about', 'birthday', 'company', 'job-title', 'since', 'role', 'number', 'stat', 'field', 'edit' ].forEach( ( name ) => {
+		this.elementsHandlers[ 'refraction-user-' + name + '.default' ] = () => import( /* webpackChunkName: 'user-details' */ 'refraction/modules/user-profile/assets/js/frontend/handlers/user-details' );
+	} );
 	// Blog Posts and Blog Archive: how the posts arrive, and the picture that follows the pointer.
 	[ 'blog-posts', 'blog-archive' ].forEach( ( name ) => {
 		this.elementsHandlers[ name + '.default' ] = () => import( /* webpackChunkName: 'blog' */ 'refraction/modules/loop-builder/assets/js/frontend/handlers/blog' );

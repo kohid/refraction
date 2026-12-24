@@ -46,8 +46,10 @@ class Privacy {
 				];
 			}
 
-			if ( Photo::has( $user->ID ) ) {
-				$data[] = [ 'name' => __( 'Photo', 'refraction' ), 'value' => Photo::url( $user->ID ) ];
+			foreach ( [ 'photo' => __( 'Photo', 'refraction' ), 'cover' => __( 'Cover picture', 'refraction' ) ] as $kind => $name ) {
+				if ( Photo::has( $user->ID, $kind ) ) {
+					$data[] = [ 'name' => $name, 'value' => Photo::url( $user->ID, $kind ) ];
+				}
 			}
 		}
 
@@ -62,8 +64,11 @@ class Privacy {
 		$removed = 0;
 
 		if ( $user ) {
-			$removed = (int) Photo::has( $user->ID );
-			Photo::remove( $user->ID );
+			foreach ( array_keys( Photo::META ) as $kind ) {
+				$removed += (int) Photo::has( $user->ID, $kind );
+				Photo::remove( $user->ID, $kind );
+			}
+
 			delete_user_meta( $user->ID, Email_Change::META );
 
 			foreach ( self::metas( $user->ID ) as $name ) {

@@ -30,8 +30,13 @@ class Ajax {
 				self::save( $user );
 				break;
 			case 'photo':
-				$problem = Photo::save( $user->ID, isset( $_FILES['photo'] ) && is_array( $_FILES['photo'] ) ? $_FILES['photo'] : [] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- checked in Photo::save().
-				'' === $problem ? self::done( $user, __( 'Photo saved.', 'refraction' ) ) : self::fail( $problem );
+			case 'cover':
+				$problem = Photo::save( $user->ID, isset( $_FILES['photo'] ) && is_array( $_FILES['photo'] ) ? $_FILES['photo'] : [], $op ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- checked in Photo::save().
+				'' === $problem ? self::done( $user, 'cover' === $op ? __( 'Cover saved.', 'refraction' ) : __( 'Photo saved.', 'refraction' ) ) : self::fail( $problem );
+				break;
+			case 'cover_remove':
+				Photo::remove( $user->ID, 'cover' );
+				self::done( $user, __( 'Cover removed.', 'refraction' ) );
 				break;
 			case 'photo_remove':
 				Photo::remove( $user->ID );
@@ -71,13 +76,31 @@ class Ajax {
 			'tokens' => Fields::tokens( $user ),
 			'initials' => Fields::initials( $user ),
 			'photo' => Photo::url( $user->ID ),
+			'cover' => Photo::url( $user->ID, 'cover' ),
 			'filled' => $filled,
+			'views' => self::views( $user ),
 		] + $more );
+	}
+
+	/** The User Details widgets of the page, drawn again: signature => [ markup, has an answer ]. Drawn from what the site itself signed. */
+	private static function views( \WP_User $user ): array {
+		$views = [];
+
+		foreach ( isset( $_POST['views'] ) && is_array( $_POST['views'] ) ? array_slice( wp_unslash( $_POST['views'] ), 0, 150 ) : [] as $view ) { // phpcs:ignore WordPress.Security -- the nonce is checked in answer(), each view by its signature.
+			$sig = is_array( $view ) && is_string( $view['sig'] ?? null ) ? $view['sig'] : '';
+			$config = Fields::verify( is_array( $view ) && is_string( $view['config'] ?? null ) ? $view['config'] : '', $sig );
+
+			if ( null !== $config ) {
+				$views[ $sig ] = Info::draw( $user, $config );
+			}
+		}
+
+		return $views;
 	}
 
 	private static function save( \WP_User $user ): void {
 		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput -- checked in answer(); each value in Fields::check().
-		$fields = Fields::verify( isset( $_POST['config'] ) && is_string( $_POST['config'] ) ? wp_unslash( $_POST['config'] ) : '', isset( $_POST['sig'] ) && is_string( $_POST['sig'] ) ? wp_unslash( $_POST['sig'] ) : '' );
+		$fields = Fields::verify_all( isset( $_POST['forms'] ) && is_array( $_POST['forms'] ) ? wp_unslash( $_POST['forms'] ) : [ wp_unslash( array_intersect_key( $_POST, [ 'config' => 1, 'sig' => 1 ] ) ) ] );
 		$posted = isset( $_POST['values'] ) && is_array( $_POST['values'] ) ? wp_unslash( $_POST['values'] ) : [];
 		// phpcs:enable
 

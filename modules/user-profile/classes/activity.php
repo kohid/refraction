@@ -169,6 +169,43 @@ class Activity {
 		return $entries;
 	}
 
+	/** How many of one kind, or of 'all'. The same ones My Activity lists. */
+	public static function count( int $user_id, string $source ): int {
+		global $wpdb;
+
+		if ( 'all' === $source ) {
+			return array_sum( array_map( static fn( $one ): int => self::count( $user_id, (string) $one ), array_keys( self::sources() ) ) );
+		}
+
+		if ( ! $user_id || ! isset( self::sources()[ $source ] ) ) {
+			return 0;
+		}
+
+		switch ( $source ) {
+			case 'event':
+			case 'form':
+				$query = [ 'post_type' => 'event' === $source ? Bookings::CPT : Records::POST_TYPE, 'post_status' => [ 'publish', 'private' ], 'author' => $user_id, 'posts_per_page' => 1, 'fields' => 'ids' ];
+
+				if ( 'form' === $source ) {
+					$forms = array_keys( ( new Collections() )->all() );
+
+					if ( ! $forms ) {
+						return 0;
+					}
+
+					$query['meta_query'] = [ [ 'key' => Records::META_TYPE, 'value' => $forms, 'compare' => 'IN' ] ]; // phpcs:ignore WordPress.DB.SlowDBQuery -- one person's own.
+				}
+
+				return (int) ( new \WP_Query( $query ) )->found_posts;
+			case 'order':
+				return (int) wc_get_orders( [ 'customer_id' => $user_id, 'limit' => 1, 'paginate' => true, 'return' => 'ids', 'type' => 'shop_order', 'status' => array_diff( array_keys( wc_get_order_statuses() ), [ 'wc-checkout-draft' ] ) ] )->total;
+			case 'message':
+				return class_exists( Forms_Schema::class ) && get_option( Forms_Schema::VERSION_OPTION ) ? (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . Forms_Schema::table( 'submissions' ) . ' WHERE user_id = %d AND status <> %s', $user_id, 'trash' ) ) : 0; // phpcs:ignore WordPress.DB
+			default:
+				return (int) get_comments( [ 'user_id' => $user_id, 'status' => 'all', 'type' => 'comment', 'count' => true ] );
+		}
+	}
+
 	/** For Edit Mode, when the person building the page has done nothing yet: one of each kind chosen. */
 	public static function samples( array $sources ): array {
 		$samples = [

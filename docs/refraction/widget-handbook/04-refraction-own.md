@@ -755,6 +755,22 @@ all of them through the `refraction/user-profile/changed` event on the document.
 - The rules on whose data is shown and what may be changed are in `docs/refraction/user-profile.md`: read them first.
 - Check: `scripts/check-user-profile.mjs`; preset `profile`.
 
+### User Details widgets `refraction-user-*` — user-profile
+
+Twenty-four small widgets in their own panel group, so a page with a design of its own can put each detail where it wants
+it: Photo, Cover, Name, First Name, Last Name, Username, Email, Phone, Address, City, State, Zip Code, Website, About Me,
+Birthday, Company, Job Title, Member Since, Role, Member Number, Activity Count, Field (any other), Edit Profile Button and
+Log Out Button. The details extend `Base\User_Info`, which has all their settings; a widget only says its label and icon
+(`about()`), what it shows (`source()`) and which fields change it (`fields()`).
+
+- Layouts (`look`): plain, stack, under, line, icon, card, pill, tab, bar, frame. Color styles (`tone`, for icon, card,
+  pill, tab): soft, solid, outline, none. One markup (`rf-uf`), the stylesheet does the rest (`_user-details.scss`).
+- Changing (`editing`): page (with the Edit Profile Button, the start), pencil, both, never.
+- The answer is drawn by `Classes\Info::draw()` from a signed config, on the page and again after a save.
+- Button parts: Edit Profile Button `eb`, `sb`, `cb`; Log Out Button `lo`. Quiet ones as in the User Profile widgets.
+- Handler: `user-details.js`, on top of `user-profile.js`. In Edit Mode nothing opens; `preview_form` shows the forms.
+- Check: `scripts/check-user-details.mjs`; preset `user-details`.
+
 ### Not covered by a separate widget
 - **Card stack** (Image Box and old Images) lives in `modules/card-motion` with `docs/refraction/card-motion.md`. `scripts/check-card-motion.mjs` covers it.
 - The Slides widget's Timed cards layout shares the timed-slides engine (see Timed Slides).

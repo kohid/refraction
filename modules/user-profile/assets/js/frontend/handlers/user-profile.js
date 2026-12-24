@@ -4,7 +4,68 @@ import { animate } from 'animejs';
 /** Sent on the document when a person's details changed, so every profile widget on the page follows. */
 const CHANGED = 'refraction/user-profile/changed';
 
-const moves = () => ! window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+export const moves = () => ! window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+
+// From reading to changing and back, in one widget.
+export const swap = ( root, open, focus = true ) => {
+	const view = root.querySelector( '[data-rf-pf-view]' );
+	const form = root.querySelector( '.rf-pf-form' );
+
+	// Always open to change: there is nothing to go back to.
+	if ( ! view || ! form || open === ! form.hidden ) {
+		return;
+	}
+
+	const button = root.querySelector( '[data-rf-pf-edit]' );
+	const shown = open ? form : view;
+
+	form.hidden = ! open;
+	view.hidden = open;
+	button?.setAttribute( 'aria-expanded', String( open ) );
+	button?.closest( '.rf-pf-top__action' )?.toggleAttribute( 'hidden', open );
+
+	if ( open ) {
+		root.querySelector( ':scope > .rf-pf-status' )?.setAttribute( 'hidden', '' );
+	}
+
+	if ( focus ) {
+		( open ? form.querySelector( '.rf-pf-input, .rf-pf-switch, .rf-pf-choices input' ) : button )?.focus();
+	}
+
+	if ( moves() ) {
+		animate( shown, { opacity: [ 0, 1 ], duration: 220, ease: 'outQuad', onComplete: () => shown.style.removeProperty( 'opacity' ) } );
+	}
+};
+
+// What was saved is what Cancel goes back to, here and in every other closed form of the page that asks the same.
+export const settle = ( form ) => {
+	const boxes = ( from ) => [ ...from.querySelectorAll( '[name^="values["]' ) ];
+	const keep = ( el ) => {
+		if ( 'checkbox' === el.type ) {
+			el.defaultChecked = el.checked;
+		} else if ( el.options ) {
+			[ ...el.options ].forEach( ( option ) => {
+				option.defaultSelected = option.selected;
+			} );
+		} else {
+			el.defaultValue = el.value;
+		}
+	};
+	const others = [ ...document.querySelectorAll( '.rf-pf-form' ) ].filter( ( other ) => other !== form && other.hidden ).flatMap( boxes );
+
+	boxes( form ).filter( ( el ) => ! el.disabled ).forEach( ( el ) => {
+		keep( el );
+		others.filter( ( other ) => other.name === el.name && other.type === el.type && ( 'checkbox' !== el.type || other.value === el.value ) ).forEach( ( other ) => {
+			if ( 'checkbox' === el.type ) {
+				other.checked = el.checked;
+			} else {
+				other.value = el.value;
+			}
+
+			keep( other );
+		} );
+	} );
+};
 
 /**
  * The User Profile widgets (modules/user-profile): saving details, the photo, the password and the privacy requests
@@ -56,6 +117,12 @@ export default class UserProfile extends Base {
 		body.append( 'action', 'refraction_profile' );
 		body.append( 'nonce', this.root.dataset.nonce );
 		body.append( 'op', op );
+
+		// The User Details widgets of the page come back drawn again.
+		[ ...new Map( [ ...document.querySelectorAll( '.rf-uf__answer' ) ].map( ( el ) => [ el.dataset.sig, el.dataset.config ] ) ) ].forEach( ( [ sig, config ], i ) => {
+			body.append( `views[${ i }][sig]`, sig );
+			body.append( `views[${ i }][config]`, config );
+		} );
 		this.root.setAttribute( 'aria-busy', 'true' );
 
 		try {
@@ -80,7 +147,7 @@ export default class UserProfile extends Base {
 
 	// Says what happened, in the status line nearest to what was pressed.
 	say( near, { success, data } ) {
-		const line = near.querySelector( '.rf-pf-status' ) || this.root.querySelector( '.rf-pf-status' );
+		const line = near.querySelector( ':scope > .rf-pf-status' ) || near.querySelector( '.rf-pf-status' ) || this.root.querySelector( '.rf-pf-status' );
 
 		if ( line ) {
 			this.root.querySelectorAll( '.rf-pf-status' ).forEach( ( other ) => {
@@ -92,7 +159,7 @@ export default class UserProfile extends Base {
 	}
 
 	// The person as they are now: names, photo, answers and steps on this widget.
-	follow( { tokens = {}, photo, initials, filled = {}, shown = {}, nonce } ) {
+	follow( { tokens = {}, photo, cover, initials, filled = {}, shown = {}, views = {}, nonce } ) {
 		if ( nonce ) {
 			this.root.dataset.nonce = nonce;
 		}
@@ -109,6 +176,27 @@ export default class UserProfile extends Base {
 			} );
 		} );
 
+		this.root.querySelectorAll( '.rf-uf__answer' ).forEach( ( el ) => {
+			const [ html, has ] = views[ el.dataset.sig ] || [];
+
+			if ( undefined !== html ) {
+				el.innerHTML = html;
+				el.closest( '.rf-uf' ).classList.toggle( 'is-empty', ! has );
+			}
+		} );
+
+		if ( undefined !== cover ) {
+			this.root.querySelectorAll( '.rf-uc__picture' ).forEach( ( img ) => {
+				img.hidden = ! cover;
+
+				if ( cover ) {
+					img.src = cover;
+				} else {
+					img.removeAttribute( 'src' );
+				}
+			} );
+		}
+
 		if ( undefined !== photo ) {
 			this.root.querySelectorAll( '.rf-pf-photo' ).forEach( ( el ) => {
 				const img = el.querySelector( 'img' );
@@ -123,7 +211,7 @@ export default class UserProfile extends Base {
 				}
 			} );
 			this.root.querySelectorAll( '[data-rf-pf-unpick]' ).forEach( ( el ) => {
-				el.hidden = ! photo;
+				el.hidden = ! ( 'cover' === el.dataset.rfPfUnpick ? cover : photo );
 			} );
 		}
 
@@ -190,7 +278,7 @@ export default class UserProfile extends Base {
 		} else if ( on( '[data-rf-pf-pick]' ) ) {
 			this.root.querySelector( 'input[type="file"]' ).click();
 		} else if ( on( '[data-rf-pf-unpick]' ) ) {
-			this.ask( 'photo_remove' ).then( ( answer ) => this.say( this.root, answer ) );
+			this.ask( `${ on( '[data-rf-pf-unpick]' ).dataset.rfPfUnpick || 'photo' }_remove` ).then( ( answer ) => this.say( this.root, answer ) );
 		} else if ( on( '[data-rf-pf-do]' ) ) {
 			this.act( on( '[data-rf-pf-do]' ) );
 		}
@@ -210,7 +298,7 @@ export default class UserProfile extends Base {
 			return;
 		}
 
-		const answer = await this.ask( 'photo', { photo: input.files[ 0 ] } );
+		const answer = await this.ask( input.dataset.op || 'photo', { photo: input.files[ 0 ] } );
 		input.value = '';
 		this.say( this.root, answer );
 	}
@@ -245,16 +333,7 @@ export default class UserProfile extends Base {
 			return;
 		}
 
-		// What was saved is what Cancel goes back to.
-		form.querySelectorAll( 'input:not([type="checkbox"]), textarea' ).forEach( ( el ) => {
-			el.defaultValue = el.value;
-		} );
-		form.querySelectorAll( 'input[type="checkbox"]' ).forEach( ( el ) => {
-			el.defaultChecked = el.checked;
-		} );
-		form.querySelectorAll( 'option' ).forEach( ( el ) => {
-			el.defaultSelected = el.selected;
-		} );
+		settle( form );
 		this.edit( false );
 	}
 
@@ -296,35 +375,8 @@ export default class UserProfile extends Base {
 		first?.focus();
 	}
 
-	// Profile Details: from reading to changing and back.
-	edit( open, focus = true ) {
-		const view = this.root.querySelector( '[data-rf-pf-view]' );
-		const form = this.root.querySelector( '.rf-pf-form' );
-
-		// Always open to change: there is nothing to go back to.
-		if ( ! view || ! form || open === ! form.hidden ) {
-			return;
-		}
-
-		const button = this.root.querySelector( '[data-rf-pf-edit]' );
-		const shown = open ? form : view;
-
-		form.hidden = ! open;
-		view.hidden = open;
-		button?.setAttribute( 'aria-expanded', String( open ) );
-		button?.closest( '.rf-pf-top__action' ).toggleAttribute( 'hidden', open );
-
-		if ( open ) {
-			this.root.querySelector( ':scope > .rf-pf-status' )?.setAttribute( 'hidden', '' );
-		}
-
-		if ( focus ) {
-			( open ? form.querySelector( '.rf-pf-input, .rf-pf-switch, .rf-pf-choices input' ) : button )?.focus();
-		}
-
-		if ( moves() ) {
-			animate( shown, { opacity: [ 0, 1 ], duration: 220, ease: 'outQuad', onComplete: () => shown.style.removeProperty( 'opacity' ) } );
-		}
+	edit( open ) {
+		swap( this.root, open );
 	}
 
 	reveal( button ) {
@@ -339,7 +391,7 @@ export default class UserProfile extends Base {
 	// Profile Completion: to the box that fills this step in, on whichever profile widget of the page has it.
 	go( key ) {
 		if ( 'photo' === key ) {
-			const pick = document.querySelector( '[data-rf-pf-pick]' );
+			const pick = document.querySelector( '[data-rf-pf-pick]:not([data-rf-pf-pick="cover"])' );
 
 			pick?.scrollIntoView( { block: 'center', behavior: moves() ? 'smooth' : 'auto' } );
 			pick?.focus( { preventScroll: true } );
@@ -355,7 +407,7 @@ export default class UserProfile extends Base {
 		const form = field.closest( '.rf-pf-form' );
 
 		if ( form.hidden ) {
-			form.closest( '.rf-pf' ).querySelector( '[data-rf-pf-edit]' )?.click();
+			( form.closest( '.rf-pf' ).querySelector( '[data-rf-pf-edit]' ) || document.querySelector( '[data-rf-pf-edit-all]' ) )?.click();
 		}
 
 		field.scrollIntoView( { block: 'center', behavior: moves() ? 'smooth' : 'auto' } );

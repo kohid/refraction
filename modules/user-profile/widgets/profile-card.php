@@ -7,6 +7,7 @@ use Refraction\Group_Control_Box_Shadow;
 use Refraction\Modules\UserProfile\Base\Profile_Widget;
 use Refraction\Modules\UserProfile\Classes\Barcode;
 use Refraction\Modules\UserProfile\Classes\Fields;
+use Refraction\Modules\UserProfile\Classes\Info;
 use Refraction\Modules\UserProfile\Classes\View;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -70,7 +71,7 @@ class Profile_Card extends Profile_Widget {
 
 			return $field && Fields::is_filled( $user, $key ) ? Fields::text( $field, Fields::value( $user, $field ) ) : '';
 		};
-		$number = $own ? $settings['prefix'] . str_pad( (string) $user->ID, max( 1, min( 12, (int) $settings['digits'] ) ), '0', STR_PAD_LEFT ) : $answer( (string) $settings['number_from'] );
+		$number = $own ? Info::member_number( $user, (string) $settings['prefix'], (int) $settings['digits'] ) : $answer( (string) $settings['number_from'] );
 		$plan = '' !== $settings['plan'] ? $answer( (string) $settings['plan'] ) : '';
 		$brand = '' !== $settings['brand'] ? $settings['brand'] : get_bloginfo( 'name' );
 		$logo = (string) ( $settings['logo']['url'] ?? '' );

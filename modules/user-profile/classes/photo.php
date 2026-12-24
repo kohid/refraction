@@ -7,42 +7,52 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * A person's own photo: a square made on this site from the picture they chose, shown wherever WordPress shows their
- * avatar. The picture is written again by the image editor, so nothing hidden in the uploaded file is kept, and it
+ * avatar. And their cover: a wide picture for the User Cover widget. The picture is written again by the image editor, so nothing hidden in the uploaded file is kept, and it
  * does not go in the Media Library.
  */
 class Photo {
 
 	/** Not under Fields::META: a field may be named "photo". */
-	const META = '_rfpx_photo';
+	const META = [ 'photo' => '_rfpx_photo', 'cover' => '_rfpx_cover' ];
 	const DIR = 'refraction-profile';
 	const SIZE = 512;
+	const COVER = [ 1600, 640 ];
 	const MAX_BYTES = 8 * MB_IN_BYTES;
 	const MAX_SIDE = 8000;
 	const TYPES = [ 'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp' ];
 
 	public static function register(): void {
 		add_filter( 'pre_get_avatar_data', [ __CLASS__, 'avatar_data' ], 10, 2 );
-		add_action( 'delete_user', [ __CLASS__, 'remove' ] );
+		add_action( 'delete_user', static function ( $user_id ) {
+			self::remove( (int) $user_id );
+			self::remove( (int) $user_id, 'cover' );
+		} );
 	}
 
-	private static function file( int $user_id ): string {
-		$file = (string) get_user_meta( $user_id, self::META, true );
+	private static function file( int $user_id, string $kind ): string {
+		$file = (string) get_user_meta( $user_id, self::META[ $kind ], true );
 
 		return basename( $file ) === $file ? $file : '';
 	}
 
-	public static function has( int $user_id ): bool {
-		return '' !== self::file( $user_id );
+	public static function has( int $user_id, string $kind = 'photo' ): bool {
+		return '' !== self::file( $user_id, $kind );
 	}
 
-	public static function url( int $user_id ): string {
-		$file = self::file( $user_id );
+	public static function path( int $user_id, string $kind = 'photo' ): string {
+		$file = self::file( $user_id, $kind );
+
+		return '' !== $file ? wp_upload_dir( null, false )['basedir'] . '/' . self::DIR . '/' . $file : '';
+	}
+
+	public static function url( int $user_id, string $kind = 'photo' ): string {
+		$file = self::file( $user_id, $kind );
 
 		return '' !== $file ? set_url_scheme( wp_upload_dir( null, false )['baseurl'] . '/' . self::DIR . '/' . $file ) : '';
 	}
 
 	/** @return string What is wrong ('' saved). */
-	public static function save( int $user_id, array $upload ): string {
+	public static function save( int $user_id, array $upload, string $kind = 'photo' ): string {
 		$tmp = (string) ( $upload['tmp_name'] ?? '' );
 
 		if ( in_array( (int) ( $upload['error'] ?? UPLOAD_ERR_NO_FILE ), [ UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE ], true ) || (int) ( $upload['size'] ?? 0 ) > self::MAX_BYTES ) {
@@ -73,10 +83,13 @@ class Photo {
 
 		$editor->maybe_exif_rotate();
 		$size = $editor->get_size();
-		$side = min( $size['width'], $size['height'] );
-		$to = min( self::SIZE, $side );
+		list( $wide, $high ) = 'cover' === $kind ? self::COVER : [ self::SIZE, self::SIZE ];
+		$scale = min( $size['width'] / $wide, $size['height'] / $high );
+		$width = (int) round( $wide * $scale );
+		$height = (int) round( $high * $scale );
+		$to = min( 1, $scale );
 		// A person's face is above the middle of a tall picture.
-		$cropped = $editor->crop( (int) ( ( $size['width'] - $side ) / 2 ), (int) ( ( $size['height'] - $side ) / 3 ), $side, $side, $to, $to );
+		$cropped = $editor->crop( (int) ( ( $size['width'] - $width ) / 2 ), (int) ( ( $size['height'] - $height ) / 3 ), $width, $height, max( 1, (int) round( $wide * $to ) ), max( 1, (int) round( $high * $to ) ) );
 		$dir = wp_upload_dir( null, false )['basedir'] . '/' . self::DIR;
 		$name = strtolower( wp_generate_password( 24, false ) ) . '.' . self::TYPES[ $type ];
 
@@ -84,18 +97,18 @@ class Photo {
 			return __( 'The picture could not be saved. Try again later.', 'refraction' );
 		}
 
-		self::remove( $user_id );
-		update_user_meta( $user_id, self::META, $name );
+		self::remove( $user_id, $kind );
+		update_user_meta( $user_id, self::META[ $kind ], $name );
 
 		return '';
 	}
 
-	public static function remove( $user_id ): void {
-		$file = self::file( (int) $user_id );
+	public static function remove( int $user_id, string $kind = 'photo' ): void {
+		$path = self::path( $user_id, $kind );
 
-		if ( '' !== $file ) {
-			wp_delete_file( wp_upload_dir( null, false )['basedir'] . '/' . self::DIR . '/' . $file );
-			delete_user_meta( (int) $user_id, self::META );
+		if ( '' !== $path ) {
+			wp_delete_file( $path );
+			delete_user_meta( $user_id, self::META[ $kind ] );
 		}
 	}
 
