@@ -9,6 +9,7 @@ import { minimatch } from 'minimatch';
 
 import { BUILD_DIR, ROOT } from './shared/paths.mjs';
 import { PLUGIN_FILE_PATTERNS } from './shared/plugin-files.mjs';
+import { withoutUnused } from './shared/shipped-files.mjs';
 
 /**
  * Markdown excluded from the distributable plugin, with explicit exceptions.
@@ -118,7 +119,7 @@ export function assemblePlugin() {
 		posix: true,
 	} ).filter( ( candidate ) => ! matchesOrderedPatterns( candidate, MARKDOWN_PRUNE_PATTERNS ) );
 
-	const files = selectPluginFiles( candidates );
+	const files = withoutUnused( selectPluginFiles( candidates ) );
 
 	for ( const file of files.sort() ) {
 		const destination = join( BUILD_DIR, file );

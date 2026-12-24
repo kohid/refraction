@@ -2,6 +2,7 @@
 namespace Refraction\Modules\PhosphorIcons;
 
 use Refraction\Core\Base\Module as BaseModule;
+use Refraction\Core\Utils\Svg_Icon_Bodies;
 use Refraction\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -19,8 +20,6 @@ class Module extends BaseModule {
 	const WEIGHTS = [ 'regular', 'bold', 'fill', 'duotone', 'light', 'thin' ];
 	const PREFIX = 'rf-ph-';
 	const DISPLAY_PREFIX = 'rf-ph';
-
-	private array $bodies = [];
 
 	public function get_name() {
 		return 'phosphor-icons';
@@ -128,11 +127,6 @@ class Module extends BaseModule {
 			return '';
 		}
 
-		if ( ! isset( $this->bodies[ $weight ] ) ) {
-			$file = REFRACTION_ASSETS_PATH . 'lib/phosphor/' . $weight . '.php';
-			$this->bodies[ $weight ] = is_readable( $file ) ? (array) include $file : [];
-		}
-
-		return (string) ( $this->bodies[ $weight ][ $name ] ?? '' );
+		return Svg_Icon_Bodies::get( REFRACTION_ASSETS_PATH . 'lib/phosphor/' . $weight . '-svg.json', $name );
 	}
 }

@@ -4,7 +4,6 @@
  * for each of its six styles (bold, bold-duotone, broken, line-duotone, linear, outline)
  *   - <style>.json        {"icons": [names]}: the picker's list (fetchJson),
  *   - <style>-svg.json    {"bodies": {name: svg inner markup}}: drawn in the picker and the editor preview,
- *   - <style>.php         return [ name => svg inner markup ]: drawn on the site (opcache keeps it in memory).
  * Duotone styles: the second layer (opacity .5 in Solar) gets the class rf-duo-f (painted with fill) or rf-duo-s
  * (painted with stroke), so the second color and its opacity can be set (assets/lib/solar/solar.css).
  *
@@ -57,8 +56,6 @@ export function markDuotone( body ) {
 	} );
 }
 
-const phpString = ( s ) => `'${ s.replace( /\\/g, '\\\\' ).replace( /'/g, "\\'" ) }'`;
-
 function main() {
 	const data = JSON.parse( readFileSync( source(), 'utf8' ) );
 	mkdirSync( OUT, { recursive: true } );
@@ -87,7 +84,6 @@ function main() {
 		counts[ style ] = names.length;
 		writeFileSync( join( OUT, `${ style }.json` ), JSON.stringify( { icons: names } ) );
 		writeFileSync( join( OUT, `${ style }-svg.json` ), JSON.stringify( { bodies } ) );
-		writeFileSync( join( OUT, `${ style }.php` ), `<?php\n// Solar icons (${ style }), 480 Design, CC BY 4.0. Built by scripts/build-solar-icons.mjs.\nreturn [\n${ names.map( ( n ) => `\t${ phpString( n ) } => ${ phpString( bodies[ n ] ) },` ).join( '\n' ) }\n];\n` );
 	}
 
 	writeFileSync( join( OUT, 'LICENSE.txt' ), `Solar icon set by 480 Design (https://www.figma.com/community/file/1166831539721848736)\nLicensed under Creative Commons Attribution 4.0 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/\nPackaged from @iconify-json/solar ${ ( () => { try { return JSON.parse( readFileSync( join( dirname( source() ), 'package.json' ), 'utf8' ) ).version; } catch { return ''; } } )() }. Changes: split by style; the duotone styles' second layer is marked with a class so its color can be set.\n` );

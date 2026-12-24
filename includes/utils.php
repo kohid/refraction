@@ -127,7 +127,8 @@ class Utils {
 	}
 
 	/**
-	 * Whether script debug is enabled or not.
+	 * Whether script debug is enabled or not. The released plugin holds the minified scripts and styles only, so there
+	 * it is always off; a development copy has both.
 	 *
 	 * @since 1.0.0
 	 * @access public
@@ -136,7 +137,17 @@ class Utils {
 	 * @return bool
 	 */
 	public static function is_script_debug() {
-		return defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG;
+		static $has_sources = null;
+
+		if ( ! defined( 'SCRIPT_DEBUG' ) || ! SCRIPT_DEBUG ) {
+			return false;
+		}
+
+		if ( null === $has_sources ) {
+			$has_sources = file_exists( REFRACTION_ASSETS_PATH . 'js/editor.js' );
+		}
+
+		return $has_sources;
 	}
 
 	/**

@@ -45,6 +45,6 @@
     "@refraction/editor-mcp": "4.4.0",
     "@refraction/refraction-mcp-common": "4.4.0",
     "@refraction/schema": "4.4.0",
-    "@modelcontextprotocol/sdk": "1.27.1"
+    "@modelcontextprotocol/sdk": "1.32.3"
   }
 }

@@ -32,6 +32,10 @@ About 30 check scripts still expected older behaviour and were brought up to dat
 
 ## Bad, or to decide (most important first)
 
+Points 2 to 5 were taken up in 0.204.0-foundation.12: see `site-settings-scope.md`, `image-optimizer.md` and `lessons.md`. Still open from
+them: two browser tabs can overwrite each other's new Global Color; colord, react-router, zod, showdown and the build tools keep
+advisories that have no fix without a new major version.
+
 1. **The live site answers "500" for 30 to 65 seconds about every five minutes.** Every WordPress request fails
    then; plain files keep working. It is the web server's own error page, so PHP is stopped before WordPress can say why.
    The rhythm points at a scheduled job or a hosting limit. Which one cannot be seen from outside: it needs the host's PHP

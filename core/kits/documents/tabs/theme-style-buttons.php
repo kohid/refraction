@@ -3,6 +3,7 @@
 namespace Refraction\Core\Kits\Documents\Tabs;
 
 use Refraction\Controls_Manager;
+use Refraction\Core\Kits\Manager;
 use Refraction\Group_Control_Background;
 use Refraction\Group_Control_Border;
 use Refraction\Group_Control_Box_Shadow;
@@ -39,13 +40,22 @@ class Theme_Style_Buttons extends Tab_Base {
 		// The Button widget's button only: not every <button> of the site (menu toggles, sub menu arrows, close buttons,
 		// carousel arrows, the theme's own buttons). :where() keeps the weight these rules always had, so what wins over
 		// what is as before.
+		// The widget's own defaults (Accent color and font) weigh the same as these, so which wins depends on the order the
+		// stylesheets load in, and differs between a site and the editor. With "Use as the default" on, the page's class
+		// makes these count, and "html" makes them just heavier than the defaults: lighter than a Button's Type (Info,
+		// Success…) and than what it is given itself.
+		$as_default = 'html {{WRAPPER}}:where(.' . Manager::THEME_BUTTONS_CLASS . ') :where(.refraction-widget-button) .refraction-button';
+
 		$button_selectors = [
 			'{{WRAPPER}} :where(.refraction-widget-button) .refraction-button',
+			$as_default,
 		];
 
 		$button_hover_selectors = [
 			'{{WRAPPER}} :where(.refraction-widget-button) .refraction-button:hover',
 			'{{WRAPPER}} :where(.refraction-widget-button) .refraction-button:focus',
+			$as_default . ':where(:hover)',
+			$as_default . ':where(:focus)',
 		];
 
 		$button_selector = implode( ',', $button_selectors );
@@ -59,7 +69,15 @@ class Theme_Style_Buttons extends Tab_Base {
 			]
 		);
 
-		$this->add_default_globals_notice();
+		$this->add_control(
+			Manager::THEME_BUTTONS_DEFAULT,
+			[
+				'label' => esc_html__( 'Use as the default', 'refraction' ),
+				'type' => Controls_Manager::SWITCHER,
+				'description' => esc_html__( 'On: every Button follows the settings below until it is given its own, and Typography\'s Link color leaves Buttons alone. Off: a Button\'s default Accent color and font can win over them.', 'refraction' ),
+				'render_type' => 'none',
+			]
+		);
 
 		$this->add_group_control(
 			Group_Control_Typography::get_type(),

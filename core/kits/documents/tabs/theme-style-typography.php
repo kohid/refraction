@@ -49,8 +49,6 @@ class Theme_Style_Typography extends Tab_Base {
 			]
 		);
 
-		$this->add_default_globals_notice();
-
 		$this->add_control(
 			'body_heading',
 			[
@@ -100,13 +98,15 @@ class Theme_Style_Typography extends Tab_Base {
 			]
 		);
 
-		// Link Selectors
+		// Link Selectors. Not Buttons while Site Settings > Buttons is their default; :where() adds no weight.
+		$not_buttons = ':where(:not(.' . \Refraction\Core\Kits\Manager::THEME_BUTTONS_CLASS . ' .refraction-button))';
+
 		$link_selectors = [
-			'{{WRAPPER}} a',
+			'{{WRAPPER}} a' . $not_buttons,
 		];
 
 		$link_hover_selectors = [
-			'{{WRAPPER}} a:hover',
+			'{{WRAPPER}} a:hover' . $not_buttons,
 		];
 
 		$link_selectors = implode( ',', $link_selectors );

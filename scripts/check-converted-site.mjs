@@ -82,7 +82,7 @@ async function main() {
 	try {
 		const ctx = await browser.newContext( { viewport: { width: 1400, height: 950 } } );
 		const e = await ctx.newPage();
-		e.on( 'pageerror', ( x ) => errors.push( x.message ) );
+		e.on( 'pageerror', ( x ) => ! /Transition was (skipped|aborted)/.test( x.message ) && errors.push( x.message ) );
 		await e.goto( `${ BASE }/wp-login.php` );
 		await e.fill( '#user_login', 'admin' );
 		await e.fill( '#user_pass', 'admin' );

@@ -46,7 +46,7 @@
     "@refraction/editor-v1-adapters": "4.4.0",
     "@refraction/schema": "4.4.0",
     "@refraction/store": "4.4.0",
-    "@modelcontextprotocol/sdk": "1.27.1",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@wordpress/api-fetch": "^6.42.0",
     "zod-to-json-schema": "3.24.6"
   }

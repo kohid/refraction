@@ -195,19 +195,36 @@ class Manager {
 			return;
 		}
 
+		$meta = [
+			'_refraction_edit_mode' => 'builder',
+			Document::TYPE_META_KEY => 'kit',
+		];
+
+		if ( self::is_new_site() ) {
+			$meta['_refraction_page_settings'] = Starter_Settings::get();
+		}
+
 		$id = wp_insert_post( [
 			'post_title' => esc_html__( 'Default Kit', 'refraction' ),
 			'post_type' => Source_Local::CPT,
 			'post_status' => 'publish',
-			'meta_input' => [
-				'_refraction_edit_mode' => 'builder',
-				Document::TYPE_META_KEY => 'kit',
-			],
+			'meta_input' => $meta,
 		] );
 
 		update_option( self::OPTION_ACTIVE, $id );
 
 		return $id;
+	}
+
+	/** Whether nothing was built here yet, so the site can start with Starter_Settings instead of the old defaults. */
+	private static function is_new_site(): bool {
+		return ! get_posts( [
+			'post_type' => 'any',
+			'post_status' => 'any',
+			'posts_per_page' => 1,
+			'fields' => 'ids',
+			'meta_key' => '_refraction_data', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- once, on activation.
+		] );
 	}
 
 	/**
@@ -400,6 +417,12 @@ class Manager {
 		return is_array( $settings ) && 'yes' === ( $settings[ self::THEME_TYPOGRAPHY_DEFAULT ] ?? '' );
 	}
 
+	/** The kit setting: Site Settings > Buttons is every Button's default, ahead of the widget's own Accent color and font. */
+	const THEME_BUTTONS_DEFAULT = 'theme_buttons_default';
+
+	/** The page's class while it is on; the rules of Theme_Style_Buttons hang on it. */
+	const THEME_BUTTONS_CLASS = 'rf-theme-buttons';
+
 	/**
 	 * Add kit wrapper body class.
 	 *
@@ -411,6 +434,10 @@ class Manager {
 
 		if ( $kit ) {
 			Plugin::$instance->frontend->add_body_class( 'refraction-kit-' . $kit->get_main_id() );
+
+			if ( 'yes' === $kit->get_settings( self::THEME_BUTTONS_DEFAULT ) ) {
+				Plugin::$instance->frontend->add_body_class( self::THEME_BUTTONS_CLASS );
+			}
 		}
 	}
 

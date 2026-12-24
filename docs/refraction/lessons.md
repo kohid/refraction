@@ -634,3 +634,21 @@ Things that went wrong once and how to get them right the first time. Read this 
   opens the settings panel in the same place (`dock.js` waits 350 ms).
 - **Try a setting before calling it dead**: User Preferences > Panel > Position looked overruled by `dock.js`, yet "Float"
   works (the preferences manager takes the class off again when the preview loads). It was nearly removed.
+
+## Colors, weight, libraries, Buttons (0.204.0-foundation.12)
+
+- **New defaults go in the first kit, not in the controls.** A control's default is what every site that never chose shows, so
+  changing it repaints them all. `Starter_Settings` is saved once, on a brand-new site.
+- **Two rules of the same weight in two stylesheets are a coin toss.** Site Settings > Buttons won on one theme and lost on
+  another and in Edit Mode. A check that reads one page passes by luck: `check-site-settings.mjs` moves each stylesheet last.
+- **The package holds only what something loads.** `scripts/vite/shared/shipped-files.mjs` lists the editor packages; a module that
+  adds one to `refraction/editor/v2/packages` must add it there (`scripts/test-package.mjs` fails otherwise). `SCRIPT_DEBUG` loads the
+  minified files on a released copy (`Utils::is_script_debug()`), as the others are not in it: ask that method, never the constant.
+- **`npm audit fix` pulls peers to new majors here** (it asked for another React). Update by name:
+  `npm update <names> --package-lock-only --ignore-scripts` in a copy with every workspace `package.json`, then read the lock's diff.
+- **An old log looks like a finished job.** Delete a build's log before starting it, and check its time before believing it.
+- **`Settings::PAGE_ID` is `refraction`, but the Settings page's address is `admin.php?page=refraction-settings`.** A script loaded
+  "on the Settings page" by that constant never loads.
+- **Colors fade when a stylesheet moves** (buttons have a transition): wait 600 ms before reading them in a check.
+- **`check-branding.mjs` needs a site without Elementor installed** (it lists that plugin's own name).
+- **`check-image-optimizer.mjs` needs a fresh site**: it counts what its own uploads leave in the library.

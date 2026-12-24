@@ -4,7 +4,8 @@
  * the same upload the editor's Insert Media window uses) and added from the command line (a sideload) are turned
  * upright, brought down to the maximum dimension by their orientation, saved as WebP and given their file name as alt
  * text; smaller images keep their size; animated GIFs stay GIFs; the settings tab saves its values; switched off,
- * uploads stay as they are.
+ * uploads stay as they are. Pictures already in the library get lighter copies with the button, shown on the page, and
+ * go back.
  *
  * Usage: node scripts/check-image-optimizer.mjs [--site /tmp/rf-img-site] [--port 9270] [--shots /tmp/image-optimizer-shots]
  */
@@ -89,6 +90,15 @@ frames[0].save(d + '/spinner.gif', save_all=True, append_images=frames[1:], dura
 pic(3000, 1000).save(d + '/off-switch.jpg', quality=90)
 pic(600, 400, 'RGBA', (0, 0, 0, 0)).convert('P').save(d + '/logo-8bit.png', transparency=0)
 Image.new('RGB', (64, 64), (40, 160, 90)).convert('P').save(d + '/still-icon.gif')
+`;
+
+// A PNG as heavy as a real photo saved in the wrong format.
+const NOISE = `
+import sys, random
+from PIL import Image, ImageFilter
+random.seed(4)
+im = Image.effect_noise((1448, 1086), 60).convert('RGB').filter(ImageFilter.GaussianBlur(2))
+im.save(sys.argv[1] + '/old-photo.png')
 `;
 
 async function main() {
@@ -199,6 +209,95 @@ async function main() {
 		wp( [ 'media', 'import', join( files, 'off-switch.jpg' ), '--title=kept-as-is' ] );
 		const kept = library()[ 'kept-as-is' ] || {};
 		check( 'settings', 'switched off: the JPG keeps its format and full size (no WordPress -scaled copy either) and has no alt text', 'image/jpeg' === kept.mime && /^off-switch(-\d+)?\.jpg$/.test( kept.file ) && 3000 === kept.w && 1000 === kept.h && '' === kept.alt, JSON.stringify( kept ) );
+
+		// ------------------------------------------------------------ pictures already in the library
+		execFileSync( 'python3', [ '-c', NOISE, files ] );
+		wp( [ 'media', 'import', join( files, 'old-photo.png' ), '--title=old-photo' ] );
+		const about = JSON.parse( wp( [ 'eval', `
+			$out = [];
+			foreach ( [ 'old-photo', 'kept-as-is' ] as $t ) {
+				$a = get_posts( [ 'post_type' => 'attachment', 'title' => $t, 'numberposts' => 1, 'post_status' => 'inherit' ] )[0];
+				$f = get_attached_file( $a->ID );
+				$out[] = [ 'id' => $a->ID, 'url' => wp_get_attachment_url( $a->ID ), 'dir' => dirname( $f ), 'file' => $f, 'md5' => md5_file( $f ), 'size' => filesize( $f ) ];
+			}
+			echo wp_json_encode( $out );
+		` ] ) );
+		const [ photo, wide ] = about;
+		const page = wp( [ 'post', 'create', '--post_type=page', '--post_status=publish', '--post_title=Pictures', '--porcelain' ] ).trim();
+		const data = [ { id: 'c001', elType: 'container', isInner: false, settings: { background_background: 'classic', background_image: { id: photo.id, url: photo.url }, min_height: { unit: 'px', size: 300 } }, elements: [
+			{ id: 'i001', elType: 'widget', widgetType: 'image', settings: { image: { id: wide.id, url: wide.url }, image_size: 'large', link_to: 'file' }, elements: [] },
+			{ id: 'x001', elType: 'widget', widgetType: 'html', settings: { html: `<div class="inline-bg" style="background-image:url('${ photo.url }');height:50px"></div>` }, elements: [] },
+		] } ];
+		for ( const [ k, v ] of [ [ '_refraction_edit_mode', 'builder' ], [ '_refraction_template_type', 'wp-page' ], [ '_refraction_data', JSON.stringify( data ) ] ] ) {
+			wp( [ 'post', 'meta', 'update', page, k, v ] );
+		}
+		const visit = async () => {
+			const v = await ( await browser.newContext( { viewport: { width: 390, height: 844 } } ) ).newPage();
+			watch( v );
+			const bad = [];
+			let bytes = 0;
+			v.on( 'response', async ( r ) => {
+				if ( /\/uploads\/.*\.(png|jpe?g|webp)/.test( r.url() ) ) {
+					if ( 200 !== r.status() ) {
+						bad.push( `${ r.status() } ${ r.url() }` );
+					}
+					bytes += Number( r.headers()[ 'content-length' ] || 0 );
+				}
+			} );
+			await v.goto( `${ BASE }/?page_id=${ page }`, { waitUntil: 'networkidle' } );
+			const seen = await v.evaluate( () => {
+				const img = document.querySelector( '[data-id="i001"] img' );
+				return { bg: getComputedStyle( document.querySelector( '[data-id="c001"]' ) ).backgroundImage, inline: getComputedStyle( document.querySelector( '.inline-bg' ) ).backgroundImage, img: img.currentSrc, w: img.naturalWidth, link: img.closest( 'a' )?.href || '', wide: document.documentElement.scrollWidth };
+			} );
+			await v.screenshot( { path: join( SHOTS, 'library-page.png' ) } );
+			await v.context().close();
+			return { ...seen, bad, bytes };
+		};
+		const press = async ( name ) => {
+			await a.goto( `${ BASE }/wp-admin/admin.php?page=refraction-settings#tab-images` );
+			await a.reload(); // The same address with a # does not load again by itself.
+			await sleep( 600 );
+			await a.click( `#refraction-library-images .rf-li-${ name }` );
+			await a.waitForFunction( () => document.querySelector( '#refraction-library-images .rf-li-bar' ).hidden, null, { timeout: 120000 } );
+			return a.evaluate( () => ( { text: document.querySelector( '.rf-li-status' ).textContent, make: null === document.querySelector( '.rf-li-make' ).offsetParent, back: null === document.querySelector( '.rf-li-back' ).offsetParent, bar: null === document.querySelector( '.rf-li-bar' ).offsetParent } ) );
+		};
+		const copies = () => about.flatMap( ( x ) => readdirSync( x.dir ).filter( ( f ) => f.endsWith( '.rf.webp' ) ) );
+
+		const before = await visit();
+		check( 'library', 'nothing changes until the button is pressed', ! /webp/.test( before.bg + before.img + before.inline ) && 0 === copies().length, JSON.stringify( before ) );
+		await a.setViewportSize( { width: 390, height: 844 } );
+		const made = await press( 'make' );
+		await a.locator( '#refraction-library-images' ).scrollIntoViewIfNeeded();
+		await a.screenshot( { path: join( SHOTS, 'library-phone.png' ) } );
+		await a.setViewportSize( { width: 1400, height: 950 } );
+		await a.locator( '#refraction-library-images' ).scrollIntoViewIfNeeded();
+		await a.screenshot( { path: join( SHOTS, 'library-done.png' ) } );
+		check( 'library', '"Make pictures lighter" says what it saved and offers the way back', /2 pictures are lighter, .+ less/.test( made.text ) && made.make && ! made.back && made.bar, JSON.stringify( made ) );
+		const after = await visit();
+		check( 'library', 'the page shows the copies: a background in the CSS, an inline one, an Image widget', [ after.bg, after.inline, after.img ].every( ( u ) => /\.(png|jpg)\.rf\.webp/.test( u ) ), JSON.stringify( after ) );
+		check( 'library', 'they load, in the same size, and weigh less than half', 0 === after.bad.length && after.w === before.w && after.bytes > 0 && after.bytes < before.bytes / 2, JSON.stringify( { before, after } ) );
+		check( 'library', 'a link to the picture still opens the original', after.link === before.link && ! /webp/.test( after.link ), after.link );
+		const same = JSON.parse( wp( [ 'eval', `echo wp_json_encode( [ md5_file( '${ photo.file }' ), md5_file( '${ wide.file }' ) ] );` ] ) );
+		check( 'library', 'the originals are untouched', same[ 0 ] === photo.md5 && same[ 1 ] === wide.md5 );
+
+		// Someone replaces a picture under the same name: the old copy must not show.
+		wp( [ 'eval', `touch( '${ wide.file }', time() + 60 ); clearstatcache(); $l = new Refraction\\Modules\\ImageOptimizer\\Classes\\Library_Images(); echo $l->lighter( '${ wide.url }' );` ] );
+		const stale = wp( [ 'eval', `$l = new Refraction\\Modules\\ImageOptimizer\\Classes\\Library_Images(); echo $l->lighter( '${ wide.url }' );` ] ).trim();
+		check( 'library', 'a picture replaced since does not show its old copy', stale === wide.url, stale );
+
+		const denied = await a.evaluate( async () => {
+			const box = document.querySelector( '#refraction-library-images' );
+			return ( await fetch( box.dataset.url, { method: 'POST', body: new URLSearchParams( { action: box.dataset.action, nonce: 'wrong', do: 'back' } ) } ) ).status;
+		} );
+		check( 'library', 'a request without the page\'s key is refused', 403 === denied && copies().length > 0, denied );
+
+		const undone = await press( 'back' );
+		const last = await visit();
+		check( 'library', '"Go back to the originals" deletes the copies and shows the originals', 0 === copies().length && ! /webp/.test( last.bg + last.img + last.inline ) && 0 === last.bad.length && undone.back && ! undone.make, JSON.stringify( { undone, last, copies: copies() } ) );
+
+		await press( 'make' );
+		wp( [ 'post', 'delete', String( photo.id ), '--force' ] );
+		check( 'library', 'deleting a picture deletes its copies', ! readdirSync( photo.dir ).some( ( f ) => f.startsWith( 'old-photo' ) ), readdirSync( photo.dir ).join( ' ' ) );
 		await ctx.close();
 
 		check( 'console', 'no JavaScript errors', 0 === errors.length, errors.slice( 0, 5 ).join( ' | ' ) );

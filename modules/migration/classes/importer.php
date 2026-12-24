@@ -1,6 +1,7 @@
 <?php
 namespace Refraction\Modules\Migration\Classes;
 
+use Refraction\Core\Kits\Starter_Settings;
 use Refraction\Plugin;
 use Refraction\TemplateLibrary\Source_Local;
 
@@ -181,24 +182,29 @@ class Importer {
 		$old = (int) get_option( Upstream::option( 'active_kit' ) );
 		$settings = $old ? get_post_meta( $old, Upstream::meta( 'page_settings' ), true ) : null;
 		update_option( self::KIT_OPTION, time(), false );
-
-		if ( ! is_array( $settings ) || ! $settings ) {
-			return false;
-		}
-
 		$kit_id = (int) Plugin::$instance->kits_manager->get_active_id();
 
 		if ( ! $kit_id ) {
 			return false;
 		}
 
-		$current = get_post_meta( $kit_id, '_refraction_page_settings', true );
-		$merged = array_merge( is_array( $current ) ? $current : [], self::converter( 0 )->page_settings( $settings ) );
+		// Their pages were made with the old default colors, which a site that never changed them does not hold: what a
+		// new Refraction site starts with is taken out first.
+		$saved = get_post_meta( $kit_id, '_refraction_page_settings', true );
+		$saved = is_array( $saved ) ? $saved : [];
+		$current = Starter_Settings::without( $saved );
+		$has_settings = is_array( $settings ) && $settings;
+
+		if ( ! $has_settings && $current === $saved ) {
+			return false;
+		}
+
+		$merged = $has_settings ? array_merge( $current, self::converter( 0 )->page_settings( $settings ) ) : $current;
 		update_post_meta( $kit_id, '_refraction_page_settings', wp_slash( $merged ) );
 		delete_post_meta( $kit_id, '_refraction_css' );
 		Plugin::$instance->files_manager->clear_cache();
 
-		return true;
+		return $has_settings;
 	}
 
 	/**

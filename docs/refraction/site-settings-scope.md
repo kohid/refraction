@@ -39,3 +39,24 @@ panel. Set live by the editor preferences manager (`onPanelPositionChanged`).
   saving takes the changes back; saving keeps the list and refreshes it when the server answers.
 
 Check: `node scripts/check-global-colors-editor.mjs --site DIR --port N`.
+
+## Buttons as the default, and what a new site starts with (0.204.0-foundation.12)
+
+- **Buttons > Use as the default** (kit setting `theme_buttons_default`, `Kits\Manager::THEME_BUTTONS_DEFAULT`). A Button's own
+  defaults (Accent color and font, `.refraction-widget-button .refraction-button`) weigh the same as the kit's rules, so which
+  one won depended on the order of the stylesheets: the kit's last on some themes, first on others and in Edit Mode. The
+  Buttons rules now have a second selector, `html {{WRAPPER}}:where(.rf-theme-buttons) :where(.refraction-widget-button) .refraction-button`:
+  one step heavier than the defaults, lighter than a Button's Type and than what it is given itself. Hover hangs in `:where(:hover)`, so it does not
+  outweigh a Button's own color either.
+- The class `rf-theme-buttons` is on the page while the setting is on: `Manager::add_body_class()` on the site and in the
+  preview, `hooks/ui/document/elements/settings/update-buttons-default.js` at once in Edit Mode.
+- Edit Mode writes a default color nobody chose onto each widget, as heavy as a chosen one (the site has one light rule for
+  all). For a Button that rule only counts without the class (`isButtonDefault()` in `controls-css-parser.js`).
+- With it on, Typography's Link color and font leave Buttons alone (`a:where(:not(.rf-theme-buttons .refraction-button))`).
+- **A brand-new site** starts with `core/kits/starter-settings.php`, saved in its first kit on activation: this switch on, and
+  darker system colors (Primary `#17708F`, Secondary `#54595F`, Text `#666B70`, Accent `#1F7F39`; each at least 4.5:1 on white and
+  on `#F5F5F5`, and under white text). The controls' defaults are the old ones, so no existing site changes. A site that has
+  pages with `_refraction_data` does not get them, and `Importer::import_kit()` takes them out before it brings another
+  builder's site settings over (`Starter_Settings::without()`).
+
+Checks: `php scripts/test-kit-starter.php`, `... eval-file scripts/check-starter-kit.php`, `check-site-settings.mjs`.

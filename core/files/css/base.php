@@ -752,7 +752,17 @@ abstract class Base extends Base_File {
 
 		Performance::set_use_style_controls( false );
 
-		return $this->sanitize_inline_css_output( $this->get_stylesheet()->__toString() );
+		/**
+		 * CSS file content.
+		 *
+		 * Filters the finished CSS before it is saved or printed.
+		 *
+		 * @param string $css  The CSS.
+		 * @param Base   $this The current CSS file.
+		 */
+		$css = (string) apply_filters( 'refraction/files/css/content', $this->get_stylesheet()->__toString(), $this );
+
+		return $this->sanitize_inline_css_output( $css );
 	}
 
 	private function sanitize_inline_css_output( string $css ): string {

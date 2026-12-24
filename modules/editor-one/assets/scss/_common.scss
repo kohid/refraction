@@ -477,6 +477,11 @@ body:has(#editor-one-top-bar > *) {
 	#wpcontent #wpbody-content {
 		padding-block-end: 0;
 
+		// WordPress's footer lies over the end of the page: Save Changes has to scroll clear of it.
+		&:has(.refraction-settings-form-page) {
+			padding-block-end: 64px;
+		}
+
 		@media screen and (min-width: 783px) {
 			display: flex;
 			flex-direction: column;

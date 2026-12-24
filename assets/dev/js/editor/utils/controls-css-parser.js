@@ -100,8 +100,14 @@ ControlsCSSParser = refractionModules.ViewModule.extend( {
 			}
 		}
 
+		const isButtonDefault = ! globalKey && this.isButtonDefault( control, values );
+
 		_.each( control.selectors, ( cssProperty, selector ) => {
 			var outputCssProperty;
+
+			if ( isButtonDefault ) {
+				selector = selector.replaceAll( '{{WRAPPER}}', ':where(body:not(.rf-theme-buttons)) {{WRAPPER}}' );
+			}
 
 			if ( globalKey ) {
 				const selectorGlobalValue = this.getSelectorGlobalValue( control, globalKey );
@@ -239,6 +245,21 @@ ControlsCSSParser = refractionModules.ViewModule.extend( {
 
 			this.stylesheet.addRules( selector, outputCssProperty, query );
 		} );
+	},
+
+	/**
+	 * A Button's color that nobody chose. It is written here for the Button itself, as heavy as a chosen one, while on the
+	 * site it is a light rule for all Buttons. With Site Settings > Buttons > Use as the default on (the class on the
+	 * page), it has to give way to those, as it does on the site.
+	 *
+	 * @param {Object} control
+	 * @param {Object} values
+	 */
+	isButtonDefault( control, values ) {
+		return !! control.global?.default &&
+			! values[ control.name ] &&
+			! values.__globals__?.[ control.name ] &&
+			'button' === this.getSettings( 'context' )?.model?.get( 'widgetType' );
 	},
 
 	unitHasCustomSelector( control, value ) {

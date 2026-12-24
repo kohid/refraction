@@ -72,7 +72,7 @@ All of this is read from the code and docs, not from a running editor.
   - Buttons driven by a script are still the Button's render, via `Part_Render::markup()` (:154).
   - A part that excludes `text` must also drop conditions on it (:156).
   - A tapped button keeps `:hover` on touch, so put the hover look in `@media (hover: hover)` (:175).
-  - Site Settings > Buttons styles only the Button widget.
+  - Site Settings > Buttons styles only the Button widget. Its "Use as the default" (on for new sites) puts it ahead of the Button's own Accent color and font; a Type (Info, Success…) and the Button's own settings still win (`site-settings-scope.md`).
 
 ### Counter `counter` — includes/widgets/counter.php
 - Animated number with a title.

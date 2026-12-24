@@ -3,6 +3,7 @@ namespace Refraction\Modules\SolarIcons;
 
 use Refraction\Controls_Manager;
 use Refraction\Core\Base\Module as BaseModule;
+use Refraction\Core\Utils\Svg_Icon_Bodies;
 use Refraction\Settings;
 use Refraction\Utils;
 
@@ -32,8 +33,6 @@ class Module extends BaseModule {
 		'button' => 'section_style',
 		'social-icons' => 'section_social_style',
 	];
-
-	private array $bodies = [];
 
 	public function get_name() {
 		return 'solar-icons';
@@ -152,12 +151,7 @@ class Module extends BaseModule {
 			return '';
 		}
 
-		if ( ! isset( $this->bodies[ $style ] ) ) {
-			$file = REFRACTION_ASSETS_PATH . 'lib/solar/' . $style . '.php';
-			$this->bodies[ $style ] = is_readable( $file ) ? (array) include $file : [];
-		}
-
-		return (string) ( $this->bodies[ $style ][ $name ] ?? '' );
+		return Svg_Icon_Bodies::get( REFRACTION_ASSETS_PATH . 'lib/solar/' . $style . '-svg.json', $name );
 	}
 
 	/** Duotone: the second layer's color and opacity (Solar's duotone styles). */

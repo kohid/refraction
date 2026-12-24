@@ -168,7 +168,7 @@ class App extends BaseApp {
 
 		wp_register_style(
 			'select2',
-			REFRACTION_ASSETS_URL . 'lib/e-select2/css/e-select2.css',
+			REFRACTION_ASSETS_URL . 'lib/e-select2/css/e-select2.min.css',
 			[],
 			'4.0.6-rc.1'
 		);

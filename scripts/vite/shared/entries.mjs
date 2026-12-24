@@ -116,6 +116,7 @@ export const BASE_ENTRIES = {
 	'organic-fx-editor': 'modules/organic-fx/assets/js/organic-fx-editor.js',
 	'connector-editor': 'modules/connector/assets/js/editor.js',
 	'animated-button-editor': 'modules/animated-button/assets/js/editor.js',
+	'library-images': 'modules/image-optimizer/assets/js/admin/library-images.js',
 	'agents-ready': 'modules/agents/assets/js/admin/agents-ready.js',
 };
 

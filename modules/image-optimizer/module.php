@@ -2,6 +2,7 @@
 namespace Refraction\Modules\ImageOptimizer;
 
 use Refraction\Core\Base\Module as BaseModule;
+use Refraction\Modules\ImageOptimizer\Classes\Library_Images;
 use Refraction\Modules\ImageOptimizer\Classes\Pure_Image_Plan;
 use Refraction\Settings;
 
@@ -24,6 +25,9 @@ class Module extends BaseModule {
 	const OPTION_ALT = 'refraction_image_auto_alt';
 	const TAB_ID = 'images';
 
+	/** @var Library_Images */
+	private $library;
+
 	public function get_name() {
 		return 'image-optimizer';
 	}
@@ -33,6 +37,7 @@ class Module extends BaseModule {
 
 		add_filter( 'wp_handle_upload', [ $this, 'optimize_upload' ], 10, 2 );
 		add_action( 'add_attachment', [ $this, 'add_alt_text' ] );
+		$this->library = new Library_Images();
 
 		// The size limit is this module's (Maximum dimension; 0 keeps every size), so WordPress's own 2560px limit,
 		// which would add a "-scaled" copy, is off.
@@ -74,7 +79,7 @@ class Module extends BaseModule {
 			require_once ABSPATH . 'wp-admin/includes/image.php';
 		}
 
-		$source = $convert ? $this->truecolor_copy( $file, $upload['type'] ) : '';
+		$source = $convert ? self::truecolor_copy( $file, $upload['type'] ) : '';
 		$editor = wp_get_image_editor( '' !== $source ? $source : $file );
 
 		if ( is_wp_error( $editor ) ) {
@@ -135,7 +140,7 @@ class Module extends BaseModule {
 	 * A full-colour PNG copy of a palette image (GIF, 8-bit PNG), which GD cannot write as WebP; '' when not needed
 	 * or not possible. Transparency is kept.
 	 */
-	private function truecolor_copy( string $file, string $mime ): string {
+	public static function truecolor_copy( string $file, string $mime ): string {
 		$head = (string) file_get_contents( $file, false, null, 0, 32 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local upload.
 
 		if ( ! Pure_Image_Plan::is_palette( $mime, $head ) || ! function_exists( 'imagepalettetotruecolor' ) || ! function_exists( 'imagecreatefromstring' ) ) {
@@ -210,7 +215,7 @@ class Module extends BaseModule {
 						'fields' => [
 							'image_webp' => $checkbox(
 								esc_html__( 'Convert to WebP', 'refraction' ),
-								esc_html__( 'JPG, PNG, BMP and still GIF uploads are saved as WebP, which is usually much smaller. Animated GIFs and SVGs stay as they are. Images already in the library are not changed.', 'refraction' )
+								esc_html__( 'JPG, PNG, BMP and still GIF uploads are saved as WebP, which is usually much smaller. Animated GIFs and SVGs stay as they are.', 'refraction' )
 							),
 							'image_max_size' => [
 								'label' => esc_html__( 'Maximum dimension (px)', 'refraction' ),
@@ -241,6 +246,11 @@ class Module extends BaseModule {
 								esc_html__( 'An image uploaded without alt text gets its file name: "inverness-airport-van.jpg" becomes "Inverness airport van". Name files the way you would describe them.', 'refraction' )
 							),
 						],
+					],
+					'image_library' => [
+						'label' => esc_html__( 'Pictures already in the library', 'refraction' ),
+						'callback' => [ $this->library, 'render' ],
+						'fields' => [],
 					],
 				],
 			]

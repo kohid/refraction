@@ -146,6 +146,62 @@ async function main() {
 		check( 'typography', 'a widget given its own font keeps it', 'Lora' === own.heading, own.heading );
 		wp( [ 'post', 'meta', 'update', id, '_refraction_data', JSON.stringify( data ) ] );
 
+		// ------------------------------------------------------------ Buttons > Use as the default
+		// The stylesheets' order differs between themes and in the editor, so both orders are measured.
+		const buttons = structuredClone( data );
+		buttons[ 0 ].elements = [
+			{ id: 'b001', elType: 'widget', widgetType: 'button', settings: { text: 'Plain' }, elements: [] },
+			{ id: 'b002', elType: 'widget', widgetType: 'button', settings: { text: 'Own', background_color: '#0000FF', button_text_color: '#FFFF00', typography_typography: 'custom', typography_font_family: 'Lora' }, elements: [] },
+			{ id: 'b003', elType: 'widget', widgetType: 'button', settings: { text: 'Global', __globals__: { background_color: 'globals/colors?id=primary' } }, elements: [] },
+			{ id: 'b004', elType: 'widget', widgetType: 'button', settings: { text: 'Success', button_type: 'success' }, elements: [] },
+			{ id: 'l001', elType: 'widget', widgetType: 'text-editor', settings: { editor: '<p><a href="#x">A link</a></p>' }, elements: [] },
+		];
+		wp( [ 'post', 'meta', 'update', id, '_refraction_data', JSON.stringify( buttons ) ] );
+		const readButtons = () => {
+			const at = ( el ) => {
+				const cs = getComputedStyle( el );
+				return [ cs.backgroundColor, cs.color, cs.fontFamily.split( ',' )[ 0 ].replace( /"/g, '' ) ].join( ' ' );
+			};
+			const out = Object.fromEntries( [ 'b001', 'b002', 'b003', 'b004' ].map( ( b ) => [ b, at( document.querySelector( `[data-id="${ b }"] .refraction-button` ) ) ] ) );
+			out.link = getComputedStyle( document.querySelector( '[data-id="l001"] a' ) ).color;
+			return out;
+		};
+		const onSite = async ( last ) => {
+			const p = await ( await browser.newContext( { viewport: { width: 390, height: 800 } } ) ).newPage();
+			watch( p );
+			await p.goto( url );
+			await p.evaluate( ( [ which ] ) => {
+				const sheet = document.querySelector( `#refraction-post-${ which }-css` );
+				return new Promise( ( done ) => {
+					sheet.addEventListener( 'load', done, { once: true } );
+					document.body.append( sheet );
+					setTimeout( done, 1500 );
+				} );
+			}, [ last ] );
+			await p.waitForTimeout( 600 ); // Moving the stylesheet fades the colors.
+			const out = await p.evaluate( readButtons );
+			await p.hover( '[data-id="b001"] .refraction-button' );
+			await p.waitForTimeout( 600 );
+			out.hover = await p.evaluate( () => getComputedStyle( document.querySelector( '[data-id="b001"] .refraction-button' ) ).backgroundColor );
+			await p.hover( '[data-id="b002"] .refraction-button' );
+			await p.waitForTimeout( 600 );
+			await p.context().close();
+			return out;
+		};
+		setKit( "$s['theme_typography_default'] = ''; $s['button_typography_typography'] = 'custom'; $s['button_typography_font_family'] = 'Merriweather'; $s['link_normal_color'] = '#00AA00'; $s['button_hover_background_background'] = 'classic'; $s['button_hover_background_color'] = '#800080'; $s['system_colors'] = [ [ '_id' => 'primary', 'title' => 'Primary', 'color' => '#102030' ], [ '_id' => 'accent', 'title' => 'Accent', 'color' => '#405060' ] ]; $s['theme_buttons_default'] = '';" );
+		const before = await onSite( id );
+		check( 'buttons default', 'off: as before, a Button\'s Accent wins when its page\'s stylesheet loads last', before.b001.startsWith( 'rgb(64, 80, 96) rgb(0, 170, 0)' ), JSON.stringify( before ) );
+		setKit( "$s['theme_buttons_default'] = 'yes';" );
+		for ( const [ name, last ] of [ [ 'page', id ], [ 'site settings', kit ] ] ) {
+			const got = await onSite( last );
+			check( 'buttons default', `on, ${ name } stylesheet last: a plain Button takes the color and font of Buttons, not the Link color`, 'rgb(224, 0, 0) rgb(255, 255, 255) Merriweather' === got.b001, JSON.stringify( got ) );
+			check( 'buttons default', `on, ${ name } stylesheet last: the Hover color too`, 'rgb(128, 0, 128)' === got.hover, got.hover );
+			check( 'buttons default', `on, ${ name } stylesheet last: a Button keeps its own color, text color and font`, 'rgb(0, 0, 255) rgb(255, 255, 0) Lora' === got.b002, got.b002 );
+			check( 'buttons default', `on, ${ name } stylesheet last: a Button keeps a Global Color picked for it`, got.b003.startsWith( 'rgb(16, 32, 48)' ), got.b003 );
+			check( 'buttons default', `on, ${ name } stylesheet last: a Button of the Type Success keeps its green`, got.b004.startsWith( 'rgb(92, 184, 92)' ), got.b004 );
+			check( 'buttons default', `on, ${ name } stylesheet last: links in text keep the Link color`, 'rgb(0, 170, 0)' === got.link, got.link );
+		}
+
 		// ------------------------------------------------------------ the panel
 		const ctx = await browser.newContext( { viewport: { width: 1400, height: 900 } } );
 		const p = await ctx.newPage();
@@ -198,6 +254,28 @@ async function main() {
 		} );
 		check( 'panel', 'set to float in Editor Preferences, the page keeps the full width under it', float.panelWidth > 250 && float.panelRight === float.window && float.previewRight === float.window, JSON.stringify( float ) );
 		wp( [ 'eval', "$u = get_user_by( 'login', 'admin' ); delete_user_meta( $u->ID, 'refraction_preferences' );" ] );
+
+		// Buttons > Use as the default, in Edit Mode: as on the site, and switched in the preview at once.
+		const preview = () => p.frameLocator( '#refraction-preview-iframe' ).locator( 'body' );
+		const inEditor = () => preview().evaluate( readButtons );
+		const edit = await inEditor();
+		check( 'buttons default', 'Edit Mode shows the same as the site', 'rgb(224, 0, 0) rgb(255, 255, 255) Merriweather' === edit.b001 && 'rgb(0, 0, 255) rgb(255, 255, 0) Lora' === edit.b002, JSON.stringify( edit ) );
+		await p.evaluate( () => $e.run( 'panel/global/open' ) );
+		await p.waitForFunction( () => 'kit' === refraction.documents.getCurrent()?.config?.type && refraction.documents.getCurrent().container?.settings, null, { timeout: 60000 } );
+		await p.evaluate( () => $e.route( 'panel/global/theme-style-buttons' ) );
+		await sleep( 1200 );
+		const row = p.locator( '#refraction-panel .refraction-control-theme_buttons_default' );
+		check( 'buttons default', 'the switch is in Site Settings > Buttons, on', await row.locator( 'input[type="checkbox"]' ).isChecked() );
+		check( 'buttons default', 'no warning beside it sends people to another page for the same thing', 0 === await p.locator( '#refraction-panel .refraction-control-type-alert:visible' ).count() );
+		await p.screenshot( { path: join( SHOTS, 'buttons-default.png' ) } );
+		await row.locator( '.refraction-switch-handle' ).click();
+		await sleep( 700 );
+		const off2 = await inEditor();
+		check( 'buttons default', 'switched off, the preview changes at once (its own Accent)', off2.b001.startsWith( 'rgb(64, 80, 96)' ), off2.b001 );
+		await row.locator( '.refraction-switch-handle' ).click();
+		await sleep( 700 );
+		const on2 = await inEditor();
+		check( 'buttons default', 'and on again', on2.b001.startsWith( 'rgb(224, 0, 0) rgb(255, 255, 255)' ), on2.b001 );
 		await ctx.close();
 
 		check( 'console', 'no JavaScript errors', 0 === errors.length, errors.slice( 0, 5 ).join( ' | ' ) );

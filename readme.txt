@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.204.0-foundation.11
+Stable tag: 0.204.0-foundation.12
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,15 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.204.0-foundation.12 =
+* New sites start with darker Primary, Text and Accent colors that are easy to read on white, and with white text on them. Sites already built, or moved from Elementor, keep their colors.
+* Site Settings > Buttons: "Use as the default" makes every Button follow those settings, the same in Edit Mode and on the site, until it is given its own. The Link color then leaves Buttons alone. On for new sites, off for existing ones.
+* Site Settings > Buttons and Typography no longer show a warning that sent you to another page for what the switch beside it does.
+* Fixed: on Refraction > Settings, WordPress's footer covered a corner of Save Changes.
+* Settings > Images: "Make pictures lighter" makes WebP copies of the JPG and PNG pictures already in the library and shows them on your pages. The originals stay, and "Go back to the originals" undoes it.
+* The plugin is much smaller to download: scripts, icons and fonts that nothing used are no longer in it.
+* Libraries with known security warnings updated or no longer included.
 
 = 0.204.0-foundation.11 =
 * Fixed: searching records by a single word ("Smith", "Aileen") found nothing, because the word was read as a booking reference.
