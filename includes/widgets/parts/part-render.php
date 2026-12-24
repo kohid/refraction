@@ -76,4 +76,30 @@ class Part_Render {
 	public static function print( Widget_Base $host, string $source, string $prefix, array $settings = [], array $override = [], array $classes = [] ): void {
 		echo self::html( $host, $source, $prefix, $settings, $override, $classes ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built by the core widget's render().
 	}
+
+	/**
+	 * A Button part as a real <button>, for a widget's script (0.204.0): the Button widget draws a link with
+	 * role="button" when it has no link.
+	 *
+	 * @param string $html  The part's markup (html() or markup() with an empty link).
+	 * @param string $class More classes for the button.
+	 * @param array  $attrs More attributes (true: an attribute with no value).
+	 */
+	public static function as_button( string $html, string $class, array $attrs = [] ): string {
+		$attrs += [ 'type' => 'button' ];
+		$extra = '';
+
+		foreach ( $attrs as $name => $value ) {
+			$extra .= true === $value ? ' ' . esc_attr( $name ) : ' ' . esc_attr( $name ) . '="' . esc_attr( $value ) . '"';
+		}
+
+		$html = (string) preg_replace_callback( '/<a\s([^>]*)>/', static function ( $m ) use ( $class, $extra ) {
+			$tag = str_replace( ' role="button"', '', ' ' . $m[1] );
+			$tag = (string) preg_replace( '/ class="/', ' class="' . esc_attr( $class ) . ' ', $tag, 1 );
+
+			return '<button' . rtrim( $tag ) . $extra . '>';
+		}, $html, 1 );
+
+		return (string) preg_replace( '/<\/a>(?!.*<\/a>)/s', '</button>', $html, 1 );
+	}
 }

@@ -686,3 +686,18 @@ Things that went wrong once and how to get them right the first time. Read this 
 - The stand-in carries the element as base64, because `kses` over JSON breaks it. That skips the cleaning, so `unwrap()`
   cleans the unpacked element for people without `unfiltered_html`.
 - A class constant of an add-on (`Account::META`) needs `class_exists()` first, `isset()` does not save it.
+
+## User Profile widgets (0.204.0)
+
+- WordPress registers scripts under plain names (`user-profile`, `comment-reply`, `inline-edit-post`...). A module whose
+  name is one of them and enqueues `$this->get_name()` silently loads WordPress's file instead of its own, inline data
+  included. Prefix the handle (`refraction-user-profile`).
+- `container-type: inline-size` on a widget's box inside a column flex container left the widget four times too tall in
+  Chrome on a phone (the height of the text wrapped at width 0). Use `vw` clamps for one text size.
+- A core Button part starts with the site's global accent background, written with the control's specificity: a look
+  given in the widget's stylesheet never shows. `global_defaults => 'fonts'` leaves the global colors out.
+- WordPress's sign-in screen compares passwords with their quotes escaped (`wp_slash`), `wp_insert_user()` with what it
+  is given. Code that signs in or checks a password tries both.
+- Match a person's things by user id, never by email: Form Builder's registration does not confirm addresses.
+- Front-end handlers have no `wp.i18n`: put the words in a data attribute from PHP.
+- Do not run `ship.sh` while `build-scripts.mjs` runs: the zip lacks scripts and the editor never opens.

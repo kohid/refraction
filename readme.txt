@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.204.0-foundation.14
+Stable tag: 0.204.0-foundation.15
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,12 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.204.0-foundation.15 =
+* New: seven User Profile widgets for a "my account" page on any kind of site: Profile Header (with a photo people upload themselves), Profile Details, Profile Completion, My Activity, Account Menu, Security And Privacy, and Member Card with a barcode.
+* New: Profile Details starts from a list of fields for 14 kinds of business (salon, clinic, gym, restaurant, property, garage, school and more). People change their details on the same page. A field can be one only your team changes, on the person's screen under Users.
+* New: people can change their password, sign out other devices, and ask for a copy of their data or to have it erased. A new email address counts once its link is opened.
+* Fixed: a password with a quote mark, set on WordPress's own screens, did not work in the Login widget and in Form Builder's sign-in.
 
 = 0.204.0-foundation.14 =
 * New: Refraction > Add-ons. Turn Form Builder and Event Builder on or off for this site. What is off is not loaded; everything made with it is kept and comes back when it is turned on. Event Builder needs Form Builder, so they follow each other.

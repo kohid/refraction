@@ -45,3 +45,5 @@ The Record field widgets are documented in `records-dashboard.md`.
 `node scripts/check-dashboard-pages.mjs --site DIR --port N` (admin tabs and dialog, Settings > Reading, redirects,
 canvas and header-footer pages, Visitor Info, the panel per document type, every look of the Record fields on the site
 and in Edit Mode, phone 390 px).
+
+The widgets made for the User Profile page are in `docs/refraction/user-profile.md` (0.204.0).

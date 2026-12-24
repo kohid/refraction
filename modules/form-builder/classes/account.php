@@ -373,6 +373,11 @@ class Account {
 	public static function authenticate( string $login, string $password ) {
 		$user = '' !== $login && '' !== $password ? wp_authenticate( $login, $password ) : null;
 
+		// A password set on WordPress's own screens is kept with its quotes escaped.
+		if ( is_wp_error( $user ) && 'incorrect_password' === $user->get_error_code() && wp_slash( $password ) !== $password ) {
+			$user = wp_authenticate( $login, wp_slash( $password ) );
+		}
+
 		if ( ! $user || is_wp_error( $user ) ) {
 			set_transient( self::limit_key(), (int) get_transient( self::limit_key() ) + 1, 10 * MINUTE_IN_SECONDS );
 

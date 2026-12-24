@@ -195,7 +195,8 @@ abstract class Pro_Widget extends Widget_Base {
 	 * @param string $default_text The button's text to start with.
 	 * @param array  $args         `condition`, `label` (the sections' name, "Button"), `defaults` [ Button setting => value ],
 	 *                             `which`: 'content', 'style' or 'all' (call it twice to put each where it belongs),
-	 *                             `exclude`: Button settings left out (`text`, `link` when each item has its own).
+	 *                             `exclude`: Button settings left out (`text`, `link` when each item has its own),
+	 *                             `global_defaults`: see Part_Controls::add() (an outlined button starts with 'fonts').
 	 */
 	protected function button_part( string $prefix, string $default_text, array $args = [] ): void {
 		$label = $args['label'] ?? esc_html__( 'Button', 'refraction' );
@@ -217,6 +218,7 @@ abstract class Pro_Widget extends Widget_Base {
 			'defaults' => array_merge( [ 'text' => $default_text ], $args['defaults'] ?? [] ),
 			// Settings the widget gives each button itself (a slide's own text and link).
 			'exclude' => $args['exclude'] ?? [],
+			'global_defaults' => $args['global_defaults'] ?? true,
 		] );
 	}
 

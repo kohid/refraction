@@ -56,7 +56,7 @@ class Part_Controls {
 	 * @param array          $sections [ source section id => [ 'label' => ..., 'id' => target id (optional) ] ], in order.
 	 * @param array          $args     `condition` (for every section), `defaults` [ source id => value ], `labels`
 	 *                                 [ source id => label ], `exclude` [ source ids ], `global_defaults` (false: no
-	 *                                 global color or font to start with), `root` (0.186.0-ui.3: the core widget's
+	 *                                 global color or font to start with; 'fonts': no global color), `root` (0.186.0-ui.3: the core widget's
 	 *                                 root class, such as `refraction-heading-title`, when the host prints that element
 	 *                                 itself with the part's class on it and no wrapper: its selectors then aim at the
 	 *                                 element, see scope_selector()).
@@ -173,7 +173,7 @@ class Part_Controls {
 
 		// A part that has its own starting look (a table's toolbar buttons) leaves out the kit's global colors and
 		// fonts: a global value wins over the part's own settings until it is cleared.
-		if ( ! $args['global_defaults'] && isset( $control['global']['default'] ) ) {
+		if ( isset( $control['global']['default'] ) && ( ! $args['global_defaults'] || ( 'fonts' === $args['global_defaults'] && 'color' === ( $control['type'] ?? '' ) ) ) ) {
 			unset( $control['global']['default'] );
 
 			// Nothing left: no "global" at all, so the control type's own (active: the globe) applies. An empty array

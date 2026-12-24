@@ -742,6 +742,19 @@ Facts that apply to all widgets:
   - Set the style on the part's own class, not a shared one.
   - `Icon_Box_Style::controls()` is the shared icon box trait.
 
+### User Profile widgets `refraction-profile-*` — user-profile
+
+Seven widgets on one base, `Base\Profile_Widget` (signed-out line, accent and box, title, action buttons, Edit Mode), one
+stylesheet (`rf-pf`) and one front-end handler that keeps them in step: each saves by `Classes\Ajax` and the answer goes to
+all of them through the `refraction/user-profile/changed` event on the document.
+
+- Button parts: Header `btn` (its own link) and `lo` (log out); Details `eb`, `sb`, `cb`; Activity `btn`; Menu `si`;
+  Security `pb`, `ob`. Second-place ones are outlines (`rf-pf-quiet`, `global_defaults => 'fonts'`). Title: Heading part
+  `ttl`, with {name}, {first_name}, {greeting}, {email}.
+- Phones: one column, the Header stacks, Account Menu's list and row scroll in one line, its panel stays on the screen.
+- The rules on whose data is shown and what may be changed are in `docs/refraction/user-profile.md`: read them first.
+- Check: `scripts/check-user-profile.mjs`; preset `profile`.
+
 ### Not covered by a separate widget
 - **Card stack** (Image Box and old Images) lives in `modules/card-motion` with `docs/refraction/card-motion.md`. `scripts/check-card-motion.mjs` covers it.
 - The Slides widget's Timed cards layout shares the timed-slides engine (see Timed Slides).

@@ -181,6 +181,7 @@ class Modules_Manager {
 			'panel-categories',
 			'organic-fx',
 			'addons',
+			'user-profile',
 		];
 	}
 

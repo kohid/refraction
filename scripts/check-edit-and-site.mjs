@@ -413,6 +413,22 @@ const PRESETS = {
 			];
 		},
 	},
+	// 0.204.0: the User Profile widgets, two looks of those that have them.
+	profile: {
+		type: 'page',
+		elements: () => [
+			widget( 'refraction-profile-menu', {}, '.rf-pf-menu__button' ),
+			widget( 'refraction-profile-menu', { look: 'side' }, '.rf-pf-menu.is-side a', [], [ 'My profile', 'Log out' ] ),
+			widget( 'refraction-profile-header', {}, '.rf-pf-photo', [], [ 'Member since' ] ),
+			widget( 'refraction-profile-header', { layout: 'center' }, '.rf-pf-head.is-center' ),
+			widget( 'refraction-profile-completion', { look: 'ring', finished: 'keep' }, '.rf-pf-ring', [], [ 'Add a phone number' ] ),
+			widget( 'refraction-profile-details', { look: 'lines' }, '.rf-pf-fields.is-lines dt', [], [ 'First name', 'Edit' ] ),
+			widget( 'refraction-profile-details', { editing: 'open' }, '.rf-pf-form .rf-pf-input', [], [ 'Save changes' ] ),
+			widget( 'refraction-profile-activity', { look: 'cards' }, '.rf-pf-act, .rf-pf-empty', [], [ 'My activity' ] ),
+			widget( 'refraction-profile-security', {}, '.rf-pf-secret .rf-pf-input', [], [ 'Change password', 'Request my data' ] ),
+			widget( 'refraction-profile-card', {}, '.rf-pf-card__code', [], [ 'M-0' ] ),
+		],
+	},
 	// 0.199.0: Animated Button (its texts bound for in-place editing) beside the core Button.
 	buttons: {
 		type: 'page',

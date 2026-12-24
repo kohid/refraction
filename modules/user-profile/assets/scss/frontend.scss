@@ -1,0 +1,1102 @@
+//
+// User Profile (modules/user-profile): Profile Header, Profile Details, Profile Completion, My Activity, Account Menu,
+// Security And Privacy and Member Card. They take the site's own font and text color; the quiet text, lines and
+// backgrounds are mixed from it, so they fit a light and a dark page. The settings write the variables.
+//
+
+.rf-pf {
+	--rf-pf-accent: var(--e-global-color-primary, #2f5d62);
+	--rf-pf-soft: color-mix(in srgb, currentColor 72%, transparent);
+	--rf-pf-line: color-mix(in srgb, currentColor 16%, transparent);
+	--rf-pf-fill: color-mix(in srgb, currentColor 5%, transparent);
+	--rf-pf-track: color-mix(in srgb, currentColor 15%, transparent);
+	--rf-pf-good: #1b7a43;
+	--rf-pf-wait: #8f5b00;
+	--rf-pf-bad: #b3261e;
+	--rf-pf-row-gap: 20px;
+	--rf-pf-column-gap: 32px;
+	--rf-pf-columns: 2;
+	--rf-pf-photo: 88px;
+	--rf-pf-photo-radius: 50%;
+	--rf-pf-input-height: 46px;
+	--rf-pf-input-radius: 8px;
+	--rf-pf-input: transparent;
+	--rf-pf-input-line: color-mix(in srgb, currentColor 45%, transparent);
+
+	box-sizing: border-box;
+	text-align: start;
+
+	*,
+	*::before,
+	*::after {
+		box-sizing: inherit;
+	}
+
+	[hidden] {
+		display: none !important;
+	}
+
+	p,
+	ul,
+	dl,
+	dd,
+	dt,
+	h4 {
+		margin: 0;
+		padding: 0;
+	}
+
+	ul {
+		list-style: none;
+	}
+
+	a:not(.refraction-button) {
+		color: var(--rf-pf-accent);
+	}
+
+	// Theme button styles stay out of the widgets' own small buttons.
+	button:not(.refraction-button) {
+		min-height: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		letter-spacing: normal;
+		text-transform: none;
+		cursor: pointer;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--rf-pf-accent);
+		outline-offset: 2px;
+	}
+
+	&[aria-busy="true"] .refraction-button {
+		opacity: .6;
+		pointer-events: none;
+	}
+}
+
+// A script's button is a <button>: the browser's own bevel goes, and any border setting still counts.
+:where(.rf-pf-button) {
+	border: 0;
+}
+
+// The second-place buttons (edit, cancel, log out, the privacy requests): an outline in the text's color. Weaker than
+// the widget's own Button settings, stronger than the site's button style.
+.rf-pf .rf-pf-quiet .refraction-button {
+	border: 1px solid var(--rf-pf-input-line);
+	background: transparent;
+	box-shadow: none;
+	color: inherit;
+
+	&:hover,
+	&:focus {
+		border-color: currentColor;
+		background: var(--rf-pf-fill);
+		color: inherit;
+	}
+}
+
+.rf-pf-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.rf-pf-icon {
+	display: block;
+	width: 1.25em;
+	height: 1.25em;
+	flex: none;
+}
+
+.rf-pf-out,
+.rf-pf-empty {
+	color: inherit;
+}
+
+.rf-pf-empty {
+	display: grid;
+	justify-items: start;
+	gap: 16px;
+	padding-block: 8px;
+
+	p {
+		max-width: 52ch;
+		color: var(--rf-pf-soft);
+	}
+}
+
+.rf-pf-status {
+	margin-block-start: 12px !important;
+	font-weight: 600;
+	color: var(--rf-pf-good);
+
+	&.is-bad {
+		color: var(--rf-pf-bad);
+	}
+}
+
+.rf-pf-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	align-items: center;
+}
+
+.rf-pf .rf-pf-link {
+	padding: 6px 0;
+	color: var(--rf-pf-soft);
+	font-size: .9em;
+	text-decoration: underline;
+	text-underline-offset: .2em;
+}
+
+/* ---------- the photo ---------- */
+
+.rf-pf-photo {
+	position: relative;
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: var(--rf-pf-photo);
+	height: var(--rf-pf-photo);
+	overflow: hidden;
+	border-radius: var(--rf-pf-photo-radius);
+	background: var(--rf-pf-photo-back, color-mix(in srgb, var(--rf-pf-accent) 16%, transparent));
+	color: var(--rf-pf-photo-ink, inherit);
+	font-size: calc(var(--rf-pf-photo) * .36);
+	font-weight: 600;
+	line-height: 1;
+
+	img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		max-width: none;
+		object-fit: cover;
+		border-radius: 0;
+	}
+}
+
+.rf-pf-change {
+	position: relative;
+	flex: none;
+	width: max-content;
+}
+
+.rf-pf .rf-pf-change .rf-pf-change__button {
+	position: absolute;
+	inset-block-end: -6px;
+	inset-inline-end: -6px;
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border-radius: 50%;
+	color: #fff;
+
+	// The circle is smaller than what can be pressed.
+	&::before {
+		content: "";
+		position: absolute;
+		inset: 5px;
+		border-radius: 50%;
+		background: #26292e;
+		box-shadow: 0 0 0 2px #fff;
+	}
+
+	.rf-pf-icon {
+		position: relative;
+		width: 18px;
+		height: 18px;
+	}
+
+	&:hover::before {
+		background: #000;
+	}
+}
+
+/* ---------- Profile Header ---------- */
+
+.rf-pf-head {
+	display: flex;
+	align-items: center;
+	gap: 18px var(--rf-pf-gap, 24px);
+
+	&__text {
+		display: grid;
+		justify-items: start;
+		gap: 6px;
+		flex: 1 1 0;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	&.is-center {
+		flex-direction: column;
+		text-align: center;
+
+		.rf-pf-head__text {
+			justify-items: center;
+			flex: none;
+			width: 100%;
+		}
+
+		.rf-pf-lines,
+		.rf-pf-buttons {
+			justify-content: center;
+		}
+	}
+
+	&.is-cover {
+		align-items: flex-start;
+		padding-inline: 24px;
+
+		.rf-pf-change,
+		> .rf-pf-photo {
+			margin-block-start: calc(var(--rf-pf-photo) * -.45);
+		}
+
+		.rf-pf-photo {
+			outline: 4px solid var(--rf-pf-photo-ring, #fff);
+			// The tint would show the cover through it.
+			background-color: var(--rf-pf-photo-back, color-mix(in srgb, var(--rf-pf-accent) 16%, #fff));
+			color: var(--rf-pf-photo-ink, #26292e);
+		}
+
+		.rf-pf-head__text,
+		.rf-pf-buttons {
+			padding-block-start: 16px;
+		}
+	}
+}
+
+.rf-pf-cover {
+	height: var(--rf-pf-cover, 200px);
+	border-radius: var(--rf-pf-cover-radius, 14px);
+	background: var(--rf-pf-accent) center / cover no-repeat;
+}
+
+.rf-pf-lines {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 20px;
+	color: var(--rf-pf-soft);
+
+	li {
+		display: inline-flex;
+		align-items: center;
+		gap: .5em;
+		min-width: 0;
+	}
+
+	&__icon {
+		display: inline-flex;
+
+		svg {
+			width: 1em;
+			height: 1em;
+			fill: currentColor;
+		}
+	}
+}
+
+/* ---------- Profile Details ---------- */
+
+.rf-pf-top {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px 20px;
+	margin-block-end: 20px;
+}
+
+.rf-pf-fields {
+	display: grid;
+	grid-template-columns: repeat(var(--rf-pf-columns), minmax(0, 1fr));
+	gap: var(--rf-pf-row-gap) var(--rf-pf-column-gap);
+}
+
+.rf-pf-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+
+	&.is-wide {
+		grid-column: 1 / -1;
+	}
+}
+
+.rf-pf-label {
+	color: var(--rf-pf-soft);
+	font-size: .9em;
+	font-weight: 500;
+}
+
+.rf-pf-required {
+	font-weight: 400;
+}
+
+.rf-pf-value {
+	overflow-wrap: anywhere;
+}
+
+dd.rf-pf-value {
+	font-weight: 600;
+}
+
+.rf-pf-none,
+.rf-pf-wait {
+	color: var(--rf-pf-soft);
+	font-weight: 400;
+}
+
+.rf-pf-wait {
+	display: block;
+	font-size: .88em;
+}
+
+.rf-pf-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+
+	> span {
+		padding: 2px 10px;
+		border-radius: 6px;
+		background: color-mix(in srgb, var(--rf-pf-accent) 12%, transparent);
+		font-weight: 500;
+	}
+}
+
+.rf-pf-fields.is-lines {
+	row-gap: 0;
+
+	.rf-pf-field {
+		flex-flow: row wrap;
+		align-items: baseline;
+		gap: 2px 20px;
+		padding-block: calc(var(--rf-pf-row-gap) * .7);
+		border-block-end: 1px solid var(--rf-pf-line);
+	}
+
+	.rf-pf-label {
+		flex: 0 0 min(12em, 40%);
+	}
+
+	.rf-pf-value {
+		flex: 1 1 8em;
+		min-width: 0;
+	}
+}
+
+.rf-pf-fields.is-cards .rf-pf-field {
+	padding: 14px 16px;
+	border-radius: 10px;
+	background: var(--rf-pf-fill);
+}
+
+.rf-pf-form > .rf-pf-buttons {
+	margin-block-start: 24px;
+}
+
+.rf-pf-form .rf-pf-label {
+	color: inherit;
+}
+
+.rf-pf .rf-pf-input {
+	width: 100%;
+	min-height: var(--rf-pf-input-height);
+	margin: 0;
+	padding: 8px 14px;
+	border: 1px solid var(--rf-pf-input-line);
+	border-radius: var(--rf-pf-input-radius);
+	background-color: var(--rf-pf-input);
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	// Under 16 px an iPhone zooms the page in.
+	font-size: max(16px, 1em);
+
+	&:focus {
+		outline: 2px solid var(--rf-pf-accent);
+		outline-offset: 0;
+		border-color: var(--rf-pf-accent);
+	}
+
+	&[aria-invalid="true"] {
+		border-color: var(--rf-pf-bad);
+	}
+}
+
+.rf-pf textarea.rf-pf-input {
+	resize: vertical;
+}
+
+.rf-pf select.rf-pf-input option {
+	color: #1d1f23;
+	background: #fff;
+}
+
+.rf-pf-help {
+	color: var(--rf-pf-soft);
+	font-size: .88em;
+}
+
+.rf-pf-error {
+	color: var(--rf-pf-bad);
+	font-size: .92em;
+	font-weight: 600;
+}
+
+.rf-pf-choices {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 20px;
+}
+
+.rf-pf-choice {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+	cursor: pointer;
+
+	input {
+		width: 20px;
+		height: 20px;
+		margin: 0;
+		accent-color: var(--rf-pf-accent);
+	}
+}
+
+.rf-pf .rf-pf-switch {
+	appearance: none;
+	position: relative;
+	width: 48px;
+	height: 28px;
+	margin: 8px 0;
+	border: 1px solid var(--rf-pf-input-line);
+	border-radius: 999px;
+	background: var(--rf-pf-track);
+	cursor: pointer;
+	transition: background-color .15s;
+
+	&::before {
+		content: "";
+		position: absolute;
+		inset-block-start: 3px;
+		inset-inline-start: 3px;
+		width: 20px;
+		height: 20px;
+		margin: 0;
+		transform: none;
+		border-radius: 50%;
+		background: #fff;
+		box-shadow: 0 0 0 1px rgba(0, 0, 0, .35);
+		transition: inset-inline-start .15s;
+	}
+
+	&:checked {
+		border-color: var(--rf-pf-accent);
+		background: var(--rf-pf-accent);
+
+		&::before {
+			inset-inline-start: 23px;
+		}
+	}
+}
+
+/* ---------- Profile Completion ---------- */
+
+.rf-pf-complete {
+	display: grid;
+	gap: 20px;
+
+	&__head {
+		display: grid;
+		gap: 10px;
+	}
+
+	&.is-ring .rf-pf-complete__head {
+		grid-template-columns: auto minmax(0, 1fr);
+		column-gap: 20px;
+		align-items: center;
+
+		> .rf-pf-ring {
+			grid-area: 1 / 1 / span 2;
+		}
+
+		> :not(.rf-pf-ring) {
+			grid-column: 2;
+		}
+	}
+}
+
+.rf-pf-count {
+	color: var(--rf-pf-soft);
+	font-variant-numeric: tabular-nums;
+}
+
+.rf-pf-pieces {
+	display: flex;
+	gap: 6px;
+
+	span {
+		flex: 1;
+		height: var(--rf-pf-thick, 8px);
+		border-radius: 99px;
+		background: var(--rf-pf-track);
+		transition: background-color .3s;
+
+		&.is-done {
+			background: var(--rf-pf-accent);
+		}
+	}
+}
+
+.rf-pf-bar {
+	height: var(--rf-pf-thick, 8px);
+	overflow: hidden;
+	border-radius: 99px;
+	background: var(--rf-pf-track);
+
+	span {
+		display: block;
+		width: calc(var(--rf-pf-done) * 100%);
+		height: 100%;
+		border-radius: inherit;
+		background: var(--rf-pf-accent);
+	}
+}
+
+.rf-pf-ring {
+	width: 72px;
+	height: 72px;
+
+	circle {
+		fill: none;
+		stroke: var(--rf-pf-track);
+		stroke-width: var(--rf-pf-thick, 10px);
+		transform: rotate(-90deg);
+		transform-origin: 50% 50%;
+	}
+
+	.is-value {
+		stroke: var(--rf-pf-accent);
+		stroke-dasharray: calc(var(--rf-pf-done) * 100) 100;
+	}
+}
+
+.rf-pf-steps {
+	display: grid;
+
+	li {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		min-height: 44px;
+	}
+
+	&__mark {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 22px;
+		height: 22px;
+		border: 1.5px solid var(--rf-pf-input-line);
+		border-radius: 50%;
+
+		.rf-pf-icon {
+			width: 14px;
+			height: 14px;
+			stroke-width: 3;
+			opacity: 0;
+		}
+	}
+
+	li:not(.is-done) .rf-pf-steps__done {
+		display: none;
+	}
+
+	.is-done {
+		.rf-pf-steps__mark {
+			border-color: var(--rf-pf-accent);
+			background: var(--rf-pf-accent);
+			color: #fff;
+
+			.rf-pf-icon {
+				opacity: 1;
+			}
+		}
+
+		a {
+			color: var(--rf-pf-soft);
+			text-decoration: none;
+		}
+	}
+}
+
+/* ---------- My Activity ---------- */
+
+.rf-pf-act {
+	display: grid;
+
+	// The heading above, with the space the other widgets leave under theirs.
+	.rf-part--heading + & {
+		margin-block-start: 12px;
+	}
+
+	&__row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px 16px;
+		padding-block: calc(var(--rf-pf-row-gap) * .75);
+	}
+
+	&__icon {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 40px;
+		height: 40px;
+		border-radius: 10px;
+		background: color-mix(in srgb, var(--rf-pf-accent) 12%, transparent);
+	}
+
+	&__text {
+		display: grid;
+		gap: 2px;
+		flex: 1 1 11em;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	&__name {
+		font-weight: 600;
+	}
+
+	&__note {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 14px;
+		color: var(--rf-pf-soft);
+		font-size: .92em;
+	}
+
+	&__amount {
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+
+	&.is-lines .rf-pf-act__row {
+		border-block-end: 1px solid var(--rf-pf-line);
+	}
+
+	&.is-cards {
+		gap: 10px;
+
+		.rf-pf-act__row {
+			padding: 14px 16px;
+			border-radius: 12px;
+			background: var(--rf-pf-fill);
+		}
+	}
+}
+
+.rf-pf-badge {
+	--rf-pf-tone: currentColor;
+
+	padding: 3px 10px;
+	border: 1px solid color-mix(in srgb, var(--rf-pf-tone) 45%, transparent);
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--rf-pf-tone) 9%, #fff);
+	color: var(--rf-pf-tone);
+	font-size: .86em;
+	font-weight: 600;
+
+	&.is-plain {
+		background: none;
+	}
+
+	&.is-good {
+		--rf-pf-tone: var(--rf-pf-good);
+	}
+
+	&.is-wait {
+		--rf-pf-tone: var(--rf-pf-wait);
+	}
+
+	&.is-bad {
+		--rf-pf-tone: var(--rf-pf-bad);
+	}
+}
+
+/* ---------- Account Menu ---------- */
+
+.rf-pf--menu {
+	--rf-pf-photo: 36px;
+	--rf-pf-hover: color-mix(in srgb, var(--rf-pf-accent) 10%, transparent);
+	--rf-pf-align: start;
+
+	display: flex;
+	justify-content: var(--rf-pf-align);
+}
+
+.rf-pf-menu {
+	max-width: 100%;
+
+	&.is-side {
+		flex: 1;
+	}
+
+	&.is-out {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 18px;
+	}
+
+	&__register {
+		padding-block: 10px;
+	}
+
+	&__list a:not(.refraction-button) {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 44px;
+		padding: 8px 14px;
+		border-radius: 8px;
+		color: inherit;
+		text-decoration: none;
+
+		&:hover,
+		&:focus-visible,
+		&[aria-current] {
+			background: var(--rf-pf-hover);
+		}
+
+		&[aria-current] {
+			font-weight: 600;
+		}
+	}
+
+	&__icon svg {
+		display: block;
+		width: 1.1em;
+		height: 1.1em;
+		fill: currentColor;
+	}
+
+	&.is-side .rf-pf-menu__list {
+		display: grid;
+		gap: 2px;
+	}
+
+	&.is-row .rf-pf-menu__list {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px;
+	}
+
+	&.is-drop {
+		position: relative;
+
+		.rf-pf-menu__list {
+			position: absolute;
+			z-index: 99;
+			inset-block-start: calc(100% + 8px);
+			inset-inline-start: 0;
+			display: grid;
+			gap: 2px;
+			width: min(var(--rf-pf-panel-width, 240px), calc(100vw - 24px));
+			padding: 8px;
+			border: 1px solid var(--rf-pf-line);
+			border-radius: var(--rf-pf-panel-radius, 14px);
+			background: var(--rf-pf-panel, #fff);
+			box-shadow: 0 14px 34px -10px rgba(20, 24, 32, .28);
+			color: #1d1f23;
+			text-align: start;
+		}
+
+		.rf-pf-menu__out {
+			margin-block-start: 6px;
+			padding-block-start: 6px;
+			border-block-start: 1px solid rgba(29, 31, 35, .14);
+		}
+	}
+}
+
+.rf-pf .rf-pf-menu__button {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+	max-width: 100%;
+	padding: 4px 6px;
+	border-radius: 999px;
+	font-weight: 600;
+
+	> .rf-pf-icon {
+		width: 18px;
+		height: 18px;
+		transition: transform .15s;
+	}
+
+	&[aria-expanded="true"] > .rf-pf-icon {
+		transform: rotate(180deg);
+	}
+
+	&:hover {
+		background: var(--rf-pf-hover);
+	}
+}
+
+.rf-pf-menu__name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* ---------- Security And Privacy ---------- */
+
+.rf-pf-part {
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	gap: 14px 40px;
+	padding-block: calc(var(--rf-pf-row-gap) * 1.2);
+	border-block-end: 1px solid var(--rf-pf-line);
+
+	&:last-child {
+		border-block-end: 0;
+	}
+
+	&__title {
+		font-size: 1.06em;
+		font-weight: 600;
+		line-height: 1.4;
+	}
+
+	&__text {
+		max-width: 46ch;
+		color: var(--rf-pf-soft);
+	}
+}
+
+.rf-pf-form.is-password {
+	display: grid;
+	gap: 16px;
+
+	> .rf-pf-buttons {
+		margin: 0;
+	}
+
+	.rf-pf-status {
+		margin: 0 !important;
+	}
+}
+
+.rf-pf-secret {
+	position: relative;
+	display: block;
+
+	.rf-pf-input {
+		padding-inline-end: 76px;
+	}
+}
+
+.rf-pf .rf-pf-secret__show {
+	position: absolute;
+	inset-block: 1px;
+	inset-inline-end: 1px;
+	min-width: 64px;
+	padding: 0 14px;
+	border-radius: var(--rf-pf-input-radius);
+	font-size: .9em;
+	font-weight: 600;
+}
+
+/* ---------- Member Card ---------- */
+
+.rf-pf-card {
+	--rf-pf-photo: 56px;
+
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 16px;
+	width: 100%;
+	max-width: var(--rf-pf-card-width, 420px);
+	// A bank card's shape; a long name makes it taller.
+	min-height: min(calc(var(--rf-pf-card-width, 420px) / 1.586), 58vw);
+	overflow: hidden;
+	border-radius: var(--rf-pf-card-radius, 18px);
+	background: var(--rf-pf-accent);
+	color: #fff;
+
+	&__top {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 16px;
+		padding: 20px 22px 0;
+	}
+
+	&__logo {
+		width: auto;
+		height: var(--rf-pf-logo, 34px);
+		max-width: 60%;
+		object-fit: contain;
+		object-position: left center;
+	}
+
+	&__brand {
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+
+	&__plan {
+		flex: none;
+		max-width: 50%;
+		padding: 2px 10px;
+		border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+		border-radius: 6px;
+		font-size: .88em;
+		font-weight: 600;
+	}
+
+	&__who {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		padding-inline: 22px;
+
+		> div {
+			min-width: 0;
+		}
+
+		.rf-pf-photo {
+			background: var(--rf-pf-photo-back, color-mix(in srgb, currentColor 22%, transparent));
+		}
+	}
+
+	&__name {
+		font-size: clamp(1.25rem, 6vw, 1.75rem);
+		font-weight: 600;
+		line-height: 1.15;
+		overflow-wrap: anywhere;
+		text-wrap: balance;
+	}
+
+	&__since {
+		margin-block-start: 4px !important;
+		font-size: .9em;
+	}
+
+	// The strip the scanner reads: always white, set in the card so it keeps its edge on a white page.
+	&__foot {
+		display: grid;
+		gap: 2px;
+		margin: 0 12px 12px;
+		padding: 10px 12px 8px;
+		border-radius: max(4px, calc(var(--rf-pf-card-radius, 18px) - 8px));
+		background: #fff;
+		color: #16181c;
+		text-align: center;
+	}
+
+	&__code {
+		display: block;
+		width: 100%;
+		height: 52px;
+	}
+
+	&__number {
+		font-variant-numeric: tabular-nums;
+		letter-spacing: .12em;
+		overflow-wrap: anywhere;
+	}
+}
+
+/* ---------- phones ---------- */
+
+@media (max-width: 767px) {
+
+	.rf-pf {
+		--rf-pf-columns: 1;
+	}
+
+	.rf-pf-head {
+		flex-wrap: wrap;
+
+		&.is-row .rf-pf-buttons {
+			width: 100%;
+		}
+
+		&.is-cover {
+			padding-inline: 14px;
+
+			.rf-pf-head__text {
+				flex-basis: 100%;
+				padding-block-start: 4px;
+			}
+
+			.rf-pf-buttons {
+				padding-block-start: 0;
+			}
+		}
+	}
+
+	.rf-pf-part {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	// Two rows of the same width: details over the status.
+	.rf-pf-act__text {
+		flex-basis: calc(100% - 72px);
+	}
+
+	.rf-pf-act__icon ~ .rf-pf-act__amount,
+	.rf-pf-act__icon ~ .rf-pf-badge:not(.rf-pf-act__amount + .rf-pf-badge) {
+		margin-inline-start: 56px;
+	}
+
+	.rf-pf-menu.is-short .rf-pf-menu__name {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+
+	// One row that scrolls, so the page starts near the top.
+	.rf-pf-menu:is(.is-side, .is-row) .rf-pf-menu__list {
+		display: flex;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scrollbar-width: none;
+
+		a {
+			white-space: nowrap;
+		}
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.rf-pf * {
+		transition: none !important;
+	}
+}

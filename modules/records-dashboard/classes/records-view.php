@@ -163,21 +163,7 @@ class Records_View {
 			$html = (string) preg_replace( '/(<span class="refraction-button-content-wrapper">)/', '$1<span class="refraction-button-icon">' . str_replace( '$', '\\$', self::icon( $icon ) ) . '</span>', $html, 1 );
 		}
 
-		$extra = '';
-
-		foreach ( $attrs as $name => $value ) {
-			$extra .= true === $value ? ' ' . esc_attr( $name ) : ' ' . esc_attr( $name ) . '="' . esc_attr( $value ) . '"';
-		}
-
-		// The Button draws a link with role="button" when it has no link: a script's button is a <button>.
-		$html = (string) preg_replace_callback( '/<a\s([^>]*)>/', static function ( $m ) use ( $class, $extra ) {
-			$tag = str_replace( ' role="button"', '', ' ' . $m[1] );
-			$tag = (string) preg_replace( '/ class="/', ' class="' . esc_attr( $class ) . ' ', $tag, 1 );
-
-			return '<button type="button"' . rtrim( $tag ) . $extra . '>';
-		}, $html, 1 );
-
-		return (string) preg_replace( '/<\/a>(?!.*<\/a>)/s', '</button>', $html, 1 );
+		return Part_Render::as_button( $html, $class, $attrs );
 	}
 
 	/**

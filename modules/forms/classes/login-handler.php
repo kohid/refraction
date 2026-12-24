@@ -60,6 +60,11 @@ class Login_Handler {
 		$pass = isset( $_POST['rf_login_pass'] ) ? (string) wp_unslash( $_POST['rf_login_pass'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$user = wp_signon( [ 'user_login' => $login, 'user_password' => $pass, 'remember' => ! empty( $_POST['rf_login_remember'] ) ], is_ssl() );
 
+		// WordPress's own screens keep a password with its quotes escaped, this widget's registrations do not.
+		if ( is_wp_error( $user ) && 'incorrect_password' === $user->get_error_code() && wp_slash( $pass ) !== $pass ) {
+			$user = wp_signon( [ 'user_login' => $login, 'user_password' => wp_slash( $pass ), 'remember' => ! empty( $_POST['rf_login_remember'] ) ], is_ssl() );
+		}
+
 		if ( is_wp_error( $user ) ) {
 			self::$errors[ $element_id ] = (string) ( $widget['error_message'] ?? __( 'Invalid username or password.', 'refraction' ) );
 

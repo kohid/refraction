@@ -49,6 +49,10 @@ module.exports = function( $ ) {
 	this.elementsHandlers[ 'refraction-pin-board.default' ] = () => import( /* webpackChunkName: 'pin-board' */ 'refraction/modules/pin-board/assets/js/frontend/handlers/pin-board' );
 	this.elementsHandlers[ 'refraction-before-after.default' ] = () => import( /* webpackChunkName: 'before-after' */ 'refraction/modules/before-after/assets/js/frontend/handlers/before-after' );
 	this.elementsHandlers[ 'refraction-image-stack.default' ] = () => import( /* webpackChunkName: 'image-stack' */ 'refraction/modules/image-stack/assets/js/frontend/handlers/image-stack' );
+	// User Profile widgets (0.204.0): one handler for all of them, they follow each other's changes.
+	[ 'header', 'details', 'completion', 'menu', 'security', 'card' ].forEach( ( name ) => {
+		this.elementsHandlers[ 'refraction-profile-' + name + '.default' ] = () => import( /* webpackChunkName: 'user-profile' */ 'refraction/modules/user-profile/assets/js/frontend/handlers/user-profile' );
+	} );
 	// Blog Posts and Blog Archive: how the posts arrive, and the picture that follows the pointer.
 	[ 'blog-posts', 'blog-archive' ].forEach( ( name ) => {
 		this.elementsHandlers[ name + '.default' ] = () => import( /* webpackChunkName: 'blog' */ 'refraction/modules/loop-builder/assets/js/frontend/handlers/blog' );
