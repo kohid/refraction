@@ -120,7 +120,7 @@ async function main() {
 		// 0.102.0: the shared section is "Highlighted Text (All Parts)", followed by one "Highlighted Text: <part>" per part
 		// with words; those follow the shared one and are left out of the order compared here.
 		const parts = sections.filter( ( t ) => ! /^(Highlighted Text: |Deco Blob$|Grain$)/.test( t ) ).map( ( t ) => ( 'Highlighted Text (All Parts)' === t ? 'Highlighted Text' : t ) );
-		check( 'organised', 'Phone Showcase > Style has one section per part, in order: Highlighted Text, Pill, Heading, Description, Steps, Phone, Floating Cards, Buttons', 'Highlighted Text,Pill,Heading,Description,Steps,Phone,Floating Cards' === parts.slice( 0, 7 ).join() || 'Highlighted Text,Pill,Heading,Description,Steps,Phone,Floating Cards,Buttons' === parts.join(), sections.join() );
+		check( 'organised', 'Phone Showcase > Style has one section per part, in order: Highlighted Text, Pill, Heading, Description, Steps, Phone, Parts of the phone, Floating Cards, Buttons', 'Highlighted Text,Pill,Heading,Description,Steps,Phone,Parts of the phone,Floating Cards' === parts.slice( 0, 8 ).join() || 'Highlighted Text,Pill,Heading,Description,Steps,Phone,Parts of the phone,Floating Cards,Buttons' === parts.join(), sections.join() );
 
 		await openSection( 'section_style_steps' );
 		await a.waitForTimeout( 800 );
