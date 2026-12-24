@@ -213,7 +213,7 @@ try {
 	await open( page, 'admin.php?page=refraction' );
 	await page.click( '.rfws-new__button' );
 	await page.click( '.rfws-new__menu a:text-is("Header")' );
-	await page.waitForTimeout( 1500 );
+	await page.waitForFunction( () => 'header' === document.querySelector( '#refraction-new-template__form select' )?.value, null, { timeout: 15000 } ).catch( () => {} );
 	check( 'New > Header opens the template dialog on Header', 'header' === await page.evaluate( () => document.querySelector( '#refraction-new-template__form select' )?.value ), page.url() );
 
 	// ---------- Home
