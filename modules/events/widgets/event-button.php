@@ -5,6 +5,7 @@ use Refraction\Controls_Manager;
 use Refraction\Group_Control_Border;
 use Refraction\Group_Control_Box_Shadow;
 use Refraction\Group_Control_Typography;
+use Refraction\Modules\Events\Base\Booking_Style;
 use Refraction\Modules\Events\Module;
 use Refraction\Modules\Events\Tags\Event_Link;
 use Refraction\Plugin;
@@ -19,6 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * or an "add to calendar" link. It shows only when the event has that link (no payment link, no Pay button).
  */
 class Event_Button extends Widget_Base {
+
+	use Booking_Style;
 
 	public function get_name() {
 		return 'refraction-event-button';
@@ -123,6 +126,7 @@ class Event_Button extends Widget_Base {
 		] );
 		$this->add_group_control( Group_Control_Box_Shadow::get_type(), [ 'name' => 'shadow', 'selector' => $button ] );
 		$this->end_controls_section();
+		$this->register_booking_style( [ 'action' => [ 'book', 'payment' ] ] );
 	}
 
 	protected function render() {
@@ -132,14 +136,14 @@ class Event_Button extends Widget_Base {
 		$editing = Plugin::$instance->editor->is_edit_mode() || Plugin::$instance->preview->is_preview_mode();
 		// Book now is the booking form itself, with this widget's look on its button.
 		if ( 'book' === $action && $id && \Refraction\Modules\Events\Classes\Bookings::enabled( $id ) ) {
-			echo '<div class="rfe-btn-wrap" style="--ev:' . esc_attr( \Refraction\Modules\Events\Classes\Event_Data::card( $id )['color'] ) . '">' . \Refraction\Modules\Events\Classes\Bookings::form( $id, 'rfe-btn rfe-btn--book', trim( (string) ( $s['text'] ?? '' ) ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
+			echo '<div class="rfe-btn-wrap" style="--ev:' . esc_attr( \Refraction\Modules\Events\Classes\Event_Data::card( $id )['color'] ) . '">' . $this->booking_in_editor( \Refraction\Modules\Events\Classes\Bookings::form( $id, 'rfe-btn rfe-btn--book', trim( (string) ( $s['text'] ?? '' ) ) ), $s ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
 
 			return;
 		}
 
 		// Pay without a payment link: the form for paying the total amount, with this widget's look on its button.
 		if ( 'payment' === $action && $id && \Refraction\Modules\Events\Classes\Bookings::pays_online( $id ) ) {
-			echo '<div class="rfe-btn-wrap" style="--ev:' . esc_attr( \Refraction\Modules\Events\Classes\Event_Data::card( $id )['color'] ) . '">' . \Refraction\Modules\Events\Classes\Bookings::form( $id, 'rfe-btn rfe-btn--payment', trim( (string) ( $s['text'] ?? '' ) ), 'online' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
+			echo '<div class="rfe-btn-wrap" style="--ev:' . esc_attr( \Refraction\Modules\Events\Classes\Event_Data::card( $id )['color'] ) . '">' . $this->booking_in_editor( \Refraction\Modules\Events\Classes\Bookings::form( $id, 'rfe-btn rfe-btn--payment', trim( (string) ( $s['text'] ?? '' ) ), 'online' ), $s ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
 
 			return;
 		}

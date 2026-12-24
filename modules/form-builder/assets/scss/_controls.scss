@@ -63,6 +63,132 @@ $rfb-widths: (
 	display: block !important;
 }
 
+// Looks of a number with minus and plus (0.204.0). The classes repeated on the buttons outrank a theme's button style;
+// the widget's own settings outrank these.
+@mixin rfb-count-btn {
+	button.rfb-count-btn.rfb-count-btn.rfb-count-btn {
+		@content;
+	}
+}
+
+@mixin rfb-count-split {
+	--rfb-c-number: var(--rfb-c1) var(--rfb-c2) var(--rfb-c3) var(--rfb-c4);
+	gap: var(--rfb-step-gap, 6px);
+
+	// Room for three digits between wide gaps.
+	> .rfb-input {
+		padding-inline: 4px;
+	}
+
+	@include rfb-count-btn {
+		&:first-child,
+		&:last-child {
+			border-inline-width: 1px;
+			border-radius: var(--rfb-c-number);
+		}
+	}
+}
+
+// The number bare between its buttons; the ring while typing goes around the whole box.
+@mixin rfb-count-bare {
+	> .rfb-input {
+		border-color: var(--rfb-qty-border, transparent);
+		background: var(--rfb-qty-bg, transparent);
+		padding-inline: 4px;
+	}
+
+	> .rfb-input:focus,
+	> .rfb-input:focus-within {
+		border-color: transparent;
+		box-shadow: none;
+	}
+
+	&:has(input:focus) {
+		box-shadow: var(--rfb-focus-ring, 0 0 0 var(--rfb-focus-ring-width, 3px) var(--rfb-focus-ring-color, color-mix(in srgb, var(--rfb-focus) 22%, transparent)));
+	}
+}
+
+@mixin rfb-count-circles($size) {
+	align-items: center;
+
+	@include rfb-count-btn {
+		flex: 0 0 var(--rfb-step-w, $size);
+		align-self: center;
+		height: var(--rfb-step-w, $size);
+
+		&:first-child,
+		&:last-child {
+			border-inline-width: 1px;
+			border-radius: 50%;
+		}
+	}
+}
+
+@mixin rfb-count-round {
+	gap: var(--rfb-step-gap, 6px);
+	border-radius: 999px;
+
+	@include rfb-count-circles(42px);
+	@include rfb-count-bare;
+}
+
+@mixin rfb-count-pill {
+	gap: var(--rfb-step-gap, 0);
+	padding: 4px;
+	border: 1px solid var(--rfb-qty-border, var(--rfb-input-border));
+	border-radius: 999px;
+	background: var(--rfb-qty-bg, var(--rfb-input-bg));
+
+	@include rfb-count-circles(36px);
+	@include rfb-count-bare;
+
+	> .rfb-input {
+		min-height: 0;
+		background: transparent;
+	}
+
+	@include rfb-count-btn {
+		border-color: transparent;
+		background: var(--rfb-qty-btn-bg, var(--rfb-step-bg, var(--rfb-form-bg, #fff)));
+		box-shadow: 0 1px 3px rgba(24, 28, 50, 0.16);
+
+		&:hover {
+			background: var(--rfb-qty-btn-hover-bg, var(--rfb-step-hover-bg, var(--rfb-qty-btn-bg, var(--rfb-step-bg, var(--rfb-form-bg, #fff)))));
+		}
+	}
+}
+
+@mixin rfb-count-line {
+	gap: var(--rfb-step-gap, 0);
+	border-bottom: 2px solid var(--rfb-qty-border, color-mix(in srgb, var(--rfb-ink) 32%, transparent));
+
+	@include rfb-count-bare;
+
+	@include rfb-count-btn {
+		border-color: transparent;
+		background: var(--rfb-qty-btn-bg, var(--rfb-step-bg, transparent));
+
+		&:first-child,
+		&:last-child {
+			border-width: 0;
+			border-radius: 0;
+		}
+
+		&:hover {
+			background: var(--rfb-qty-btn-hover-bg, var(--rfb-step-hover-bg, var(--rfb-qty-btn-bg, var(--rfb-step-bg, transparent))));
+		}
+	}
+
+	> .rfb-input {
+		border-width: 0;
+	}
+
+	&:has(input:focus) {
+		border-bottom-color: var(--rfb-focus-border, var(--rfb-focus));
+		box-shadow: none;
+	}
+}
+
 @mixin rfb-controls {
 	// Defaults for every property the Style tab can change; a form's own style="" overrides them.
 	--rfb-card: #fff;
@@ -3724,7 +3850,12 @@ $rfb-widths: (
 		font-size: 14px;
 	}
 
+	// Its corners (Style > Input > Border radius, or a choice's Number field > Corners) go to the parts at its ends.
 	.rfb-count {
+		--rfb-c1: var(--rfb-ct-tl, var(--rfb-radius));
+		--rfb-c2: var(--rfb-ct-tr, var(--rfb-radius));
+		--rfb-c3: var(--rfb-ct-br, var(--rfb-radius));
+		--rfb-c4: var(--rfb-ct-bl, var(--rfb-radius));
 		display: flex;
 		align-items: stretch;
 		max-width: var(--rfb-count-max, 180px);
@@ -3732,7 +3863,7 @@ $rfb-widths: (
 
 		.rfb-input {
 			min-width: 0;
-			border-radius: 0;
+			border-radius: var(--rfb-c-number, 0) !important;
 			text-align: center;
 			appearance: textfield;
 
@@ -3757,10 +3888,12 @@ $rfb-widths: (
 
 		&:first-child {
 			border-inline-end-width: 0;
+			border-radius: var(--rfb-c1) 0 0 var(--rfb-c4);
 		}
 
 		&:last-child {
 			border-inline-start-width: 0;
+			border-radius: 0 var(--rfb-c2) var(--rfb-c3) 0;
 		}
 
 		&:hover {
@@ -3787,16 +3920,6 @@ $rfb-widths: (
 		line-height: 1;
 		cursor: pointer;
 		transition: background-color 0.15s, color 0.15s;
-
-		&:first-child {
-			border-right: 0;
-			border-radius: var(--rfb-radius) 0 0 var(--rfb-radius);
-		}
-
-		&:last-child {
-			border-left: 0;
-			border-radius: 0 var(--rfb-radius) var(--rfb-radius) 0;
-		}
 
 		&:hover {
 			background: var(--rfb-step-hover-bg, var(--rfb-step-bg, var(--rfb-input-bg)));
@@ -4242,9 +4365,10 @@ $rfb-widths: (
 	// ---- minus and plus: both at the right, or two small arrows (0.201.0)
 	.rfb-count--right,
 	.rfb-count--arrows {
+		--rfb-c-number: var(--rfb-c1) 0 0 var(--rfb-c4);
+
 		> .rfb-input.rfb-input {
 			flex: 1 1 auto;
-			border-radius: var(--rfb-radius) 0 0 var(--rfb-radius);
 			text-align: left;
 		}
 
@@ -4286,7 +4410,7 @@ $rfb-widths: (
 			min-height: 0;
 			border-inline-start-width: 0;
 			border-inline-end-width: 1px;
-			border-radius: 0 0 var(--rfb-radius) 0;
+			border-radius: 0 0 var(--rfb-c3) 0;
 			// The sign stays for screen readers' sake in the button's name; the arrow is drawn.
 			font-size: 0;
 
@@ -4300,7 +4424,7 @@ $rfb-widths: (
 			&:last-child {
 				grid-row: 1;
 				border-bottom-width: 0;
-				border-radius: 0 var(--rfb-radius) 0 0;
+				border-radius: 0 var(--rfb-c2) 0 0;
 
 				&::before {
 					border-top-width: 0;
@@ -4313,6 +4437,53 @@ $rfb-widths: (
 			grid-template-columns: minmax(0, 1fr) var(--rfb-step-w, 52px);
 			min-height: var(--rfb-step-h, 56px);
 		}
+	}
+
+	// Tiles in a column that may wrap (phones): the column would keep the height of one tile per row, leaving a gap under
+	// them, unless the field's width is set (0.204.0).
+	@container style(--flex-direction: column) {
+		.refraction-widget:has(.rfb-look-tiles) {
+			width: 100%;
+		}
+	}
+
+	// Room for its own padding and border (Style > Total).
+	.rfb-total-amount {
+		display: inline-block;
+	}
+
+	// ---- minus and plus on their own (0.204.0): separate, round, in a pill, over a line. The same looks for the number
+	// on a choice (Style > Number field).
+	.rfb-count--split {
+		@include rfb-count-split;
+	}
+
+	.rfb-qty-look-split .rfb-opt-qty.rfb-opt-qty {
+		@include rfb-count-split;
+	}
+
+	.rfb-count--round {
+		@include rfb-count-round;
+	}
+
+	.rfb-qty-look-round .rfb-opt-qty.rfb-opt-qty {
+		@include rfb-count-round;
+	}
+
+	.rfb-count--pill {
+		@include rfb-count-pill;
+	}
+
+	.rfb-qty-look-pill .rfb-opt-qty.rfb-opt-qty {
+		@include rfb-count-pill;
+	}
+
+	.rfb-count--line {
+		@include rfb-count-line;
+	}
+
+	.rfb-qty-look-line .rfb-opt-qty.rfb-opt-qty {
+		@include rfb-count-line;
 	}
 
 	// A field or element disabled by its rules (0.124.0): in view, greyed, not answerable.
@@ -4747,6 +4918,10 @@ $rfb-widths: (
 	.rfb-check .rfb-opt-qty {
 		--rfb-step-w: var(--rfb-qty-btn-w, 30px);
 		--rfb-step-sign: var(--rfb-qty-sign, 17px);
+		--rfb-c1: var(--rfb-qty-radius, var(--rfb-radius));
+		--rfb-c2: var(--rfb-c1);
+		--rfb-c3: var(--rfb-c1);
+		--rfb-c4: var(--rfb-c1);
 		display: flex;
 		align-self: stretch;
 		width: 100%;
@@ -4783,14 +4958,6 @@ $rfb-widths: (
 			border-color: var(--rfb-qty-border, var(--rfb-input-border));
 			background: var(--rfb-qty-btn-bg, var(--rfb-step-bg, var(--rfb-input-bg)));
 			color: var(--rfb-qty-btn-color, var(--rfb-step-color, var(--rfb-ink)));
-
-			&:first-child {
-				border-radius: var(--rfb-qty-radius, var(--rfb-radius)) 0 0 var(--rfb-qty-radius, var(--rfb-radius));
-			}
-
-			&:last-child {
-				border-radius: 0 var(--rfb-qty-radius, var(--rfb-radius)) var(--rfb-qty-radius, var(--rfb-radius)) 0;
-			}
 
 			&:hover {
 				background: var(--rfb-qty-btn-hover-bg, var(--rfb-qty-btn-bg, var(--rfb-step-hover-bg, var(--rfb-step-bg, var(--rfb-input-bg)))));

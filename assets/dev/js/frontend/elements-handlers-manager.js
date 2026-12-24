@@ -87,6 +87,8 @@ module.exports = function( $ ) {
 		this.elementsHandlers[ `refraction-record-${ type }.default` ] = () => import( /* webpackChunkName: 'record-field' */ 'refraction/modules/records-dashboard/assets/js/frontend/handlers/record-field' );
 	} );
 	this.elementsHandlers[ 'refraction-event-calendar.default' ] = () => import( /* webpackChunkName: 'event-calendar' */ 'refraction/modules/events/assets/js/frontend/handlers/event-calendar' );
+	this.elementsHandlers[ 'refraction-event-details.default' ] = () => import( /* webpackChunkName: 'event-booking' */ 'refraction/modules/events/assets/js/frontend/handlers/event-booking' );
+	this.elementsHandlers[ 'refraction-event-button.default' ] = () => import( /* webpackChunkName: 'event-booking' */ 'refraction/modules/events/assets/js/frontend/handlers/event-booking' );
 	this.elementsHandlers[ 'refraction-event-gallery.default' ] = () => import( /* webpackChunkName: 'event-gallery' */ 'refraction/modules/events/assets/js/frontend/handlers/event-gallery' );
 
 	// Pro widgets (Advanced category).

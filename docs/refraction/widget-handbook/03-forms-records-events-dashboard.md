@@ -165,7 +165,7 @@ I read the docs you listed, the readme changelog, the base classes and each modu
 | `rfb-field-address` | Address | text with a combobox of the owner's own addresses (list or .txt/.csv) | optional "Real addresses (OpenStreetMap)" (Photon, off by default, per field, owner-approved exception); City, State and Zip boxes become separate fields through `part_fields()`; "Only addresses from the list" is checked on submit |
 | `rfb-field-textarea` | Long text | multi-line | Grow while typing (`autogrow`), Tallest; 0.200.0: Lines tall (`text_rows`), Fewest / Most characters, Show the count |
 | `rfb-field-name` | Name | prefix, first, middle, last | `parts`; Icons for first and last box; per-part widths per device |
-| `rfb-field-number` | Number | number | limits, minus/plus stepper (boxed look), words beside the number, price for each or a price table; Price counted by Total and Itemization; 0.201.0 Layout: box, buttons, slider; jump; minus/plus also right or arrows (`Schema::LOOKS`, `initPick`), label and box position |
+| `rfb-field-number` | Number | number | limits, minus/plus stepper (boxed look), words beside the number, price for each or a price table; Price counted by Total and Itemization; 0.201.0 Layout: box, buttons, slider; jump; minus/plus also right or arrows (`Schema::LOOKS`, `initPick`), label and box position ; 0.204.0 looks separate, round, pill, line; Input > Border radius rounds the whole box; buttons and the box around them fully styled (form-builder.md, "Number: looks and styling") |
 | `rfb-field-currency` | Amount | money box | currency symbol beside box (opt-in), per-field currency, limits, price period (`per`); live thousands and decimals |
 | `rfb-field-email` | Email | email | Icon in the box |
 | `rfb-field-phone` | Phone | phone | `phone_format` national or international, `phone_pattern` (`#` = digit); without a pattern the script refuses what the server refuses (0.200.0) |
@@ -202,8 +202,8 @@ I read the docs you listed, the readme changelog, the base classes and each modu
 |---|---|---|---|
 | `refraction-event-calendar` | Event Calendar | list, month and day views, search, month picker, preview card with Add to calendar | REST calendar route; categories and types filter; per-day count; style colors |
 | `refraction-events-list` | Events List | next or past events as cards or rows | count, categories, types, "The archive being shown" |
-| `refraction-event-details` | Event Details | date, time, venue (map link), price, organizer, tickets, Add to calendar `<details>`, pay, "N left" | on an event page it shows that event, else the one picked; Book now form (`Bookings`) |
-| `refraction-event-button` | Event Button | tickets, payment, map, event page, add-to-calendar button | shows only when the event has that link; text from the form |
+| `refraction-event-details` | Event Details | date, time, venue (map link), price, organizer, tickets, Add to calendar `<details>`, pay, "N left" | on an event page it shows that event, else the one picked; Book now form (`Bookings`) ; Style > Booking form (4 sections, `Base\Booking_Style`) and minus/plus for Tickets, 0.204.0 |
+| `refraction-event-button` | Event Button | tickets, payment, map, event page, add-to-calendar button | shows only when the event has that link; text from the form ; Style > Booking form as Event Details, 0.204.0 |
 | `refraction-event-gallery` | Event Gallery | grid or main picture with thumbnails, lightbox | `render_type=template`; falls back to the featured image |
 | `rfb-field-event-title` | Event name | event title (Text) | key `event_title`, always required |
 | `rfb-field-event-start` | Start date and time | Datetime | key `event_start`, always required; makes the form an event type |
@@ -213,8 +213,8 @@ I read the docs you listed, the readme changelog, the base classes and each modu
 | `rfb-field-event-venue` | Venue | Text | |
 | `rfb-field-event-address` | Address | Textarea | |
 | `rfb-field-event-price` | Price | Text | |
-| `rfb-field-event-ticket-limit` | Ticket limit | Number | |
-| `rfb-field-event-tickets-per-person` | Tickets per person | Number | |
+| `rfb-field-event-ticket-limit` | Ticket limit | Number | inherits every look and style of Number (0.204.0) |
+| `rfb-field-event-tickets-per-person` | Tickets per person | Number | inherits every look and style of Number (0.204.0) |
 | `rfb-field-event-total-amount` | Total amount | Amount | uses the form's currency; Payment = this total |
 | `rfb-field-event-organizer` | Organizer | Text | |
 | `rfb-field-event-image` | Event image | File | copied into the media library as the featured image |

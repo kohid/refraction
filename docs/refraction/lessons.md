@@ -708,3 +708,8 @@ Things that went wrong once and how to get them right the first time. Read this 
 - A bar that has to stay on the screen goes in the top layer (`popover="manual"`): `position: fixed` alone is held by any
   container with a transform, a filter or a scrolling effect.
 - Do not run `ship.sh` while `build-scripts.mjs` runs: the zip lacks scripts and the editor never opens.
+- Styling gaps are measured, not guessed: `scripts/audit-widget-styling.mjs` lists the parts no setting reaches (corners, border, background, color, font). Fill one by adding a line to `modules/part-styles/classes/parts.php` (settings `rfs_<part>_<what>` from `Part_Style`), then `scripts/check-part-styles.mjs` sets every listed setting and reads the result in the browser, at rest, on hover and in Edit Mode. A setting that is only registered can still lose to the widget's own CSS: repeat the part's class in the selector.
+- A box made of joined pieces (minus, number, plus) needs its corners as variables handed to the pieces at its ends; `border-radius` on the input alone rounds the middle.
+- A pop-up a library adds to `<body>` (flatpickr) is outside `{{WRAPPER}}`, so no setting reaches it. Open it in a holder at the end of the page with the page's and the element's classes and `display: contents` (`pickerHolder()` in the form's script).
+- `getComputedStyle` works on hidden parts, so a check can read menus and pop-ups without opening them; hover is read with CDP `CSS.forcePseudoState`. Widget classes drop `refraction-` from the name (`refraction-widget-timeline`): select by `data-widget_type`.
+- A grid with `repeat(auto-fill, minmax(px, 1fr))` in a wrapping flex column (containers on phones) keeps the height of one item per row; give the flex item `width: 100%`.

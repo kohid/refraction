@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.204.0-foundation.16
+Stable tag: 0.204.0-foundation.17
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,15 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.204.0-foundation.17 =
+* New: the Number field has four more looks for its minus and plus buttons (separate, round, rounded pill, line under the number). The buttons have their own border radius, border, shadow and space, and so does the box around them. The same goes for the number on a choice and for an event's Ticket limit and Tickets per person.
+* New: an event's booking form can be styled in Event Details and Event Button: the form, its labels, boxes, notes and send button, and minus and plus for the number of tickets in five looks.
+* New: styling for the parts of over 70 widgets that had none: corners, borders, colors and fonts of arrows, dots, badges, calendars, table bars, buttons and more. Nothing changes on a page until you set it.
+* Fixed: Border radius on a Number field with minus and plus rounded only the middle; it now rounds the whole box.
+* Fixed: a theme's button style could square off the corners of minus and plus.
+* Fixed: a calendar that opens from its box could not be styled.
+* Fixed: tiles in a form left an empty gap under them on phones.
 
 = 0.204.0-foundation.16 =
 * New: 24 User Details widgets, one for each piece of a person's information, to design a profile page (or any page) your own way: Photo, Cover, Name, First Name, Last Name, Username, Email, Phone, Address, City, State, Zip Code, Website, About Me, Birthday, Company, Job Title, Member Since, Role, Member Number, Activity Count, any field of your own, Edit Profile Button and Log Out Button.

@@ -4,6 +4,7 @@ namespace Refraction\Modules\Events\Widgets;
 use Refraction\Controls_Manager;
 use Refraction\Group_Control_Border;
 use Refraction\Group_Control_Typography;
+use Refraction\Modules\Events\Base\Booking_Style;
 use Refraction\Modules\Events\Classes\Event_Data;
 use Refraction\Modules\Events\Module;
 use Refraction\Widget_Base;
@@ -18,6 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * shows the event you pick.
  */
 class Event_Details extends Widget_Base {
+
+	use Booking_Style;
 
 	const ROWS = [ 'date', 'time', 'venue', 'price', 'places', 'total', 'organizer' ];
 
@@ -241,6 +244,7 @@ class Event_Details extends Widget_Base {
 		] );
 
 		$this->end_controls_section();
+		$this->register_booking_style();
 	}
 
 	private static function icon( string $name ): string {

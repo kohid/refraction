@@ -5,6 +5,7 @@ use Refraction\Controls_Manager;
 use Refraction\Group_Control_Border;
 use Refraction\Group_Control_Box_Shadow;
 use Refraction\Group_Control_Typography;
+use Refraction\Includes\Widgets\Parts\Part_Style;
 use Refraction\Modules\FormBuilder\Classes\Answer_Text;
 use Refraction\Modules\FormBuilder\Classes\Conditions;
 use Refraction\Modules\FormBuilder\Classes\Countries;
@@ -501,8 +502,12 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 					'boxed' => esc_html__( 'Grey buttons, full width', 'refraction' ),
 					'right' => esc_html__( 'Both at the right', 'refraction' ),
 					'arrows' => esc_html__( 'Small arrows at the right', 'refraction' ),
+					'split' => esc_html__( 'Separate buttons', 'refraction' ),
+					'round' => esc_html__( 'Round buttons', 'refraction' ),
+					'pill' => esc_html__( 'Rounded pill', 'refraction' ),
+					'line' => esc_html__( 'Line under the number', 'refraction' ),
 				],
-				'description' => esc_html__( 'Style > Minus and plus buttons changes the colors and sizes.', 'refraction' ),
+				'description' => esc_html__( 'Style > Input rounds the box; Style > Minus and plus buttons changes the buttons and the box around them.', 'refraction' ),
 				'condition' => [ 'field_look' => '', 'stepper' => 'yes' ],
 			] );
 			$this->add_control( 'number_jump', [
@@ -1316,6 +1321,17 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 				'selectors' => [ '{{WRAPPER}}' => '--rfb-count-max: {{SIZE}}{{UNIT}};' ],
 			] );
 			$this->add_responsive_control( 'step_sign', [ 'label' => esc_html__( 'Sign size', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 10, 'max' => 40 ] ], 'selectors' => [ '{{WRAPPER}}' => '--rfb-step-sign: {{SIZE}}px;' ] ] );
+			$this->add_responsive_control( 'step_gap', [
+				'label' => esc_html__( 'Space to the number', 'refraction' ),
+				'type' => Controls_Manager::SLIDER,
+				'range' => [ 'px' => [ 'min' => 0, 'max' => 60 ] ],
+				'selectors' => [ '{{WRAPPER}}' => '--rfb-step-gap: {{SIZE}}px;' ],
+				'condition' => [ 'stepper_look' => [ 'split', 'round', 'pill', 'line' ] ],
+			] );
+			// Corners, border and shadow of the buttons, then the box around them and the number (0.204.0).
+			$minus_plus = '{{WRAPPER}} button.rfb-count-btn.rfb-count-btn.rfb-count-btn';
+			Part_Style::add( $this, 'step', $minus_plus, [ 'border', 'corners', 'shadow' ], [ 'hover' => true ] );
+			Part_Style::add( $this, 'count', '{{WRAPPER}} .rfb-count.rfb-count', [ 'background', 'border', 'corners', 'shadow', 'padding' ], [ 'heading' => esc_html__( 'Box around them', 'refraction' ) ] );
 			$this->end_controls_section();
 		}
 
@@ -1350,6 +1366,26 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 		] );
 
 		$this->add_control( 'qty_btn_heading', [ 'label' => esc_html__( 'Minus and plus buttons', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
+		$this->add_control( 'qty_look', [
+			'label' => esc_html__( 'Buttons look', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'In the box', 'refraction' ),
+				'split' => esc_html__( 'Separate buttons', 'refraction' ),
+				'round' => esc_html__( 'Round buttons', 'refraction' ),
+				'pill' => esc_html__( 'Rounded pill', 'refraction' ),
+				'line' => esc_html__( 'Line under the number', 'refraction' ),
+			],
+			'prefix_class' => 'rfb-qty-look-',
+		] );
+		$this->add_responsive_control( 'qty_gap', [
+			'label' => esc_html__( 'Space to the number', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 40 ] ],
+			'selectors' => $var( '--rfb-step-gap', '{{SIZE}}px' ),
+			'condition' => [ 'qty_look!' => '' ],
+		] );
 		$this->start_controls_tabs( 'qty_btn_tabs' );
 		$this->start_controls_tab( 'qty_btn_normal', [ 'label' => esc_html__( 'Normal', 'refraction' ) ] );
 		$this->add_control( 'qty_btn_bg', [ 'label' => esc_html__( 'Background color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => $var( '--rfb-qty-btn-bg' ) ] );
@@ -1364,6 +1400,8 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 		// Button height (0.159.0): shorter than the number box, the buttons sit in its middle. Empty: as high as the box.
 		$this->add_responsive_control( 'qty_btn_height', [ 'label' => esc_html__( 'Button height', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 16, 'max' => 72 ] ], 'selectors' => [ '{{WRAPPER}}' => '--rfb-qty-btn-h: {{SIZE}}px; --rfb-qty-btn-align: center;' ] ] );
 		$this->add_responsive_control( 'qty_sign_size', [ 'label' => esc_html__( 'Sign size', 'refraction' ), 'type' => Controls_Manager::SLIDER, 'range' => [ 'px' => [ 'min' => 10, 'max' => 40 ] ], 'selectors' => $var( '--rfb-qty-sign', '{{SIZE}}px' ) ] );
+
+		Part_Style::add( $this, 'qty_btn', '{{WRAPPER}} .rfb-opt-qty.rfb-opt-qty.rfb-opt-qty button.rfb-count-btn.rfb-count-btn.rfb-count-btn', [ 'border', 'corners', 'shadow' ] );
 
 		$this->add_control( 'qty_box_heading', [ 'label' => esc_html__( 'Number box', 'refraction' ), 'type' => Controls_Manager::HEADING, 'separator' => 'before', 'classes' => 'rf-panel-category' ] );
 		$this->add_control( 'qty_bg', [ 'label' => esc_html__( 'Background color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => $var( '--rfb-qty-bg' ) ] );
@@ -1721,7 +1759,8 @@ abstract class Field_Widget extends Widget_Base implements Form_Field {
 			'label' => esc_html__( 'Border radius', 'refraction' ),
 			'type' => Controls_Manager::DIMENSIONS,
 			'size_units' => [ 'px', '%' ],
-			'selectors' => [ $input => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ],
+			// With minus and plus the box is three parts: its corners go to the ones at its ends (0.204.0).
+			'selectors' => [ $input => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ] + ( $this->has( 'stepper' ) ? [ '{{WRAPPER}}' => '--rfb-ct-tl: {{TOP}}{{UNIT}}; --rfb-ct-tr: {{RIGHT}}{{UNIT}}; --rfb-ct-br: {{BOTTOM}}{{UNIT}}; --rfb-ct-bl: {{LEFT}}{{UNIT}};' ] : [] ),
 		] );
 
 		$this->start_controls_tabs( 'input_states' );

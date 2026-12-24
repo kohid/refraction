@@ -105,10 +105,11 @@
 .rf-cal-search{display:flex;align-items:center;gap:10px;flex:1 1 260px;min-width:220px;position:relative}
 .rf-cal-search-ic{position:absolute;left:16px;color:var(--rf-cal-muted);display:inline-flex;pointer-events:none;transition:color .2s}
 .rf-cal-search-ic svg{width:18px;height:18px}
-.rf-cal-q{flex:1;height:46px;padding:0 16px 0 44px;border:1px solid transparent;border-radius:999px;font-size:14px;background:var(--rf-cal-surface);transition:border-color .2s,background .2s,box-shadow .2s}
+.rf-cal-q{flex:1;min-width:0;height:46px;padding:0 16px 0 44px;border:1px solid transparent;border-radius:999px;font-size:14px;background:var(--rf-cal-surface);transition:border-color .2s,background .2s,box-shadow .2s}
 .rf-cal-q:focus{outline:none;border-color:var(--rf-cal-primary);background:var(--rf-cal-cell);box-shadow:0 0 0 4px var(--rf-cal-primary-light)}
 .rf-cal-search:focus-within .rf-cal-search-ic{color:var(--rf-cal-primary)}
-.rf-cal-find{height:46px;white-space:nowrap;border-radius:999px!important}
+.rf-cal-find{height:46px;white-space:nowrap}
+button.rf-cal-find.rf-cal-find{border-radius:999px}
 /* Segmented toggle-button group (pill track + white active pill). */
 .rf-cal-views{display:inline-flex;gap:3px;background:var(--rf-cal-surface);border-radius:999px;padding:4px}
 .rf-cal-view{border:none;background:none;font-size:13px;font-weight:700;color:var(--rf-cal-soft);padding:8px 18px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
@@ -821,6 +822,141 @@
 		border: 1px solid #dfe3ea;
 		border-radius: 8px;
 		font-size: 14px;
+	}
+}
+
+// Minus and plus beside Tickets (Style > Booking form: number of tickets): none, or one of five looks.
+.rfe-book__count {
+	--rfe-count-w: 40px;
+	display: flex;
+	align-items: stretch;
+}
+
+.rfe-book__form button.rfe-book__step {
+	display: none;
+	flex: 0 0 var(--rfe-count-w);
+	align-items: center;
+	justify-content: center;
+	min-width: 0;
+	padding: 0;
+	border: 1px solid #dfe3ea;
+	border-radius: 8px;
+	color: inherit;
+	background: #f6f8fb;
+	font-size: 18px;
+	line-height: 1;
+	cursor: pointer;
+
+	&:hover {
+		background: #e9edf3;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--rf-ed-primary, var(--ev, #2b6344));
+		outline-offset: 2px;
+	}
+}
+
+[class*="rfe-tickets-"] {
+	.rfe-book__form button.rfe-book__step {
+		display: flex;
+	}
+
+	.rfe-book__count {
+		max-width: 180px;
+
+		input {
+			flex: 1 1 auto;
+			min-width: 0;
+			text-align: center;
+			appearance: textfield;
+
+			&::-webkit-outer-spin-button,
+			&::-webkit-inner-spin-button {
+				margin: 0;
+				appearance: none;
+			}
+		}
+	}
+}
+
+.rfe-tickets-joined .rfe-book__form {
+	.rfe-book__step:first-child {
+		border-inline-end: 0;
+		border-start-end-radius: 0;
+		border-end-end-radius: 0;
+	}
+
+	.rfe-book__step:last-child {
+		border-inline-start: 0;
+		border-start-start-radius: 0;
+		border-end-start-radius: 0;
+	}
+
+	.rfe-book__count.rfe-book__count.rfe-book__count.rfe-book__count input {
+		border-radius: 0;
+	}
+}
+
+.rfe-tickets-split .rfe-book__count {
+	gap: 6px;
+}
+
+.rfe-tickets-round,
+.rfe-tickets-pill,
+.rfe-tickets-line {
+	// The number is bare here: the form's boxes keep their background and border, the box around it has its own.
+	.rfe-book__count input {
+		border-color: transparent !important;
+		background: transparent !important;
+	}
+}
+
+.rfe-tickets-round,
+.rfe-tickets-pill {
+	.rfe-book__count {
+		align-items: center;
+	}
+
+	.rfe-book__form button.rfe-book__step {
+		height: var(--rfe-count-w);
+		border-radius: 50%;
+	}
+}
+
+.rfe-tickets-round .rfe-book__count {
+	gap: 6px;
+}
+
+.rfe-tickets-pill {
+	.rfe-book__count {
+		--rfe-count-w: 36px;
+		padding: 4px;
+		border: 1px solid #dfe3ea;
+		border-radius: 999px;
+		background: #f6f8fb;
+
+		input {
+			padding-block: 6px;
+		}
+	}
+
+	.rfe-book__form button.rfe-book__step {
+		border-color: transparent;
+		background: #fff;
+		box-shadow: 0 1px 3px rgba(24, 28, 50, .18);
+	}
+}
+
+.rfe-tickets-line {
+	.rfe-book__count {
+		border-bottom: 2px solid #aab1c0;
+	}
+
+	.rfe-book__form button.rfe-book__step {
+		border-width: 0;
+		border-radius: 0;
+		background: transparent;
 	}
 }
 

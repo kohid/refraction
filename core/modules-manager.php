@@ -182,6 +182,7 @@ class Modules_Manager {
 			'organic-fx',
 			'addons',
 			'user-profile',
+			'part-styles',
 		];
 	}
 

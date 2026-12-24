@@ -596,3 +596,7 @@ the space between; Style > Buttons (Days) and Style > Slider.
   three lists after it and answers with `input` + `change`; without the script the native box works.
 - The server refuses a country that is not offered (`Schema::countries()`); times, limits and closed days as before.
 - `scripts/check-form-layouts.mjs` checks all of it, on the site, on a phone and in Edit Mode.
+
+## Number: looks and styling (0.204.0)
+
+"Minus and plus look": in the box, boxed, at the right, arrows, separate, round, pill, line. Style > Input > Border radius rounds the whole box (its corners go to the buttons at its ends through `--rfb-ct-tl/tr/br/bl`); Style > Minus and plus buttons has the buttons' own corners, border, shadow, space and hover border, and the box around them. The number on a choice has the same looks (`qty_look`). Ticket limit and Tickets per person are the same field. The event's booking form (Event Details, Event Button) gets its settings from `Events\Base\Booking_Style`; its minus and plus are always in the markup and hidden until "Minus and plus buttons" is chosen. Date, Date and time and Time have Style > Calendar / Clock. Check: `scripts/check-number-style.mjs`.

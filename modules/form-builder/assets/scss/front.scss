@@ -96,6 +96,11 @@
 // ---- the form's calendar and clock (0.95.0): flatpickr's own layout, restyled from scratch in the forms' admin look (a
 // white card, soft corners, bold month and time, rounded days; the form's main color for the picked day). The calendar
 // opens on <body>, outside the form, so these rules are not inside .rfb-front; the script copies the form's colors onto it.
+// Around a calendar at the end of the page: only its classes count, it has no box of its own.
+.rfb-fp-holder.rfb-fp-holder {
+	display: contents;
+}
+
 .flatpickr-calendar.rfb-fp {
 	--rfb-fp-day: 36px;
 	width: 315px;

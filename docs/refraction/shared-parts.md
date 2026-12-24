@@ -53,3 +53,7 @@ Records Table (`tbtn`, `xbtn`) the same.
   setting such as Icon Position (condition `text!` => '') would never apply.
 - `global_defaults` false removes only the kit default: an empty `global` array would reach the editor as `[]` and
   replace the color control's own `{ active: true }`, taking the globe away.
+
+## Small parts: `Part_Style` (0.204.0)
+
+Arrows, dots, badges, rows and calendars are no core widget, so `Part_Controls` does not fit them. `Includes\Widgets\Parts\Part_Style::add( $widget, $prefix, $selector, $what, $options )` gives them the same settings everywhere: font, color, background, border, corners, shadow, padding, with Hover colors on request. New widgets use it directly. For the parts existing widgets lacked, `modules/part-styles/classes/parts.php` is the one list (widget, Style section, part, what is missing); the module adds them to that section. Checks: `scripts/audit-widget-styling.mjs` (what is missing) and `scripts/check-part-styles.mjs` (what is listed works).

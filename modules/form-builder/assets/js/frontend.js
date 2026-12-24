@@ -4772,6 +4772,7 @@
 				const styles = view.getComputedStyle( input );
 
 				box.classList.add( 'rfb-fp' );
+				box.rfbInput = input;
 				box.style.setProperty( '--rfb-fp-months', months );
 				box.style.setProperty( '--rfb-fp-room', room + 'px' );
 
@@ -4821,7 +4822,46 @@
 			},
 		};
 
+		if ( ! config.inline ) {
+			config.appendTo = pickerHolder( input );
+		}
+
 		view.flatpickr( input, config );
+	}
+
+	/**
+	 * Where a field's calendar opens (0.204.0): at the end of the page, inside a holder with the classes of the field's
+	 * widget and page, so the widget's settings for the calendar (Style > Calendar, Custom CSS) reach it there too.
+	 *
+	 * @param {HTMLElement} input The date or time box.
+	 * @return {HTMLElement} The holder, or the page itself for a field outside a widget.
+	 */
+	function pickerHolder( input ) {
+		const doc = input.ownerDocument;
+		const widget = input.closest( '.refraction-element' );
+		const page = widget && widget.closest( '.refraction' );
+		const id = widget && Array.from( widget.classList ).find( ( name ) => /^refraction-element-(?!edit)[\da-z]+$/.test( name ) );
+
+		if ( ! page || ! id ) {
+			return doc.body;
+		}
+
+		const pageClass = Array.from( page.classList ).find( ( name ) => /^refraction-\d+$/.test( name ) ) || '';
+		const key = `${ pageClass } ${ id }`;
+		let holder = Array.from( doc.querySelectorAll( 'body > .rfb-fp-holder' ) ).find( ( one ) => one.dataset.rfbFor === key );
+
+		if ( ! holder ) {
+			holder = doc.createElement( 'div' );
+			holder.className = `rfb-fp-holder refraction ${ pageClass }`.trim();
+			holder.dataset.rfbFor = key;
+			holder.innerHTML = `<div class="rfb-fp-holder refraction-element ${ id }"></div>`;
+			doc.body.appendChild( holder );
+		}
+
+		// Edit Mode draws a field again and again: the calendars of the boxes that are gone go too.
+		Array.from( holder.firstChild.children ).forEach( ( box ) => box.rfbInput && ! box.rfbInput.isConnected && box.remove() );
+
+		return holder.firstChild;
 	}
 
 	/**

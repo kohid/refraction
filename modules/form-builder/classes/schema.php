@@ -695,7 +695,7 @@ class Schema {
 			'time_max' => in_array( $type, [ 'time', 'datetime' ], true ) ? self::clock( $raw['time_max'] ?? '' ) : '',
 			'time_step' => in_array( $type, [ 'time', 'datetime' ], true ) ? max( 0, min( 240, (int) ( $raw['time_step'] ?? 0 ) ) ) : 0,
 			'stepper' => 'number' === $type && '' === $look && ! empty( $raw['stepper'] ),
-			'stepper_look' => 'number' === $type && in_array( $raw['stepper_look'] ?? '', [ 'boxed', 'right', 'arrows' ], true ) ? (string) $raw['stepper_look'] : '',
+			'stepper_look' => 'number' === $type && in_array( $raw['stepper_look'] ?? '', [ 'boxed', 'right', 'arrows', 'split', 'round', 'pill', 'line' ], true ) ? (string) $raw['stepper_look'] : '',
 			'suggestions' => 'text' === $type ? self::suggestions( $raw['suggestions'] ?? [] ) : [],
 			// Address (0.123.0): the owner's own addresses, typed in or in a .txt / .csv file, suggested while typing.
 			'address_list' => 'address' === $type ? Address::clean_list( $raw['address_list'] ?? [] ) : [],
