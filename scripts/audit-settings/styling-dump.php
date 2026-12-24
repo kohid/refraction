@@ -199,7 +199,7 @@ if ( $styled ) {
 		$out['parts'][ $name ] = null === $controls ? null : [];
 		foreach ( null === $controls ? [] : \Refraction\Modules\PartStyles\Classes\Parts::of( $name ) as $section => $parts ) {
 			foreach ( 0 === strpos( $section, 'after:' ) ? array_merge( ...array_values( array_column( $parts, 'parts' ) ) ) : $parts as $id => $part ) {
-				$out['parts'][ $name ][] = [ 'id' => $id, 'section' => $section, 'selector' => $part[1], 'what' => $part[2], 'hover' => ! empty( $part[3]['hover'] ), 'there' => isset( $controls[ "rfs_{$id}_part_heading" ] ) ];
+				$out['parts'][ $name ][] = [ 'id' => $id, 'section' => $section, 'selector' => $part[1], 'what' => $part[2], 'hover' => ! empty( $part[3]['hover'] ), 'there' => (bool) preg_grep( "/^rfs_{$id}_/", array_keys( $controls ) ) ];
 			}
 		}
 	}

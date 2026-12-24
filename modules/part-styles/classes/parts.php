@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * scripts/audit-widget-styling.mjs. Only what a part lacks is listed: the rest is in the widget's own settings.
  *
  * widget (or several, separated by spaces) => section id => part id => [ label, selector(s) inside the widget,
- * what (Part_Style::ALL), options ]. Each part's settings are `rfs_<part id>_<what>`. A section key `after:<section>`
+ * what (Part_Style::ALL), options ]. An empty label carries on with the group above it. Each part's settings are `rfs_<part id>_<what>`. A section key `after:<section>`
  * holds new sections: id => [ 'label', 'parts' ]. scripts/check-part-styles.mjs sets every one and reads the result.
  */
 class Parts {
@@ -45,13 +45,11 @@ class Parts {
 		$arrows = static fn( string $selector ): array => [ 'arrows' => [ esc_html__( 'Arrow box', 'refraction' ), $selector, $box ] ];
 		$dots = [ 'dots' => [ esc_html__( 'Dot shape', 'refraction' ), '.swiper-pagination-bullet.swiper-pagination-bullet', $box ] ];
 		$phone = [
-			'section_style_' => [
-				'body' => [ esc_html__( 'Frame', 'refraction' ), '.rf-phone__body.rf-phone__body', [ 'background', 'corners' ] ],
-				'screen' => [ esc_html__( 'Screen', 'refraction' ), '.rf-phone__screen.rf-phone__screen', [ 'corners' ] ],
-				'time' => [ esc_html__( 'Clock', 'refraction' ), '.rf-phone__time.rf-phone__time', $text ],
-				'notch' => [ esc_html__( 'Notch', 'refraction' ), '.rf-phone__cutout.rf-phone__cutout', [ 'background', 'corners' ] ],
-				'bar' => [ esc_html__( 'Bar at the bottom', 'refraction' ), '.rf-phone__bar.rf-phone__bar', [ 'background' ] ],
-			],
+			'body' => [ esc_html__( 'Frame', 'refraction' ), '.rf-phone__body.rf-phone__body', [ 'background', 'corners' ] ],
+			'screen' => [ esc_html__( 'Screen', 'refraction' ), '.rf-phone__screen.rf-phone__screen', [ 'corners' ] ],
+			'time' => [ esc_html__( 'Clock', 'refraction' ), '.rf-phone__time.rf-phone__time', $text ],
+			'notch' => [ esc_html__( 'Notch', 'refraction' ), '.rf-phone__cutout.rf-phone__cutout', [ 'background', 'corners' ] ],
+			'bar' => [ esc_html__( 'Bar at the bottom', 'refraction' ), '.rf-phone__bar.rf-phone__bar', [ 'background' ] ],
 		];
 
 		return [
@@ -103,13 +101,15 @@ class Parts {
 
 			// Showcases and diagrams.
 			'refraction-device-showcase' => [
-				'section_style_device' => $phone['section_style_'] + [ 'number' => [ esc_html__( 'Number of an empty screen', 'refraction' ), '.rf-ds__blank-n.rf-ds__blank-n', [ 'font', 'color', 'background', 'corners' ] ] ],
+				'after:section_style_device' => [ 'device_parts' => [ 'label' => esc_html__( 'Parts of the device', 'refraction' ), 'parts' => $phone + [
+					'number' => [ esc_html__( 'Number of an empty screen', 'refraction' ), '.rf-ds__blank-n.rf-ds__blank-n', [ 'font', 'color', 'background', 'corners' ] ],
+				] ] ],
 				'section_style_slideshow' => [ 'dots' => [ esc_html__( 'Dot shape', 'refraction' ), 'button.rf-ds__dot.rf-ds__dot', [ 'corners' ] ] ],
 			],
-			'refraction-phone-showcase' => [ 'section_style_phone' => $phone['section_style_'] + [
+			'refraction-phone-showcase' => [ 'after:section_style_phone' => [ 'phone_parts' => [ 'label' => esc_html__( 'Parts of the phone', 'refraction' ), 'parts' => $phone + [
 				'number' => [ esc_html__( 'Number of an empty screen', 'refraction' ), '.rf-phone__placeholder-n.rf-phone__placeholder-n', [ 'font', 'color', 'background', 'corners' ] ],
 				'words' => [ esc_html__( 'Words of an empty screen', 'refraction' ), '.rf-phone__placeholder > span:not(.rf-phone__placeholder-n)', $text ],
-			] ],
+			] ] ] ],
 			'refraction-timeline' => [ 'section_style_pointer' => [ 'pointer' => [ esc_html__( 'Shape', 'refraction' ), '.rf-tl__pointer.rf-tl__pointer', [ 'corners' ] ] ] ],
 			'refraction-pin-board' => [ 'section_style_notes' => [ 'note' => [ esc_html__( 'Paper', 'refraction' ), '.rf-pb__note.rf-pb__note', [ 'background', 'corners' ] ] ] ],
 			'refraction-before-after' => [ 'section_style_handle' => [ 'handle' => [ esc_html__( 'Shape', 'refraction' ), '.rf-ba__handle.rf-ba__handle', [ 'corners' ] ] ] ],
@@ -143,7 +143,8 @@ class Parts {
 				'ends' => [ esc_html__( 'Lowest and highest', 'refraction' ), '.rfb-slide-ends span', $text ],
 				'value' => [ esc_html__( 'Box around the slider', 'refraction' ), 'input.rfb-slide-input.rfb-slide-input.rfb-slide-input', [ 'background', 'border', 'corners', 'padding' ] ],
 			] ],
-			'rfb-field-checkbox rfb-field-radio' => [ 'section_style_choices' => [ 'badge' => [ esc_html__( 'Badge shape', 'refraction' ), '.rfb-opt-badge.rfb-opt-badge', [ 'corners', 'padding' ] ] ] ],
+			'rfb-field-checkbox rfb-field-radio' => [ 'section_style_choices' => [ 'badge' => [ '', // Ends the section's Badge group.
+				 '.rfb-opt-badge.rfb-opt-badge', [ 'corners', 'padding' ] ] ] ],
 			'rfb-field-date rfb-field-datetime rfb-field-event-start rfb-field-event-end' => [ 'after:section_style_input' => [ 'calendar' => [ 'label' => esc_html__( 'Calendar', 'refraction' ), 'parts' => [
 				'cal' => [ esc_html__( 'Box', 'refraction' ), '.flatpickr-calendar.flatpickr-calendar', [ 'background', 'border', 'corners', 'shadow' ] ],
 				'cal_month' => [ esc_html__( 'Month and year', 'refraction' ), '.flatpickr-calendar .flatpickr-current-month .cur-month, .flatpickr-calendar .flatpickr-current-month input.cur-year', $text ],
