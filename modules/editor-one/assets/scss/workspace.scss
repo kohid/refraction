@@ -1,0 +1,1360 @@
+// The Refraction workspace: the frame round every Refraction screen, Home, and how Settings and Tools are laid out.
+// See docs/refraction/workspace.md.
+//
+// One idea: the frame is the corner of the Refraction mark. Its two edges meet at the logo, the spectrum's bars run
+// down the side as the menu's markers, and the screen is the white space inside. Everything inside stays quiet:
+// no cards, one accent, hairlines and space.
+//
+// Colours are the --rfa-* tokens of assets/ui-theme/ui-admin-design.css, so each Interface theme paints it.
+
+$narrow: 960px;
+
+body.rfws {
+	--rfws-top: 56px;
+	--rfws-side: 224px;
+	--rfws-pad: 40px;
+	--rfws-bar: var(--wp-admin--admin-bar--height, 32px);
+	// One typeface everywhere: WordPress's own. The older sheets ask for Roboto here and there.
+	--e-one-typography-fontFamily: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+
+	@media (max-width: 1200px) {
+		--rfws-pad: 28px;
+	}
+
+	@media (max-width: 782px) {
+		--rfws-pad: 16px;
+	}
+
+	// WordPress's footer lay over the end of every page; the version stands in the menu.
+	#wpfooter {
+		display: none;
+	}
+
+	#wpcontent {
+		display: grid;
+		grid-template: auto 1fr / var(--rfws-side) minmax(0, 1fr);
+		min-height: calc(100vh - var(--rfws-bar));
+		padding: 0;
+
+		> * {
+			grid-column: 2;
+		}
+
+		> .rfws-top {
+			grid-area: 1 / 1 / 2 / -1;
+		}
+
+		> .rfws-nav {
+			grid-area: 2 / 1;
+		}
+
+		> #wpbody {
+			grid-area: 2 / 2;
+			min-width: 0;
+		}
+	}
+
+	#wpbody-content {
+		float: none;
+		width: auto;
+		padding: 0 0 56px;
+	}
+}
+
+// ---------- the top edge ----------
+.rfws-top {
+	position: sticky;
+	top: var(--rfws-bar);
+	z-index: 98;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	box-sizing: border-box;
+	height: var(--rfws-top);
+	padding-inline-end: 16px;
+	background: var(--rfa-frame);
+	color: var(--rfa-frame-ink);
+	font-size: 13px;
+
+	// The inner corner, where the two edges meet.
+	&::after {
+		content: "";
+		position: absolute;
+		inset-block-start: 100%;
+		inset-inline-start: var(--rfws-side);
+		width: 16px;
+		height: 16px;
+		background: radial-gradient(circle at 100% 100%, transparent 15.5px, var(--rfa-frame) 16px);
+		pointer-events: none;
+	}
+
+	[dir="rtl"] &::after {
+		background: radial-gradient(circle at 0 100%, transparent 15.5px, var(--rfa-frame) 16px);
+	}
+
+	a,
+	button,
+	input {
+		&:focus-visible {
+			outline: 2px solid var(--rfa-frame-strong);
+			outline-offset: 2px;
+			box-shadow: none;
+		}
+	}
+}
+
+.rfws-brand {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	box-sizing: border-box;
+	width: calc(var(--rfws-side) - 12px);
+	padding-inline-start: 16px;
+	color: var(--rfa-frame-strong);
+	font-size: 16px;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+	text-decoration: none;
+
+	&:hover,
+	&:focus {
+		color: var(--rfa-frame-strong);
+	}
+}
+
+.rfws-find {
+	position: relative;
+	flex: 0 1 420px;
+	min-width: 0;
+	margin-inline-end: auto;
+
+	> svg {
+		position: absolute;
+		inset-block-start: 10px;
+		inset-inline-start: 11px;
+		fill: none;
+		stroke: currentcolor;
+		stroke-width: 1.8;
+		stroke-linecap: round;
+		pointer-events: none;
+	}
+
+	input[type="text"] {
+		box-sizing: border-box;
+		width: 100%;
+		height: 36px;
+		min-height: 36px;
+		margin: 0;
+		padding: 0 36px;
+		border: 0;
+		border-radius: 8px;
+		background: var(--rfa-frame-field);
+		box-shadow: none;
+		color: var(--rfa-frame-strong);
+		font-size: 13px;
+		text-overflow: ellipsis;
+
+		&::placeholder {
+			color: var(--rfa-frame-ink);
+			opacity: 1;
+		}
+	}
+
+	kbd {
+		position: absolute;
+		inset-block-start: 9px;
+		inset-inline-end: 9px;
+		min-width: 18px;
+		padding: 0;
+		border: 1px solid currentcolor;
+		border-radius: 4px;
+		background: none;
+		color: var(--rfa-frame-ink);
+		font: 11px/16px inherit;
+		text-align: center;
+		pointer-events: none;
+	}
+
+	input:focus ~ kbd {
+		display: none;
+	}
+
+	@media (max-width: 782px) {
+		kbd {
+			display: none;
+		}
+
+		input[type="text"] {
+			height: 40px;
+			padding-inline-end: 10px;
+			font-size: 16px; // Below 16px, iPhones zoom the page in on focus.
+		}
+
+		> svg {
+			inset-block-start: 12px;
+		}
+	}
+}
+
+%floating {
+	position: absolute;
+	inset-block-start: calc(100% + 8px);
+	z-index: 100;
+	box-sizing: border-box;
+	padding: 6px;
+	border: 1px solid var(--rfa-line);
+	border-radius: 10px;
+	background: var(--rfa-card);
+	box-shadow: 0 1px 3px rgba(9, 35, 81, 0.12), 0 16px 40px rgba(9, 35, 81, 0.22);
+	color: var(--rfa-ink);
+
+	&[hidden] {
+		display: none;
+	}
+}
+
+.rfws-find__list {
+	@extend %floating;
+
+	inset-inline: 0;
+	max-height: min(440px, 70vh);
+	overflow-y: auto;
+
+	[role="option"] {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 16px;
+		padding: 9px 10px;
+		border-radius: 6px;
+		cursor: pointer;
+
+		small {
+			flex: none;
+			max-width: 45%;
+			color: var(--rfa-muted);
+			font-size: 12px;
+		}
+
+		&:hover {
+			background: var(--rfa-sunken);
+		}
+
+		&[aria-selected="true"] {
+			background: var(--rfa-accent-soft);
+		}
+	}
+
+	p {
+		margin: 0;
+		padding: 10px;
+		color: var(--rfa-muted);
+		font-size: 13px;
+	}
+
+	@media (max-width: 782px) {
+		position: fixed;
+		inset: calc(var(--rfws-bar) + var(--rfws-top) + 6px) 10px auto;
+
+		[role="option"] {
+			padding-block: 12px;
+		}
+	}
+}
+
+.rfws-view {
+	flex: none;
+	padding: 8px 10px;
+	border-radius: 8px;
+	color: var(--rfa-frame-strong);
+	font-weight: 500;
+	text-decoration: none;
+
+	&:hover {
+		background: var(--rfa-frame-field);
+		color: var(--rfa-frame-strong);
+	}
+
+	@media (max-width: 782px) {
+		display: none;
+	}
+}
+
+.rfws-new {
+	position: relative;
+	flex: none;
+}
+
+.rfws-new__button {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	height: 36px;
+	margin: 0;
+	padding: 0 14px;
+	border: 0;
+	border-radius: 8px;
+	background: var(--rfa-frame-strong);
+	color: var(--rfa-frame);
+	font-size: 13px;
+	font-weight: 650;
+	cursor: pointer;
+
+	&::after {
+		content: "";
+		width: 5px;
+		height: 5px;
+		margin-block-start: -3px;
+		border: solid currentcolor;
+		border-width: 0 1.6px 1.6px 0;
+		transform: rotate(45deg);
+	}
+
+	@media (max-width: 782px) {
+		height: 40px;
+	}
+}
+
+.rfws-new__menu {
+	@extend %floating;
+
+	inset-inline-end: 0;
+	min-width: 180px;
+	margin: 0;
+	list-style: none;
+
+	li {
+		margin: 0;
+	}
+
+	a {
+		display: block;
+		padding: 9px 10px;
+		border-radius: 6px;
+		color: var(--rfa-ink);
+		text-decoration: none;
+
+		&:hover,
+		&:focus {
+			background: var(--rfa-accent-soft);
+			color: var(--rfa-ink);
+		}
+
+		&:focus-visible {
+			outline-color: var(--rfa-accent);
+			outline-offset: -2px;
+		}
+
+		@media (max-width: 782px) {
+			padding-block: 12px;
+			font-size: 15px;
+		}
+	}
+}
+
+.rfws-menu {
+	display: none;
+	flex: none;
+	width: 40px;
+	height: 40px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: var(--rfa-frame-strong);
+	cursor: pointer;
+
+	span {
+		display: block;
+		width: 18px;
+		height: 10px;
+		margin: auto;
+		border-block: 2px solid currentcolor;
+	}
+}
+
+// ---------- the side edge ----------
+.rfws-nav {
+	position: sticky;
+	top: calc(var(--rfws-bar) + var(--rfws-top));
+	z-index: 97;
+	display: flex;
+	flex-direction: column;
+	align-self: start;
+	box-sizing: border-box;
+	height: calc(100vh - var(--rfws-bar) - var(--rfws-top));
+	padding: 8px 12px 16px 0;
+	overflow-y: auto;
+	background: var(--rfa-frame);
+	color: var(--rfa-frame-ink);
+	scrollbar-width: thin;
+	scrollbar-color: var(--rfa-frame-line) transparent;
+
+	[dir="rtl"] & {
+		padding: 8px 0 16px 12px;
+	}
+
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li {
+		margin: 0;
+	}
+}
+
+.rfws-nav__group {
+	flex: none;
+	margin-block-end: 14px;
+}
+
+.rfws-nav__title {
+	margin: 0;
+	padding: 4px 0 4px 32px;
+	color: var(--rfa-frame-ink);
+	font-size: 12px;
+	font-weight: 400;
+	line-height: 1.4;
+
+	[dir="rtl"] & {
+		padding: 4px 32px 4px 0;
+	}
+}
+
+// Every entry has its bar of the spectrum at the very edge, as the mark does. It grows to say where you are.
+.rfws-nav__link {
+	position: relative;
+	display: flex;
+	align-items: center;
+	min-height: 32px;
+	padding-inline: 32px 8px;
+	border-start-end-radius: 8px;
+	border-end-end-radius: 8px;
+	color: var(--rfa-frame-strong);
+	font-size: 13.5px;
+	line-height: 1.3;
+	text-decoration: none;
+
+	&::before {
+		content: "";
+		position: absolute;
+		inset-block: 6px;
+		inset-inline-start: 0;
+		width: 20px;
+		background: hsl(var(--rfws-hue, 200) 100% 50%);
+		transform: scaleX(0.2);
+		transform-origin: left;
+		transition: transform 0.16s ease-out;
+	}
+
+	[dir="rtl"] &::before {
+		transform-origin: right;
+	}
+
+	&:hover {
+		background: var(--rfa-frame-field);
+		color: var(--rfa-frame-strong);
+
+		&::before {
+			transform: scaleX(0.5);
+		}
+	}
+
+	&:focus {
+		box-shadow: none;
+		color: var(--rfa-frame-strong);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--rfa-frame-strong);
+		outline-offset: -2px;
+	}
+
+	&[aria-current="page"] {
+		font-weight: 700;
+
+		&::before {
+			transform: none;
+		}
+	}
+
+	@media (max-width: $narrow) {
+		min-height: 44px;
+		font-size: 15px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&::before {
+			transition: none;
+		}
+	}
+}
+
+.rfws-nav__version {
+	margin: auto 0 0;
+	padding: 12px 0 0 32px;
+	color: var(--rfa-frame-ink);
+	font-size: 12px;
+
+	[dir="rtl"] & {
+		padding: 12px 32px 0 0;
+	}
+}
+
+.rfws-shade {
+	position: fixed;
+	inset: 0;
+	z-index: 96;
+	background: rgba(9, 20, 45, 0.5);
+
+	&[hidden] {
+		display: none;
+	}
+}
+
+// ---------- narrow screens: the side edge comes when asked ----------
+@media (max-width: $narrow) {
+	body.rfws {
+		#wpcontent {
+			grid-template-columns: minmax(0, 1fr);
+
+			> *,
+			> .rfws-top,
+			> #wpbody {
+				grid-column: 1;
+			}
+		}
+	}
+
+	.rfws-top {
+		gap: 8px;
+		padding-inline: 8px;
+
+		&::after {
+			inset-inline-start: 0;
+		}
+	}
+
+	.rfws-menu {
+		display: block;
+	}
+
+	.rfws-brand {
+		width: auto;
+		padding: 0;
+	}
+
+	.rfws-nav {
+		position: fixed;
+		align-self: stretch;
+		inset-block: calc(var(--rfws-bar) + var(--rfws-top)) 0;
+		inset-inline-start: 0;
+		width: min(300px, 84vw);
+		height: auto;
+		visibility: hidden;
+		transform: translateX(-101%);
+		transition: transform 0.2s ease-out, visibility 0s 0.2s;
+
+		[dir="rtl"] & {
+			transform: translateX(101%);
+		}
+
+		body.rfws-menu-open & {
+			visibility: visible;
+			transform: none;
+			transition: transform 0.2s ease-out;
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			transition: none;
+
+			body.rfws-menu-open & {
+				transition: none;
+			}
+		}
+	}
+}
+
+@media (min-width: 783px) and (max-width: $narrow) {
+	body.rfws .rfws-nav {
+		inset-inline-start: 36px;
+	}
+
+	body.rfws:not(.rfws-menu-open) .rfws-nav {
+		transform: translateX(calc(-100% - 40px));
+	}
+}
+
+@media (max-width: 782px) {
+	.rfws-brand span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+
+// WordPress lets its toolbar scroll away on phones; the frame needs it to stay.
+@media (max-width: 600px) {
+	body.rfws #wpadminbar {
+		position: fixed;
+	}
+}
+
+// ---------- every screen: the head and the measure ----------
+body.rfws #wpcontent #wpbody-content {
+	> .wrap,
+	> div > .wrap {
+		box-sizing: border-box;
+		max-width: calc(1180px + 2 * var(--rfws-pad));
+		margin: 0;
+		padding: 34px var(--rfws-pad) 0;
+	}
+
+	h1.wp-heading-inline,
+	.wrap > h1,
+	.wrap .wp-heading-inline,
+	.rfb-title,
+	.rf-cf__title {
+		font-size: 28px;
+		font-weight: 700;
+		line-height: 1.2;
+		letter-spacing: -0.02em;
+
+		@media (max-width: 782px) {
+			font-size: 24px;
+		}
+	}
+
+	> .update-nag,
+	> .notice {
+		display: block;
+		margin: 24px var(--rfws-pad) 0;
+	}
+
+	.notice,
+	.notice p {
+		font-family: inherit;
+	}
+
+	> .rf-section-tabs {
+		margin: 22px var(--rfws-pad) 0;
+
+		~ .wrap {
+			padding-top: 26px;
+		}
+	}
+}
+
+// On its own line only where something else would lie under it.
+body.rfws #wpcontent #screen-meta-links {
+	display: flex;
+	float: none;
+	justify-content: flex-end;
+	position: static;
+	margin: 0 var(--rfws-pad) -32px;
+
+	&:has(~ .notice, ~ .update-nag, ~ .rf-section-tabs) {
+		margin-block-end: -8px;
+	}
+
+	.show-settings {
+		border: 0;
+		background: none;
+		color: var(--rfa-muted);
+	}
+}
+
+body.rfws #screen-meta {
+	margin: 0;
+	border: 0;
+	border-block-end: 1px solid var(--rfa-line);
+	background: var(--rfa-sunken);
+	color: var(--rfa-ink);
+}
+
+// ---------- Settings and Tools: the parts beside what they hold ----------
+body.rfws #wpcontent .wrap:has(> #refraction-settings-form) {
+	display: grid;
+	grid-template-columns: 188px minmax(0, 1fr);
+	column-gap: 48px;
+	align-items: start;
+
+	> * {
+		grid-column: 1 / -1;
+	}
+
+	> #refraction-settings-tabs-wrapper {
+		position: sticky;
+		top: calc(var(--rfws-bar) + var(--rfws-top) + 20px);
+		display: flex;
+		grid-column: 1;
+		flex-flow: column nowrap;
+		align-items: stretch;
+		gap: 2px;
+		margin: 26px 0 0;
+		border: 0;
+
+		&::after {
+			display: none;
+		}
+
+		.nav-tab {
+			justify-content: flex-start;
+			max-height: none;
+			margin: 0;
+			padding: 9px 12px;
+			border: 0;
+			border-radius: 8px;
+			box-shadow: none;
+			color: var(--rfa-muted);
+			font-size: 14px;
+			font-weight: 500;
+			text-align: start;
+
+			&::after {
+				display: none;
+			}
+
+			&:hover {
+				background: var(--rfa-sunken);
+				color: var(--rfa-ink);
+			}
+
+			&.nav-tab-active {
+				background: var(--rfa-accent-soft);
+				color: var(--rfa-ink);
+				font-weight: 650;
+			}
+		}
+	}
+
+	> #refraction-settings-form {
+		grid-column: 2;
+		margin: 26px 0 0;
+	}
+
+	#refraction-settings-form .refraction-settings-form-page {
+		padding: 0;
+		h2 {
+			margin: 0 0 6px;
+			font-size: 18px;
+			font-weight: 650;
+			line-height: 1.35;
+		}
+
+		h2 ~ p {
+			max-width: 70ch;
+			margin: 0 0 10px;
+		}
+
+		.form-table ~ h2 {
+			margin-block-start: 36px;
+		}
+
+		> br,
+		> hr {
+			display: none;
+		}
+	}
+
+	// Always in reach, however long the tab.
+	p.submit {
+		position: sticky;
+		bottom: 0;
+		z-index: 5;
+		margin: 24px 0 0;
+		padding: 14px 0;
+		border-block-start: 1px solid var(--rfa-line);
+		background: var(--rfa-page);
+	}
+
+	@media (max-width: $narrow) {
+		display: block;
+
+		> #refraction-settings-tabs-wrapper {
+			position: static;
+			flex-direction: row;
+			margin: 16px calc(-1 * var(--rfws-pad)) 0;
+			padding-inline: var(--rfws-pad);
+			overflow-x: auto;
+			scrollbar-width: none;
+
+			.nav-tab {
+				flex: none;
+				padding: 11px 14px;
+			}
+		}
+	}
+}
+
+// A setting that is on or off is a switch.
+body.rfws #wpcontent .form-table td > label:first-child:last-of-type:not(:has(~ br)):has(> input[type="checkbox"]:first-child) {
+	position: relative;
+	display: block;
+	min-height: 20px;
+	padding: 0;
+	padding-inline-start: 48px;
+}
+
+body.rfws #wpcontent .form-table td > label:first-child:last-of-type:not(:has(~ br)) > input[type="checkbox"]:first-child {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	width: 36px;
+	min-width: 36px;
+	height: 20px;
+	margin: 0;
+	border: 1px solid var(--rfa-field-line);
+	border-radius: 10px;
+	background: var(--rfa-sunken);
+	box-shadow: none;
+	vertical-align: middle;
+	transition: background-color 0.15s;
+
+	&::before {
+		content: "";
+		display: block;
+		float: none;
+		width: 12px;
+		height: 12px;
+		margin: 3px;
+		border-radius: 50%;
+		background: var(--rfa-field-line);
+		-webkit-mask: none;
+		mask: none;
+		transition: transform 0.15s;
+	}
+
+	&::after {
+		display: none;
+	}
+
+	&:checked {
+		border-color: var(--rfa-accent);
+		background: var(--rfa-accent);
+
+		&::before {
+			width: 12px;
+			height: 12px;
+			margin: 3px;
+			background: var(--rfa-accent-ink);
+			transform: translateX(16px);
+		}
+
+		[dir="rtl"] &::before {
+			transform: translateX(-16px);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+
+		&::before {
+			transition: none;
+		}
+	}
+}
+
+// The setting the finder was asked for.
+body.rfws #wpcontent .form-table tr.rfws-found > * {
+	background: var(--rfa-accent-soft);
+	box-shadow: 0 0 0 8px var(--rfa-accent-soft);
+	clip-path: inset(0 -8px);
+}
+
+// ---------- one button, whatever sheet drew it ----------
+body.rfws #wpcontent #wpbody-content .wrap,
+body.rfws #wpcontent #refraction-system-info {
+	#submit,
+	.button:not(.button-small):not(.button-hero):not(.button-link),
+	.page-title-action {
+		height: auto;
+		min-height: 38px;
+		padding: 0 16px;
+		border-radius: 8px;
+		font-size: 13px;
+		font-weight: 600;
+	}
+
+	input[type="file"] {
+		max-width: 100%;
+		color: var(--rfa-muted);
+		font-size: 13px;
+
+		&::file-selector-button {
+			min-height: 34px;
+			margin-inline-end: 10px;
+			padding: 0 12px;
+			border: 1px solid var(--rfa-field-line);
+			border-radius: 8px;
+			background: var(--rfa-card);
+			color: var(--rfa-ink);
+			font: inherit;
+			font-weight: 600;
+			cursor: pointer;
+		}
+	}
+}
+
+// The room under a head belongs to what follows it.
+body.rfws #wpcontent #wpbody-content .wrap {
+	> hr.wp-header-end {
+		height: 0;
+		margin: 0 0 14px;
+	}
+
+	> .wp-header-end + p {
+		margin-block-start: 0;
+	}
+}
+
+// WordPress's menu points at the page with an arrow; here that spot is the frame's.
+body.rfws #adminmenu .wp-has-current-submenu::after,
+body.rfws #adminmenu .current::after {
+	display: none;
+}
+
+// ---------- screens that drew boxes of their own ----------
+body.rfws #wpcontent #wpbody-content {
+	.refraction-system-info-section,
+	.rf-cf__list,
+	.rf-cf__add,
+	.rf-ci-admin__add,
+	.tab-import-export-kit__container {
+		border: 0;
+		border-radius: 0;
+		background: none;
+	}
+
+	.rf-cf__list,
+	.rf-cf__add,
+	.rf-ci-admin__add,
+	.tab-import-export-kit__container {
+		padding: 0;
+	}
+
+	.rf-cf__add {
+		padding-inline-start: 40px;
+		border-inline-start: 1px solid var(--rfa-line);
+
+		@media (max-width: $narrow) {
+			padding: 28px 0 0;
+			border: 0;
+			border-block-start: 1px solid var(--rfa-line);
+		}
+	}
+
+	.rf-cf__empty,
+	.rf-ci-admin__empty {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--rfa-muted);
+	}
+
+	#refraction-system-info {
+		padding: 34px var(--rfws-pad) 0;
+	}
+
+	.refraction-system-info-header,
+	.refraction-system-info-section {
+		max-width: 1180px;
+		margin-inline: 0;
+	}
+
+	.refraction-system-info-header {
+		flex-wrap: wrap;
+		gap: 12px;
+		margin-block-start: 0;
+
+		h1 {
+			margin: 0;
+			padding: 0;
+		}
+	}
+
+	// Roles are a list, one opening under the other.
+	.refraction-role-row {
+		max-width: 820px;
+		margin: 0;
+		border: 0;
+		border-block-end: 1px solid var(--rfa-line);
+		border-radius: 0;
+
+		.refraction-role-label {
+			padding-inline: 0;
+		}
+
+		.refraction-role-controls {
+			padding-inline: 0;
+			border: 0;
+		}
+	}
+
+	#refraction-element-manager-wrap .MuiPaper-root {
+		box-shadow: none;
+	}
+
+	#refraction-element-manager-wrap .MuiInputBase-input {
+		min-height: 0;
+		border: 0;
+		box-shadow: none;
+	}
+}
+
+// Several choices for one setting, one under the other.
+body.rfws #wpcontent .form-table td > label:has(+ br) {
+	display: inline-block;
+	margin: 0 0 6px !important;
+	line-height: 1.6;
+}
+
+@media (max-width: 782px) {
+	// The template types stay one row to push along, not ten rows before the list.
+	body.rfws #wpcontent .rtb-tabs {
+		display: flex;
+		flex-flow: row nowrap;
+		margin-inline: calc(-1 * var(--rfws-pad));
+		padding-inline: var(--rfws-pad);
+		overflow-x: auto;
+		scrollbar-width: none;
+
+		.rtb-tab {
+			flex: none;
+			width: auto;
+		}
+	}
+
+	// So do the kinds of saved template.
+	body.rfws #wpcontent #refraction-template-library-tabs-wrapper {
+		flex-wrap: nowrap;
+		margin-inline: calc(-1 * var(--rfws-pad));
+		padding-inline: var(--rfws-pad);
+		overflow-x: auto;
+		scrollbar-width: none;
+
+		.nav-tab {
+			flex: none;
+		}
+	}
+
+	// A template is a block: its name, where it shows, then its state and date on one line.
+	body.rfws #wpcontent #wpbody-content .rtb-table {
+		display: block;
+
+		thead {
+			display: none;
+		}
+
+		tbody {
+			display: block;
+		}
+
+		tbody tr {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 6px 16px;
+			padding: 14px 0;
+			border-block-start: 1px solid var(--rfa-line);
+		}
+
+		tbody tr > * {
+			display: block;
+			width: auto;
+			padding: 0;
+			border: 0;
+		}
+
+		.column-title,
+		.column-conditions {
+			flex: 1 1 100%;
+		}
+	}
+}
+
+// ---------- Home ----------
+body.rfws #wpcontent .rfws-home {
+	display: block;
+
+	h1 {
+		margin: 0;
+		padding: 0;
+		font-size: 32px;
+		font-weight: 700;
+		line-height: 1.2;
+		letter-spacing: -0.02em;
+	}
+
+	h2 {
+		margin: 0;
+		font-size: 18px;
+		font-weight: 650;
+	}
+
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li {
+		margin: 0;
+	}
+
+	@media (max-width: 782px) {
+		h1 {
+			font-size: 26px;
+		}
+	}
+}
+
+.rfws-home__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px 32px;
+
+	p {
+		margin: 6px 0 0;
+		color: var(--rfa-muted);
+		font-size: 14px;
+	}
+
+	.button.button-primary {
+		min-height: 40px;
+	}
+}
+
+.rfws-home__bar {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 16px;
+	margin-block-end: 14px;
+}
+
+.rfws-attention {
+	margin-block-start: 22px;
+
+	body.rfws #wpcontent & {
+		margin-block-start: 22px;
+	}
+
+	li {
+		padding: 11px 14px;
+		border-inline-start: 4px solid var(--rfa-warn);
+		background: var(--rfa-warn-soft);
+		color: var(--rfa-ink);
+		font-size: 14px;
+
+		+ li {
+			margin-block-start: 4px;
+		}
+	}
+}
+
+.rfws-recent {
+	margin-block-start: 36px;
+}
+
+.rfws-empty {
+	max-width: 60ch;
+	color: var(--rfa-muted);
+	font-size: 14px;
+}
+
+// The page last worked on is large; the rest sit beside it.
+.rfws-pages {
+	display: grid;
+	grid-template-columns: 2.1fr repeat(3, 1fr);
+	gap: 24px;
+}
+
+.rfws-page {
+	min-width: 0;
+
+	&:first-child {
+		grid-row: span 2;
+	}
+}
+
+.rfws-page__open {
+	display: block;
+	border-radius: 6px;
+	text-decoration: none;
+
+	&:focus-visible {
+		outline: 2px solid var(--rfa-accent);
+		outline-offset: 4px;
+	}
+}
+
+.rfws-map {
+	display: block;
+	aspect-ratio: 10 / 7;
+	overflow: hidden;
+	border-radius: 6px;
+	box-shadow: 0 0 0 1px var(--rfa-line);
+	transition: box-shadow 0.15s;
+
+	svg {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	.rfws-page__open:hover & {
+		box-shadow: 0 0 0 2px var(--rfa-accent);
+	}
+}
+
+.rfws-map__empty {
+	display: grid;
+	place-items: center;
+	height: 100%;
+	background: var(--rfa-sunken);
+	color: var(--rfa-muted);
+	font-size: 12.5px;
+}
+
+.rfws-page__title {
+	display: block;
+	margin-block-start: 10px;
+	overflow: hidden;
+	color: var(--rfa-ink);
+	font-size: 14px;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+
+	.rfws-page:first-child & {
+		font-size: 18px;
+	}
+}
+
+.rfws-page__meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 10px;
+	margin: 3px 0 0;
+	color: var(--rfa-muted);
+	font-size: 12.5px;
+}
+
+.rfws-page__status {
+	color: var(--rfa-warn);
+	font-weight: 600;
+}
+
+.rfws-home__pair {
+	display: grid;
+	grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+	gap: 56px;
+	margin-block-start: 52px;
+}
+
+.rfws-parts__row,
+.rfws-inbox__row {
+	display: flex;
+	align-items: baseline;
+	gap: 14px;
+	min-height: 22px;
+	padding: 11px 0;
+	border-block-start: 1px solid var(--rfa-line);
+	color: var(--rfa-ink);
+	font-size: 14px;
+
+	> a:last-child {
+		flex: none;
+		margin-inline-start: auto;
+	}
+}
+
+.rfws-parts__row {
+	strong {
+		flex: 0 0 158px;
+		font-weight: 500;
+	}
+}
+
+.rfws-parts__what {
+	min-width: 0;
+	color: var(--rfa-muted);
+
+	.is-built & {
+		color: var(--rfa-ink);
+		font-weight: 600;
+	}
+
+	small {
+		color: var(--rfa-muted);
+		font-size: 12.5px;
+		font-weight: 400;
+	}
+}
+
+.rfws-inbox__row {
+	> span {
+		margin-inline-start: auto;
+		color: var(--rfa-muted);
+		font-size: 13px;
+	}
+
+	em {
+		color: var(--rfa-accent);
+		font-size: 12.5px;
+		font-style: normal;
+		font-weight: 650;
+	}
+
+	&.is-unread > a {
+		font-weight: 650;
+	}
+}
+
+@media (max-width: 1100px) {
+	.rfws-pages {
+		grid-template-columns: repeat(3, 1fr);
+	}
+
+	.rfws-page:first-child {
+		grid-row: span 2;
+		grid-column: span 2;
+	}
+
+	.rfws-home__pair {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 40px;
+	}
+}
+
+@media (max-width: 782px) {
+	.rfws-pages {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 20px 14px;
+	}
+
+	.rfws-page:first-child {
+		grid-row: auto;
+	}
+
+	.rfws-home__pair {
+		margin-block-start: 40px;
+	}
+
+	.rfws-parts__row {
+		flex-wrap: wrap;
+		gap: 2px 12px;
+
+		strong {
+			flex: 1 1 100%;
+		}
+	}
+}

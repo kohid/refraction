@@ -34,7 +34,9 @@ A per-user theme for Refraction's own interface: its wp-admin screens and the ed
 `modules/editor-refresh` (see `editor-refresh.md`, "The panel's look"). A new theme needs its `--rf-*` values only; check it with
 `scripts/check-panel-design.mjs --themes <name>`.
 
-## Admin design (0.107.0)
+## Admin design (0.107.0, redrawn in 0.204.0)
+
+**Since 0.204.0** every screen sits in the workspace (`workspace.md`): one paper (page and card are both `--rf-bg`, white in Automatic), hairlines and space where there were cards, accent `#2b5fd9` in Automatic. The frame has tokens of its own, `--rfa-frame*`: the navy of the mark in Automatic, `--rf-chrome*` in a theme. The WordPress menu keeps its colours but folds on these screens. Where the points below speak of cards, tinted pages or dashed lines, this goes before them.
 
 One look for every Refraction admin screen, written for Refraction (inspired by dashboard templates such as Metronic 8; no template code is used):
 

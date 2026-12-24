@@ -16,3 +16,7 @@ Known leftovers
 * `page=refraction-app` (Tools > Website Templates export/import) is registered as a hidden page and works; it is not in the menu.
 * The in-page React sidebar (`Sidebar_Navigation_Handler`, `editor-one-sidebar-navigation`) is no longer loaded.
 * See `parity-audit.md` for the upstream comparison of every entry point.
+
+## Order and groups (0.204.0)
+
+The submenu shows the entries in the order of `Workspace_Menu::groups()` (`modules/editor-one/classes/workspace-menu.php`), with a line above the first of each group. The same list is the menu beside every Refraction screen: see `workspace.md`.

@@ -4,9 +4,7 @@ namespace Refraction\Modules\EditorOne;
 
 use Refraction\Core\Admin\EditorOneMenu\Refraction_One_Menu_Manager;
 use Refraction\Core\Base\Module as BaseModule;
-use Refraction\Modules\EditorOne\Classes\Menu_Config;
-use Refraction\Modules\EditorOne\Classes\Menu_Data_Provider;
-use Refraction\Modules\EditorOne\Components\Top_Bar_Handler;
+use Refraction\Modules\EditorOne\Components\Workspace;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -26,14 +24,11 @@ class Module extends BaseModule {
 
 		if ( is_admin() ) {
 			$this->add_component( 'editor-one-menu-manager', new Refraction_One_Menu_Manager() );
-			// The in-page React sidebar duplicated the WordPress submenu (and carried an upgrade CTA), so it is not loaded.
-			$this->add_component( 'top-bar-handler', new Top_Bar_Handler() );
+			$this->add_component( 'workspace', new Workspace() );
 		}
 
 		add_action( 'current_screen', function () {
-			$menu_data_provider = Menu_Data_Provider::instance();
-
-			if ( ! $menu_data_provider->is_editor_one_admin_page() ) {
+			if ( ! Workspace::is_active() ) {
 				return;
 			}
 

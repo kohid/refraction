@@ -237,7 +237,7 @@ class Source_Local extends Source_Base {
 	 */
 	public function register_data() {
 		$labels = [
-			'name' => esc_html_x( 'My Templates', 'Template Library', 'refraction' ),
+			'name' => esc_html_x( 'Saved Templates', 'Template Library', 'refraction' ),
 			'singular_name' => esc_html_x( 'Template', 'Template Library', 'refraction' ),
 			'add_new' => esc_html__( 'Add New Template', 'refraction' ),
 			'add_new_item' => esc_html__( 'Add New Template', 'refraction' ),

@@ -1,5 +1,5 @@
 // Refraction > Submissions.
-.rf-admin {
+.wrap.rf-admin { // .wrap: <body> carries rf-admin too, on every Refraction screen.
 	max-width: 1200px;
 
 	.rf-admin__tabs {

@@ -264,10 +264,29 @@ async function main() {
 	const jamie = rowNames.findIndex( ( t ) => /Jamie/.test( t ) );
 	await p.locator( '.rf-rt tbody tr.rf-rec-row' ).nth( jamie ).click();
 	await p.waitForFunction( () => /Jamie/.test( document.querySelector( '[data-widget_type="refraction-record-field-text.default"] .rf-rf-value' )?.textContent || '' ), null, { timeout: 20000 } );
+	// Each Record field fetches its own answer, so they do not land together: wait until none is loading.
+	await p.waitForFunction( () => ! document.querySelector( '.rf-rf.is-loading' ), null, { timeout: 20000 } );
 	await sleep( 300 );
 	v = await values( p );
 	check( 'fields', 'another row: the fields follow (Jamie, No pets, Large house)', 'Jamie Smith' === v.text?.value && 'No pets' === v.toggle?.value && 'Large house' === v.select?.value, JSON.stringify( [ v.text, v.toggle, v.select ] ) );
 	check( 'fields', 'an empty answer shows the empty words', 'Not given' === v.url?.value && 'Not given' === v.textarea?.value, JSON.stringify( [ v.url, v.textarea ] ) );
+
+	// Two rows clicked one after the other, and the first one's answers come last: the second row's record stays.
+	let held = true;
+	await p.route( '**/*', async ( route ) => {
+		if ( held && 'POST' === route.request().method() ) {
+			await sleep( 2500 );
+		}
+		await route.continue().catch( () => {} );
+	} );
+	await p.locator( '.rf-rt tbody tr.rf-rec-row' ).nth( jamie ? 0 : 1 ).click();
+	await sleep( 200 );
+	held = false;
+	await p.locator( '.rf-rt tbody tr.rf-rec-row' ).nth( jamie ).click();
+	await sleep( 4500 );
+	v = await values( p );
+	check( 'fields', 'two rows clicked quickly: a late answer for the first does not replace the second', 'Jamie Smith' === v.text?.value && 'No pets' === v.toggle?.value && 'Large house' === v.select?.value, JSON.stringify( [ v.text?.value, v.toggle?.value, v.select?.value ] ) );
+	await p.unroute( '**/*' );
 
 	await p.goto( `${ BASE }/?page_id=${ dashPage }&record=${ php( "$r = ( new Refraction\\Modules\\FormBuilder\\Classes\\Records() )->query( ( new Refraction\\Modules\\FormBuilder\\Classes\\Collections() )->get( 'jobs' ), [ 'search' => 'Aileen' ] ); echo $r['items'][0]['id'];" ) }` );
 	v = await values( p );

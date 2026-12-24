@@ -225,10 +225,17 @@ export default class RecordField extends Base {
 	}
 
 	async show( id ) {
+		// Another record chosen before this one's answer came: only the last one is shown.
+		const shown = this.shown = Symbol( 'show' );
+
 		this.root.classList.add( 'is-loading' );
 
 		try {
 			const result = await ask( this.root, 'field', { id } );
+
+			if ( shown !== this.shown ) {
+				return;
+			}
 
 			this.inner.innerHTML = result.html;
 			this.fillButtons();
@@ -237,9 +244,13 @@ export default class RecordField extends Base {
 			this.input = null;
 			this.editRequest = null;
 		} catch ( error ) {
-			this.inner.textContent = error.message;
+			if ( shown === this.shown ) {
+				this.inner.textContent = error.message;
+			}
 		} finally {
-			this.root.classList.remove( 'is-loading' );
+			if ( shown === this.shown ) {
+				this.root.classList.remove( 'is-loading' );
+			}
 		}
 	}
 

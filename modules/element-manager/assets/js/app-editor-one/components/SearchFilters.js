@@ -66,15 +66,12 @@ export const SearchFilters = ( {
 			gap={ 1.5 }
 			sx={ ( theme ) => ( {
 				position: 'sticky',
-				top: 0,
-				'@media screen and (max-width: 782px)': {
-					top: 'calc(var(--e-admin-bar-height, 0px) + var(--e-top-bar-header-height, 0px))',
-				},
+				// Below the workspace's frame (modules/editor-one, workspace.scss).
+				top: 'calc(var(--rfws-bar, 0px) + var(--rfws-top, 0px))',
 				backgroundColor: 'var(--e-one-palette-background-default)',
 				zIndex: 10,
 				paddingBlock: 2,
 				paddingInline: 2,
-				boxShadow: 'rgba(0, 0, 0, 0.15) 0 5px 10px 0',
 				marginBottom: theme.spacing( 1 ),
 			} ) }
 		>

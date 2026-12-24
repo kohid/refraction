@@ -90,7 +90,7 @@ class Admin_Page {
 		$sets = $this->repo->all();
 		?>
 		<div class="wrap rf-ci-admin">
-			<h1 class="rf-ci-admin__title"><?php $this->icon( 'interests', [ 'size' => 28 ] ); ?><?php esc_html_e( 'Custom Icons', 'refraction' ); ?></h1>
+			<h1 class="rf-ci-admin__title"><?php esc_html_e( 'Custom Icons', 'refraction' ); ?></h1>
 			<p class="rf-ci-admin__lead"><?php esc_html_e( 'Add your own icon sets from a ZIP of SVG files, or from an IcoMoon or Fontello icon font download. Each set gets its own tab in the icon picker.', 'refraction' ); ?></p>
 
 			<?php if ( is_array( $notice ) ) : ?>
@@ -104,7 +104,7 @@ class Admin_Page {
 				<section aria-labelledby="rf-cia-list">
 					<h2 id="rf-cia-list"><?php esc_html_e( 'Your icon sets', 'refraction' ); ?></h2>
 					<?php if ( ! $sets ) : ?>
-						<p class="rf-ci-admin__empty"><?php esc_html_e( 'No icon sets yet. Upload a ZIP on the right.', 'refraction' ); ?></p>
+						<p class="rf-ci-admin__empty"><?php esc_html_e( 'No icon sets yet. Upload a ZIP to add one.', 'refraction' ); ?></p>
 					<?php endif; ?>
 					<?php foreach ( $sets as $slug => $set ) : ?>
 						<article class="rf-ci-admin__set" data-set="<?php echo esc_attr( $slug ); ?>">

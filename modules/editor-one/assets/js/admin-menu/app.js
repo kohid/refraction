@@ -1,5 +1,4 @@
 import { FlyoutMenuRenderer } from './classes/flyout-menu-renderer';
-import { SidebarMenuHandler } from './classes/sidebar-menu-handler';
 import { FlyoutInteractionHandler } from './classes/flyout-interaction-handler';
 import { MenuEventsTracker } from './classes/menu-events-tracker';
 
@@ -11,16 +10,7 @@ class EditorOneMenu {
 	init() {
 		MenuEventsTracker.attach();
 
-		if ( this.isSidebarNavigationActive() ) {
-			new SidebarMenuHandler();
-			return;
-		}
-
 		this.buildFlyoutMenus();
-	}
-
-	isSidebarNavigationActive() {
-		return document.body.classList.contains( 'e-has-sidebar-navigation' );
 	}
 
 	buildFlyoutMenus() {

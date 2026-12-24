@@ -1,6 +1,7 @@
 <?php
 namespace Refraction;
 
+use Refraction\Modules\EditorOne\Components\Home;
 use Refraction\Core\Files\Fonts\Google_Font;
 use Refraction\TemplateLibrary\Source_Local;
 use Refraction\Modules\EditorOne\Classes\Menu_Data_Provider;
@@ -56,70 +57,10 @@ class Settings extends Settings_Page {
 	const MENU_CAPABILITY_EDIT_POSTS = 'edit_posts';
 
 	/**
-	 * Render the Refraction home screen (the first page of the top-level "Refraction" admin menu).
-	 *
-	 * Local only: it links to pages that exist in this plugin and loads no remote content.
+	 * Render Refraction > Home (the first page of the "Refraction" admin menu). Local only.
 	 */
 	public function display_home_screen() {
-		$links = [
-			[
-				'cap' => 'edit_posts',
-				'url' => admin_url( 'edit.php?post_type=refraction_library&tabs_group=library' ),
-				'title' => esc_html__( 'My Templates', 'refraction' ),
-				'text' => esc_html__( 'Open, import and export your saved templates.', 'refraction' ),
-			],
-			[
-				'cap' => 'manage_options',
-				'url' => admin_url( 'admin.php?page=refraction-settings' ),
-				'title' => esc_html__( 'Settings', 'refraction' ),
-				'text' => esc_html__( 'Editor behavior, performance and integrations.', 'refraction' ),
-			],
-			[
-				'cap' => 'manage_options',
-				'url' => admin_url( 'admin.php?page=refraction-tools' ),
-				'title' => esc_html__( 'Tools', 'refraction' ),
-				'text' => esc_html__( 'Regenerate CSS, replace URLs, roll back versions.', 'refraction' ),
-			],
-			[
-				'cap' => 'manage_options',
-				'url' => admin_url( 'admin.php?page=refraction-system-info' ),
-				'title' => esc_html__( 'System Info', 'refraction' ),
-				'text' => esc_html__( 'Server and plugin details for troubleshooting.', 'refraction' ),
-			],
-		];
-		?>
-		<style>
-			.refraction-home { max-width: 760px; margin: 24px 20px 0 2px; }
-			.refraction-home h1 { font-size: 28px; font-weight: 600; margin: 0 0 6px; padding: 0; }
-			.refraction-home__lead { font-size: 15px; color: #50575e; margin: 0 0 20px; }
-			.refraction-home__links { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-			.refraction-home__links a { display: block; padding: 14px 16px; background: #fff; border: 1px solid #dcdcde; border-inline-start: 3px solid var(--wp-admin-theme-color, #2271b1); border-radius: 2px; text-decoration: none; color: #1d2327; }
-			.refraction-home__links a:hover, .refraction-home__links a:focus { border-color: var(--wp-admin-theme-color, #2271b1); box-shadow: 0 0 0 1px var(--wp-admin-theme-color, #2271b1); }
-			.refraction-home__links strong { display: block; font-size: 14px; margin-bottom: 2px; color: var(--wp-admin-theme-color, #2271b1); }
-			.refraction-home__links span { color: #50575e; font-size: 13px; }
-		</style>
-		<div class="wrap refraction-home">
-			<h1><?php echo esc_html__( 'Refraction', 'refraction' ); ?></h1>
-			<p class="refraction-home__lead"><?php echo esc_html__( 'Build and edit pages visually. Everything runs on your own site.', 'refraction' ); ?></p>
-			<?php if ( current_user_can( 'edit_pages' ) ) : ?>
-				<p>
-					<a class="button button-primary button-hero" href="<?php echo esc_url( Plugin::$instance->documents->get_create_new_post_url( 'page' ) ); ?>"><?php echo esc_html__( 'Create new page', 'refraction' ); ?></a>
-				</p>
-			<?php endif; ?>
-			<ul class="refraction-home__links">
-				<?php foreach ( $links as $link ) : ?>
-					<?php if ( current_user_can( $link['cap'] ) ) : ?>
-						<li>
-							<a href="<?php echo esc_url( $link['url'] ); ?>">
-								<strong><?php echo esc_html( $link['title'] ); ?></strong>
-								<span><?php echo esc_html( $link['text'] ); ?></span>
-							</a>
-						</li>
-					<?php endif; ?>
-				<?php endforeach; ?>
-			</ul>
-		</div>
-		<?php
+		Home::render();
 	}
 
 	private function register_editor_one_settings_menu( Menu_Data_Provider $menu_data_provider ) {
@@ -207,7 +148,7 @@ class Settings extends Settings_Page {
 								'field_args' => [
 									'type' => 'checkbox',
 									'value' => 'yes',
-									'sub_desc' => esc_html__( 'Checking this box will disable Refraction\'s Default Colors, and make Refraction inherit the colors from your theme.', 'refraction' ),
+									'sub_desc' => esc_html__( 'Refraction leaves out its Default Colors and takes the colors of your theme.', 'refraction' ),
 								],
 							],
 							'disable_typography_schemes' => [
@@ -215,7 +156,7 @@ class Settings extends Settings_Page {
 								'field_args' => [
 									'type' => 'checkbox',
 									'value' => 'yes',
-									'sub_desc' => esc_html__( 'Checking this box will disable Refraction\'s Default Fonts, and make Refraction inherit the fonts from your theme.', 'refraction' ),
+									'sub_desc' => esc_html__( 'Refraction leaves out its Default Fonts and takes the fonts of your theme.', 'refraction' ),
 								],
 							],
 						],
@@ -431,7 +372,7 @@ class Settings extends Settings_Page {
 	 * @return string Settings page title.
 	 */
 	protected function get_page_title() {
-		return esc_html__( 'Refraction', 'refraction' );
+		return esc_html__( 'Settings', 'refraction' );
 	}
 
 	/**

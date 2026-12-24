@@ -124,6 +124,8 @@ class Admin_Page {
 			Locations_Manager::SINGLE => '<rect class="band" x="6" y="6" width="18" height="8" rx="1.5"/><path class="lines" d="M6 19h18M6 23h12"/>',
 			Locations_Manager::ARCHIVE => '<rect class="band" x="5" y="5" width="9" height="9" rx="1.5"/><rect class="band" x="16" y="5" width="9" height="9" rx="1.5"/><path class="lines" d="M5 19h9M16 19h9M5 23h9M16 23h9"/>',
 			Locations_Manager::SEARCH => '<circle class="band" cx="13" cy="13" r="6"/><path class="lines" d="M18 18l6 6"/>',
+			'popup' => '<rect class="band" x="6" y="8" width="18" height="14" rx="1.5"/>',
+			'loop-item' => '<rect class="band" x="5" y="5" width="20" height="6" rx="1.5"/><path class="lines" d="M5 16h20M5 21h20"/>',
 			Locations_Manager::NOT_FOUND => '<path class="lines" d="M7 8v7h6M10 11v8M16 8h6v11h-6zM6 23h18"/>',
 		];
 

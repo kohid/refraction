@@ -1,12 +1,12 @@
 /**
  * Refraction admin design (0.107.0).
  *
- * One look for every Refraction admin screen: a page head with the title on the left and the main action on the
- * right, content on cards, tables with dashed row lines, line tabs, light secondary buttons and tinted notices.
- * Written for Refraction (inspired by dashboard templates such as Metronic 8; no template code is used).
+ * One look for every Refraction admin screen, redrawn in 0.204.0 for the workspace (modules/editor-one,
+ * docs/refraction/workspace.md): one sheet of paper inside the frame. No cards: hairlines and space keep things
+ * apart, one accent marks what to press or where you are. A page head has its title left and its action right.
  *
  * Scope: body.rf-admin, a class printed only on Refraction's own admin screens (core/ui-theme/manager.php), never on
- * the block editor or the rest of wp-admin. The WordPress menu and toolbar are left alone.
+ * the block editor or the rest of wp-admin.
  *
  * Colours follow the Interface theme (Settings > Theme): each --rfa-* token reads the theme's --rf-* token, and
  * "Automatic" (no theme attribute) falls back to Refraction's own light palette below. Load order: after
@@ -15,27 +15,34 @@
 
 /* ---------- tokens ---------- */
 body.rf-admin {
-	--rfa-page: #f3f5f9;
+	--rfa-page: #ffffff;
 	--rfa-card: #ffffff;
-	--rfa-sunken: #f6f8fb;
-	--rfa-line: #e6e9f0;
-	--rfa-field-line: #c9cfdb;
-	--rfa-ink: #1b2034;
-	--rfa-muted: #646b85;
-	/* White text on it clears 4.5:1 (the Builder's older #009ef7 does not). */
-	--rfa-accent: #0a6fc2;
-	--rfa-accent-hover: #075da3;
+	--rfa-sunken: #f3f4f7;
+	--rfa-line: #e4e7ec;
+	--rfa-field-line: #868fa1;
+	--rfa-ink: #1c1f26;
+	--rfa-muted: #5a616d;
+	--rfa-accent: #2b5fd9;
+	--rfa-accent-hover: #1f4db8;
 	--rfa-accent-ink: #ffffff;
-	--rfa-accent-soft: #e8f3fc;
+	--rfa-accent-soft: #e6edfc;
 	--rfa-pass: #0f7b4f;
 	--rfa-pass-soft: #e5f6ee;
 	--rfa-warn: #8a5a00;
 	--rfa-warn-soft: #fff6dd;
 	--rfa-fail: #c0263f;
 	--rfa-fail-soft: #fdebef;
-	--rfa-shadow: 0 1px 2px rgba(27, 32, 52, 0.04), 0 6px 20px rgba(27, 32, 52, 0.05);
-	--rfa-radius: 12px;
+	--rfa-shadow: none;
+	--rfa-radius: 10px;
 	--rfa-radius-sm: 8px;
+	--rfa-dash: solid;
+
+	/* The workspace's frame (modules/editor-one, workspace.scss): the navy of the Refraction mark. */
+	--rfa-frame: #092351;
+	--rfa-frame-ink: #b9c7e4;
+	--rfa-frame-strong: #ffffff;
+	--rfa-frame-field: rgba(255, 255, 255, 0.1);
+	--rfa-frame-line: rgba(255, 255, 255, 0.25);
 
 	/* Refraction's own admin pieces that read these (editor-one buttons, the Builder) follow along. */
 	--e-one-palette-primary-main: var(--rfa-accent);
@@ -43,10 +50,14 @@ body.rf-admin {
 	--e-one-palette-primary-contrast-text: var(--rfa-accent-ink);
 }
 
-/* A theme is chosen: light themes keep a tinted page under plain cards, dark ones put lighter cards on the darkest
-   colour. */
+/* A theme is chosen: the page and what lies on it are one paper, the frame is the theme's chrome. */
 html[data-refraction-theme] body.rf-admin {
-	--rfa-page: var(--rf-surface);
+	--rfa-frame: var(--rf-chrome);
+	--rfa-frame-ink: color-mix(in srgb, var(--rf-chrome-ink) 78%, var(--rf-chrome));
+	--rfa-frame-strong: var(--rf-chrome-ink);
+	--rfa-frame-field: color-mix(in srgb, var(--rf-chrome-ink) 9%, var(--rf-chrome));
+	--rfa-frame-line: var(--rf-chrome-line);
+	--rfa-page: var(--rf-bg);
 	--rfa-card: var(--rf-bg);
 	--rfa-sunken: var(--rf-surface);
 	--rfa-line: var(--rf-line);
@@ -64,19 +75,6 @@ html[data-refraction-theme] body.rf-admin {
 	--rfa-fail: var(--rf-fail);
 	--rfa-fail-soft: var(--rf-fail-soft);
 	--rfa-shadow: none;
-}
-
-html[data-refraction-theme="graphite"] body.rf-admin,
-html[data-refraction-theme="ember"] body.rf-admin,
-html[data-refraction-theme="blueprint"] body.rf-admin {
-	--rfa-page: var(--rf-bg);
-	--rfa-card: var(--rf-surface);
-	--rfa-sunken: var(--rf-surface-2);
-}
-
-/* Contrast: lines stay black and solid, nothing is dashed. */
-html[data-refraction-theme="contrast"] body.rf-admin {
-	--rfa-dash: solid;
 }
 
 /* The Builder and the wizards draw with their own --rfb-* tokens: point them at these. */
@@ -142,8 +140,7 @@ body.rf-admin #wpbody-content .wrap > h1 + p,
 body.rf-admin #wpbody-content .rtb-intro,
 body.rf-admin #wpbody-content .rcc-intro,
 body.rf-admin #wpbody-content .rf-cf__lead,
-body.rf-admin #wpbody-content .rfb-subtitle,
-body.rf-admin #wpbody-content .refraction-home__lead {
+body.rf-admin #wpbody-content .rfb-subtitle {
 	max-width: 72ch;
 	color: var(--rfa-muted);
 	font-size: 13px;
@@ -443,15 +440,14 @@ body.rf-admin #wpbody-content .rfb-card {
 	box-shadow: var(--rfa-shadow);
 }
 
-/* Settings sections: each form table is a card, rows split by a dashed line. */
+/* Settings: rows between hairlines, the name left and what it is set to right. */
 body.rf-admin #wpbody-content .form-table {
 	display: block;
 	margin: 0 0 24px;
-	padding: 4px 24px;
-	border: 1px solid var(--rfa-line);
-	border-radius: var(--rfa-radius);
+	padding: 0;
+	border: 0;
 	background: var(--rfa-card);
-	box-shadow: var(--rfa-shadow);
+	box-shadow: none;
 }
 
 body.rf-admin #wpbody-content .form-table tbody,
@@ -529,12 +525,15 @@ body.rf-admin #wpbody-content .search-box {
 
 body.rf-admin #wpbody-content .wp-list-table,
 body.rf-admin #wpbody-content table.widefat {
-	border: 1px solid var(--rfa-line);
-	border-radius: var(--rfa-radius);
+	border: 0;
 	border-spacing: 0;
 	background: var(--rfa-card);
-	box-shadow: var(--rfa-shadow);
-	overflow: hidden;
+	box-shadow: none;
+}
+
+/* The heads again under the list say nothing new. */
+body.rf-admin #wpbody-content .wp-list-table tfoot {
+	display: none;
 }
 
 body.rf-admin #wpbody-content .wp-list-table thead th,
@@ -556,7 +555,7 @@ body.rf-admin #wpbody-content .wp-list-table thead th,
 body.rf-admin #wpbody-content .wp-list-table thead td,
 body.rf-admin #wpbody-content table.widefat thead th,
 body.rf-admin #wpbody-content table.widefat thead td {
-	border-bottom: 1px solid var(--rfa-line);
+	border-bottom: 1px solid var(--rfa-ink);
 }
 
 body.rf-admin #wpbody-content .wp-list-table tfoot th,
@@ -581,7 +580,7 @@ body.rf-admin #wpbody-content table.widefat tbody > tr > * {
 	vertical-align: middle;
 }
 
-/* The dashed line between rows. */
+/* The line between rows. */
 body.rf-admin #wpbody-content .wp-list-table tbody > tr + tr > *,
 body.rf-admin #wpbody-content table.widefat tbody > tr + tr > * {
 	border-top: 1px var(--rfa-dash, dashed) var(--rfa-line);
@@ -672,52 +671,6 @@ body.rf-admin #wpbody-content .notice-info {
 }
 
 /* ---------- Refraction pages ---------- */
-/* Home: the shortcuts are cards; the hover lifts the edge to the accent. */
-body.rf-admin #wpbody-content .refraction-home__links {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-	gap: 16px;
-	margin-top: 24px;
-}
-
-body.rf-admin #wpbody-content .refraction-home__links > li {
-	margin: 0;
-	padding: 0;
-	border: 0;
-	background: none;
-	box-shadow: none;
-}
-
-body.rf-admin #wpbody-content .refraction-home__links a {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-	height: 100%;
-	box-sizing: border-box;
-	padding: 18px 20px;
-	border: 1px solid var(--rfa-line);
-	border-radius: var(--rfa-radius);
-	background: var(--rfa-card);
-	box-shadow: var(--rfa-shadow);
-	text-decoration: none;
-	transition: border-color 0.15s;
-}
-
-body.rf-admin #wpbody-content .refraction-home__links a strong {
-	color: var(--rfa-ink);
-	font-size: 14px;
-}
-
-body.rf-admin #wpbody-content .refraction-home__links a span {
-	color: var(--rfa-muted);
-}
-
-body.rf-admin #wpbody-content .refraction-home__links a:hover,
-body.rf-admin #wpbody-content .refraction-home__links a:focus-visible {
-	border-color: var(--rfa-accent);
-	outline: 0;
-}
-
 /* Theme Builder: the type tabs are chips; the active one is filled with the soft accent. */
 body.rf-admin #wpbody-content .rtb-tab {
 	border: 1px solid var(--rfa-line);
@@ -958,6 +911,19 @@ body.rf-admin #refraction-element-manager-wrap .MuiTableSortLabel-root {
 	font-weight: 600;
 }
 
+body.rf-admin #refraction-element-manager-wrap [class*="Mui"] {
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+}
+
+body.rf-admin #refraction-element-manager-wrap .MuiSwitch-switchBase.Mui-checked {
+	color: var(--rfa-accent);
+}
+
+body.rf-admin #refraction-element-manager-wrap .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track {
+	background-color: var(--rfa-accent);
+	opacity: 0.45;
+}
+
 body.rf-admin #refraction-element-manager-wrap .MuiTableRow-hover:hover {
 	background: var(--rfa-sunken);
 }
@@ -1079,15 +1045,6 @@ body.rf-admin #wpbody-content .rfb-group-head p {
 
 /* ---------- narrow screens ---------- */
 @media (max-width: 782px) {
-	body.rf-admin #wpbody-content > .wrap,
-	body.rf-admin #wpbody-content > div > .wrap {
-		margin: 16px 12px 0 0;
-	}
-
-	body.rf-admin #wpbody-content .form-table {
-		padding: 4px 16px;
-	}
-
 	body.rf-admin #wpbody-content .form-table th {
 		width: auto;
 		padding: 16px 0 4px;
@@ -1137,8 +1094,7 @@ body.rf-admin #wpbody-content .rfb-group-head p {
 
 @media (prefers-reduced-motion: reduce) {
 	body.rf-admin #wpcontent .button,
-	body.rf-admin #wpcontent .page-title-action,
-	body.rf-admin #wpbody-content .refraction-home__links a {
+	body.rf-admin #wpcontent .page-title-action {
 		transition: none;
 	}
 }

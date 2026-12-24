@@ -59,12 +59,12 @@ const PAGES = [
 
 // Expected page / card / accent per theme (from assets/ui-theme/ui-themes.css; auto = the design's own palette).
 const THEMES = {
-	auto: { page: 'rgb(243, 245, 249)', card: 'rgb(255, 255, 255)', accent: 'rgb(10, 111, 194)' },
-	daylight: { page: 'rgb(244, 246, 249)', card: 'rgb(255, 255, 255)', accent: 'rgb(59, 91, 219)' },
-	graphite: { page: 'rgb(22, 24, 28)', card: 'rgb(29, 32, 38)', accent: 'rgb(91, 157, 255)' },
-	ember: { page: 'rgb(26, 22, 19)', card: 'rgb(34, 29, 24)', accent: 'rgb(240, 161, 58)' },
-	blueprint: { page: 'rgb(13, 27, 42)', card: 'rgb(19, 38, 56)', accent: 'rgb(34, 211, 238)' },
-	contrast: { page: 'rgb(242, 242, 242)', card: 'rgb(255, 255, 255)', accent: 'rgb(0, 51, 204)' },
+	auto: { page: 'rgb(255, 255, 255)', card: 'rgb(255, 255, 255)', accent: 'rgb(43, 95, 217)' },
+	daylight: { page: 'rgb(255, 255, 255)', card: 'rgb(255, 255, 255)', accent: 'rgb(59, 91, 219)' },
+	graphite: { page: 'rgb(22, 24, 28)', card: 'rgb(22, 24, 28)', accent: 'rgb(91, 157, 255)' },
+	ember: { page: 'rgb(26, 22, 19)', card: 'rgb(26, 22, 19)', accent: 'rgb(240, 161, 58)' },
+	blueprint: { page: 'rgb(13, 27, 42)', card: 'rgb(13, 27, 42)', accent: 'rgb(34, 211, 238)' },
+	contrast: { page: 'rgb(255, 255, 255)', card: 'rgb(255, 255, 255)', accent: 'rgb(0, 51, 204)' },
 };
 
 // The pages photographed for each theme (all of them for Automatic).
@@ -129,7 +129,7 @@ for ( const [ theme, want ] of Object.entries( THEMES ) ) {
 		const got = await page.evaluate( () => {
 			const css = ( el, prop ) => ( el ? getComputedStyle( el )[ prop ] : '' );
 			const primary = document.querySelector( '#wpbody-content .page-title-action, #wpbody-content .button-primary, #wpbody-content .rfb-btn-primary' );
-			const card = document.querySelector( '#wpbody-content .wp-list-table tbody td, #wpbody-content .form-table, #wpbody-content .rfb-card, #wpbody-content .refraction-home__links a, #wpbody-content .rtb-empty, #wpbody-content .rcc-empty, #wpbody-content .rf-cf__add, #wpbody-content .refraction-role-row, #wpbody-content .refraction-system-info-section' );
+			const card = document.querySelector( '#wpbody-content .wp-list-table tbody td, #wpbody-content .form-table, #wpbody-content .rfb-card, #wpbody-content .rtb-empty, #wpbody-content .rcc-empty, #wpbody-content .refraction-role-row, #wpbody-content table.widefat tbody td' );
 			const cardText = card && ( card.querySelector( 'strong, th, label, p, h2, span' ) || card );
 
 			return {
@@ -288,7 +288,7 @@ for ( const theme of [ 'auto', 'blueprint' ] ) {
 			};
 
 			for ( const e of document.querySelectorAll( 'body *' ) ) {
-				if ( e.closest( '#adminmenumain, #wpadminbar, .refraction-mini, .e-admin-top-bar, .screen-reader-text, #screen-meta-links' ) ) {
+				if ( e.closest( '#adminmenumain, #wpadminbar, .refraction-mini, .rfws-top, .rfws-nav, .screen-reader-text, #screen-meta-links' ) ) {
 					continue;
 				}
 

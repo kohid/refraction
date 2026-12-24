@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.204.0-foundation.12
+Stable tag: 0.204.0-foundation.13
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,17 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.204.0-foundation.13 =
+* Refraction in the WordPress dashboard is redrawn: one frame in the colors of the Refraction mark, with a menu in groups (Build, Forms and events, Fonts, icons and code, This site) beside every Refraction screen. It follows your Interface theme.
+* Home shows the pages you last worked on, drawn small from what is on them, the parts of your site with the template each one uses, and what came in through your forms. It says so when visitors or search engines are kept out.
+* "Find a page, screen or setting" at the top of every screen: press / and type. It opens the page, or the settings tab with the setting marked.
+* "New" on every screen makes a page, header, footer, popup, form or event.
+* Settings and Tools list their parts beside the settings, and Save Changes stays in view.
+* WordPress's own menu folds to its icons on Refraction screens to give them room; open it there and it stays open.
+* Made for phones: the menu opens from the side, and lists of templates read as blocks.
+* Fixed: clicking two rows of a Records Table quickly could show the first one's details for the second.
+* Fixed: Submissions was cut off at 1200 pixels on wide screens, and Popups and Loop Items had empty pictures in the Theme Builder.
 
 = 0.204.0-foundation.12 =
 * New sites start with darker Primary, Text and Accent colors that are easy to read on white, and with white text on them. Sites already built, or moved from Elementor, keep their colors.

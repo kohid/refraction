@@ -110,7 +110,7 @@ class Admin_Page {
 		$weights = [ '100' => 'Thin 100', '200' => 'Extra light 200', '300' => 'Light 300', '400' => 'Regular 400', '500' => 'Medium 500', '600' => 'Semi bold 600', '700' => 'Bold 700', '800' => 'Extra bold 800', '900' => 'Black 900' ];
 		?>
 		<div class="wrap rf-cf">
-			<h1 class="rf-cf__title"><?php $this->icon( 'font-download', [ 'size' => 28 ] ); ?><?php esc_html_e( 'Custom Fonts', 'refraction' ); ?></h1>
+			<h1 class="rf-cf__title"><?php esc_html_e( 'Custom Fonts', 'refraction' ); ?></h1>
 			<p class="rf-cf__lead"><?php esc_html_e( 'Upload your own web fonts. They load from your site, never from another server, and show up under "Custom Fonts" in every typography font list.', 'refraction' ); ?></p>
 
 			<?php if ( is_array( $notice ) ) : ?>
@@ -124,7 +124,7 @@ class Admin_Page {
 				<section class="rf-cf__list" aria-labelledby="rf-cf-list-title">
 					<h2 id="rf-cf-list-title"><?php esc_html_e( 'Your fonts', 'refraction' ); ?></h2>
 					<?php if ( ! $families ) : ?>
-						<p class="rf-cf__empty"><?php esc_html_e( 'No custom fonts yet. Add a font family on the right to get started.', 'refraction' ); ?></p>
+						<p class="rf-cf__empty"><?php esc_html_e( 'No custom fonts yet. Add a font family to get started.', 'refraction' ); ?></p>
 					<?php endif; ?>
 					<?php foreach ( $families as $slug => $family ) : ?>
 						<article class="rf-cf__family" data-family="<?php echo esc_attr( $family['family'] ); ?>">

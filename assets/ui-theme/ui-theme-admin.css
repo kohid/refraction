@@ -9,20 +9,6 @@
  * Tokens: ui-themes.css (loaded first).
  */
 
-/* ---------- Refraction top bar (modules/editor-one) ---------- */
-html[data-refraction-theme] .e-admin-top-bar {
-	background: var(--rf-surface);
-	border-block-end-color: var(--rf-line);
-}
-
-html[data-refraction-theme] .e-admin-top-bar__name {
-	color: var(--rf-text);
-}
-
-html[data-refraction-theme] .e-admin-top-bar__title {
-	color: var(--rf-text-dim);
-}
-
 /* ---------- page ---------- */
 html[data-refraction-theme] body.wp-admin,
 html[data-refraction-theme] #wpwrap,
@@ -67,7 +53,6 @@ html[data-refraction-theme] #wpbody-content p.description,
 html[data-refraction-theme] #wpbody-content .form-table td p.description,
 html[data-refraction-theme] #wpbody-content .subsubsub,
 html[data-refraction-theme] #wpbody-content .displaying-num,
-html[data-refraction-theme] #wpbody-content .refraction-home__lead,
 html[data-refraction-theme] #wpbody-content .e-experiment__description {
 	color: var(--rf-text-dim);
 }
@@ -126,7 +111,6 @@ html[data-refraction-theme] .card,
 html[data-refraction-theme] .notice,
 html[data-refraction-theme] div.error,
 html[data-refraction-theme] div.updated,
-html[data-refraction-theme] .refraction-home__links a,
 html[data-refraction-theme] .refraction-tools-card,
 html[data-refraction-theme] .wrap .stuffbox {
 	background: var(--rf-surface);
@@ -139,27 +123,6 @@ html[data-refraction-theme] .postbox .postbox-header,
 html[data-refraction-theme] .postbox .hndle {
 	border-color: var(--rf-line);
 	color: var(--rf-text);
-}
-
-html[data-refraction-theme] .refraction-home__links a {
-	border-radius: var(--rf-radius-sm);
-	border-inline-start: 3px solid var(--rf-accent);
-	transition: border-color 0.15s, background-color 0.15s;
-}
-
-html[data-refraction-theme] .refraction-home__links a:hover,
-html[data-refraction-theme] .refraction-home__links a:focus {
-	background: var(--rf-surface-2);
-	border-color: var(--rf-accent);
-	box-shadow: none;
-}
-
-html[data-refraction-theme] .refraction-home__links strong {
-	color: var(--rf-accent);
-}
-
-html[data-refraction-theme] .refraction-home__links span {
-	color: var(--rf-text-dim);
 }
 
 /* ---------- notices ---------- */

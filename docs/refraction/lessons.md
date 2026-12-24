@@ -652,3 +652,26 @@ Things that went wrong once and how to get them right the first time. Read this 
 - **Colors fade when a stylesheet moves** (buttons have a transition): wait 600 ms before reading them in a check.
 - **`check-branding.mjs` needs a site without Elementor installed** (it lists that plugin's own name).
 - **`check-image-optimizer.mjs` needs a fresh site**: it counts what its own uploads leave in the library.
+
+## The dashboard workspace (0.204.0)
+
+- `<body>` carries `rf-admin` on every Refraction screen: a module's own `.rf-admin { max-width }` cut the whole page to
+  1200 px. Write `.wrap.rf-admin`.
+- `--my-font: inherit` does not pass `font-family: inherit` on: the keyword applies to the custom property itself, which
+  then inherits the old value. Write the font stack out.
+- `position: fixed` with both `inset-block` ends and `align-self: start` grows with its content and slides over what is
+  above it. Give it `align-self: stretch`.
+- WordPress's collapse button saves `mfold` for the whole dashboard. A screen that keeps a state of its own must put
+  `mfold` back after the click.
+- WordPress moves admin notices to just after `.wp-header-end`, or, without one, after the first `.wrap h1`: a head that
+  holds more than a title needs that `<hr>` before it. Seen only on a site that had a notice waiting.
+- `getComputedStyle` gives `color(srgb 0.7 0.7 0.7)` for a `color-mix()`: a contrast check that reads the numbers as
+  0-255 calls it black.
+
+## Late answers (0.204.0)
+
+- A widget that asks the site again on every click or keystroke must draw only the last answer: keep a token on the
+  handler, compare it after the `await`, and clear `is-loading` only for the current one. The Records widgets drew
+  whichever answer came last, so two rows clicked quickly could show the first one's data. The check holds the first
+  requests back to prove it.
+- A WooCommerce test site runs out of stock after enough check runs; the add to cart buttons then go away. Restock it.

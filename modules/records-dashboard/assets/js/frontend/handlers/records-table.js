@@ -121,10 +121,17 @@ export default class RecordsTable extends Base {
 	}
 
 	async load() {
+		// Typing, sorting or paging again before the answer came: only the last one is drawn.
+		const asked = this.asked = Symbol( 'load' );
+
 		this.root.classList.add( 'is-loading' );
 
 		try {
 			const data = await ask( this.root, 'rows', { ...this.state, id: this.selected } );
+
+			if ( asked !== this.asked ) {
+				return;
+			}
 
 			this.state.page = data.page;
 			this.parts.body.innerHTML = data.html;
@@ -140,10 +147,14 @@ export default class RecordsTable extends Base {
 			this.applyOrder();
 			this.root.querySelector( '.rf-rt__error' )?.remove();
 		} catch ( error ) {
-			this.showError( error.message );
+			if ( asked === this.asked ) {
+				this.showError( error.message );
+			}
 		} finally {
-			this.root.classList.remove( 'is-loading' );
-			this.updateClear();
+			if ( asked === this.asked ) {
+				this.root.classList.remove( 'is-loading' );
+				this.updateClear();
+			}
 		}
 	}
 

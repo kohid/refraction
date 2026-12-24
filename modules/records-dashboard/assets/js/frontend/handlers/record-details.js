@@ -49,22 +49,35 @@ export default class RecordDetails extends Base {
 	}
 
 	async run( op, data ) {
+		// Only the record chosen last is shown; a status that comes back after another was chosen is saved, not drawn.
+		if ( 'record' === op ) {
+			this.shown = Symbol( 'show' );
+		}
+
+		const shown = this.shown;
+
 		this.root.classList.add( 'is-loading' );
 		this.error.hidden = true;
 
 		try {
 			const result = await ask( this.root, op, data );
 
-			this.inner.innerHTML = result.html;
-			this.root.dataset.id = String( result.id );
+			if ( shown === this.shown ) {
+				this.inner.innerHTML = result.html;
+				this.root.dataset.id = String( result.id );
+			}
 
 			return result;
 		} catch ( error ) {
-			this.fail( error.message );
+			if ( shown === this.shown ) {
+				this.fail( error.message );
+			}
 
 			return null;
 		} finally {
-			this.root.classList.remove( 'is-loading' );
+			if ( shown === this.shown ) {
+				this.root.classList.remove( 'is-loading' );
+			}
 		}
 	}
 

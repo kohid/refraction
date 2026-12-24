@@ -66,7 +66,7 @@ const css = ( page, sel, prop ) => page.evaluate( ( [ s, p ] ) => { const e = do
 const KEY_ADMIN = [
 	[ 'body', 'backgroundColor' ], [ '#wpcontent', 'backgroundColor' ], [ '#wpbody-content h1, .wrap h1', 'color' ], [ '.nav-tab-active', 'backgroundColor' ],
 	[ '.nav-tab-active', 'color' ], [ '.button-primary', 'backgroundColor' ], [ '.button-primary', 'color' ], [ 'input[type=checkbox]', 'borderColor' ],
-	[ '.e-admin-top-bar', 'backgroundColor' ], [ '.form-table th', 'color' ], [ '#wpfooter', 'color' ],
+	[ '.rfws-top', 'backgroundColor' ], [ '.form-table th', 'color' ], [ '.rfws-nav__title', 'color' ],
 ];
 const snapshot = async ( page, list ) => { const o = {}; for ( const [ s, p ] of list ) { o[ `${ s }|${ p }` ] = await css( page, s, p ); } return JSON.stringify( o ); };
 
@@ -114,7 +114,7 @@ async function main() {
 	check( 'Picker', 'live miniatures paint five different backgrounds', new Set( previewOk ).size >= 4, previewOk.join( ' ' ) );
 	check( 'Picker', 'miniature icons are bundled inline SVG (no remote font)', ( await page.locator( '.refraction-ui-theme__icon svg' ).count() ) === 6 );
 
-	const homeBefore = await (async () => { await page.goto( `${ BASE }/wp-admin/admin.php?page=refraction-home` ); return snapshot( page, [ [ 'body', 'backgroundColor' ], [ '.refraction-home__links a', 'backgroundColor' ] ] ); })();
+	const homeBefore = await (async () => { await page.goto( `${ BASE }/wp-admin/admin.php?page=refraction-home` ); return snapshot( page, [ [ 'body', 'backgroundColor' ], [ '.rfws-top', 'backgroundColor' ] ] ); })();
 	await page.goto( `${ BASE }/wp-admin/admin.php?page=refraction-settings#tab-theme` );
 	await page.click( '#refraction-settings-tab-theme' );
 	for ( const t of THEMES ) {
@@ -122,8 +122,8 @@ async function main() {
 		await page.waitForTimeout( 600 );
 		const a = await attr( page );
 		const bg = await css( page, '#wpcontent', 'backgroundColor' );
-		// The admin design (0.107.0): light themes put a tinted page (--rf-surface) under plain cards, dark ones use --rf-bg.
-		const want = await toRgb( page, await token( page, [ 'daylight', 'contrast' ].includes( t ) ? '--rf-surface' : '--rf-bg' ) );
+		// The workspace (0.204.0): the page is one paper, --rf-bg, in every theme.
+		const want = await toRgb( page, await token( page, '--rf-bg' ) );
 		const saved = wp( 'user', 'meta', 'get', '1', 'refraction_ui_theme' );
 		check( 'Picker', `click ${ t }: attribute, page colour from the token, saved in user meta`, a === t && bg === want && saved === t, `attr=${ a } bg=${ bg } want=${ want } meta=${ saved }` );
 		const exp = await page.evaluate( () => [ document.querySelector( '#refraction-ui-theme [aria-checked=true]' ).dataset.theme, document.getElementById( 'refraction-ui-theme-status' ).textContent ] );
@@ -166,8 +166,8 @@ async function main() {
 		const menu = await css( page, '#adminmenuwrap', 'backgroundColor' );
 		check( 'Admin skin', `${ name }: themed page, WordPress menu untouched`, a === 'graphite' && bg === want && menu !== want, `attr=${ a } bg=${ bg } menu=${ menu }` );
 	}
-	const homeAfter = await (async () => { await page.goto( `${ BASE }/wp-admin/admin.php?page=refraction-home` ); return snapshot( page, [ [ 'body', 'backgroundColor' ], [ '.refraction-home__links a', 'backgroundColor' ] ] ); })();
-	check( 'Admin skin', 'Home cards changed colour with the theme', homeAfter !== homeBefore );
+	const homeAfter = await (async () => { await page.goto( `${ BASE }/wp-admin/admin.php?page=refraction-home` ); return snapshot( page, [ [ 'body', 'backgroundColor' ], [ '.rfws-top', 'backgroundColor' ] ] ); })();
+	check( 'Admin skin', 'Home and the frame changed colour with the theme', homeAfter !== homeBefore );
 	for ( const t of THEMES ) {
 		for ( const [ name, path ] of [ [ 'home', screens.home ], [ 'theme-builder', screens[ 'theme-builder' ] ] ] ) {
 			wp( 'user', 'meta', 'update', '1', 'refraction_ui_theme', t );

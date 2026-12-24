@@ -8,6 +8,7 @@ use Refraction\Modules\EditorOne\Classes\Legacy_Submenu_Interceptor;
 use Refraction\Modules\EditorOne\Classes\Menu_Config;
 use Refraction\Modules\EditorOne\Classes\Menu_Data_Provider;
 use Refraction\Modules\EditorOne\Classes\Slug_Normalizer;
+use Refraction\Modules\EditorOne\Classes\Workspace_Menu;
 use Refraction\Plugin;
 use Refraction\Utils;
 
@@ -99,7 +100,7 @@ class Refraction_One_Menu_Manager {
 
 	/**
 	 * Replace the submenu of the top-level item with the registered menu items the current user can
-	 * open, in priority order. Group parents (Templates, System) are replaced by their children, the
+	 * open, in the order of Workspace_Menu. Group parents (Templates, System) are replaced by their children, the
 	 * duplicate "Quick start" entry and non-page entries are dropped.
 	 */
 	public function build_visible_submenu(): void {
@@ -121,14 +122,21 @@ class Refraction_One_Menu_Manager {
 
 		$visible = [ $home ];
 
-		foreach ( $this->menu_data_provider->get_visible_submenu_items() as $item ) {
-			if ( ! isset( $by_slug[ $item['slug'] ] ) ) {
-				continue;
-			}
+		// The same groups as the workspace's menu; the first entry of each carries a class for the line above it.
+		foreach ( Workspace_Menu::sort( $this->menu_data_provider->get_visible_submenu_items() ) as $group ) {
+			$starts = true;
 
-			$entry = $by_slug[ $item['slug'] ];
-			$entry[0] = $item['label'];
-			$visible[] = $entry;
+			foreach ( $group['items'] as $item ) {
+				if ( ! isset( $by_slug[ $item['slug'] ] ) ) {
+					continue;
+				}
+
+				$entry = $by_slug[ $item['slug'] ];
+				$entry[0] = $item['label'];
+				$entry[4] = trim( ( $entry[4] ?? '' ) . ( $starts ? ' rfws-group-start' : '' ) );
+				$visible[] = $entry;
+				$starts = false;
+			}
 		}
 
 		$submenu[ $parent ] = $visible; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited

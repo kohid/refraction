@@ -159,11 +159,20 @@ export default class RecordActions extends RecordField {
 			return;
 		}
 
+		const id = Number( this.root.dataset.id );
+		const shown = this.shown;
+
 		control.disabled = true;
 		this.root.classList.add( 'is-loading' );
 
 		try {
-			const result = await ask( this.root, 'status', { id: this.root.dataset.id, to } );
+			const result = await ask( this.root, 'status', { id, to } );
+
+			// Another record was chosen meanwhile: this one is saved and the tables hear of it, the new one stays.
+			if ( shown !== this.shown ) {
+				this.tell( 'refraction:record-changed', { id } );
+				return;
+			}
 
 			this.inner.innerHTML = result.html;
 			this.fillButtons();
@@ -175,11 +184,15 @@ export default class RecordActions extends RecordField {
 				this.message( note );
 			}
 		} catch ( error ) {
-			control.disabled = false;
-			undo();
-			this.message( error.message, true );
+			if ( shown === this.shown ) {
+				control.disabled = false;
+				undo();
+				this.message( error.message, true );
+			}
 		} finally {
-			this.root.classList.remove( 'is-loading' );
+			if ( shown === this.shown ) {
+				this.root.classList.remove( 'is-loading' );
+			}
 		}
 	}
 }

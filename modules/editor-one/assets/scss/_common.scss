@@ -459,34 +459,3 @@
 		width: 100%;
 	}
 }
-
-body:has(#editor-one-top-bar > *) {
-
-	#wpbody {
-		margin-block-start: 50px;
-		padding-block-end: 0;
-
-		@media screen and (min-width: 783px) {
-			position: fixed;
-			inset-block-end: 0;
-			inset-inline-start: calc(var(--editor-one-sidebar-left-offset, 160px) + var(--editor-one-sidebar-navigation-width, 0px));
-			width: calc(100vw - var(--editor-one-sidebar-left-offset, 160px) - var(--editor-one-sidebar-navigation-width, 0px));
-		}
-	}
-
-	#wpcontent #wpbody-content {
-		padding-block-end: 0;
-
-		// WordPress's footer lies over the end of the page: Save Changes has to scroll clear of it.
-		&:has(.refraction-settings-form-page) {
-			padding-block-end: 64px;
-		}
-
-		@media screen and (min-width: 783px) {
-			display: flex;
-			flex-direction: column;
-			overflow-y: auto;
-			height: calc(100vh - var(--e-admin-bar-height, 0px) - var(--e-top-bar-header-height, 0px));
-		}
-	}
-}
