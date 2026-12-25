@@ -429,6 +429,12 @@ const PRESETS = {
 			widget( 'refraction-profile-card', {}, '.rf-pf-card__code', [], [ 'M-0' ] ),
 		],
 	},
+	// 0.204.0: Login And Registration, every layout. A signed-in visitor would see the greeting only.
+	'login-register': {
+		type: 'page',
+		guest: true,
+		elements: () => [ 'card', 'tabs', 'split', 'sliding', 'sides', 'fold', 'steps', 'cover' ].map( ( layout ) => widget( 'refraction-login-register', { layout }, `.rf-la.is-${ layout } .rf-la__screen`, [], [ 'Welcome back' ] ) ),
+	},
 	// 0.204.0: the User Details widgets, every one of them and every layout.
 	'user-details': {
 		type: 'page',
@@ -641,6 +647,10 @@ async function main() {
 		}
 
 		// ------------------------------------------------------- site
+		if ( preset.guest ) {
+			await ctx.clearCookies();
+		}
+
 		for ( const [ label, viewport ] of [ [ 'site desktop', { width: 1280, height: 900 } ], [ 'site phone', { width: 390, height: 844 } ] ] ) {
 			await p.setViewportSize( viewport );
 			await p.goto( `${ BASE }/?page_id=${ pageId }` );

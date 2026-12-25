@@ -713,3 +713,15 @@ Things that went wrong once and how to get them right the first time. Read this 
 - A pop-up a library adds to `<body>` (flatpickr) is outside `{{WRAPPER}}`, so no setting reaches it. Open it in a holder at the end of the page with the page's and the element's classes and `display: contents` (`pickerHolder()` in the form's script).
 - `getComputedStyle` works on hidden parts, so a check can read menus and pop-ups without opening them; hover is read with CDP `CSS.forcePseudoState`. Widget classes drop `refraction-` from the name (`refraction-widget-timeline`): select by `data-widget_type`.
 - A grid with `repeat(auto-fill, minmax(px, 1fr))` in a wrapping flex column (containers on phones) keeps the height of one item per row; give the flex item `width: 100%`.
+
+## Login And Registration (0.204.0-foundation.18)
+
+- `Part_Render::as_button()` makes a real `<button>`, which has the browser's own 2px border: give its class `border: 0 solid`.
+- Moving between two screens: end the running change **before** reading which screen shows, or a quick third press sees both.
+- End a transition by the clock (`setTimeout`), not by the animation's promise: animations stop in a hidden tab.
+- `position: sticky` does not work inside `overflow: hidden`; `overflow: clip` cuts the corners and keeps it working.
+- Do not focus a box after a tap on a phone (`pointer: coarse`): the keyboard covers the form. Focus the screen instead.
+- In SCSS `.is-split &` inside `.rf-la .x` gives `.is-split .rf-la .x`, which never matches when both classes are on the root.
+- A titles part shared by several screens takes the Heading's `section_title`, `section_rf_hl`, `section_rf_pill` and `section_rf_dual_style` together: `section_rf_dual_style` has conditions on `rf_hl_words`, so without `section_rf_hl` PHP warns of an undefined key on every page.
+- `check-edit-and-site.mjs`: a preset for visitors sets `guest: true` (signed-in people see the greeting). `check-part-styles.mjs` needs `--copy PAGE,TEMPLATE` with the ids the records preset left, or the record widgets read as not on the page. `check-branding.mjs` needs a site without the real Elementor installed (not qa3).
+- WordPress colors every link in an admin notice, also a filled `e-button`: `workspace.scss` sets those back.

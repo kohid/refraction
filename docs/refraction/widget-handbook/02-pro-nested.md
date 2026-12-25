@@ -339,6 +339,13 @@ Do not read `modules/*` as proof for a rule that is only in lessons.md. Read bot
 - Settings: Login Form (labels and placeholders, Labels switch, Button Text, Remember Me, Lost Password, Register Link (only when "Anyone can register" is on), Redirect After Login, Error Message, Show Logged-in State). Style: Form, Fields, Button (typography, text, background and hover background, radius, full width). Content 17 / Style 85.
 - Drawn: server, `is_dynamic_content()` is true. Shares the `refraction-forms` script and style and the form's CSS classes. Parts: none (the button style is a short hand-written set).
 
+### Login And Registration `refraction-login-register` — modules/login-register/widgets/login-register.php
+- What it is: sign in, create an account, forgotten and new password on the site's own page; eight layouts, on the page, in a popup or a drawer; ten transitions. Full notes: `../login-register.md`.
+- Files: `base/controls.php` (settings), `base/screens.php` (markup), `classes/account.php` (what the forms ask), `classes/fields.php` (boxes and where answers are kept), `classes/confirm.php` (confirm by email). Style and script `login-register`; class prefix `rf-la`.
+- Drawn: server, `is_dynamic_content()` is true. Texts are bound in Edit Mode, except hidden labels (they are placeholders) and titles with {name}.
+- Parts: Button (`btn`, `pnl`, `opn`), Heading (`ttl`, style only).
+- Checks: `check-login-register.mjs` (parts server, browser, editor), `check-edit-and-site.mjs --preset login-register`.
+
 ### Template `refraction-template` — modules/migration/widgets/template.php
 - What it is: shows a saved template (a section, container or page) by id. Editing the template changes every place that shows it. This is also the target of converted Elementor global and template widgets, and of the `[refraction-template id="..."]` shortcode.
 - Settings: only `template_id` (a `SELECT2` listing up to 300 saved `refraction_library` posts, skipping the types kit, header, footer, single, archive, search-results, error-404, popup and loop-item). Content 1 / Style 40 (common).

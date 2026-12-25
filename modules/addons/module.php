@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Add-ons: Form Builder and Event Builder as parts a site turns on and off, and a stand-in that keeps their widgets on
+ * Add-ons: Form Builder, Event Builder and Dashboard And User Profile as parts a site turns on and off, and a stand-in that keeps their widgets on
  * a page while they are off. See docs/refraction/addons.md.
  */
 class Module extends BaseModule {

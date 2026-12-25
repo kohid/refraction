@@ -53,6 +53,7 @@ async function main() {
 		return id;
 	};
 	const id = make( 'Add-ons check', 'wp-page', PAGE );
+	const account = make( 'Account page', 'wp-page', [ { id: 'aaa0010', elType: 'container', settings: {}, isInner: false, elements: [ 'refraction-chart', 'refraction-profile-header', 'refraction-user-name' ].map( ( type, i ) => ( { id: `aaa002${ i }`, elType: 'widget', widgetType: type, settings: {}, elements: [] } ) ) } ] );
 	const event = wp( 'post', 'create', '--post_type=refraction_event', '--post_status=publish', '--post_title=Kept event', '--porcelain' );
 
 	const browser = await chromium.launch( { executablePath: CHROME, args: [ '--no-sandbox' ] } );
@@ -78,10 +79,35 @@ async function main() {
 		// ---------- the screen
 		await page.goto( ADDONS );
 		let s = await states();
-		check( 'the Add-ons screen lists both add-ons, on', 'true' === s[ 'form-builder' ] && 'true' === s.events, JSON.stringify( s ) );
+		check( 'the Add-ons screen lists all three add-ons, on', 'true' === s[ 'form-builder' ] && 'true' === s.events && 'true' === s.accounts, JSON.stringify( s ) );
 		check( 'it is in the menu and marked as the current screen', 'Add-ons' === await page.locator( '.rfws-nav [aria-current="page"]' ).textContent().then( ( t ) => t.trim() ) );
 		check( 'the Event Builder row says what it needs and what the site has', await page.locator( '.rf-addon[data-addon="events"]' ).textContent().then( ( t ) => /Needs Form Builder/.test( t ) && /\d+ events?\b/.test( t ) ) );
+		check( 'every row says it is Refraction Pro', 3 === await page.locator( '.rf-addon .rf-addon__pro' ).count() );
 		await page.screenshot( { path: join( SHOTS, 'on.png' ) } );
+
+		// ---------- Dashboard And User Profile (its page types are also Form Builder's)
+		const types = () => wp( 'eval', `
+			$w = array_keys( \\Refraction\\Plugin::$instance->widgets_manager->get_widget_types() );
+			$d = array_keys( \\Refraction\\Plugin::$instance->documents->get_document_types() );
+			echo wp_json_encode( [ 'chart' => in_array( 'refraction-chart', $w, true ), 'profile' => in_array( 'refraction-profile-header', $w, true ), 'name' => in_array( 'refraction-user-name', $w, true ), 'records' => in_array( 'refraction-records-table', $w, true ), 'page' => in_array( 'user-profile', $d, true ) ] );` );
+		const all = JSON.parse( types() );
+		check( 'on: its widgets and page types are there', Object.values( all ).every( Boolean ), JSON.stringify( all ) );
+		await flip( 'accounts' );
+		let have = JSON.parse( types() );
+		check( 'off: Chart, User Profile and User Details widgets leave, Records and the page types stay with Form Builder', ! have.chart && ! have.profile && ! have.name && have.records && have.page, JSON.stringify( have ) );
+		await page.goto( `${ BASE }/wp-admin/post.php?post=${ account }&action=refraction`, { waitUntil: 'domcontentloaded' } );
+		await page.waitForFunction( () => 3 === document.querySelector( '#refraction-preview-iframe' )?.contentDocument?.querySelectorAll( '.rf-missing' ).length, null, { timeout: 90000 } ).catch( () => {} );
+		const named = await page.evaluate( () => [ ...document.querySelector( '#refraction-preview-iframe' ).contentDocument.querySelectorAll( '.rf-missing' ) ].map( ( b ) => b.textContent ) );
+		check( 'the editor names the add-on in place of its widgets', 3 === named.length && named.every( ( t ) => /Dashboard And User Profile/.test( t ) ), named.join( ' | ' ) );
+		await page.goto( ADDONS );
+		await flip( 'form-builder' );
+		have = JSON.parse( types() );
+		check( 'the page types leave when both are off', ! have.page, JSON.stringify( have ) );
+		await flip( 'accounts' );
+		have = JSON.parse( types() );
+		check( 'and come back with either', have.page && have.profile && ! have.records, JSON.stringify( have ) );
+		check( 'the row counts the pages that use it', await page.locator( '.rf-addon[data-addon="accounts"]' ).textContent().then( ( t ) => /On this site: \d+ pages?/.test( t ) ) );
+		await flip( 'events' );
 
 		// ---------- the switches
 		await flip( 'events' );

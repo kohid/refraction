@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.204.0-foundation.17
+Stable tag: 0.204.0-foundation.18
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,14 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.204.0-foundation.18 =
+* Fixed: The button in the "Refraction Data Updater" notice could not be read (blue on blue).
+* New: Login And Registration widget: sign in, create an account, a forgotten password and a new password, all on your own page. Eight layouts (one form at a time, tabs, beside a panel, a panel that slides across, side by side, rows that unfold, a few boxes at a time, a card on a large picture), on the page, in a popup or in a drawer.
+* New: ten ways to go from one form to the other, boxes that follow one after the other, a password strength line, and three looks for the button while it works.
+* New: choose the boxes people fill in for their account. Phone, address and your own fields show in the User Profile and User Details widgets.
+* New: accounts can be confirmed by email first, people can go to another page for each role, and links to #rf-login or #rf-register open the form from anywhere on the page.
+* Changed: the Dashboard, User Profile and User Details widgets are one add-on in Refraction > Add-ons, "Dashboard And User Profile", and are marked as part of Refraction Pro. They keep working as before.
 
 = 0.204.0-foundation.17 =
 * New: the Number field has four more looks for its minus and plus buttons (separate, round, rounded pill, line under the number). The buttons have their own border radius, border, shadow and space, and so does the box around them. The same goes for the number on a choice and for an event's Ticket limit and Tickets per person.

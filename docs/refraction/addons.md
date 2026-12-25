@@ -6,6 +6,7 @@ Refraction > Add-ons (`modules/addons`) turns whole parts of Refraction on and o
 |---|---|---|
 | Form Builder (`form-builder`) | `form-builder`, `records-dashboard`, `dashboard-pages` | |
 | Event Builder (`events`) | `events` | Form Builder |
+| Dashboard And User Profile (`accounts`) | `user-profile`, `dashboard-widgets`, `dashboard-pages` | |
 
 The simple Form widget and Submissions (`modules/forms`) are not an add-on.
 
@@ -28,7 +29,7 @@ Check: `node scripts/check-addons.mjs --site DIR --port N`.
 
 ## Refraction Pro: decided by the owner, not built yet
 
-1. One second plugin, in a private repository, with both add-ons. It stays GPL, as it builds on GPL code.
+1. One second plugin, in a private repository, with all three add-ons. It stays GPL, as it builds on GPL code.
 2. **Demo**: Pro without a license works in full and records 3 entries.
 3. **License**: a website built with Refraction will sell and check licenses. When one ends, everything keeps working
    and only updates stop.

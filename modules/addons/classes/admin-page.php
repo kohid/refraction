@@ -116,6 +116,9 @@ class Admin_Page {
 			<?php echo self::drawing( $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG. ?>
 			<div class="rf-addon__words">
 				<h2 id="rf-addon-<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $addon['title'] ); ?></h2>
+				<?php if ( $addon['available'] ) : ?>
+					<span class="rf-addon__pro"><?php echo esc_html__( 'Refraction Pro', 'refraction' ); ?></span>
+				<?php endif; ?>
 				<p><?php echo esc_html( $addon['text'] ); ?></p>
 				<ul>
 					<li><?php echo esc_html( $addon['contains'] ); ?></li>
@@ -178,6 +181,13 @@ class Admin_Page {
 
 			for ( $day = 0; $day < 28; $day++ ) {
 				$shapes .= $rect( 16 + ( $day % 7 ) * 18.6, 30 + intdiv( $day, 7 ) * 16, 15.6, 13, in_array( $day, $busy, true ) ? 'is-mark' : 'is-soft' );
+			}
+		} elseif ( 'accounts' === $id ) {
+			// A person with their details, and their figures under them.
+			$shapes .= '<circle cx="32" cy="28" r="14" class="is-mark"/>' . $rect( 54, 18, 50, 6, 'is-ink' ) . $rect( 54, 30, 72, 5, 'is-soft' );
+
+			foreach ( [ 14, 26, 20, 34, 24, 40 ] as $i => $height ) {
+				$shapes .= $rect( 16 + $i * 22, 92 - $height, 16, $height, 5 === $i ? 'is-mark' : 'is-soft' );
 			}
 		} else {
 			$shapes .= $rect( 16, 14, 40, 5, 'is-ink' ) . $rect( 16, 23, 128, 13, 'is-soft' );

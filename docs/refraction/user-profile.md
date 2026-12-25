@@ -1,6 +1,6 @@
 # User Profile widgets (0.204.0)
 
-Widgets for a "my account" page on any kind of site, `modules/user-profile`, always on, in their own **User Profile**
+Widgets for a "my account" page on any kind of site, `modules/user-profile`, on unless the Dashboard And User Profile add-on (Refraction Pro, `addons.md`) is turned off, in their own **User Profile**
 group of the Elements panel. They work without Form Builder, Event Builder and WooCommerce, on any page and in the
 User Profile template, and show what those hold when they are on.
 

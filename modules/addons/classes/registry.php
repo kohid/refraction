@@ -34,6 +34,7 @@ class Registry {
 				'title' => __( 'Form Builder', 'refraction' ),
 				'text' => __( 'Booking, order and request forms built in the page editor, with prices, steps and uploads. Every answer becomes a record you can search, confirm and edit.', 'refraction' ),
 				'contains' => __( 'Form fields, Records widgets, Dashboard and User Profile pages', 'refraction' ),
+				// The page types are also the accounts add-on's: they stay while one of the two is on.
 				'modules' => [ 'form-builder', 'records-dashboard', 'dashboard-pages' ],
 				'needs' => [],
 				'widgets' => [ 'rfb-', 'refraction-record', 'refraction-sidebar-panel' ],
@@ -45,6 +46,14 @@ class Registry {
 				'modules' => [ 'events' ],
 				'needs' => [ 'form-builder' ],
 				'widgets' => [ 'rfb-field-event-', 'refraction-event' ],
+			],
+			'accounts' => [
+				'title' => __( 'Dashboard And User Profile', 'refraction' ),
+				'text' => __( 'Account pages people sign in to: their profile, each of their details as a widget of its own, and dashboards with charts, tables and figures.', 'refraction' ),
+				'contains' => __( 'User Profile, User Details and Dashboard widgets, Dashboard and User Profile pages', 'refraction' ),
+				'modules' => [ 'user-profile', 'dashboard-widgets', 'dashboard-pages' ],
+				'needs' => [],
+				'widgets' => [ 'refraction-profile-', 'refraction-user-', 'refraction-chart', 'refraction-data-table', 'refraction-stat-card' ],
 			],
 		];
 
@@ -146,17 +155,20 @@ class Registry {
 		return $ids;
 	}
 
-	/** Module names the modules manager leaves out. */
+	/** Module names the modules manager leaves out: those no add-on that is on uses. */
 	public static function modules_off(): array {
-		$modules = [];
+		$off = [];
+		$used = [];
 
 		foreach ( self::all() as $id => $addon ) {
-			if ( ! self::is_on( $id ) ) {
-				$modules = array_merge( $modules, $addon['modules'] );
+			if ( self::is_on( $id ) ) {
+				$used = array_merge( $used, $addon['modules'] );
+			} else {
+				$off = array_merge( $off, $addon['modules'] );
 			}
 		}
 
-		return $modules;
+		return array_values( array_diff( array_unique( $off ), $used ) );
 	}
 
 	/** The add-on a widget type belongs to, '' for none. The longest matching prefix wins. */
@@ -204,9 +216,27 @@ class Registry {
 				/* translators: %s: number of bookings. */
 				$parts[] = sprintf( _n( '%s booking', '%s bookings', $bookings, 'refraction' ), number_format_i18n( $bookings ) );
 			}
+		} elseif ( 'accounts' === $id ) {
+			$pages = self::count_pages_with( self::all()[ $id ]['widgets'] );
+
+			if ( $pages ) {
+				/* translators: %s: number of pages. */
+				$parts[] = sprintf( _n( '%s page', '%s pages', $pages, 'refraction' ), number_format_i18n( $pages ) );
+			}
 		}
 
 		return $parts;
+	}
+
+	/** Pages and templates that hold a widget whose type starts with one of these. Asked on the Add-ons screen and while the code is missing. */
+	private static function count_pages_with( array $prefixes ): int {
+		global $wpdb;
+
+		$likes = array_map( static fn( string $prefix ): string => '%' . $wpdb->esc_like( '"widgetType":"' . $prefix ) . '%', $prefixes );
+		$any = implode( ' OR ', array_fill( 0, count( $likes ), 'm.meta_value LIKE %s' ) );
+
+		// phpcs:ignore WordPress.DB -- only placeholders are put together.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT( DISTINCT p.ID ) FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_refraction_data' WHERE p.post_type <> 'revision' AND p.post_status NOT IN ( 'trash', 'auto-draft', 'inherit' ) AND ( {$any} )", $likes ) );
 	}
 
 	private static function count_posts( string $post_type ): int {

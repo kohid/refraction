@@ -57,6 +57,8 @@ module.exports = function( $ ) {
 	[ 'photo', 'cover', 'name', 'first-name', 'last-name', 'username', 'email', 'phone', 'address', 'city', 'state', 'zip', 'website', 'about', 'birthday', 'company', 'job-title', 'since', 'role', 'number', 'stat', 'field', 'edit' ].forEach( ( name ) => {
 		this.elementsHandlers[ 'refraction-user-' + name + '.default' ] = () => import( /* webpackChunkName: 'user-details' */ 'refraction/modules/user-profile/assets/js/frontend/handlers/user-details' );
 	} );
+	// Login And Registration (0.204.0).
+	this.elementsHandlers[ 'refraction-login-register.default' ] = () => import( /* webpackChunkName: 'login-register' */ 'refraction/modules/login-register/assets/js/frontend/handlers/login-register' );
 	// Blog Posts and Blog Archive: how the posts arrive, and the picture that follows the pointer.
 	[ 'blog-posts', 'blog-archive' ].forEach( ( name ) => {
 		this.elementsHandlers[ name + '.default' ] = () => import( /* webpackChunkName: 'blog' */ 'refraction/modules/loop-builder/assets/js/frontend/handlers/blog' );

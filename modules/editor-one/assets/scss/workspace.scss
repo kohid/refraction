@@ -642,6 +642,14 @@ body.rfws #wpcontent #wpbody-content {
 		font-family: inherit;
 	}
 
+	// WordPress colors every link in a notice, also the ones that are a filled button.
+	.notice a.e-button--primary,
+	.notice a.e-button--primary:hover,
+	.notice a.e-button--primary:focus {
+		background-color: var(--rfa-accent);
+		color: var(--rfa-accent-ink);
+	}
+
 	> .rf-section-tabs {
 		margin: 22px var(--rfws-pad) 0;
 
@@ -1405,6 +1413,22 @@ body.rfws #wpcontent .rfws-home {
 		color: var(--rfa-muted);
 		font-size: 13px;
 	}
+}
+
+.rf-addon__words h2 {
+	display: inline-block;
+	margin-inline-end: 10px;
+}
+
+.rf-addon__pro {
+	display: inline-block;
+	padding: 2px 8px;
+	border: 1px solid var(--rfa-line);
+	border-radius: 4px;
+	color: var(--rfa-muted);
+	font-size: 12px;
+	line-height: 1.4;
+	vertical-align: 2px;
 }
 
 .rf-addon__drawing {
