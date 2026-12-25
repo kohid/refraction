@@ -747,3 +747,11 @@ Things that went wrong once and how to get them right the first time. Read this 
 - A button can send another form than the one it stands in: `form="id"`, with the small form printed after the big one. What is typed is not sent along and the required boxes do not stop it.
 - `:where()` around a brand look only works when its stylesheet loads after the Button widget's. Edit Mode and the site load them in a different order: a form's buttons were right in Edit Mode and gray on the site. Check the colors on the site, and give the look two classes.
 - One new feature that needs a newer Refraction is no reason to raise what Refraction Pro needs: that stops every form of a site that updates Pro first. The feature says it itself.
+
+## More dashboard widgets (Refraction Pro 0.4.0)
+
+- A front-end handler must not have a method named `on`: the base handler has one (`getSettings`, `on`, `trigger` come from its module class) and calls it itself, so the widget quietly does nothing. Look at `core/common/modules` names before naming a method.
+- `aspect-ratio` on the cells of a grid is not counted when a flex container measures a widget: the widget got less height than its card and the next card covered it, only on phones. Give cells a height, and compare each card's height with its widget's in the check.
+- `.block li { margin: 0; padding: 0 }` as a reset beats every part's own single class. Put the elements in `:where()`.
+- White at 70 to 90 % on a mid color fails contrast, and a white wash under white words makes it worse. On a colored card use full white, and darken what lies under words.
+- After adding something through a request, show the words the server kept, not the typed ones: they can differ after cleaning.

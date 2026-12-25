@@ -154,6 +154,7 @@ I read the docs you listed, the readme changelog, the base classes and each modu
   - It does not import `animejs` (grep found no use). The Animation rule says animejs; check before adding new motion.
 - Dynamic Tag `Site_Statistic` (`tags/site-statistic.php`, Site group).
 - The Chart has a "Reveal animation" section with `rf_reveal_part`. Chart "Draw in when shown" and Stat Card count-up default to off (changelog 0.17x).
+- **In Refraction Pro (0.4.0, `/home/user/refraction-pro/modules/dashboard-widgets`)** a new widget extends `Base\Dash_Widget`: write `body()`, `allowed()` and the controls; the card, looks, colors, numbers and draw-in come with it. Marks take their color from `--tone*` and their length from `--draw`, so a new layout works in every look and with animejs. Script: one handler, `assets/js/frontend/handlers/dash.js`.
 
 ## 2. Every widget
 
@@ -269,6 +270,8 @@ I read the docs you listed, the readme changelog, the base classes and each modu
 | `refraction-chart` | Chart | bars, horizontal bars, line, area, pie, donut | data typed in, pasted CSV, or this site (posts, comments, users, form submissions per month); Dynamic Tags on values; accessible table inside the figure; tooltip; "Draw in when shown" off by default |
 | `refraction-data-table` | Data Table | sortable, searchable, paged table | column types text, number, badge, progress, date, link; rows typed, pasted, cell by cell, or latest posts; phones scroll or become cards |
 | `refraction-stat-card` | Stat Card | icon, label, count-up value, change badge, sparkline | six colors, three layouts, Down Is Good; the count-up is off by default |
+
+Only in Refraction Pro (0.4.0), described in `docs/refraction/dashboard-widgets.md`: `refraction-dash-goal`, `-breakdown`, `-heatmap`, `-board`, `-schedule`, `-feed`, `-actions`, `-welcome`, `-checklist`.
 
 ## 3. Shared parts reused, and what is left out
 

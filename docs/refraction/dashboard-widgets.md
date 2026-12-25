@@ -47,7 +47,27 @@ An icon on a tinted square, a label, and a big number that counts up when shown.
 
 The number of published posts of a type, approved comments, users (of a role) or form submissions, either all time or for the last 7, 30 or 365 days. It works anywhere a text or number tag does, for example as a Stat Card's value.
 
+## Refraction Pro 0.4.0: nine more widgets
+
+These, and the additions to the three above, are only in Refraction Pro. Every one has the shared card (title, subtitle, badge) with a look (plain, outline, tint, dark, in color), a color or one of your own, numbers with prefix, suffix and decimals, and draws in when shown if asked. Values accept Dynamic Tags.
+
+| Widget | Layouts | What it does |
+|---|---|---|
+| Goals | bars, rings, gauges, segments, columns, nested | a value beside its target; with a period (week, month, quarter, year) a mark shows where it should be today, and it says Reached, On track or Behind |
+| Ranking And Breakdown | bars, fills, split, funnel, podium | typed rows, a form's entries by status or answer, or the site's posts and users; the rest go together as Other |
+| Activity Calendar | weeks, months, days, hours | how busy each day or hour was: posts, comments, new users, entries, or typed days; read by hover, touch or arrow keys |
+| Status Board | columns, tabs, rows | entries by status; drag a card or use its Move menu; a click opens the entry in Record Details |
+| Schedule | agenda, line, week, cards | what is coming from typed days, events and a form's date field together |
+| Recent Activity | line, rows, cards | entries, bookings, orders, comments, users and posts in one list, with chips for each kind |
+| Quick Actions | tiles, rows, circles, big | links with an icon, a count of what waits, and who sees each |
+| Welcome | sky, plain, photo, center | a greeting by name; the sky follows the hour |
+| Checklist | rows, steps, cards | ticks kept for the person or shared by the team; people may add their own |
+
+Also: Chart takes a form's entries (by month, week, status or answer, and split into series), Stat Card has the layouts end, centered and beside, and the tag **Form Statistic** counts, adds up or averages a form's entries, as a number, a list for a sparkline, or a change.
+
 ## Tests
+
+- Refraction Pro: `node scripts/check-dashboard-widgets.mjs --part site` and `--part editor`, and its own `php scripts/test-dashboard.php`.
 
 - `php scripts/test-dashboard.php`: reading numbers ("$1,250.50", "(120)", "1.234,5"), lists, pasted tables, the axis scale, number formats, line paths, shares and colors.
 - `node scripts/check-dashboard.mjs --site DIR --port N` builds a whole dashboard page and checks:
