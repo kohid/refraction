@@ -88,6 +88,29 @@ class Social {
 		return array_values( array_intersect( explode( '_', (string) ( $settings['social'] ?? '' ) ), [ 'google', 'facebook' ] ) );
 	}
 
+	/** The settings of the widget whose button was pressed, null when there is none. */
+	private static function settings( int $page, string $id ): ?array {
+		$own = Form_Loader::load_settings( $page, $id, Account::WIDGET );
+
+		if ( null !== $own ) {
+			return $own;
+		}
+
+		/**
+		 * The settings of another widget with these buttons (0.206.0; the Form Builder of Refraction Pro has one), in the
+		 * shape of Login And Registration: `social`, `show_register`, `after_login`, `login_url`, `after_register`, and
+		 * `needs`, a function that says what a new person still has to do: '' nothing, 'finish' fill in the rest there
+		 * (unfinished(), then adopt()), 'noemail' nothing can be done without an email address.
+		 *
+		 * @param array|null $settings
+		 * @param int        $page     The page or template the widget is in.
+		 * @param string     $id       The widget.
+		 */
+		$other = apply_filters( 'refraction/social_login/settings', null, $page, $id );
+
+		return is_array( $other ) ? $other + [ 'social' => '', 'show_register' => '', 'after_login' => '', 'after_register' => '' ] : null;
+	}
+
 	/* ---------- the ticket ---------- */
 
 	/** The ticket this browser holds, if it is of one of these kinds: `go` (on its way), `finish` (something is missing), `link` (a password first). */
@@ -147,7 +170,7 @@ class Social {
 		$id = Form_Definition::sanitize_id( $post['rfla_id'] ?? '' );
 		$page = absint( $post['rfla_post'] ?? 0 );
 		$here = Account::here();
-		$settings = Form_Loader::load_settings( $page, $id, Account::WIDGET );
+		$settings = self::settings( $page, $id );
 
 		if ( null === $settings || ! in_array( $provider, self::chosen( $settings ), true ) || ! self::is_ready( $provider ) || ! self::is_from_here() ) {
 			self::leave( $here );
@@ -249,7 +272,7 @@ class Social {
 		$say = static function ( string $code ) use ( $ticket, $provider ): void {
 			self::leave( self::saying( $ticket['here'], $ticket['widget'], $code, $provider ) );
 		};
-		$settings = Form_Loader::load_settings( (int) $ticket['page'], $ticket['widget'], Account::WIDGET );
+		$settings = self::settings( (int) $ticket['page'], $ticket['widget'] );
 
 		if ( null === $settings || ! self::is_ready( $provider ) ) {
 			$say( 'failed' );
@@ -392,10 +415,12 @@ class Social {
 			return 'closed';
 		}
 
-		if ( self::missing( $settings, $person ) ) {
-			self::hand( [ 'kind' => 'finish' ] + $ticket );
+		$needs = isset( $settings['needs'] ) && is_callable( $settings['needs'] ) ? (string) $settings['needs']( $person ) : ( self::missing( $settings, $person ) ? 'finish' : '' );
 
-			return 'finish';
+		if ( '' !== $needs ) {
+			'finish' === $needs && self::hand( [ 'kind' => 'finish' ] + $ticket );
+
+			return $needs;
 		}
 
 		$made = self::make( $person, $settings, [], $post );
@@ -531,6 +556,25 @@ class Social {
 		return $made;
 	}
 
+	/** Another form asked what was missing and made the account (0.206.0): from now on this person signs in to it. */
+	public static function adopt( \WP_User $user ): void {
+		$ticket = self::ticket( 'finish' );
+
+		if ( ! $ticket ) {
+			return;
+		}
+
+		self::hand( null );
+
+		if ( ! self::owner( $ticket['person'] ) ) {
+			update_user_meta( $user->ID, self::META . $ticket['person']['provider'], $ticket['person']['id'] );
+
+			if ( $ticket['person']['checked'] && 0 === strcasecmp( $ticket['person']['email'], $user->user_email ) ) {
+				delete_user_meta( $user->ID, Confirm::UNPROVEN );
+			}
+		}
+	}
+
 	/* ---------- what the page says ---------- */
 
 	private static function words( string $code, string $provider ): string {
@@ -543,6 +587,8 @@ class Social {
 			'closed' => __( 'No account here belongs to this %s account, and new accounts are closed. Sign in another way.', 'refraction' ),
 			/* translators: %s: Google or Facebook. */
 			'password' => __( 'There is already an account with this email address. Sign in with its password once, and %s works from then on. No password yet? Choose one with the link for a forgotten password.', 'refraction' ),
+			/* translators: %s: Google or Facebook. */
+			'noemail' => __( '%s did not give an email address, and a new account needs one. Create an account another way.', 'refraction' ),
 			'confirm' => __( 'Confirm your email address first: open the link we sent you.', 'refraction' ),
 			'sent' => __( 'Almost there. Open the link we sent to your email address to finish your account.', 'refraction' ),
 			'unsent' => __( 'Your account is made, but this site could not send the email that confirms it. Contact us to finish it.', 'refraction' ),

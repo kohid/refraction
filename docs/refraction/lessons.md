@@ -741,3 +741,9 @@ Things that went wrong once and how to get them right the first time. Read this 
 - Its page scripts replace Refraction's handlers on `refraction/frontend/init`: later than `ElementsHandler` is made, earlier than it starts the widgets. Chunk names in `window.__refractionChunks` must differ (`pro/…`), or the other plugin's file answers.
 - `create-config.mjs` can build sources of another folder, but `babel-legacy.mjs` and the entry paths go by Refraction's own path: keep the folders beside each other as `refraction` and `refraction-pro`.
 - A test of two plugins that hold the same code proves nothing about the second one: strip the first on a test site (`refraction-pro/scripts/strip-refraction.mjs`) and run the checks there.
+
+## Google and Facebook in a form (0.206.0 and Refraction Pro 0.3.0)
+
+- A button can send another form than the one it stands in: `form="id"`, with the small form printed after the big one. What is typed is not sent along and the required boxes do not stop it.
+- `:where()` around a brand look only works when its stylesheet loads after the Button widget's. Edit Mode and the site load them in a different order: a form's buttons were right in Edit Mode and gray on the site. Check the colors on the site, and give the look two classes.
+- One new feature that needs a newer Refraction is no reason to raise what Refraction Pro needs: that stops every form of a site that updates Pro first. The feature says it itself.

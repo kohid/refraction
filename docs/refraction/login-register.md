@@ -67,6 +67,10 @@ An outside call the owner asked for. `Classes\Social` does the work, `Classes\Ke
   minutes for one address).
 - Google and Facebook send people only to https (or localhost), so it can not be tried on another http address.
 
+### From another widget (0.206.0)
+
+Another widget can have these buttons. Its small form posts `rfla_social`, `rfla_id`, `rfla_post` and `rfla_back` to the page itself, and the filter `refraction/social_login/settings` ( null, page, widget id ) answers with settings in the shape of this widget, plus `needs( person )`: `''` make the account, `'finish'` ask for the rest there (`Social::unfinished()`, then `Social::adopt( user )` once the account is made), `'noemail'` nothing can be done without an address. `Social::result( widget id )` is what it shows afterwards, and `Social::after_password( user )` connects after a right password. The Form Builder of Refraction Pro 0.3.0 does this.
+
 ## Checks
 
 `node scripts/check-social-login.mjs --site DIR --port N [--part server|browser|editor]` (a pretend Google and Facebook on

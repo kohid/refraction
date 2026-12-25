@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.205.0
+Stable tag: 0.206.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,9 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.206.0 =
+* New: other widgets can offer signing in with Google and Facebook with the same keys. The Form Builder of Refraction Pro 0.3.0 does, in forms that sign people in or create an account.
 
 = 0.205.0 =
 * New: people can sign in and make an account with Google and Facebook in the Login And Registration widget. Fill in your own keys once in Refraction > Social Sign-In, which says step by step how to get them, then choose the buttons under Google And Facebook in the widget.
