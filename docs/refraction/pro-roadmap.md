@@ -1,6 +1,6 @@
 # Pro-style features roadmap
 
-**Changed by the owner in 0.204.0:** Form Builder, Event Builder, and Dashboard And User Profile become add-ons that will ship in Refraction Pro (`addons.md`). Everything else below stays as written.
+**Changed by the owner in 0.204.0:** Form Builder, Event Builder, and Dashboard And User Profile become add-ons that will ship in Refraction Pro (`addons.md`; the plugin is in `kohid/refraction-pro` since foundation.19). Everything else below stays as written.
 
 Goal (owner): Refraction contains the whole feature set of the Elementor free plugin and of Elementor Pro, built in, always on, no license, no toggles, no remote services. Everything is written fresh for Refraction; no code is copied from any commercial or license-restricted source.
 

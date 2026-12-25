@@ -60,6 +60,10 @@ class Admin_Page {
 			<h1><?php echo esc_html__( 'Add-ons', 'refraction' ); ?></h1>
 			<p class="rf-addons-intro"><?php echo esc_html__( 'Turn off what this site does not use: its menu entries, widgets and code are no longer loaded. Nothing you made is deleted.', 'refraction' ); ?></p>
 			<?php self::turned_note(); ?>
+			<?php
+			/** Above the list of add-ons (Refraction Pro shows its license here). */
+			do_action( 'refraction/addons/before_list' );
+			?>
 			<div class="rf-addons">
 				<?php
 				foreach ( Registry::all() as $id => $addon ) {

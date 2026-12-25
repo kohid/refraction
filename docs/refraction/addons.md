@@ -27,10 +27,19 @@ The simple Form widget and Submissions (`modules/forms`) are not an add-on.
 
 Check: `node scripts/check-addons.mjs --site DIR --port N`.
 
-## Refraction Pro: decided by the owner, not built yet
+- Refraction Pro shows its license above the list, on the action `refraction/addons/before_list`.
 
-1. One second plugin, in a private repository, with all three add-ons. It stays GPL, as it builds on GPL code.
-2. **Demo**: Pro without a license works in full and records 3 entries.
-3. **License**: a website built with Refraction will sell and check licenses. When one ends, everything keeps working
-   and only updates stop.
-4. **Existing sites** see the notice and keep their data until Pro is installed. The owner's sites get Pro first.
+## Refraction Pro
+
+The second plugin is in the private repository `kohid/refraction-pro` since 0.204.0-foundation.19, with all three
+add-ons, the demo (3 new entries for each add-on) and licenses that the site checks itself. When a license ends,
+everything keeps working and only updates stop. Its own `docs/how-it-works.md` has the details; none of its license or
+demo code belongs here.
+
+- **The six modules change there, not here.** This repository's copies of `form-builder`, `records-dashboard`,
+  `dashboard-pages`, `events`, `user-profile` and `dashboard-widgets` are frozen. With both plugins active the site uses
+  Refraction Pro's, and nothing is limited while Refraction still has them built in.
+- **Removing them here comes last**, on the owner's word: after Refraction Pro runs on the owner's own sites, so that no
+  booking stops. Refraction Pro's `scripts/strip-refraction.mjs` lists every file that goes; the checks pass on a site
+  stripped with it. Existing sites then see the notice and keep their data until Refraction Pro is installed.
+- Still to come: the website that sells licenses, and with it Refraction Pro's update check.

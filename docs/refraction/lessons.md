@@ -725,3 +725,10 @@ Things that went wrong once and how to get them right the first time. Read this 
 - A titles part shared by several screens takes the Heading's `section_title`, `section_rf_hl`, `section_rf_pill` and `section_rf_dual_style` together: `section_rf_dual_style` has conditions on `rf_hl_words`, so without `section_rf_hl` PHP warns of an undefined key on every page.
 - `check-edit-and-site.mjs`: a preset for visitors sets `guest: true` (signed-in people see the greeting). `check-part-styles.mjs` needs `--copy PAGE,TEMPLATE` with the ids the records preset left, or the record widgets read as not on the page. `check-branding.mjs` needs a site without the real Elementor installed (not qa3).
 - WordPress colors every link in an admin notice, also a filled `e-button`: `workspace.scss` sets those back.
+
+## Refraction Pro beside Refraction (0.204.0-foundation.19)
+
+- A second plugin takes over modules by registering its autoloader **before** Refraction's (`spl_autoload_register( …, true, true )`); the modules keep their namespace, so saved data and hooks need no change.
+- Its page scripts replace Refraction's handlers on `refraction/frontend/init`: later than `ElementsHandler` is made, earlier than it starts the widgets. Chunk names in `window.__refractionChunks` must differ (`pro/…`), or the other plugin's file answers.
+- `create-config.mjs` can build sources of another folder, but `babel-legacy.mjs` and the entry paths go by Refraction's own path: keep the folders beside each other as `refraction` and `refraction-pro`.
+- A test of two plugins that hold the same code proves nothing about the second one: strip the first on a test site (`refraction-pro/scripts/strip-refraction.mjs`) and run the checks there.
