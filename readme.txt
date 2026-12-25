@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.204.0-foundation.19
+Stable tag: 0.204.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -46,6 +46,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.204.0 =
+* All of 0.204.0-foundation.1 to foundation.19, listed below, on the main line: the redesigned settings panel and Refraction screens, Blog Posts and Blog Archive, scrolling effects, Live Background with Floating Shapes and Floating Text, User Profile and User Details widgets, Login And Registration, styling for the parts of over 70 widgets, and Refraction > Add-ons.
+* Form Builder, Event Builder, and Dashboard And User Profile are still in Refraction in this version, and work as before.
 
 = 0.204.0-foundation.19 =
 * New: Refraction > Add-ons has a place for the license of Refraction Pro, the coming plugin with Form Builder, Event Builder, and Dashboard And User Profile. Nothing leaves Refraction in this version.
