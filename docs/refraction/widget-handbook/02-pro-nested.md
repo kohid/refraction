@@ -344,7 +344,8 @@ Do not read `modules/*` as proof for a rule that is only in lessons.md. Read bot
 - Files: `base/controls.php` (settings), `base/screens.php` (markup), `classes/account.php` (what the forms ask), `classes/fields.php` (boxes and where answers are kept), `classes/confirm.php` (confirm by email). Style and script `login-register`; class prefix `rf-la`.
 - Drawn: server, `is_dynamic_content()` is true. Texts are bound in Edit Mode, except hidden labels (they are placeholders) and titles with {name}.
 - Parts: Button (`btn`, `pnl`, `opn`), Heading (`ttl`, style only).
-- Checks: `check-login-register.mjs` (parts server, browser, editor), `check-edit-and-site.mjs --preset login-register`.
+- Google and Facebook (0.205.0): Content > Google And Facebook (`social`, `social_screens`, `social_place`, `social_layout`, `social_look`, texts, `finish_*`), Style > Google And Facebook and the button part `soc`. Keys are for the whole site, in Refraction > Social Sign-In (`classes/keys-screen.php`); the way there and back is `classes/social.php`. Buttons are real submits in a form of their own beside the widget's form.
+- Checks: `check-social-login.mjs` (Google and Facebook, against pretend ones), `check-login-register.mjs` (parts server, browser, editor), `check-edit-and-site.mjs --preset login-register`.
 
 ### Template `refraction-template` — modules/migration/widgets/template.php
 - What it is: shows a saved template (a section, container or page) by id. Editing the template changes every place that shows it. This is also the target of converted Elementor global and template widgets, and of the `[refraction-template id="..."]` shortcode.

@@ -33,6 +33,7 @@ class Account {
 		'register' => [ 20, HOUR_IN_SECONDS ],
 		'lost' => [ 6, 15 * MINUTE_IN_SECONDS ],
 		'reset' => [ 10, 15 * MINUTE_IN_SECONDS ],
+		'finish' => [ 20, HOUR_IN_SECONDS ],
 	];
 
 	/** Rights no account made by a visitor gets. */
@@ -40,6 +41,9 @@ class Account {
 
 	/** @var array<string, array> What a form sent without a script came to, by widget. */
 	private static array $results = [];
+
+	/** The page somebody is on their way back to, while Google or Facebook sends them through another address. */
+	public static string $page = '';
 
 	public static function register(): void {
 		add_action( 'wp_loaded', [ __CLASS__, 'answer' ] );
@@ -64,12 +68,16 @@ class Account {
 
 	/** This page's address, without what the widget's own links add. */
 	public static function here(): string {
+		if ( '' !== self::$page ) {
+			return self::$page;
+		}
+
 		$home = wp_parse_url( home_url( '/' ) );
 		$uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : '/'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- cleaned below.
 		$uri = '/' . ltrim( (string) preg_replace( '/[\x00-\x20\x7f#].*$/s', '', $uri ), '/\\' );
 		$url = ( $home['scheme'] ?? 'http' ) . '://' . ( $home['host'] ?? '' ) . ( isset( $home['port'] ) ? ':' . $home['port'] : '' ) . $uri;
 
-		return esc_url_raw( remove_query_arg( [ 'rfla', 'rfla_key', 'rfla_login', 'redirect_to', Confirm::DONE ], $url ) );
+		return esc_url_raw( remove_query_arg( [ 'rfla', 'rfla_key', 'rfla_login', 'redirect_to', Confirm::DONE, Social::SAID ], $url ) );
 	}
 
 	/** An address of this site, or the fallback. */
@@ -170,7 +178,7 @@ class Account {
 		}
 
 		$forms = Forms_Settings::get();
-		$robot = 'yes' === ( $settings['captcha'] ?? '' ) && 'reset' !== $op && Captcha::is_configured( $forms ) ? Captcha::verify( $forms, $post ) : null;
+		$robot = 'yes' === ( $settings['captcha'] ?? '' ) && ! in_array( $op, [ 'reset', 'finish' ], true ) && Captcha::is_configured( $forms ) ? Captcha::verify( $forms, $post ) : null;
 
 		if ( null !== $robot ) {
 			return self::no( $robot );
@@ -183,6 +191,8 @@ class Account {
 				return self::create( $settings, $post );
 			case 'lost':
 				return self::lost( $settings, $post );
+			case 'finish':
+				return Social::finish( $settings, $post, $id );
 		}
 
 		return self::reset( $settings, $post );
@@ -218,11 +228,13 @@ class Account {
 			return self::no( $plain || '' === $own ? (string) $settings['login_wrong'] : $own, [], [ 'values' => [ 'user' => $who ] ] );
 		}
 
+		Social::after_password( $user );
+
 		return [ 'ok' => true, 'message' => __( 'Signed in.', 'refraction' ), 'go' => self::destination( $settings, $user, $post ) ];
 	}
 
 	/** Where to after signing in: the page for their role, else what the widget says. */
-	private static function destination( array $settings, \WP_User $user, array $post ): string {
+	public static function destination( array $settings, \WP_User $user, array $post ): string {
 		$here = self::here();
 
 		foreach ( (array) ( $settings['role_rules'] ?? [] ) as $rule ) {
@@ -258,8 +270,26 @@ class Account {
 		}
 
 		$fields = Fields::rows( $settings['fields'] ?? [] );
-		$sent = isset( $post['f'] ) && is_array( $post['f'] ) ? $post['f'] : [];
 		$pass = self::text( $post, 'pass' );
+		list( $values, $errors ) = self::answers( $fields, isset( $post['f'] ) && is_array( $post['f'] ) ? $post['f'] : [] );
+
+		if ( empty( $errors['email'] ) && email_exists( $values['email'] ) ) {
+			$errors['email'] = __( 'There is already an account with this email address. Sign in, or ask for a new password.', 'refraction' );
+		}
+
+		$errors['pass'] = self::password_problem( $pass, $settings );
+
+		if ( isset( $fields['password_again'] ) && self::text( $post, 'pass_again' ) !== $pass ) {
+			$errors['pass_again'] = __( 'The two passwords are not the same.', 'refraction' );
+		}
+
+		$errors = array_filter( $errors );
+
+		return $errors ? self::no( self::count_wrong( $errors ), $errors, [ 'values' => $values ] ) : self::make( $settings, $fields, $values, $pass, $post );
+	}
+
+	/** The answers cleaned, and what is wrong with them. Passwords are not looked at. @return array{0:array, 1:array} */
+	public static function answers( array $fields, array $sent ): array {
 		$values = [];
 		$errors = [];
 
@@ -269,39 +299,36 @@ class Account {
 			}
 		}
 
-		$email = $values['email'];
-
-		if ( '' === $errors['email'] && email_exists( $email ) ) {
-			$errors['email'] = __( 'There is already an account with this email address. Sign in, or ask for a new password.', 'refraction' );
-		}
-
 		if ( isset( $values['username'] ) && '' === $errors['username'] && ( username_exists( $values['username'] ) || in_array( strtolower( $values['username'] ), array_map( 'strtolower', (array) apply_filters( 'illegal_user_logins', [] ) ), true ) ) ) {
 			$errors['username'] = __( 'This username is taken. Try another one.', 'refraction' );
 		}
 
-		$errors['pass'] = self::password_problem( $pass, $settings );
+		return [ $values, array_filter( $errors ) ];
+	}
 
-		if ( isset( $fields['password_again'] ) && self::text( $post, 'pass_again' ) !== $pass ) {
-			$errors['pass_again'] = __( 'The two passwords are not the same.', 'refraction' );
-		}
+	public static function count_wrong( array $errors ): string {
+		$count = count( $errors );
 
+		/* translators: %d: number of answers. */
+		return sprintf( _n( 'Check %d answer, then try again.', 'Check %d answers, then try again.', $count, 'refraction' ), $count );
+	}
+
+	/**
+	 * Makes the account from answers that are right, and signs its owner in or asks them to confirm by email.
+	 *
+	 * @param callable|null $made   Told the new account's id before anybody else is.
+	 * @param bool          $proven The address is known to be theirs: no email to confirm it.
+	 */
+	public static function make( array $settings, array $fields, array $values, string $pass, array $post, ?callable $made = null, bool $proven = false ): array {
+		$email = $values['email'];
 		$login = $values['username'] ?? self::free_login( $email );
 
-		if ( 'yes' === ( $settings['other_plugins'] ?? '' ) && ! array_filter( $errors ) ) {
+		if ( 'yes' === ( $settings['other_plugins'] ?? '' ) ) {
 			$others = apply_filters( 'registration_errors', new \WP_Error(), $login, $email );
 
 			if ( is_wp_error( $others ) && $others->has_errors() ) {
 				return self::no( trim( wp_strip_all_tags( $others->get_error_message() ) ), [], [ 'values' => $values ] );
 			}
-		}
-
-		$errors = array_filter( $errors );
-
-		if ( $errors ) {
-			$count = count( $errors );
-
-			/* translators: %d: number of answers. */
-			return self::no( sprintf( _n( 'Check %d answer, then try again.', 'Check %d answers, then try again.', $count, 'refraction' ), $count ), $errors, [ 'values' => $values ] );
 		}
 
 		$first = $values['first_name'] ?? '';
@@ -326,17 +353,24 @@ class Account {
 		}
 
 		Fields::keep( $id, $fields, $values );
+		$made && $made( $id );
+
+		if ( ! $proven ) {
+			update_user_meta( $id, Confirm::UNPROVEN, 1 );
+		}
+
 		$user = get_userdata( $id );
 
 		/** A visitor made an account with the Login And Registration widget. */
 		do_action( 'refraction/account/created', $id, $values, $settings );
 
-		if ( 'confirm' === $settings['after_register'] ) {
+		if ( 'confirm' === $settings['after_register'] && ! $proven ) {
 			$sent = Confirm::send( $user, self::here() );
 			wp_new_user_notification( $id, null, 'admin' );
 
 			return [
 				'ok' => true,
+				'sent' => $sent,
 				/* translators: %s: email address. */
 				'message' => $sent ? sprintf( __( 'Almost there. Open the link we sent to %s to finish your account.', 'refraction' ), $email ) : __( 'Your account is made, but this site could not send the email that confirms it. Contact us to finish it.', 'refraction' ),
 			];

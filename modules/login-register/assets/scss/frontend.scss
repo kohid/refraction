@@ -518,7 +518,13 @@
 	position: relative;
 }
 
-.rf-la__form.is-busy .rf-la__submit {
+.rf-la__provider.is-busy {
+	position: relative;
+	overflow: hidden;
+}
+
+.rf-la__form.is-busy .rf-la__submit,
+.rf-la__provider.is-busy {
 	pointer-events: none;
 
 	.refraction-button-content-wrapper {
@@ -613,6 +619,127 @@
 // What was asked is done: the form makes room for the answer.
 .rf-la__form.is-done {
 	display: none;
+}
+
+// ---------- Google and Facebook
+
+.rf-la__providers {
+	display: grid;
+	gap: var(--rf-la-social-gap, 12px);
+
+	.is-social-row & {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+	}
+
+	.is-social-icons & {
+		grid-template-columns: repeat(auto-fit, minmax(48px, max-content));
+		justify-content: center;
+	}
+}
+
+.rf-la__or {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	margin-block: var(--rf-la-social-space, 20px);
+	font-size: 0.9375rem;
+	line-height: 1.4;
+
+	&::before,
+	&::after {
+		content: "";
+		flex: 1;
+		border-block-start: 1px solid var(--rf-la-or, color-mix(in srgb, currentColor 22%, transparent));
+	}
+}
+
+// Without the word between them.
+.rf-la__form + .rf-la__status + .rf-la__social:not(:has(.rf-la__or)) {
+	margin-block-start: var(--rf-la-social-space, 20px);
+}
+
+.rf-la__social:not(:has(.rf-la__or)):has(+ .rf-la__form) {
+	margin-block-end: var(--rf-la-social-space, 20px);
+}
+
+.rf-la .rf-la__logo {
+	flex: none;
+	stroke: none;
+	width: var(--rf-la-logo, var(--rf-la-its-logo, 20px));
+	height: var(--rf-la-logo, var(--rf-la-its-logo, 20px));
+}
+
+// As light as they can be: the Button settings of the widget win.
+:where(.rf-la) .rf-la__provider {
+	--rf-la-its-back: #fff;
+	--rf-la-its-text: #1f1f1f;
+	--rf-la-its-line: #747775;
+	min-height: 48px;
+	padding: 12px 16px;
+	border: 0 solid;
+	border-radius: var(--rf-la-corners);
+	background-color: var(--rf-la-its-back);
+	box-shadow: inset 0 0 0 1px var(--rf-la-its-line);
+	color: var(--rf-la-its-text);
+	font-weight: 500;
+
+	// The Button widget turns its words white here.
+	&:hover,
+	&:focus,
+	&:visited {
+		color: var(--rf-la-its-text);
+	}
+
+	&:hover {
+		background-color: color-mix(in srgb, var(--rf-la-its-back) 93%, var(--rf-la-its-shade, var(--rf-la-its-text)));
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--rf-la-focus);
+		outline-offset: 2px;
+	}
+
+	.refraction-button-content-wrapper {
+		align-items: center;
+		gap: 10px;
+	}
+
+	.refraction-button-text {
+		flex-grow: 0;
+	}
+}
+
+.is-social-brand .rf-la__provider.is-facebook {
+	--rf-la-its-back: #0866ff;
+	--rf-la-its-shade: #000;
+	--rf-la-its-text: #fff;
+	--rf-la-its-line: transparent;
+}
+
+.is-social-light .is-facebook .rf-la__logo,
+.is-social-soft .is-facebook .rf-la__logo {
+	color: #0866ff;
+}
+
+.is-social-dark .rf-la__provider {
+	--rf-la-its-back: #131314;
+	--rf-la-its-text: #e3e3e3;
+	--rf-la-its-line: #8e918f;
+}
+
+.is-social-soft .rf-la__provider {
+	--rf-la-its-back: #f2f2f2;
+	--rf-la-its-line: transparent;
+}
+
+.is-social-icons .rf-la__provider {
+	--rf-la-its-logo: 24px;
+	width: 48px;
+	padding: 12px;
+
+	.refraction-button-text {
+		display: none;
+	}
 }
 
 // ---------- a few boxes at a time
@@ -1143,4 +1270,9 @@ dialog.rf-la__shell {
 	.rf-la__form.is-busy .rf-la__submit::after {
 		animation-duration: 2.4s;
 	}
+}
+
+// Words that need two lines stay beside their logo.
+.rf-la.is-social-row .rf-la__provider .refraction-button-text {
+	text-align: start;
 }

@@ -14,6 +14,9 @@ class Confirm {
 	const META = '_rf_account_confirm';
 	const ARG = 'rfla_confirm';
 
+	/** User meta of an account made here whose address nobody showed to be theirs yet. It may be a stranger's. */
+	const UNPROVEN = '_rf_account_unproven';
+
 	/** The page opened after the link says so. */
 	const DONE = 'rfla_confirmed';
 
@@ -23,6 +26,12 @@ class Confirm {
 		add_action( 'template_redirect', [ __CLASS__, 'open' ], 4 );
 		add_action( 'after_password_reset', static function ( $user ) {
 			delete_user_meta( $user->ID, self::META );
+
+			// The link in the email shows whose address it is. What was connected before that may be a stranger's.
+			if ( get_user_meta( $user->ID, self::UNPROVEN, true ) ) {
+				delete_user_meta( $user->ID, self::UNPROVEN );
+				Social::disconnect( $user->ID );
+			}
 		} );
 	}
 
@@ -79,6 +88,7 @@ class Confirm {
 
 		if ( $good && $was ) {
 			delete_user_meta( $user_id, self::META );
+			delete_user_meta( $user_id, self::UNPROVEN );
 		}
 
 		wp_safe_redirect( add_query_arg( self::DONE, $good ? '1' : '0', remove_query_arg( [ self::ARG, 'rfla_id' ], Account::here() ) ) );

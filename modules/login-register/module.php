@@ -2,8 +2,12 @@
 namespace Refraction\Modules\LoginRegister;
 
 use Refraction\Core\Base\Module as BaseModule;
+use Refraction\Modules\EditorOne\Classes\Menu_Data_Provider;
+use Refraction\Modules\LoginRegister\AdminMenuItems\Editor_One_Social_Login_Menu;
 use Refraction\Modules\LoginRegister\Classes\Account;
 use Refraction\Modules\LoginRegister\Classes\Confirm;
+use Refraction\Modules\LoginRegister\Classes\Keys_Screen;
+use Refraction\Modules\LoginRegister\Classes\Social;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -30,6 +34,15 @@ class Module extends BaseModule {
 
 		Account::register();
 		Confirm::register();
+		Social::register();
+
+		if ( is_admin() ) {
+			Keys_Screen::register();
+		}
+
+		add_action( 'refraction/editor-one/menu/register', static function ( Menu_Data_Provider $menu ) {
+			$menu->register_menu( new Editor_One_Social_Login_Menu() );
+		} );
 
 		add_action( 'refraction/frontend/after_register_styles', function () {
 			wp_register_style( 'widget-login-register', $this->get_css_assets_url( 'widget-login-register', null, true, true ), [ 'refraction-frontend' ], REFRACTION_VERSION );

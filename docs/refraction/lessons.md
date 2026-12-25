@@ -726,6 +726,15 @@ Things that went wrong once and how to get them right the first time. Read this 
 - `check-edit-and-site.mjs`: a preset for visitors sets `guest: true` (signed-in people see the greeting). `check-part-styles.mjs` needs `--copy PAGE,TEMPLATE` with the ids the records preset left, or the record widgets read as not on the page. `check-branding.mjs` needs a site without the real Elementor installed (not qa3).
 - WordPress colors every link in an admin notice, also a filled `e-button`: `workspace.scss` sets those back.
 
+## Google and Facebook sign-in (0.205.0)
+
+- `.refraction-button:hover` and `:focus` turn the words white. A button part with a light look of its own sets `color` for `:hover`, `:focus` and `:visited` too, and its check reads the contrast there, not only at rest.
+- Brand looks on a button part: `:where(.rf-la) .x` keeps them below the part's own settings, so what people choose under Style wins.
+- An address is only proven by an email that was opened or by Google for its own addresses. Facebook does not say whether it checked. Connecting accounts by address alone hands them to whoever made the account first.
+- A form of its own beside the widget's form (`.rf-la__social`) keeps the submit handler, steps and required boxes out of the way; a form can not be inside a form.
+- `.rf-la svg` draws the widget's line icons (`stroke: currentColor`): a company's logo inside needs `stroke: none`, or it gets an outline. Zoom in on logos; at normal size it is easily missed.
+- A reminder for a trip to another site and back needs a cookie with SameSite=Lax; Strict is not sent when they come back.
+
 ## Refraction Pro beside Refraction (0.204.0-foundation.19)
 
 - A second plugin takes over modules by registering its autoloader **before** Refraction's (`spl_autoload_register( …, true, true )`); the modules keep their namespace, so saved data and hooks need no change.

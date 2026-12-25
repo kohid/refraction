@@ -8,6 +8,7 @@ use Refraction\Includes\Widgets\Parts\Part_Controls;
 use Refraction\Includes\Widgets\Parts\Part_Style;
 use Refraction\Modules\LoginRegister\Classes\Account;
 use Refraction\Modules\LoginRegister\Classes\Fields;
+use Refraction\Modules\LoginRegister\Classes\Keys_Screen;
 use Refraction\Repeater;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -74,6 +75,7 @@ trait Controls {
 		$this->layout_controls();
 		$this->login_controls();
 		$this->register_controls_section();
+		$this->social_controls();
 		$this->lost_controls();
 		$this->panel_controls();
 		$this->after_controls();
@@ -134,6 +136,7 @@ trait Controls {
 			'register' => esc_html__( 'Create account', 'refraction' ),
 			'lost' => esc_html__( 'Forgotten password', 'refraction' ),
 			'reset' => esc_html__( 'New password', 'refraction' ),
+			'finish' => esc_html__( 'What is still missing (Google and Facebook)', 'refraction' ),
 			'signed' => esc_html__( 'Signed in', 'refraction' ),
 		], '', [ 'description' => esc_html__( 'Only for you, while you design it.', 'refraction' ) ] );
 		$this->end_section();
@@ -211,6 +214,45 @@ trait Controls {
 			'condition' => [ 'show_register' => 'yes', 'after_register' => 'signin' ],
 		] );
 		$this->choose( 'role', esc_html__( 'Role they get', 'refraction' ), [ '' => esc_html__( 'The site\'s own for new people', 'refraction' ) ] + self::roles( true ), '', [ 'description' => esc_html__( 'Roles that can change the site are not offered.', 'refraction' ) ] + $on );
+		$this->end_section();
+	}
+
+	private function social_controls(): void {
+		$this->content_section( 'section_social', esc_html__( 'Google And Facebook', 'refraction' ) );
+		$this->choose( 'social', esc_html__( 'Sign in with', 'refraction' ), [
+			'' => esc_html__( 'Neither', 'refraction' ),
+			'google' => 'Google',
+			'facebook' => 'Facebook',
+			'google_facebook' => esc_html__( 'Google and Facebook', 'refraction' ),
+			'facebook_google' => esc_html__( 'Facebook and Google', 'refraction' ),
+		], '', [
+			/* translators: 1: link start, 2: link end. */
+			'description' => sprintf( esc_html__( 'Visitors see a button once its keys are filled in: %1$sRefraction > Social Sign-In%2$s.', 'refraction' ), '<a href="' . esc_url( Keys_Screen::url() ) . '" target="_blank">', '</a>' ),
+		] );
+		$on = [ 'condition' => [ 'social!' => '' ] ];
+		$this->choose( 'social_screens', esc_html__( 'With', 'refraction' ), [
+			'both' => esc_html__( 'Sign in and Create account', 'refraction' ),
+			'login' => esc_html__( 'Sign in', 'refraction' ),
+			'register' => esc_html__( 'Create account', 'refraction' ),
+		], 'both', $on );
+		$this->choose( 'social_place', esc_html__( 'Place', 'refraction' ), [ 'below' => esc_html__( 'Below the form', 'refraction' ), 'above' => esc_html__( 'Above the form', 'refraction' ) ], 'below', $on );
+		$this->choose( 'social_layout', esc_html__( 'Layout', 'refraction' ), [
+			'stack' => esc_html__( 'Under each other', 'refraction' ),
+			'row' => esc_html__( 'Side by side', 'refraction' ),
+			'icons' => esc_html__( 'Logos only', 'refraction' ),
+		], 'stack', $on );
+		$this->choose( 'social_look', esc_html__( 'Look', 'refraction' ), [
+			'brand' => esc_html__( 'Google white, Facebook blue', 'refraction' ),
+			'light' => esc_html__( 'White', 'refraction' ),
+			'dark' => esc_html__( 'Black', 'refraction' ),
+			'soft' => esc_html__( 'Light gray', 'refraction' ),
+		], 'brand', [ 'description' => esc_html__( 'These follow the rules of Google and Facebook for their buttons. Everything else is under Style.', 'refraction' ) ] + $on );
+		$this->words( 'social_google_text', esc_html__( 'Google button', 'refraction' ), esc_html__( 'Continue with Google', 'refraction' ), [ 'condition' => [ 'social' => [ 'google', 'google_facebook', 'facebook_google' ] ] ] );
+		$this->words( 'social_facebook_text', esc_html__( 'Facebook button', 'refraction' ), esc_html__( 'Continue with Facebook', 'refraction' ), [ 'condition' => [ 'social' => [ 'facebook', 'google_facebook', 'facebook_google' ] ] ] );
+		$this->words( 'social_or', esc_html__( 'Between them and the form', 'refraction' ), esc_html__( 'or', 'refraction' ), $on );
+		$this->group( 'finish', esc_html__( 'When something is still missing', 'refraction' ), $on['condition'] );
+		$this->title_controls( 'finish', esc_html__( 'Almost done', 'refraction' ), esc_html__( 'Fill in what we still need for your account.', 'refraction' ), $on );
+		$this->words( 'finish_button', esc_html__( 'Button', 'refraction' ), esc_html__( 'Finish account', 'refraction' ), [ 'description' => esc_html__( 'New people are asked for the required boxes of Create Account that Google or Facebook did not answer.', 'refraction' ) ] + $on );
 		$this->end_section();
 	}
 
@@ -297,7 +339,7 @@ trait Controls {
 	private function guard_controls(): void {
 		$this->content_section( 'section_guard', esc_html__( 'Protection', 'refraction' ) );
 		$this->toggle( 'captcha', esc_html__( 'Captcha', 'refraction' ), '', [ 'description' => esc_html__( 'Uses the service and keys from Submissions > Settings. A limit on tries and a box that catches robots are always on.', 'refraction' ) ] );
-		$this->toggle( 'other_plugins', esc_html__( 'Boxes and buttons of other plugins', 'refraction' ), '', [ 'description' => esc_html__( 'What they add to WordPress\'s own sign-in and registration, for example "Continue with Google" or a second step.', 'refraction' ) ] );
+		$this->toggle( 'other_plugins', esc_html__( 'Boxes and buttons of other plugins', 'refraction' ), '', [ 'description' => esc_html__( 'What they add to WordPress\'s own sign-in and registration, for example a second step. Google and Facebook have a section of their own.', 'refraction' ) ] );
 		$this->end_section();
 	}
 
@@ -374,6 +416,15 @@ trait Controls {
 		$this->end_section();
 
 		$this->button_part( 'btn', '', [ 'label' => esc_html__( 'Main Button', 'refraction' ), 'which' => 'style', 'defaults' => [ 'align' => 'justify' ] ] );
+		$social = [ 'social!' => '' ];
+		$this->style_section( 'section_style_social', esc_html__( 'Google And Facebook', 'refraction' ), $social );
+		$this->size( 'social_gap', esc_html__( 'Space between them', 'refraction' ), '--rf-la-social-gap', 0, 40 );
+		$this->size( 'social_space', esc_html__( 'Space to the form', 'refraction' ), '--rf-la-social-space', 0, 60 );
+		$this->size( 'social_logo', esc_html__( 'Logo Size', 'refraction' ), '--rf-la-logo', 14, 40, [ 'size_units' => [ 'px' ] ] );
+		$this->text_look( 'or', esc_html__( 'Word between', 'refraction' ), self::ROOT . ' .rf-la__or' );
+		$this->color( 'or_line', esc_html__( 'Line Color', 'refraction' ), self::ROOT, '--rf-la-or: {{VALUE}};' );
+		$this->end_section();
+		$this->button_part( 'soc', '', [ 'label' => esc_html__( 'Google And Facebook Buttons', 'refraction' ), 'which' => 'style', 'global_defaults' => 'fonts', 'defaults' => [ 'align' => 'justify' ], 'condition' => $social ] );
 		$this->button_part( 'opn', '', [ 'label' => esc_html__( 'Opening Button', 'refraction' ), 'which' => 'style', 'condition' => [ 'display!' => 'page' ] ] );
 
 		$this->style_section( 'section_style_notes', esc_html__( 'Messages And Strength', 'refraction' ) );

@@ -1367,6 +1367,84 @@ body.rfws #wpcontent .rfws-home {
 	}
 }
 
+// ---------- Social Sign-In ----------
+.rf-keys {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	align-items: start;
+	gap: 48px;
+	max-width: 1000px;
+	padding: 28px 0;
+	border-block-start: 1px solid var(--rfa-line);
+	color: var(--rfa-ink);
+	font-size: 14px;
+
+	h2 {
+		display: inline-block;
+		margin: 0 12px 14px 0;
+		color: var(--rfa-ink);
+		font-size: 18px;
+	}
+
+	summary {
+		padding-block: 4px;
+		cursor: pointer;
+	}
+
+	ol {
+		margin: 10px 0 18px 1.4em;
+	}
+
+	li {
+		margin-block-end: 8px;
+		padding-inline-start: 4px;
+		line-height: 1.5;
+	}
+}
+
+.rf-keys__state {
+	color: var(--rfa-muted);
+	font-size: 13px;
+
+	&.is-ready {
+		color: var(--rfa-ink);
+		font-weight: 600;
+	}
+}
+
+.rf-keys__boxes {
+	label {
+		display: block;
+		margin-block-end: 5px;
+		font-weight: 600;
+	}
+
+	input {
+		display: block;
+		box-sizing: border-box;
+		width: 100%;
+		max-width: none;
+	}
+
+	p {
+		margin: 5px 0 18px;
+		color: var(--rfa-muted);
+		font-size: 13px;
+	}
+
+	.rf-keys__address {
+		margin-block-end: 18px;
+		background: var(--rfa-sunken);
+	}
+}
+
+@media (max-width: 782px) {
+	.rf-keys {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 24px;
+	}
+}
+
 // ---------- Add-ons ----------
 .rf-addons-intro {
 	max-width: 64ch;

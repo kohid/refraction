@@ -5,7 +5,7 @@ const calm = () => window.matchMedia( '(prefers-reduced-motion: reduce)' ).match
 const EASE = 'out(3)';
 
 /** Which way the next screen comes from: further along the list comes from the end. */
-const ORDER = [ 'login', 'register', 'lost', 'reset', 'signed' ];
+const ORDER = [ 'login', 'register', 'lost', 'reset', 'finish', 'signed' ];
 
 /** How a screen leaves (`out`) and the next one arrives (`into`); `way` is 1 or -1. */
 const MOVES = {
@@ -84,6 +84,7 @@ export default class LoginRegister extends Base {
 
 		document.addEventListener( 'click', ( e ) => this.onLink( e ), { signal } );
 		window.addEventListener( 'hashchange', () => this.fromHash(), { signal } );
+		window.addEventListener( 'pageshow', () => this.returned(), { signal } );
 		this.shell?.addEventListener( 'cancel', ( e ) => {
 			e.preventDefault();
 			this.close();
@@ -104,7 +105,7 @@ export default class LoginRegister extends Base {
 	/** What the address asked for: an answer to show, a screen, a link's key that should not stay in the address bar. */
 	arrive() {
 		const url = new URL( window.location.href );
-		const ours = [ 'rfla', 'rfla_key', 'rfla_login', 'rfla_confirmed' ].filter( ( name ) => url.searchParams.has( name ) );
+		const ours = [ 'rfla', 'rfla_key', 'rfla_login', 'rfla_confirmed', 'rfla_said' ].filter( ( name ) => url.searchParams.has( name ) );
 
 		if ( ours.length ) {
 			ours.forEach( ( name ) => url.searchParams.delete( name ) );
@@ -624,6 +625,11 @@ export default class LoginRegister extends Base {
 	/* ---------- sending */
 
 	onSubmit( e ) {
+		if ( e.target.matches( '.rf-la__social' ) ) {
+			this.leaveFor( e );
+			return;
+		}
+
 		const form = e.target.closest( '.rf-la__form' );
 
 		if ( ! form || form.dataset.plain ) {
@@ -647,6 +653,25 @@ export default class LoginRegister extends Base {
 		if ( this.check( form ) ) {
 			this.send( form );
 		}
+	}
+
+	// To Google or Facebook, as a page of its own: the button only shows that it is on its way.
+	leaveFor( e ) {
+		if ( this.isEdit || e.target.classList.contains( 'is-left' ) ) {
+			e.preventDefault();
+			return;
+		}
+
+		e.target.classList.add( 'is-left' );
+		e.submitter?.classList.add( 'is-busy' );
+	}
+
+	// Back with the browser's own button: a page it kept still says it is on its way.
+	returned() {
+		this.root.querySelectorAll( '.rf-la__social' ).forEach( ( form ) => {
+			form.classList.remove( 'is-left' );
+			form.querySelectorAll( '.is-busy' ).forEach( ( button ) => button.classList.remove( 'is-busy' ) );
+		} );
 	}
 
 	async token( form ) {

@@ -7,6 +7,7 @@ use Refraction\Modules\Forms\Classes\Settings as Forms_Settings;
 use Refraction\Modules\LoginRegister\Classes\Account;
 use Refraction\Modules\LoginRegister\Classes\Confirm;
 use Refraction\Modules\LoginRegister\Classes\Fields;
+use Refraction\Modules\LoginRegister\Classes\Social;
 use Refraction\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -20,6 +21,9 @@ trait Screens {
 	private bool $editor = false;
 	private array $result = [];
 
+	/** Who came back from Google or Facebook and still has something to fill in. */
+	private ?array $person = null;
+
 	/** Line drawings of the boxes, 20 x 20. */
 	private static array $icons = [
 		'person' => '<circle cx="10" cy="6.5" r="3.2"/><path d="M3.8 17c.6-3.4 3-5.2 6.2-5.2s5.6 1.8 6.2 5.2"/>',
@@ -30,6 +34,12 @@ trait Screens {
 		'case' => '<rect x="2.5" y="6" width="15" height="10.5" rx="1.5"/><path d="M7 6V4.5c0-.6.4-1 1-1h4c.6 0 1 .4 1 1V6M2.5 10.5h15"/>',
 		'link' => '<path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.8-2.8a3 3 0 0 0-4.2-4.2L10.5 5.3M11.5 8.5a3 3 0 0 0-4.2 0l-2.8 2.8a3 3 0 0 0 4.2 4.2l.8-.8"/>',
 		'day' => '<rect x="3" y="4.5" width="14" height="12.5" rx="1.5"/><path d="M3 8.5h14M7 2.5v3M13 2.5v3"/>',
+	];
+
+	/** The logos as Google and Meta give them: their shapes and colors are not ours to change. */
+	private static array $logos = [
+		'google' => '<svg class="rf-la__logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>',
+		'facebook' => '<svg class="rf-la__logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>',
 	];
 
 	/** A drawing, or nothing for a box without one. */
@@ -169,11 +179,16 @@ trait Screens {
 			'rfla_nonce' => wp_create_nonce( Account::NONCE ),
 		];
 
-		if ( 'back' === $this->s['after_login'] && in_array( $op, [ 'login', 'register' ], true ) ) {
+		if ( 'back' === $this->s['after_login'] && in_array( $op, [ 'login', 'register', 'social' ], true ) ) {
 			// A form sent without a script and drawn again keeps where they came from.
 			$asked = $_POST['rfla_back'] ?? $_GET['redirect_to'] ?? ''; // phpcs:ignore WordPress.Security -- only ever used as an address of this site, checked by on_site().
 			$back = is_string( $asked ) && '' !== $asked ? sanitize_text_field( wp_unslash( $asked ) ) : (string) wp_get_referer();
 			$boxes['rfla_back'] = Account::on_site( $back, '' );
+		}
+
+		if ( 'social' === $op ) {
+			// No form of Account's: Social answers it, also on a page a cache kept.
+			unset( $boxes['rfla_op'], $boxes['rfla_nonce'] );
 		}
 
 		if ( 'reset' === $op ) {
@@ -189,7 +204,7 @@ trait Screens {
 			$html .= '<input type="hidden" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $value ) . '">';
 		}
 
-		return $html . '<div class="rf-la__more" aria-hidden="true"><label>' . esc_html__( 'Leave this empty', 'refraction' ) . '<input type="text" name="' . esc_attr( Account::TRAP ) . '" tabindex="-1" autocomplete="off"></label></div>';
+		return 'social' === $op ? $html : $html . '<div class="rf-la__more" aria-hidden="true"><label>' . esc_html__( 'Leave this empty', 'refraction' ) . '<input type="text" name="' . esc_attr( Account::TRAP ) . '" tabindex="-1" autocomplete="off"></label></div>';
 	}
 
 	private function captcha(): string {
@@ -238,6 +253,51 @@ trait Screens {
 		return $html . '</form>' . $this->status( $op );
 	}
 
+	/** The buttons of Google and Facebook with the word between them and the form, for one side of the form. */
+	private function social( string $screen, string $place ): string {
+		$s = $this->s;
+
+		if ( $place !== $s['social_place'] || ! in_array( $s['social_screens'], [ 'both', $screen ], true ) ) {
+			return '';
+		}
+
+		$labels = [];
+		$html = '';
+
+		foreach ( Social::chosen( $s ) as $kind ) {
+			$ready = Social::is_ready( $kind );
+
+			if ( ! $ready ) {
+				$labels[] = Social::providers()[ $kind ]['label'];
+			}
+
+			if ( $ready || $this->editor ) {
+				$button = $this->button( 'soc', "social_{$kind}_text", 'rf-la__provider is-' . $kind, [ 'type' => 'submit', 'name' => 'rfla_social', 'value' => $kind ] + ( 'icons' === $s['social_layout'] ? [ 'aria-label' => $s[ "social_{$kind}_text" ], 'title' => $s[ "social_{$kind}_text" ] ] : [] ) );
+				$html .= (string) preg_replace( '/<span class="refraction-button-text"/', self::$logos[ $kind ] . '$0', $button, 1 );
+			}
+		}
+
+		if ( '' === $html ) {
+			return '';
+		}
+
+		$note = $labels && $this->editor ? '<p class="rf-la__note">' . esc_html( sprintf(
+			/* translators: %s: Google, Facebook, or both. */
+			__( 'Visitors do not see %s yet: fill in the keys in Refraction > Social Sign-In.', 'refraction' ),
+			implode( _x( ' and ', 'between two names', 'refraction' ), $labels )
+		) ) . '</p>' : '';
+		$or = $this->said( 'span', '', 'social_or' );
+		$or = '' === $or ? '' : '<div class="rf-la__or">' . $or . '</div>';
+		$buttons = $note . '<div class="rf-la__providers">' . $html . '</div>';
+
+		return '<form class="rf-la__social" method="post" action="' . esc_url( Account::here() ) . '">' . $this->hidden_boxes( 'social' ) . ( 'above' === $place ? $buttons . $or : $or . $buttons ) . '</form>';
+	}
+
+	/** A form that signs in or makes an account, with Google and Facebook above or below it. */
+	private function with_social( string $screen, string $form ): string {
+		return $this->social( $screen, 'above' ) . $form . $this->social( $screen, 'below' );
+	}
+
 	/** The words that lead to the other form. The panel and the tabs do it in their layouts. */
 	private function to( string $screen ): string {
 		if ( ! $this->opens() || in_array( $this->s['layout'], [ 'tabs', 'sides', 'fold' ], true ) ) {
@@ -268,16 +328,33 @@ trait Screens {
 		$line = 'yes' === $s['remember'] ? '<label class="rf-la__tick"><input class="rf-la__check" type="checkbox" name="remember" value="1"><span' . $this->bind( 'remember_label' ) . '>' . esc_html( $s['remember_label'] ) . '</span></label>' : '';
 		$line .= 'yes' === $s['show_lost'] && '' !== trim( $s['lost_link'] ) ? '<a class="rf-la__link" href="' . $this->link_to( 'lost' ) . '" rel="nofollow" data-go="lost"' . $this->bind( 'lost_link' ) . '>' . esc_html( $s['lost_link'] ) . '</a>' : '';
 
-		return $this->top( 'login' ) . $this->form( 'login', $boxes, ( '' !== $line ? '<div class="rf-la__line">' . $line . '</div>' : '' ) . $this->others( 'login_form' ) . $this->captcha() ) . $this->to( 'register' );
+		return $this->top( 'login' ) . $this->with_social( 'login', $this->form( 'login', $boxes, ( '' !== $line ? '<div class="rf-la__line">' . $line . '</div>' : '' ) . $this->others( 'login_form' ) . $this->captcha() ) ) . $this->to( 'register' );
 	}
 
 	private function register_screen(): string {
+		$note = $this->editor && ! Account::is_open() ? '<p class="rf-la__note">' . esc_html__( 'Visitors do not see this form yet: WordPress has new accounts turned off. Turn on "Anyone can register" in Settings > General.', 'refraction' ) . '</p>' : '';
+
+		return $note . $this->top( 'register' ) . $this->with_social( 'register', $this->form( 'register', $this->register_boxes( 'register', Fields::rows( $this->s['fields'] ) ), $this->others( 'register_form' ) . $this->captcha() ) ) . $this->to( 'login' );
+	}
+
+	/** What a new account still needs from somebody who came with Google or Facebook. `$person` none: in Edit Mode. */
+	private function finish_screen( ?array $person ): string {
+		$missing = Social::missing( $this->s, $person ?? [ 'email' => 'x', 'first' => 'x', 'last' => 'x' ] );
+
+		if ( ! $missing ) {
+			$missing = array_intersect_key( Fields::rows( $this->s['fields'] ), [ 'email' => 1 ] );
+		}
+
+		return $this->top( 'finish' ) . $this->form( 'finish', $this->register_boxes( 'finish', $missing ) ) . $this->back();
+	}
+
+	private function register_boxes( string $op, array $fields ): string {
 		$rows = array_values( (array) $this->s['fields'] );
 		$ready = Fields::ready();
 		$plain = 'hidden' === $this->s['label_look'];
 		$boxes = '';
 
-		foreach ( Fields::rows( $rows ) as $name => $field ) {
+		foreach ( $fields as $name => $field ) {
 			$row = $rows[ $field['row'] ] ?? [];
 			$type = $field['type'];
 			$secret = [ 'password' => 'pass', 'password_again' => 'pass_again' ][ $type ] ?? '';
@@ -290,7 +367,7 @@ trait Screens {
 				$label = wp_kses( '' !== $agree ? $agree : __( 'I agree to the terms', 'refraction' ), [ 'a' => [ 'href' => true, 'target' => true, 'rel' => true ], 'strong' => [], 'em' => [], 'b' => [], 'i' => [] ] );
 			}
 
-			$boxes .= $this->box( 'register', [
+			$boxes .= $this->box( $op, [
 				'name' => '' !== $secret ? $secret : $name,
 				'input' => '' !== $secret ? $secret : 'f[' . $name . ']',
 				'type' => $ready[ $type ][1] ?? ( 'terms' === $type ? 'checkbox' : $type ),
@@ -304,13 +381,11 @@ trait Screens {
 				'required' => $field['required'],
 				'half' => 'yes' === ( $row['half'] ?? '' ),
 				'options' => $field['options'],
-				'value' => $this->kept( 'register', $name ),
+				'value' => $this->kept( $op, $name ),
 			] );
 		}
 
-		$note = $this->editor && ! Account::is_open() ? '<p class="rf-la__note">' . esc_html__( 'Visitors do not see this form yet: WordPress has new accounts turned off. Turn on "Anyone can register" in Settings > General.', 'refraction' ) . '</p>' : '';
-
-		return $note . $this->top( 'register' ) . $this->form( 'register', $boxes, $this->others( 'register_form' ) . $this->captcha() ) . $this->to( 'login' );
+		return $boxes;
 	}
 
 	private function back(): string {
@@ -392,7 +467,7 @@ trait Screens {
 
 	/** Reads what the address and a form sent without a script ask to show. */
 	private function screen_now( ?\WP_User $owner ): string {
-		$screens = array_merge( [ 'login' ], $this->opens() ? [ 'register' ] : [], 'yes' === $this->s['show_lost'] ? [ 'lost' ] : [], $owner || $this->editor ? [ 'reset' ] : [], $this->editor ? [ 'signed' ] : [] );
+		$screens = array_merge( [ 'login' ], $this->opens() ? [ 'register' ] : [], 'yes' === $this->s['show_lost'] ? [ 'lost' ] : [], $owner || $this->editor ? [ 'reset' ] : [], $this->editor || $this->person ? [ 'finish' ] : [], $this->editor ? [ 'signed' ] : [] );
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only which screen shows.
 		$asked = $this->editor ? (string) $this->s['preview'] : ( $this->result['screen'] ?? $this->result['op'] ?? ( isset( $_GET['rfla'] ) && is_string( $_GET['rfla'] ) ? sanitize_key( $_GET['rfla'] ) : '' ) );
 
@@ -431,7 +506,8 @@ trait Screens {
 	protected function render() {
 		$this->s = $this->get_settings_for_display();
 		$this->editor = Plugin::$instance->editor->is_edit_mode();
-		$this->result = $this->editor ? [] : Account::result( $this->get_id() );
+		$this->result = $this->editor ? [] : ( Account::result( $this->get_id() ) ?: Social::result( $this->get_id() ) ); // phpcs:ignore Universal.Operators.DisallowShortTernary.Found
+		$this->person = 'finish' === ( $this->result['op'] ?? '' ) ? Social::unfinished( $this->get_id() ) : null;
 		$s = $this->s;
 		$layout = $s['layout'];
 		$two = $this->opens();
@@ -453,7 +529,7 @@ trait Screens {
 
 		$answered = $this->result || $owner || ( ! $this->editor && isset( $_GET['rfla'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$this->add_render_attribute( 'root', [
-			'class' => [ 'rf-la', 'is-' . $layout, 'is-' . $s['display'], 'is-side-' . $s['side'], 'is-edge-' . $s['drawer_side'], 'has-field-' . $s['field_look'], 'has-label-' . $s['label_look'], 'has-tabs-' . $s['tabs_look'], 'has-wait-' . $s['waiting'] ],
+			'class' => [ 'rf-la', 'is-' . $layout, 'is-' . $s['display'], 'is-side-' . $s['side'], 'is-edge-' . $s['drawer_side'], 'has-field-' . $s['field_look'], 'has-label-' . $s['label_look'], 'has-tabs-' . $s['tabs_look'], 'has-wait-' . $s['waiting'], 'is-social-' . $s['social_layout'], 'is-social-' . $s['social_look'] ],
 			'data-now' => $now,
 			'data-first' => $two ? $s['first'] : 'login',
 			'data-words' => $this->words_for_script(),
@@ -470,6 +546,7 @@ trait Screens {
 		$rest = 'yes' === $s['show_lost'] ? $this->screen( 'lost', $this->lost_screen(), $left ) : '';
 		$rest .= $owner || $this->editor ? $this->screen( 'reset', $this->reset_screen( $owner ), $left ) : '';
 		$rest .= $this->editor ? $this->screen( 'signed', $this->signed_screen(), $left ) : '';
+		$rest .= $this->person || $this->editor ? $this->screen( 'finish', $this->finish_screen( $this->person ), $left ) : '';
 		$register = $two ? $this->screen( 'register', $this->register_screen(), $sides && 'signed' !== $now ? 'register' : $now ) : '';
 
 		if ( $sides ) {

@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.204.0
+Stable tag: 0.205.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -36,6 +36,8 @@ To turn the update check off completely, add this to wp-config.php:
 To read releases from a different repository (for example your own fork), define `REFRACTION_UPDATE_REPOSITORY` as `owner/repo` or use the `refraction/updater/repository` filter.
 
 Forms contact a service only when you set it up yourself: a Webhook action sends the submission from your server to the URL you enter, and the optional reCAPTCHA, hCaptcha or Cloudflare Turnstile setting (Refraction > Submissions > Settings) loads the provider's script in visitors' browsers and sends the visitor's response token to the provider to verify it. Both are off until you configure them.
+* Sign in with Google and Facebook (0.205.0): nothing is contacted until you save your own keys in Refraction > Social Sign-In and a visitor presses the button. The visitor's browser then opens Google (https://accounts.google.com) or Facebook (https://www.facebook.com), and your server asks that service (https://oauth2.googleapis.com or https://graph.facebook.com) for the visitor's name, email address and account number. Sent: your keys, the address of your site they return to, and the one-time code. Refraction loads no script of theirs. Google terms: https://policies.google.com/terms, privacy: https://policies.google.com/privacy. Facebook terms: https://www.facebook.com/terms, privacy: https://www.facebook.com/privacy/policy.
+
 Embeds you add yourself. These are not requested unless you place the widget on a page and enter an address; the visitor's browser then contacts the service (its own terms and privacy policy apply). Refraction adds no SDK script or tracking pixel for any of them.
 
 * Facebook widgets (Button, Comments, Embed, Page): a lazy-loaded iframe to https://www.facebook.com/plugins/. Sent: the address you entered and what a browser sends with any request (IP address, cookies Facebook already has). Terms: https://www.facebook.com/terms. Privacy: https://www.facebook.com/privacy/policy.
@@ -46,6 +48,11 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.205.0 =
+* New: people can sign in and make an account with Google and Facebook in the Login And Registration widget. Fill in your own keys once in Refraction > Social Sign-In, which says step by step how to get them, then choose the buttons under Google And Facebook in the widget.
+* New: the buttons go above or below the form, under each other, side by side or as logos only, in four looks that follow the rules of Google and Facebook, with every setting of the Button widget under Style.
+* New: somebody new is asked only for the required boxes Google or Facebook did not answer. Somebody who has an account already is connected to it, after their password where the address is not proven. Staff always show their password first.
 
 = 0.204.0 =
 * All of 0.204.0-foundation.1 to foundation.19, listed below, on the main line: the redesigned settings panel and Refraction screens, Blog Posts and Blog Archive, scrolling effects, Live Background with Floating Shapes and Floating Text, User Profile and User Details widgets, Login And Registration, styling for the parts of over 70 widgets, and Refraction > Add-ons.
