@@ -843,3 +843,13 @@ Things that went wrong once and how to get them right the first time. Read this 
 - A CSS `transition` on `transform` (every `.e-con` has one) drags behind a script that animates it. Take it out of `transition-property` while the script moves the element.
 - The live site answers 500 to several requests at once. Ask it one thing at a time.
 - On the live site `open_editor` signs in, but wp-admin sends that role to the homepage (another plugin there, since December 2026), so Edit Mode can not be opened with it.
+
+## Flip Book (0.212.0)
+
+- `isValidChild()` of nested widgets only takes containers with `isLocked`. Pages not made in the editor have none, so copying an item did nothing and **moving one deleted its content**, without an error. `NestedModelBase` now locks the containers it finds. Test nested widgets with a page written straight to the database, not only with one made in the editor.
+- Settings changed by a command, Undo or a paste do not reach `onElementChange` (only the panel does). Listen to `change` of the container's settings model for what a script draws.
+- A finger is judged by how far it went, not only by its speed: on a busy phone the same swipe is slower. Keep a slow swipe in the check.
+- After a swipe the browser takes a tap within some 300 ms for stopping it and sends no click. Wait in the check.
+- A `ResizeObserver` answers once as soon as it is made: what was set for the start (a page from the address) must survive that first measure.
+- `page.evaluate( () => $e.run( ... ) )` returns the container to Playwright, which walks through the whole editor and can break the page. Use braces, return nothing.
+- Two boxes side by side of which one has an edge drawn over it: draw the edge as a border, so their contents start level.

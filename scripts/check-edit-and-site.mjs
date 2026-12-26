@@ -399,6 +399,24 @@ const PRESETS = {
 		},
 	},
 
+	// 0.212.0: Flip Book in its three looks, beside another widget whose pages are containers.
+	books: {
+		type: 'page',
+		elements: () => {
+			const book = ( settings, words ) => widget( 'refraction-flip-book', { pages: [ 1, 2, 3, 4 ].map( ( n ) => ( { _id: id(), page_title: `Page ${ n }` } ) ), ...settings }, '.rf-bk__page.is-on .refraction-heading-title', [ 1, 2, 3, 4 ].map( ( n ) => (
+				{ id: id(), elType: 'container', isInner: true, settings: { _title: `Page ${ n }`, content_width: 'full' }, elements: [
+					{ id: id(), elType: 'widget', widgetType: 'heading', settings: { title: `${ words } ${ n }`, header_size: 'h3' }, elements: [] },
+				] }
+			) ), [ `${ words } 1` ] );
+			return [
+				book( { look: 'hard' }, 'Atlas' ),
+				book( { look: 'soft' }, 'Magazine' ),
+				book( { look: 'ring' }, 'Notebook' ),
+				widget( 'refraction-dynamic-tabs', {}, '' ),
+			];
+		},
+	},
+
 	// 0.210.0: Tabbed Menu always on the page and behind its button, beside a Nav Menu's family.
 	menus: {
 		type: 'page',

@@ -23,7 +23,7 @@ const check = ( area, name, pass, evidence = '' ) => {
 	console.log( `${ pass ? 'ok  ' : 'FAIL' }  ${ area } / ${ name }${ pass || ! evidence ? '' : ` -- ${ String( evidence ).slice( 0, 600 ) }` }` );
 };
 const wp = ( a ) => execFileSync( 'php', [ '-d', 'memory_limit=512M', '/tmp/rsite-dl/wpcli.phar', `--path=${ SITE }/wordpress`, '--allow-root', ...a ], { encoding: 'utf8' } );
-const TYPES = ( 'refraction-timed-slides,refraction-focus-stack,refraction-showcase-wheel,refraction-dynamic-container,refraction-nested-carousel,refraction-mega-menu,nested-tabs' ).split( ',' );
+const TYPES = ( 'refraction-timed-slides,refraction-focus-stack,refraction-showcase-wheel,refraction-dynamic-container,refraction-nested-carousel,refraction-flip-book,refraction-mega-menu,nested-tabs' ).split( ',' );
 const id = wp( [ 'post', 'create', '--post_type=page', '--post_status=publish', '--post_title=Slides', '--porcelain' ] ).trim();
 wp( [ 'post', 'meta', 'update', id, '_refraction_edit_mode', 'builder' ] );
 wp( [ 'post', 'meta', 'update', id, '_refraction_template_type', 'wp-page' ] );

@@ -751,6 +751,15 @@ Facts that apply to all widgets:
 - Pitfall: submenus are placed from the panel, so nothing between them may be positioned or keep a transform; `play()` takes every style off again.
 - Checks: `check-tabbed-menu.mjs`, `test-tabbed-menu.php`, preset `menus` of `check-edit-and-site.mjs`.
 
+### Flip Book `refraction-flip-book` — flip-book
+- What it is: a book whose pages are containers, in three looks (0.212.0). Full description: `../flip-book.md`.
+- Settings: Pages, Book, Turning, Controls; Style: Book, Pages, Arrows, Page Bar, Page Number, Play And Full Screen Buttons.
+- Shared parts: `Part_Style` for the arrows, number and buttons. The pages are plain containers; their paper and padding come from `:where()`, so a page's own settings win.
+- Drawn: on the server; the handler (`rf-bk`) lays the pages out and watches the list, so adding, copying and moving pages needs no new draw.
+- Phone: one page, swipe with a finger, scrolling up and down stays the browser's.
+- Pitfall: put nothing of the book inside a page and never clone one. What must lie over a page is a twin in `.rf-bk__over`, moved the same way.
+- Checks: `check-flip-book.mjs`, `test-flip-book.mjs`, preset `books` of `check-edit-and-site.mjs`, `check-slide-order.mjs`.
+
 ### User Profile widgets `refraction-profile-*` — user-profile
 
 Seven widgets on one base, `Base\Profile_Widget` (signed-out line, accent and box, title, action buttons, Edit Mode), one

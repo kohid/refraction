@@ -14,6 +14,10 @@ export default class NestedModelBase extends refraction.modules.elements.models.
 		}
 
 		super.initialize( options );
+
+		// Pages not made in this editor (an import, Claude over MCP) come without the lock, and isValidChild() refuses
+		// such a container when it is made again: copying an item did nothing, moving one lost its content (0.212.0).
+		this.get( 'elements' )?.models?.forEach( ( child ) => child.set( 'isLocked', true ) );
 	}
 
 	isValidChild( childModel ) {

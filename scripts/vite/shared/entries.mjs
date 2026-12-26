@@ -38,6 +38,7 @@ export const BASE_ENTRIES = {
 	'off-canvas': 'modules/off-canvas/assets/js/editor/index.js',
 	'mega-menu': 'modules/mega-menu/assets/js/editor/index.js',
 	'nested-carousel': 'modules/nested-carousel/assets/js/editor/index.js',
+	'flip-book': 'modules/flip-book/assets/js/editor/index.js',
 	'timed-slides': 'modules/timed-slides/assets/js/editor/index.js',
 	'image-stack': 'modules/image-stack/assets/js/editor/index.js',
 	'dynamic-tabs': 'modules/dynamic-tabs/assets/js/editor/index.js',

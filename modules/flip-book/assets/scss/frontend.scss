@@ -1,0 +1,479 @@
+/**
+ * Flip Book. The script (handlers/flip-book.js) places the pages; what it draws over them (binding, holes, fold
+ * shadows) is in .rf-bk__over, a sibling of the page list. Settings write the custom properties.
+ */
+.rf-bk {
+	--rf-bk-paper: #fffdf6;
+	--rf-bk-cover: #e2b94f;
+	--rf-bk-drop: rgba(20, 16, 6, .42);
+	--rf-bk-line: color-mix(in srgb, currentColor 24%, transparent);
+	display: grid;
+	grid-template: "top top top top top" auto "book book book book book" auto ". prev bar next ." auto "tools tools tools tools tools" auto / minmax(0, 1fr) auto minmax(0, var(--rf-bk-bar, 620px)) auto minmax(0, 1fr);
+	align-items: center;
+
+	&:not(:has(> .rf-bk__bar)) {
+		--rf-bk-bar: 0px;
+	}
+}
+
+// ---------------------------------------------------------------- the book
+
+.rf-bk__stage {
+	grid-area: book;
+	position: relative;
+	z-index: 0;
+	display: grid;
+	justify-items: center;
+	min-width: 0;
+	padding: 34px 18px 30px;
+	// A page being turned rises over the book; only the sides are cut.
+	overflow-x: clip;
+	direction: ltr;
+
+	&:focus {
+		outline: none;
+	}
+
+	&:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: -4px;
+	}
+
+	&.is-drag {
+		cursor: grab;
+		user-select: none;
+
+		&,
+		.rf-bk__page,
+		.rf-bk__page * {
+			touch-action: pan-y;
+		}
+	}
+
+	&.is-dragging {
+		cursor: grabbing;
+	}
+}
+
+// As large as its place, the screen and the settings allow, known before the script runs: nothing moves when it does.
+.rf-bk__size {
+	--rf-bk-n: var(--rf-bk-shown, 2);
+	position: relative;
+	width: min(100%, var(--rf-bk-width, 440px) * var(--rf-bk-n), var(--rf-bk-tallest, 80vh) * var(--rf-bk-ratio, .75) * var(--rf-bk-n));
+	aspect-ratio: calc(var(--rf-bk-ratio, .75) * var(--rf-bk-n));
+}
+
+.rf-bk__book {
+	position: absolute;
+	inset-block: 0;
+	left: 50%;
+	width: 0;
+}
+
+.rf-bk__page,
+.rf-bk__blank,
+.rf-bk__veil,
+.rf-bk__ground,
+.rf-bk__board,
+.rf-bk__edge,
+.rf-bk__flap {
+	position: absolute;
+	top: 0;
+	left: 0;
+	box-sizing: border-box;
+	transform-origin: 0 0;
+}
+
+.rf-bk__page {
+	--rf-bk-r: var(--rf-bk-corner, 0px);
+	margin: 0;
+	min-height: 0;
+	max-width: none;
+	color: var(--rf-bk-ink, #211e16);
+	background-color: var(--rf-bk-paper);
+	border-radius: 0 var(--rf-bk-r) var(--rf-bk-r) 0;
+	overflow: hidden auto;
+	scrollbar-width: thin;
+	// The page moves with the finger: no container transition may trail behind it.
+	transition: none;
+
+	&.is-cover {
+		background-color: var(--rf-bk-cover);
+	}
+
+	// Kept in shape, so widgets on a page still to come know their size, but never seen or touched.
+	&:not(.is-on) {
+		visibility: hidden;
+		clip-path: inset(50%);
+		pointer-events: none;
+	}
+}
+
+.rf-bk__blank {
+	background-color: var(--rf-bk-paper);
+	filter: brightness(.97);
+
+	&:not(.is-on) {
+		display: none;
+	}
+}
+
+.rf-bk__page,
+.rf-bk__blank,
+.rf-bk__veil,
+.rf-bk__board,
+.rf-bk__ground {
+	&.is-left {
+		border-radius: var(--rf-bk-corner, 0) 0 0 var(--rf-bk-corner, 0);
+	}
+}
+
+.rf-bk__blank,
+.rf-bk__veil,
+.rf-bk__board,
+.rf-bk__ground {
+	border-radius: 0 var(--rf-bk-corner, 0) var(--rf-bk-corner, 0) 0;
+}
+
+// The sides of a book are laid out left to right; what is written on a page reads as the site does.
+// The page glued inside a cover: the cover's edge around it, and its content level with the page beside it.
+.rf-bk__blank.is-lining,
+.rf-bk__pages > .rf-bk__page.is-lining {
+	border: var(--rf-bk-rim, 9px) solid var(--rf-bk-cover);
+	border-left-width: 0;
+
+	&.is-left {
+		border-width: var(--rf-bk-rim, 9px) 0 var(--rf-bk-rim, 9px) var(--rf-bk-rim, 9px);
+	}
+}
+
+body.rtl .rf-bk__page {
+	direction: rtl;
+}
+
+// Before the script: the closed book, its front cover in the middle.
+.rf-bk:not(.is-ready) {
+
+	.rf-bk__book {
+		inset-inline: 0;
+		width: auto;
+	}
+
+	.rf-bk__page {
+		width: calc(100% / var(--rf-bk-shown, 2));
+		height: 100%;
+		left: calc((100% - 100% / var(--rf-bk-shown, 2)) / 2);
+
+		&:first-child {
+			visibility: visible;
+			clip-path: none;
+		}
+	}
+}
+
+// ---------------------------------------------------------------- over and under the pages
+
+.rf-bk__veil,
+.rf-bk__flap,
+.rf-bk__ground,
+.rf-bk__board,
+.rf-bk__edge,
+.rf-bk__rings {
+	pointer-events: none;
+}
+
+.rf-bk__veil {
+	overflow: hidden;
+
+	i {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+}
+
+.rf-bk__bind {
+	background: linear-gradient(90deg, rgba(0, 0, 0, .2), transparent 7%);
+	opacity: var(--rf-bk-shade, 1);
+
+	.is-left > & {
+		transform: scaleX(-1);
+	}
+
+	// The groove a hard cover opens along.
+	.rf-bk--hard .is-board > & {
+		background: linear-gradient(90deg, rgba(0, 0, 0, .22) 0 1%, rgba(255, 255, 255, .14) 1.6%, transparent 3%, rgba(0, 0, 0, .18) 5%, transparent 6.5%);
+	}
+
+	.rf-bk--ring .rf-bk__veil > & {
+		background: radial-gradient(circle at 12px 50%, var(--rf-bk-hole, rgba(20, 16, 10, .72)) 5px, transparent 5.6px) 0 0 / 100% calc(100% / 13);
+		opacity: 1;
+	}
+}
+
+.rf-bk__shade {
+	opacity: calc(var(--rf-bk-k, 0) * var(--rf-bk-shade, 1));
+}
+
+.rf-bk__flap {
+	z-index: 19;
+	background: #14100a;
+	opacity: calc(.13 * var(--rf-bk-shade, 1));
+
+	&[hidden] {
+		display: none;
+	}
+}
+
+.rf-bk__ground {
+	z-index: 0;
+	box-shadow: 0 22px 34px -14px var(--rf-bk-drop);
+}
+
+.rf-bk__board {
+	z-index: 1;
+	background: var(--rf-bk-cover);
+}
+
+.rf-bk__edge {
+	z-index: 4;
+	background: repeating-linear-gradient(90deg, var(--rf-bk-paper) 0 1px, color-mix(in srgb, var(--rf-bk-paper) 74%, #3c3826) 1px 2px);
+}
+
+.rf-bk__rings {
+	position: absolute;
+	z-index: 30;
+	left: -15px;
+	top: 0;
+	width: 30px;
+	height: 100%;
+	display: none;
+	flex-direction: column;
+	justify-content: space-around;
+
+	.rf-bk--ring & {
+		display: flex;
+	}
+
+	.is-turning & {
+		z-index: 60;
+	}
+
+	b {
+		height: 9px;
+		border-radius: 9px;
+		background: linear-gradient(rgba(255, 255, 255, .75), transparent 45%, rgba(0, 0, 0, .42)) var(--rf-bk-ring, #a9aeb0);
+		box-shadow: 0 3px 3px rgba(0, 0, 0, .2);
+	}
+}
+
+// ---------------------------------------------------------------- arrows, bar, number, buttons
+
+.rf-bk .rf-bk__arrow,
+.rf-bk .rf-bk__tool {
+	display: grid;
+	place-items: center;
+	flex: none;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	color: inherit;
+	background-color: color-mix(in srgb, currentColor 9%, transparent);
+	cursor: pointer;
+	transition: background-color .2s, color .2s, border-color .2s, opacity .2s;
+
+	svg {
+		display: block;
+		width: 1em;
+		height: 1em;
+	}
+
+	svg:not([fill]):not(:has([fill])) {
+		fill: currentColor;
+	}
+
+	&:hover {
+		color: inherit;
+		background-color: color-mix(in srgb, currentColor 18%, transparent);
+	}
+
+	&:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 3px;
+	}
+}
+
+.rf-bk .rf-bk__arrow {
+	width: var(--rf-bk-arrow, 52px);
+	height: var(--rf-bk-arrow, 52px);
+	margin-inline: var(--rf-bk-arrow-gap, 0);
+	font-size: var(--rf-bk-arrow-icon, 24px);
+
+	&[aria-disabled="true"] {
+		opacity: .35;
+		cursor: default;
+	}
+}
+
+.rf-bk .rf-bk__prev {
+	grid-area: prev;
+}
+
+.rf-bk .rf-bk__next {
+	grid-area: next;
+}
+
+.rf-bk .rf-bk__tool {
+	width: var(--rf-bk-tool, 44px);
+	height: var(--rf-bk-tool, 44px);
+	font-size: var(--rf-bk-tool-icon, 22px);
+
+	&:not(.is-on) > .rf-bk__when-on,
+	&.is-on > .rf-bk__when-off {
+		display: none;
+	}
+}
+
+.rf-bk__bar {
+	grid-area: bar;
+	justify-self: center;
+	width: min(100%, var(--rf-bk-bar, 620px));
+	padding-inline: 14px;
+	box-sizing: border-box;
+	min-width: 0;
+}
+
+.rf-bk__steps {
+	display: flex;
+	gap: var(--rf-bk-bar-gap, 5px);
+}
+
+.rf-bk .rf-bk__step {
+	flex: 1 1 0;
+	min-width: 0;
+	height: 44px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: none;
+	display: grid;
+	align-items: center;
+	cursor: pointer;
+
+	&::before {
+		content: "";
+		height: var(--rf-bk-bar-thick, 6px);
+		border-radius: var(--rf-bk-bar-thick, 6px);
+		background: var(--rf-bk-bar-color, var(--rf-bk-line));
+		transition: transform .2s, background-color .2s;
+	}
+
+	&:hover,
+	&:focus {
+		background: none;
+	}
+
+	&:hover::before {
+		transform: scaleY(1.6);
+	}
+
+	&[aria-current]::before {
+		transform: scaleY(1.7);
+		background: var(--rf-bk-bar-now, currentColor);
+	}
+
+	&:focus-visible {
+		outline: 2px solid currentColor;
+	}
+}
+
+.rf-bk .rf-bk__slider {
+	appearance: none;
+	display: block;
+	width: 100%;
+	height: 44px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	cursor: pointer;
+
+	&::-webkit-slider-runnable-track {
+		height: var(--rf-bk-bar-thick, 6px);
+		border-radius: 99px;
+		background: linear-gradient(90deg, var(--rf-bk-bar-now, currentColor) var(--rf-bk-at, 0%), var(--rf-bk-bar-color, var(--rf-bk-line)) 0);
+	}
+
+	&::-moz-range-track {
+		height: var(--rf-bk-bar-thick, 6px);
+		border-radius: 99px;
+		background: linear-gradient(90deg, var(--rf-bk-bar-now, currentColor) var(--rf-bk-at, 0%), var(--rf-bk-bar-color, var(--rf-bk-line)) 0);
+	}
+
+	&::-webkit-slider-thumb {
+		appearance: none;
+		width: 22px;
+		height: 22px;
+		margin-top: calc((var(--rf-bk-bar-thick, 6px) - 22px) / 2);
+		border-radius: 50%;
+		background: var(--rf-bk-bar-now, currentColor);
+	}
+
+	&::-moz-range-thumb {
+		width: 22px;
+		height: 22px;
+		border: 0;
+		border-radius: 50%;
+		background: var(--rf-bk-bar-now, currentColor);
+	}
+
+	&:focus-visible {
+		outline: 2px solid currentColor;
+	}
+}
+
+.rf-bk__tools {
+	grid-area: tools;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 8px 14px;
+	padding-block: 6px;
+}
+
+.rf-bk__number {
+	font-variant-numeric: tabular-nums;
+}
+
+// ---------------------------------------------------------------- full screen
+
+.rf-bk.is-full {
+	--rf-bk-width: 1200px !important;
+	--rf-bk-tallest: 76dvh !important;
+	align-content: center;
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	padding: 12px;
+	overflow: hidden auto;
+	background: var(--rf-bk-full, #f1efe9);
+
+	&:not(:fullscreen) {
+		position: fixed;
+		inset: 0;
+		z-index: 99999;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.rf-bk__step::before,
+	.rf-bk .rf-bk__arrow,
+	.rf-bk .rf-bk__tool {
+		transition: none;
+	}
+}

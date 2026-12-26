@@ -17,7 +17,7 @@ const LOG = `${ SITE }/php-error.log`;
 const wp = ( a ) => execFileSync( 'php', [ '-d', 'memory_limit=512M', '/tmp/rsite-dl/wpcli.phar', `--path=${ SITE }/wordpress`, '--allow-root', ...a ], { encoding: 'utf8' } );
 const all = JSON.parse( readFileSync( IN, 'utf8' ) );
 const skip = /^(rfb-|wp-widget-|refraction-facebook|google_maps|container$|refraction-template$|shortcode$|html$|sidebar$|menu-anchor$|floating-bars|contact-buttons|audio$|refraction-login$)/;
-const nested = { 'nested-accordion': 2, 'nested-tabs': 2, 'refraction-mega-menu': 2, 'refraction-nested-carousel': 2, 'refraction-off-canvas': 1, 'refraction-timed-slides': 2 };
+const nested = { 'nested-accordion': 2, 'nested-tabs': 2, 'refraction-mega-menu': 2, 'refraction-nested-carousel': 2, 'refraction-flip-book': 4, 'refraction-off-canvas': 1, 'refraction-timed-slides': 2 };
 const names = Object.keys( all ).filter( ( n ) => ! skip.test( n ) );
 let menu = '';
 try {

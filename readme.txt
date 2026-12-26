@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.211.0
+Stable tag: 0.212.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,11 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.212.0 =
+* New widget, Flip Book: a book whose pages are containers, so anything can go on a page. Three looks: Hardcover, Magazine and Ring-Bound. Pages turn by dragging a corner, swiping, tapping the edge, the arrows, the bar or the keyboard, and buttons and links on a page keep working.
+* Two pages side by side or one at a time for each device, page shapes, an own full screen view, playing by itself, a page-turning sound, a page to open at, and links that open a page from anywhere on the site (#menu-3).
+* Fixed: on a page not made in the editor (imported, or built by Claude), copying a slide, tab or other item did nothing and moving one lost its content. It covers every widget whose items are containers.
 
 = 0.211.0 =
 * New for containers in the Header builder, Style > On Scroll: the header's On Scroll settings for one container. Its own Effects Offset, Back To The Top Style At, speed, and what it does when scrolling down: slide up, fade, shrink, fold or blur away while the rows under it move up. It comes back when scrolling up or only near the top. What is left empty follows the header.

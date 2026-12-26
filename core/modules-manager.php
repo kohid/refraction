@@ -136,6 +136,7 @@ class Modules_Manager {
 			'off-canvas',
 			'mega-menu',
 			'nested-carousel',
+			'flip-book',
 			'timed-slides',
 			'focus-stack',
 			'showcase-wheel',
