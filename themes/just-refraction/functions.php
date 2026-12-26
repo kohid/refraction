@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'JUST_REFRACTION_VERSION', '1.2.0' );
+define( 'JUST_REFRACTION_VERSION', '1.2.1' );
 
 /** Theme features. */
 function just_refraction_setup() {

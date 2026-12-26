@@ -18,16 +18,16 @@ class Brand {
 
 	const LIGHT = [ 'M128 8.5L9.6 78.3L9.6 223.3L128 291.5', 'M128 8.5L9.6 223.3L71 189.9L128 291.5', 'M128 8.5L128 81.3L71 189.9L128 221.1', 'M128 8.5L128 81.3L185 189.9L128 221.1', 'M128 8.5L246.4 223.3L185 189.9L128 291.5', 'M128 8.5L246.4 78.3L246.4 223.3L128 291.5' ];
 
-	const WORD = [ 'M14 164L14 14L90 59L14 104M52 82L90 164', 'M124 114L202 114L202 87L163 64L124 87L124 141L163 164L202 141', 'M252 164L252 37L288 16M230 64L282 64', 'M316 164L316 64M316 91L360 65', 'M470 164L470 64M470 87L431 64L392 87L392 141L431 164L470 141', 'M582 87L543 64L504 87L504 141L543 164L582 141', 'M630 26L630 141L666 162M608 64L660 64', 'M696 164L696 64M696 38L696 20', 'M730 141L730 87L769 64L808 87L808 141L769 164Z', 'M842 164L842 64M842 87L881 64L920 87L920 164' ];
+	const WORD = [ 'M14 164V55A41 41 0 0 1 55 14H60A41 41 0 0 1 60 96H48M60 96L100 164', 'M134 136L220 96A48 48 0 1 0 212 147', 'M274 164V44A28 28 0 0 1 302 16H306M252 68H302', 'M334 164V68M334 112A44 44 0 0 1 378 68', 'M496 116A48 48 0 1 1 400 116A48 48 0 1 1 496 116ZM496 68V164', 'M612 82A48 48 0 1 0 612 150', 'M664 30V136A28 28 0 0 0 692 164H696M642 68H692', 'M734 68V164M734 30V30.1', 'M864 116A48 48 0 1 1 768 116A48 48 0 1 1 864 116Z', 'M900 164V68M900 112A44 44 0 0 1 988 112V164' ];
 
 	/** The mark for small sizes (under 40 px): fewer, heavier lines than the full logo. */
 	public static function mark( string $class_name = '' ): string {
 		return '<svg class="' . esc_attr( $class_name ) . '" viewBox="0 0 256 300" fill="currentColor" aria-hidden="true" focusable="false"><path d="' . self::SMALL_MARK . '"/></svg>';
 	}
 
-	/** The name in the logo's own lettering. */
+	/** The name in its own round lettering. */
 	public static function wordmark( string $class_name = '' ): string {
-		return '<svg class="' . esc_attr( $class_name ) . '" viewBox="0 0 934 178" fill="none" stroke="currentColor" stroke-width="17" stroke-miterlimit="10" role="img" aria-label="Refraction"><path d="' . implode( '', self::WORD ) . '"/></svg>';
+		return '<svg class="' . esc_attr( $class_name ) . '" viewBox="0 0 1002 178" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Refraction"><path d="' . implode( '', self::WORD ) . '"/></svg>';
 	}
 
 	/** The small mark as an icon for add_menu_page(). WordPress recolors `fill="black"`. */
@@ -48,7 +48,7 @@ class Brand {
 			. '<g class="refraction-loader__lines">' . self::paths( self::LINES ) . '</g>'
 			. '<g class="refraction-loader__light">' . self::paths( self::LIGHT ) . '</g>'
 			. '</svg>'
-			. '<svg class="refraction-loader__word" viewBox="0 0 934 178" focusable="false">' . self::paths( self::WORD ) . '</svg>'
+			. '<svg class="refraction-loader__word" viewBox="0 0 1002 178" focusable="false">' . self::paths( self::WORD ) . '</svg>'
 			. '</div>';
 	}
 

@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.207.0
+Stable tag: 0.207.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,9 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.207.1 =
+* The name Refraction has new lettering: simple and round, on the loading screen, the dashboard, "View details" and the Just Refraction picture (theme 1.2.1).
 
 = 0.207.0 =
 * New logo: the line prism, in the editor, the Refraction dashboard, the WordPress menu, the loading screens and the icon font. It takes the color of the text around it, so it reads on every light and dark look.

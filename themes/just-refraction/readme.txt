@@ -3,7 +3,7 @@ Contributors: refraction
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -19,6 +19,9 @@ Just Refraction gets out of the way. It has no design of its own, loads no fonts
 * Accessible basics: a skip link to the content, landmarks, and WordPress's screen-reader text class.
 
 == Changelog ==
+
+= 1.2.1 =
+* Round lettering on the theme's picture. Nothing changes on your pages.
 
 = 1.2.0 =
 * The new Refraction logo on the theme's picture, and the author is Refraction. Nothing changes on your pages.

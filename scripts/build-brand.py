@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Draws every Refraction logo file from one geometry: the owner's line mark (0.207.0) and the lettering cut to match it.
+Draws every Refraction logo file from one geometry: the owner's line mark (0.207.0) and the round lettering beside it.
 
     python3 scripts/build-brand.py            (needs: pip install shapely; Playwright for the PNG files)
     python3 scripts/build-icon-font.py        (then: the same small mark in the icon font)
@@ -15,7 +15,7 @@ It writes
 and puts the same paths into the code that draws the logo inline (CODE below), so nothing is copied by hand.
 
 Three rules of the drawing:
-- One stroke weight, sharp corners, two angles: every slanted line runs at the mark's own angles.
+- The mark is sharp, the name is round: circles and round ends, one weight.
 - Under 40 px the eleven thin lines blur, so small sizes use the small mark: eight lines, twice the weight.
 - Code draws it in currentColor. The files with a fixed ink are only for places that cannot (an <img>, WordPress).
 """
@@ -90,38 +90,59 @@ def fill_path(shape):
     return out
 
 
-# ------------------------------------------------------------------------------------- the lettering (y up, x-height 100)
-# Round letters are the mark's six-sided outline; the R's bowl is its prism.
+# --------------------------------------------------------- the lettering (y down, capital top 0, small top 54, foot 150)
+# Round and simple (0.207.1, the owner's wish): one weight, round ends, every bowl a circle or part of one. Two letters are
+# its own: the R is one arch with a leg, and the bar of the e rises. Only M, L, H, V, A and Z, in whole coordinates.
+CIRCLE = 'M96 102A48 48 0 1 1 0 102A48 48 0 1 1 96 102Z'
 LETTERS = {
-    'R': ([[(0, 0), (0, 150), (76, 105), (0, 60)], [(38, 82), (76, 0)]], 76),
-    'e': ([[(0, 50), (78, 50), (78, 77), (39, 100), (0, 77), (0, 23), (39, 0), (78, 23)]], 78),
-    'f': ([[(16, 0), (16, 127), (52, 148)], [(-6, 100), (46, 100)]], 46),
-    'r': ([[(0, 0), (0, 100)], [(0, 73), (44, 99)]], 42),
-    'a': ([[(78, 0), (78, 100)], [(78, 77), (39, 100), (0, 77), (0, 23), (39, 0), (78, 23)]], 78),
-    'c': ([[(78, 77), (39, 100), (0, 77), (0, 23), (39, 0), (78, 23)]], 76),
-    't': ([[(16, 138), (16, 23), (52, 2)], [(-6, 100), (46, 100)]], 48),
-    'i': ([[(0, 0), (0, 100)], [(0, 126), (0, 144)]], 0),
-    'o': ([[(0, 23), (0, 77), (39, 100), (78, 77), (78, 23), (39, 0), (0, 23)]], 78),
-    'n': ([[(0, 0), (0, 100)], [(0, 77), (39, 100), (78, 77), (78, 0)]], 78),
-    'J': ([[(60, 150), (60, 28), (30, 10), (0, 28)]], 60),
-    'u': ([[(0, 100), (0, 23), (39, 0), (78, 23)], [(78, 0), (78, 100)]], 78),
-    's': ([[(66, 82), (34, 100), (2, 82), (2, 66), (66, 34), (66, 18), (34, 0), (2, 18)]], 68),
-    ' ': ([], 52),
+    'R': ('M0 150V41A41 41 0 0 1 41 0H46A41 41 0 0 1 46 82H34M46 82L86 150', 86),
+    'e': ('M6 122L92 82A48 48 0 1 0 84 133', 96),
+    'f': ('M18 150V30A28 28 0 0 1 46 2H50M-4 54H46', 46),
+    'r': ('M0 150V54M0 98A44 44 0 0 1 44 54', 42),
+    'a': (CIRCLE + 'M96 54V150', 96),
+    'c': ('M82 68A48 48 0 1 0 82 136', 84),
+    't': ('M18 16V122A28 28 0 0 0 46 150H50M-4 54H46', 50),
+    'i': ('M0 54V150M0 16V16.1', 0),
+    'o': (CIRCLE, 96),
+    'n': ('M0 150V54M0 98A44 44 0 0 1 88 98V150', 88),
+    'J': ('M56 0V108A42 42 0 0 1 14 150H8', 56),
+    'u': ('M0 54V106A44 44 0 0 0 88 106M88 54V150', 88),
+    's': ('M68 68A34 30 0 0 0 40 54H30A24 24 0 0 0 30 102H46A24 24 0 0 1 46 150H34A38 36 0 0 1 4 134', 70),
+    ' ': ('', 56),
 }
-GAP = 34
+GAP = 32
+# Two straight stems need more air than the rest, a stem's open side less.
+KERN = {'ti': 6, 'on': 4, 'io': 2, 'ra': -8, 'Re': -4, 'ac': 2, 'us': -2}
 CAP = 150
-WORD_STROKE = 15
+WORD_STROKE = 17
 PAD = 14
+ROUND = 'stroke-linecap="round" stroke-linejoin="round"'
+
+
+def moved(path, dx, dy):
+    out = ''
+    for command, numbers in re.findall(r'([MLHVAZ])([^MLHVAZ]*)', path):
+        v = [float(n) for n in numbers.split()]
+        if command in 'ML':
+            v = [v[0] + dx, v[1] + dy]
+        elif 'H' == command:
+            v = [v[0] + dx]
+        elif 'V' == command:
+            v = [v[0] + dy]
+        elif 'A' == command:
+            v = v[:5] + [v[5] + dx, v[6] + dy]
+        out += command + ' '.join(num(n) for n in v)
+    return out
 
 
 def letters(text):
     """One path per letter, and the width of the word. The word's box is (0, 0, width, CAP + 2 * PAD)."""
     x, out = PAD, []
-    for char in text:
-        strokes, width = LETTERS[char]
-        if strokes:
-            out.append(''.join(stroke_path([(x + a, PAD + CAP - b) for a, b in s]) for s in strokes))
-        x += width + GAP
+    for char, after in zip(text, text[1:] + '.'):
+        path, width = LETTERS[char]
+        if path:
+            out.append(moved(path, x, PAD))
+        x += width + GAP + KERN.get(char + after, 0)
     return out, x - GAP + PAD
 
 
@@ -134,8 +155,8 @@ def mark_group(ink):
     return f'<g fill="none" stroke="{ink}" stroke-width="{STROKE}" stroke-miterlimit="10">{lines}</g>'
 
 
-def word_group(ink, text='Refraction', extra=0):
-    return f'<path fill="none" stroke="{ink}" stroke-width="{WORD_STROKE + extra}" stroke-miterlimit="10" d="{"".join(letters(text)[0])}"/>'
+def word_group(ink, text='Refraction'):
+    return f'<path fill="none" stroke="{ink}" stroke-width="{WORD_STROKE}" {ROUND} d="{"".join(letters(text)[0])}"/>'
 
 
 def svg(w, h, body, label=True):
@@ -220,6 +241,7 @@ def write_code():
         text = open(full).read()
         for name, value in values.items():
             text = quoted(name, value, text, path)
+        text = re.sub(r'0 0 \d+ 178', f'0 0 {num(WORD_W)} {WORD_H}', text)
         open(full, 'w').write(text)
 
 

@@ -779,3 +779,4 @@ Things that went wrong once and how to get them right the first time. Read this 
 - WordPress recolors only `fill` in a menu icon, so its icon needs filled shapes, not strokes.
 - The first `wp` command after an update also prints the data updater's log: read a new post's id from the last line.
 - `check-updater.mjs` says "no stray plugin folder" on a site that also has Refraction Pro: run it on one without.
+- The owner wants the brand lettering simple and round. A dashed line with round ends that starts exactly at the end of its dash shows a dot: start a little past it.

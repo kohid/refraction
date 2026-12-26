@@ -134,7 +134,7 @@ async function main() {
 	const brand = read( join( PLUGIN, 'core/utils/brand.php' ) );
 	check( 'files', 'the paths in the PHP are the ones in the files', brand.includes( `SMALL_MARK = '${ small }'` ) && ( logo.match( / d="([^"]+)"/g ) || [ 'none' ] ).every( ( d ) => brand.includes( `'${ d.slice( 4, -1 ) }'` ) ) );
 	const wordmarks = [ 'logo-panel.svg', 'logo-platform.svg' ].map( file );
-	check( 'files', 'the name is drawn in its own lettering, not in a font of the computer', wordmarks.every( ( w ) => w && ! /<text/.test( w ) && 12 === ( w.match( /<path/g ) || [] ).length ) );
+	check( 'files', 'the name is drawn in its own round lettering, not in a font of the computer', wordmarks.every( ( w ) => w && ! /<text/.test( w ) && 12 === ( w.match( /<path/g ) || [] ).length && /stroke-linecap="round"/.test( w ) && 6 === ( w.match( /A48 48/g ) || [] ).length ) );
 	let old = '';
 	try {
 		old = execFileSync( 'grep', [ '-rlE', OLD.source, PLUGIN, '--include=*.js', '--include=*.svg', '--include=*.php', '--include=*.css' ], { encoding: 'utf8' } );
