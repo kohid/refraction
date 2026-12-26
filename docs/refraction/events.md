@@ -228,3 +228,21 @@ editor**, **Edit the details** and **View** / **Preview**.
   with a link to Events > Event types (`refraction/form_builder/collection_groups` and `..._group_headings`).
 - Check: `scripts/check-easier-create.mjs`. `check-event-types.mjs` and `check-event-archives.mjs` make their type
   through the wizard.
+
+## Spaces booked by the hour (Refraction Pro 0.5.0)
+
+Only in Refraction Pro. The Event Calendar shows events that have a date; this is for places people book themselves.
+
+- **Refraction > Events > Spaces**: one entry for each studio, room or court. Price for an hour on weekdays and at
+  weekends (which days are the weekend is a setting), after-hours from, to and percent, shortest and longest booking,
+  people included with a price for each extra person, or a strict most, opening hours (they may end after midnight),
+  closed days, time between bookings, features, size, picture. A space can share its place with others: a booking of
+  one closes the others. Staff can block a time.
+- **Booking Calendar** (`refraction-booking-calendar`): layouts *Space, day, time*, *Day beside all spaces*, *Board*
+  (a column for each space) and *Timeline* (a row for each space). In the page, or in a popup (middle, side, bottom,
+  whole screen). Any Button, Animated Button or link opens it with `#book`, or `#book=studio-a` for one space; the name
+  is a setting. After choosing it asks for their details, or goes to a form with the choice filled in.
+- **Space and time** (`rfb-field-space`): the same calendar as a field of a form, for example the first step of Steps.
+- **Payments**: Refraction > Add-ons > Online payments takes the site owner's Whop key. Booking Calendar > After Choosing >
+  Payment; a form's settings > Payment; an event's details > Take the payment online with Whop.
+- How it works inside: `docs/how-it-works.md` of refraction-pro.

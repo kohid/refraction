@@ -202,6 +202,8 @@ I read the docs you listed, the readme changelog, the base classes and each modu
 | slug | title | what it does | notable settings |
 |---|---|---|---|
 | `refraction-event-calendar` | Event Calendar | list, month and day views, search, month picker, preview card with Add to calendar | REST calendar route; categories and types filter; per-day count; style colors |
+| `refraction-booking-calendar` | Booking Calendar (Pro 0.5.0) | spaces booked by the hour: weekday and weekend price, after-hours, people, no double booking | 4 layouts; page or popup (`#book`); details step or a form; pays with Whop; settings shared with `rfb-field-space` through `Base\Space_Calendar` |
+| `rfb-field-space` | Space and time (Pro 0.5.0) | the same calendar as a form field | key and value `space\|date\|start\|end\|people`; a Total counts it |
 | `refraction-events-list` | Events List | next or past events as cards or rows | count, categories, types, "The archive being shown" |
 | `refraction-event-details` | Event Details | date, time, venue (map link), price, organizer, tickets, Add to calendar `<details>`, pay, "N left" | on an event page it shows that event, else the one picked; Book now form (`Bookings`) ; Style > Booking form (4 sections, `Base\Booking_Style`) and minus/plus for Tickets, 0.204.0 |
 | `refraction-event-button` | Event Button | tickets, payment, map, event page, add-to-calendar button | shows only when the event has that link; text from the form ; Style > Booking form as Event Details, 0.204.0 |

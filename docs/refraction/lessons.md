@@ -761,3 +761,11 @@ Things that went wrong once and how to get them right the first time. Read this 
 - The request that updates a plugin still runs the old version's code, and WordPress saves its list of updates once more at its end: comparing with the version constant offers the version just installed again. Read the version from the file, and drop an offer that is not newer when the list is read (the version updated from may have saved one).
 - A test site that blocks wordpress.org hides this: WordPress only keeps the list when wordpress.org answers. Let the test answer "nothing new".
 - A file of a private GitHub release: ask `releases/assets/ID` with `Accept: application/octet-stream` and no redirects, then fetch the address it gives without the key. WordPress would send the key along, and the file's host refuses it.
+
+## Booking by the hour and payments (Refraction Pro 0.5.0)
+
+- WordPress remembers the page of a form without its site (`wp_get_referer()` gives `/page/`). An address another service sends the visitor back to must be whole: add the site.
+- A widget in steps shows only its first one in Edit Mode, so the rest can not be styled. Let the script choose an example there.
+- A popup in a page with light text is white by default and nothing can be read. The popup must follow the chosen text color when it has no background of its own.
+- A signed "opened at" token that is refreshed with every reload of data makes a quick visitor look like a robot ("try again in a moment"). Keep the first one while it is good.
+- Checks of booking must not run into the demo's limit of 3: the pretend server's mu-plugin answers `pre_option_refraction_pro_demo`.
