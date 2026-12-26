@@ -4,6 +4,7 @@
  * takes it off. "Try It Here" puts a page under the header and runs the site's own script on it until it is stopped
  * (the button again, the chip on the canvas, or Escape).
  */
+import { AWAY, peek } from './leave';
 import { run } from './scroll';
 
 const text = window.refractionHeaderText || {};
@@ -11,6 +12,7 @@ const editor = () => window.parent && window.parent !== window && window.parent.
 const body = document.body;
 const TABS = '.refraction-control-rf_header_tab_scrolled, .refraction-control-rf_header_tab_top, .refraction-control-rf_logo_tab_scrolled, .refraction-control-rf_logo_tab_top, .refraction-control-rf_onscroll_tab_scrolled, .refraction-control-rf_onscroll_tab_top';
 let trial = null; // Stops a trial.
+let shown = null; // Stops showing how a container leaves.
 
 const show = ( scrolled ) => ! trial && [ 'rf-scrolled', 'rf-rows-scrolled' ].forEach( ( name ) => body.classList.toggle( name, scrolled ) );
 const model = () => editor()?.settings?.page?.model;
@@ -36,6 +38,40 @@ function config( s ) {
 	};
 }
 
+/**
+ * The same as Header_Scroll::row() in PHP.
+ *
+ * @param {Object} s A container's settings.
+ */
+function rowConfig( s ) {
+	const number = ( v ) => ( '' === v || null === v || undefined === v || isNaN( v ) ? null : Math.max( 0, Math.min( 5000, parseInt( v, 10 ) ) ) );
+	const at = number( s.rf_onscroll_at );
+	const until = number( s.rf_onscroll_until );
+	const hide = AWAY[ s.rf_onscroll_hide ] ? s.rf_onscroll_hide : '';
+
+	return null === at && null === until && ! hide ? null : { at, until, hide, hideAt: number( s.rf_onscroll_hide_at ) || 0, back: 'top' === s.rf_onscroll_back ? 'top' : 'up' };
+}
+
+const elementOf = ( id ) => document.querySelector( `.refraction-element-${ id }` );
+
+/** The header's containers with an On Scroll of their own. */
+function ownRows() {
+	const found = [];
+	const walk = ( container ) => ( container.children || [] ).forEach( ( child ) => {
+		const cfg = 'container' === child.type ? rowConfig( child.settings.toJSON() ) : null;
+		const el = cfg && elementOf( child.id );
+
+		if ( el ) {
+			found.push( { el, cfg } );
+		}
+		walk( child );
+	} );
+
+	walk( editor().documents.getCurrent().container );
+
+	return found;
+}
+
 /** A plain page to scroll: a picture-like first screen, then text. Not saved, not selectable. */
 function samplePage() {
 	const page = document.createElement( 'div' );
@@ -53,7 +89,9 @@ function chip() {
 
 	box.className = 'rf-header-trial';
 	box.setAttribute( 'role', 'status' );
-	box.append( text.trying || '' );
+	const stays = [ 'fixed', 'sticky' ].includes( getComputedStyle( root() ).position );
+
+	box.append( ( stays ? text.trying : text.stays ) || '' );
 	button.type = 'button';
 	button.textContent = text.stop || '';
 	button.addEventListener( 'click', () => trial?.() );
@@ -70,16 +108,17 @@ function start() {
 	}
 
 	show( false );
+	shown?.();
+	header.classList.add( 'rf-header-tried' );
 	const sample = samplePage();
 	const box = chip();
 
-	header.classList.add( 'rf-header-tried' );
 	body.classList.add( 'rf-header-trying' );
 	header.after( sample );
 	body.append( box );
 	window.scrollTo( { top: 0, behavior: 'instant' } );
 
-	const stop = run( { header, inner: header, scope: body, cfg: config( model().toJSON() ) } );
+	const stop = run( { header, inner: header, scope: body, cfg: config( model().toJSON() ), rows: ownRows() } );
 	const escape = ( e ) => 'Escape' === e.key && trial?.();
 
 	[ window, window.parent ].forEach( ( w ) => w.addEventListener( 'keydown', escape ) );
@@ -144,6 +183,20 @@ function hook( tries ) {
 	};
 	const onRun = ( component, command, args ) => {
 		const keys = 'document/elements/settings' === command ? Object.keys( args?.settings || {} ) : [];
+
+		if ( keys.some( ( key ) => /^rf_onscroll_(at|until|speed|hide|hide_at|back)$/.test( key ) ) && root() ) {
+			if ( trial ) {
+				again();
+			} else if ( AWAY[ args.settings.rf_onscroll_hide ] ) {
+				const el = elementOf( ( args.container || args.containers[ 0 ] ).id );
+
+				show( false );
+				shown?.();
+				root().classList.add( 'rf-header-folds' );
+				shown = el && peek( el, args.settings.rf_onscroll_hide );
+			}
+			return;
+		}
 
 		if ( keys.some( ( key ) => /^rf_(onscroll_)?scrolled_/.test( key ) ) ) {
 			show( true );

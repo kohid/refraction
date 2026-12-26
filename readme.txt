@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.210.0
+Stable tag: 0.211.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,11 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.211.0 =
+* New for containers in the Header builder, Style > On Scroll: the header's On Scroll settings for one container. Its own Effects Offset, Back To The Top Style At, speed, and what it does when scrolling down: slide up, fade, shrink, fold or blur away while the rows under it move up. It comes back when scrolling up or only near the top. What is left empty follows the header.
+* The container's At The Top and When Scrolled looks are in Style > On Scroll Look (before: Header On Scroll).
+* Try It Here is in the container too, and choosing how it leaves shows it once on the canvas.
 
 = 0.210.0 =
 * New widget, Tabbed Menu: a menu button that opens a panel of tabs, each with its own links, and submenus that open beside the panel. One list holds the tabs, links and submenus; a tab can also show a WordPress menu. It opens with the tab of the page a visitor is on and marks that page.

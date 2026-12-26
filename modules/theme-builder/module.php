@@ -167,6 +167,7 @@ class Module extends BaseModule {
 		wp_enqueue_script( 'refraction-header-scroll-editor' );
 		wp_localize_script( 'refraction-header-scroll-editor', 'refractionHeaderText', [
 			'trying' => esc_html__( 'Trying the header', 'refraction' ),
+			'stays' => esc_html__( 'Nothing changes yet: choose Fixed or Sticky in Header Settings, Position', 'refraction' ),
 			'stop' => esc_html__( 'Stop', 'refraction' ),
 		] );
 	}

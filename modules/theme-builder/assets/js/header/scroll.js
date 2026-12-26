@@ -4,21 +4,9 @@
  * under that class; `rf-rows-scrolled` is the same for the containers' own looks), animates the logo to its scrolled size and hides the header while the page goes down.
  */
 import { animate } from 'animejs';
+import { AWAY, HERE, speedOf } from './leave';
+import { rows as rowsOf } from './rows';
 
-const AWAY = {
-	slide: ( far ) => ( { translateY: -far } ),
-	fade: () => ( { opacity: 0 } ),
-	scale: () => ( { opacity: 0, scale: 0.9 } ),
-	flip: () => ( { opacity: 0, rotateX: -90 } ),
-	blur: () => ( { opacity: 0, filter: 'blur(14px)' } ),
-};
-const HERE = {
-	slide: { translateY: 0 },
-	fade: { opacity: 1 },
-	scale: { opacity: 1, scale: 1 },
-	flip: { opacity: 1, rotateX: 0 },
-	blur: { opacity: 1, filter: 'blur(0px)' },
-};
 const TURN = 6; // How far the page turns back before the header follows: a shaky finger does not count.
 
 /**
@@ -27,10 +15,10 @@ const TURN = 6; // How far the page turns back before the header follows: a shak
  * @param {HTMLElement} options.inner  The element with the background (the same one in the editor).
  * @param {HTMLElement} options.scope  Gets `rf-scrolled`: an ancestor of `inner`.
  * @param {Object}      options.cfg    Header_Scroll::config().
+ * @param {Array}       options.rows   Containers with an On Scroll of their own, `{ el, cfg }`.
  * @return {Function} Puts everything back.
  */
-export function run( { header, inner, scope, cfg } ) {
-	const calm = window.matchMedia( '(prefers-reduced-motion: reduce)' );
+export function run( { header, inner, scope, cfg, rows: list = [] } ) {
 	const logos = new Map();
 	let scrolled = false;
 	let hidden = false;
@@ -43,7 +31,8 @@ export function run( { header, inner, scope, cfg } ) {
 	let frame = 0;
 	let width = window.innerWidth;
 
-	const speed = () => ( calm.matches ? 0 : parseFloat( getComputedStyle( header ).getPropertyValue( '--rf-header-speed' ) ) || 300 );
+	const rows = rowsOf( list, cfg );
+	const speed = () => speedOf( header );
 	const position = () => getComputedStyle( header ).position;
 	const until = cfg.until ?? cfg.at; // A page kept by a cache since before 0.209.0 has no `until`.
 	const near = Math.max( cfg.hideAt, cfg.at ); // "Only near the top": where the page is still, or again, at its start.
@@ -66,7 +55,7 @@ export function run( { header, inner, scope, cfg } ) {
 	function mark( on ) {
 		scope.classList.toggle( 'rf-scrolled', on );
 		scope.classList.toggle( 'rf-rows-scrolled', on );
-		inner.querySelectorAll( '.rf-sticky--led' ).forEach( ( row ) => row.classList.toggle( 'rf-sticky--effects', on ) );
+		inner.querySelectorAll( '.rf-sticky--led' ).forEach( ( row ) => rows.owns( row ) || row.classList.toggle( 'rf-sticky--effects', on ) );
 	}
 
 	/** The height at the top of the page, also when it is opened halfway down. */
@@ -75,8 +64,10 @@ export function run( { header, inner, scope, cfg } ) {
 
 		scope.classList.add( 'rf-header-measuring' );
 		mark( false );
+		const put = rows.lift();
 		logos.forEach( stopLogo );
 		base = inner.offsetHeight;
+		put();
 		mark( was );
 		void inner.offsetHeight;
 		scope.classList.remove( 'rf-header-measuring' );
@@ -178,6 +169,7 @@ export function run( { header, inner, scope, cfg } ) {
 
 		if ( ! pinned() ) {
 			setScrolled( false, false );
+			rows.rest();
 			hold();
 			if ( hidden ) {
 				setHidden( false );
@@ -185,6 +177,13 @@ export function run( { header, inner, scope, cfg } ) {
 			last = y;
 			return;
 		}
+
+		if ( y !== last && down !== ( y > last ) ) {
+			down = y > last;
+			turned = last;
+		}
+
+		rows.tick( y, down, turned );
 
 		if ( 'drop' === cfg.back && cfg.hide ) {
 			const past = y > ( scrolled ? Math.min( until, near ) : near );
@@ -205,11 +204,6 @@ export function run( { header, inner, scope, cfg } ) {
 		setScrolled( y > ( scrolled ? until : cfg.at ) );
 
 		if ( cfg.hide ) {
-			if ( y !== last && down !== ( y > last ) ) {
-				down = y > last;
-				turned = last;
-			}
-
 			if ( y <= cfg.hideAt || inUse() ) {
 				setHidden( false );
 			} else if ( 'top' === cfg.back && y > near ) {
@@ -239,7 +233,7 @@ export function run( { header, inner, scope, cfg } ) {
 	const focused = () => inUse() && setHidden( false );
 	const watch = new ResizeObserver( () => {
 		// At the top and at rest its height is whatever it holds (a menu that opened, a logo that loaded).
-		if ( ! scrolled && ! settle ) {
+		if ( ! scrolled && ! settle && ! rows.busy() ) {
 			base = inner.offsetHeight;
 		}
 		hold();
@@ -250,6 +244,7 @@ export function run( { header, inner, scope, cfg } ) {
 	}
 
 	header.classList.add( 'rf-header-live' );
+	inner.classList.toggle( 'rf-header-folds', list.some( ( row ) => row.cfg.hide ) );
 	measure();
 	setScrolled( pinned() && window.scrollY > cfg.at, false );
 	tick();
@@ -268,6 +263,8 @@ export function run( { header, inner, scope, cfg } ) {
 		window.removeEventListener( 'load', loaded );
 		header.removeEventListener( 'focusin', focused );
 		moving?.cancel();
+		rows.stop();
+		inner.classList.remove( 'rf-header-folds' );
 		logos.forEach( stopLogo );
 		clean();
 		[ 'paddingBottom', 'marginBottom', 'transformOrigin' ].forEach( ( key ) => {

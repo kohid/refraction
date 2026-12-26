@@ -30,5 +30,11 @@ $is( 'empty: the same place both ways', H::config( [ 'rf_header_scroll_at' => 12
 $is( 'a container with its own look', H::has_rows( '[{"settings":{"rf_onscroll_top_color":"#fff"}}]' ), true );
 $is( 'a container without', H::has_rows( '[{"settings":{"padding":{}}}]' ), false );
 
+$is( 'container: nothing of its own', H::row( [ 'rf_onscroll_at' => '', 'rf_onscroll_hide' => '', 'rf_onscroll_back' => 'up' ] ), null );
+$is( 'container: its own offset, the rest from the header', H::row( [ 'rf_onscroll_at' => '0' ] ), [ 'at' => 0, 'until' => null, 'hide' => '', 'hideAt' => 0, 'back' => 'up' ] );
+$is( 'container: hides, only near the top', H::row( [ 'rf_onscroll_hide' => 'slide', 'rf_onscroll_hide_at' => 80, 'rf_onscroll_back' => 'top' ] ), [ 'at' => null, 'until' => null, 'hide' => 'slide', 'hideAt' => 80, 'back' => 'top' ] );
+$is( 'container: unknown values', H::row( [ 'rf_onscroll_at' => [], 'rf_onscroll_until' => 'x', 'rf_onscroll_hide' => 'x"y' ] ), null );
+$is( 'container: too far, and drop is only for the header', H::row( [ 'rf_onscroll_at' => 99999, 'rf_onscroll_back' => 'drop' ] ), [ 'at' => 5000, 'until' => null, 'hide' => '', 'hideAt' => 0, 'back' => 'up' ] );
+
 echo $failed ? "\n$failed failed\n" : "\nAll passed\n";
 exit( $failed ? 1 : 0 );

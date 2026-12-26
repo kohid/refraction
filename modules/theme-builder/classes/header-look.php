@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * One state of a header (at the top of the page, or when scrolled): the same settings for the header itself
- * (Header Settings > Header Style) and for a container in it (Style > Header On Scroll).
+ * (Header Settings > Header Style) and for a container in it (Style > On Scroll).
  */
 class Header_Look {
 
@@ -48,7 +48,7 @@ class Header_Look {
 			'selectors' => [
 				$selector . $ink . ':not(:hover)' => 'color: {{VALUE}} !important;',
 				// Pointed at: stronger than a widget's own color, weaker than its hover color.
-				$selector . ( 0 === strpos( $selector, '.' ) ? ' .refraction-element.refraction-element' : ' .refraction-element.refraction-element.refraction-element' ) . preg_replace( '/^ :is/', ' :where', $ink ) . ':hover' => 'color: {{VALUE}};',
+				$selector . ( 0 === strpos( $selector, '.' ) || false !== strpos( $selector, '.rf-row-scrolled' ) ? ' .refraction-element.refraction-element' : ' .refraction-element.refraction-element.refraction-element' ) . preg_replace( '/^ :is/', ' :where', $ink ) . ':hover' => 'color: {{VALUE}};',
 				$selector . ' :is(.refraction-icon, .refraction-icon-list-icon) svg' => 'fill: {{VALUE}} !important;',
 			],
 		] );

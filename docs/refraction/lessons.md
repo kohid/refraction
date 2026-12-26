@@ -834,3 +834,12 @@ Things that went wrong once and how to get them right the first time. Read this 
 - A flat list with a kind per row (tab, link, under a link) gives nesting without a repeater in a repeater, and dragging moves things between groups.
 - Themes draw a focus box on `a:focus`, which stays after a tap that keeps the page: `:focus:not(:focus-visible) { outline: none }` inside the widget.
 - In the editor the header around a page runs its scripts too: open something for the designer only inside `.refraction-edit-mode`.
+
+## Header containers, On Scroll (0.211.0)
+
+- When settings are added to one level (the header), ask at once whether the containers in it need the same. The owner looked for "On Scroll" in the container and found a section with another name and only colors.
+- Settings under a heading are a closed group in the refreshed panel. Settings people look for by name get a section of their own, with the same name as where they know it from.
+- An element that closes its room with a negative margin needs a parent with `display: flow-root`: as the last child its margin goes through the parent and the parent keeps its height.
+- A CSS `transition` on `transform` (every `.e-con` has one) drags behind a script that animates it. Take it out of `transition-property` while the script moves the element.
+- The live site answers 500 to several requests at once. Ask it one thing at a time.
+- On the live site `open_editor` signs in, but wp-admin sends that role to the homepage (another plugin there, since December 2026), so Edit Mode can not be opened with it.

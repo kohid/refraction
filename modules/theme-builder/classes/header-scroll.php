@@ -60,6 +60,30 @@ class Header_Scroll {
 		];
 	}
 
+	/**
+	 * What a container of the header does by itself (Style > On Scroll); null where it follows the header.
+	 *
+	 * @return array{at: ?int, until: ?int, hide: string, hideAt: int, back: string}|null Null: nothing of its own.
+	 */
+	public static function row( array $settings ): ?array {
+		$own = fn( $key ) => is_numeric( $settings[ $key ] ?? '' ) ? self::number( $settings[ $key ] ) : null;
+		$at = $own( 'rf_onscroll_at' );
+		$until = $own( 'rf_onscroll_until' );
+		$hide = in_array( $settings['rf_onscroll_hide'] ?? '', self::HIDE, true ) ? $settings['rf_onscroll_hide'] : '';
+
+		if ( null === $at && null === $until && '' === $hide ) {
+			return null;
+		}
+
+		return [
+			'at' => $at,
+			'until' => $until,
+			'hide' => $hide,
+			'hideAt' => $own( 'rf_onscroll_hide_at' ) ?? 0,
+			'back' => 'top' === ( $settings['rf_onscroll_back'] ?? '' ) ? 'top' : 'up',
+		];
+	}
+
 	private static function number( $value ): int {
 		return is_numeric( $value ) ? (int) max( 0, min( 5000, $value ) ) : 0;
 	}

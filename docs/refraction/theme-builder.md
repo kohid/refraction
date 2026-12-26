@@ -99,17 +99,19 @@ Header Settings has three sections of its own, before Display Conditions (`Heade
 
 In the editor the canvas shows the state whose settings are open: the When Scrolled tab (of the header or of Site Logo) shows the scrolled look, At The Top or another element goes back.
 
-### Containers in a header: Style > Header On Scroll (0.209.0)
+### Containers in a header: Style > On Scroll and On Scroll Look (0.209.0, 0.211.0)
 
-`Header_Rows` adds the section to the container, `Header_Look` draws the settings (the same ones as Header Style, so a change reaches both). It is offered only while a header is edited (`'only_in_documents' => [ 'header' ]` on the section, read by `refraction.helpers.isActiveControl()`; any section can use it) and does nothing in a container copied to a page.
+`Header_Rows` adds both sections to the container, `Header_Look` draws the settings (the same ones as Header Style, so a change reaches both). It is offered only while a header is edited (`'only_in_documents' => [ 'header' ]` on the section, read by `refraction.helpers.isActiveControl()`; any section can use it) and does nothing in a container copied to a page.
 
 - **Show** (`rf_onscroll_show`): always, only at the top, only when scrolled. The canvas shows the other one faint, so it can still be chosen; Try It Here hides it as the site does.
 - **At The Top** (`rf_onscroll_top_*`) and **When Scrolled** (`rf_onscroll_scrolled_*`): background, blur behind, text/menu/icon color, border, corners, shadow, padding, min height. Empty: the container's other settings, then the look at the top.
+- **On Scroll** (0.211.0) has the header's own On Scroll settings for this container: Try It Here, Effects Offset (`rf_onscroll_at`), Back To The Top Style At (`rf_onscroll_until`), Animation Speed, When Scrolling Down (`rf_onscroll_hide`: slide, fade, scale, flip, blur), Starts After, Comes Back (when scrolling up, or only near the top). Empty follows the header. `Header_Scroll::row()` puts it in `data-rf-row`; `rows.js` acts on it inside `scroll.js`, and `leave.js` moves the container and closes its room with a negative margin (`rf-header-folds` keeps that inside the header). A container with its own offset has `rf-row-scrolled` or `rf-row-top`, which beat the header's state. A common use: the header slides up and comes back, its top bar comes back only near the top.
+- Choosing how it leaves shows it once on the canvas (`peek()`).
 - The state is the class `rf-rows-scrolled`, set together with `rf-scrolled` by `scroll.js`; in a header that scrolls away it is set by a container's own Sticky (`sticky.js`). For own CSS: `.rf-rows-scrolled .my-class`.
 
 A container's own Sticky (Advanced) inside a header that is Fixed or Sticky on this screen does not move: the header holds it (`rf-sticky--led`) and it takes its `rf-sticky--effects` style together with the header. In any other header it works as before.
 
-Tests: `php scripts/test-header-scroll.php`; `node scripts/check-header-scroll.mjs --site DIR --port N --part site|menu|editor` (one site per part, side by side).
+Tests: `php scripts/test-header-scroll.php`; `node scripts/check-header-scroll.mjs --site DIR --port N --part site|menu|editor|rows|rowsedit|own|ownedit` (one site per part, side by side).
 
 ## Dashboard and User Profile (0.168.0)
 

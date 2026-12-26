@@ -9,6 +9,8 @@ document.querySelectorAll( '[data-rf-header]' ).forEach( ( header ) => {
 	}
 
 	try {
-		run( { header, inner, scope: header, cfg: JSON.parse( header.dataset.rfHeader ) } );
+		const rows = Array.from( inner.querySelectorAll( '[data-rf-row]' ), ( el ) => ( { el, cfg: JSON.parse( el.dataset.rfRow ) } ) );
+
+		run( { header, inner, scope: header, cfg: JSON.parse( header.dataset.rfHeader ), rows } );
 	} catch ( e ) {} // A header without its effects is still a header.
 } );

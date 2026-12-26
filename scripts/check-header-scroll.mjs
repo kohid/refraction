@@ -2,7 +2,7 @@
 /**
  * Header Settings > Position, On Scroll and Header Style, and Site Logo > When Scrolled (0.208.0), on a test site.
  *
- * Usage: node scripts/check-header-scroll.mjs --site DIR --port N [--part site|menu|editor|rows|rowsedit] [--shots DIR]
+ * Usage: node scripts/check-header-scroll.mjs --site DIR --port N [--part site|menu|editor|rows|rowsedit|own|ownedit] [--shots DIR]
  * The parts do not depend on each other: run them side by side, each on a site of its own. Headers made here are deleted again.
  */
 import { execFileSync } from 'node:child_process';
@@ -520,7 +520,7 @@ async function containersEditor() {
 	};
 	await pick( 'hsrow01' );
 	const section = p.locator( '.refraction-control-section_rf_onscroll' );
-	check( 'panel: a container in a header has "Header On Scroll"', await section.isVisible() );
+	check( 'panel: a container in a header has "On Scroll" and "On Scroll Look"', await section.isVisible() && 'On Scroll' === ( await p.locator( '.refraction-control-section_rf_onscroll_behavior .refraction-panel-heading-title' ).innerText() ).trim() );
 	await section.click();
 	await p.waitForTimeout( 500 );
 	await p.screenshot( { path: join( SHOTS, 'panel-container.png' ) } );
@@ -544,8 +544,165 @@ async function containersEditor() {
 	check( 'panel: a container on a page has no such section', await p.locator( '.refraction-control-section_background' ).isVisible() && ! await section.isVisible() );
 }
 
+// 0.211.0: a container's own On Scroll: where it changes, and leaving and coming back by itself.
+async function own() {
+	const p = await open();
+	const bar = ( settings = {}, more = [] ) => ( { ...row( [ { ...words, id: 'hsword2', settings: { ...words.settings, title: 'Top bar' } }, ...more ], { padding: { unit: 'px', top: '10', right: '20', bottom: '10', left: '20', isLinked: false }, background_background: 'classic', background_color: '#334455', ...settings } ), id: 'hsbar01' } );
+	const main = row( [ logo(), words ], BOX );
+	const fresh = async ( page, settings, elements ) => {
+		clear();
+		make( { rf_header_position: 'fixed', rf_header_scroll_at: 200, rf_header_top_background: 'classic', rf_header_top_color: '#123456', ...settings }, elements );
+		const a = await visit( page );
+		return { a, bar: await box( page, 'hsbar01' ), main: await box( page ) };
+	};
+	const both = async ( page, y, wait ) => {
+		const h = await to( page, y, wait );
+		return { h, bar: await box( page, 'hsbar01' ), main: await box( page ) };
+	};
+	const away = ( s ) => near( s.main.top, s.h.top ) && near( s.h.height, s.main.height );
+	const styles = () => p.evaluate( () => document.querySelector( '.refraction-element-hsbar01' ).getAttribute( 'style' ) || '' );
+
+	for ( const hide of [ 'slide', 'fade', 'scale', 'flip', 'blur' ] ) {
+		const start = await fresh( p, {}, [ bar( { rf_onscroll_hide: hide } ), main ] );
+		const down = await both( p, 150 );
+		const up = await both( p, 100 );
+		check( `${ hide }: the bar leaves, the row under it moves up, and it returns when scrolling up`, near( start.main.top, start.bar.bottom ) && away( down ) && near( up.main.top, start.main.top ) && '' === await styles(), [ start, down, up, await styles() ] );
+	}
+
+	let s = await fresh( p, {}, [ main, bar( { rf_onscroll_hide: 'slide', rf_onscroll_back: 'top', rf_onscroll_hide_at: 80 } ) ] );
+	const before = await both( p, 60 );
+	const gone = await both( p, 600 );
+	const still = await both( p, 400 );
+	const home = await both( p, 40 );
+	check( 'the last row: starts after its own place, the header gets smaller, stays away until near the top', near( before.h.height, s.a.height ) && near( gone.h.height, gone.main.height ) && near( still.h.height, still.main.height ) && near( home.h.height, s.a.height ), [ s.a.height, before.h.height, gone, still.h.height, home.h.height ] );
+
+	// The header leaves too, and returns without the bar.
+	await fresh( p, { rf_header_hide: 'slide' }, [ bar( { rf_onscroll_hide: 'fade', rf_onscroll_back: 'top' } ), main ] );
+	const deep = await both( p, 900 );
+	const back = await both( p, 800 );
+	check( 'a header that slides up comes back without its bar', deep.h.bottom <= 0 && near( back.h.top, 0 ) && away( back ), [ deep, back ] );
+	await p.screenshot( { path: join( SHOTS, 'own-back.png' ) } );
+
+	// Its own place for the scrolled look.
+	await fresh( p, {}, [ bar(), row( [ logo(), words ], { ...BOX, rf_onscroll_at: 50, rf_onscroll_until: 0 } ) ] );
+	const looks = [];
+	for ( const y of [ 0, 40, 80, 300, 80, 20, 0 ] ) {
+		const now = await both( p, y );
+		looks.push( [ y, now.main.bg, now.h.scrolled ] );
+	}
+	check( 'its own Effects Offset and way back, apart from the header', 'top,top,own,both,own,own,top' === looks.map( ( [ , bg, on ] ) => ( 'rgb(170, 0, 170)' === bg && ( on ? 'both' : 'own' ) ) || 'top' ).join(), looks );
+	await fresh( p, {}, [ bar( { rf_onscroll_show: 'top', rf_onscroll_at: 30 } ), main ] );
+	const shows = [ ( await both( p, 0 ) ).bar.shown, ( await both( p, 60 ) ).bar.shown, ( await both( p, 0 ) ).bar.shown ];
+	check( 'Show: only at the top, by its own offset', 'true,false,true' === shows.join(), shows );
+
+	// Moved from Elementor: the container still has its own Sticky, and now leaves by itself too.
+	const led = { rf_sticky: 'top', rf_sticky_solid: '#00ff00' };
+	await fresh( p, { rf_header_hide: 'slide' }, [ bar( { ...led, rf_onscroll_hide: 'slide', rf_onscroll_back: 'top' } ), row( [ logo(), words ], { ...led, rf_onscroll_at: 50 } ) ] );
+	const soon = await both( p, 100 );
+	await both( p, 900 );
+	const risen = await both( p, 780 );
+	check( 'containers with a Sticky of their own: their own offset, and the bar stays away', 'rgb(0, 255, 0)' === soon.main.bg && ! soon.h.scrolled && near( risen.h.top, 0 ) && away( risen ) && 'fixed' !== risen.main.position, [ soon, risen ] );
+
+	// A sticky header keeps its room: the page does not move.
+	s = await fresh( p, { rf_header_position: 'sticky' }, [ bar( { rf_onscroll_hide: 'slide' } ), main ] );
+	const lower = await both( p, 700 );
+	const again = await both( p, 0 );
+	check( 'sticky: the page under it does not move', near( lower.h.first, s.a.first ) && near( again.h.first, s.a.first ) && away( lower ), [ s.a.first, lower.h.first, again.h.first, lower ] );
+
+	// Quick turns, then the keyboard.
+	for ( const y of [ 200, 150, 400, 300, 700 ] ) {
+		await to( p, y, 60 );
+	}
+	const quick = await both( p, 705 );
+	check( 'quick turns end in the right state', away( quick ), quick );
+	const link = { id: 'hslink1', elType: 'widget', widgetType: 'button', settings: { text: 'Book', link: { url: '#book' } }, elements: [] };
+	s = await fresh( p, {}, [ bar( { rf_onscroll_hide: 'slide' }, [ link ] ), main ] );
+	await both( p, 600 );
+	await p.evaluate( () => document.querySelector( '.refraction-location-header' ).previousElementSibling?.focus?.() );
+	for ( let i = 0; i < 12 && ! await p.evaluate( () => document.querySelector( ':focus' )?.innerText.includes( 'Book' ) ); i++ ) {
+		await p.keyboard.press( 'Tab' );
+	}
+	await p.waitForTimeout( 600 );
+	const reached = await box( p );
+	check( 'it comes back for somebody who reaches it with the keyboard', near( reached.top, s.main.top ), [ reached.top, s.main.top ] );
+
+	// A header that scrolls away with the page: nothing to do.
+	s = await fresh( p, { rf_header_position: 'default' }, [ bar( { rf_onscroll_hide: 'slide' } ), main ] );
+	const plain = await both( p, 60 );
+	check( 'a header that is not Fixed or Sticky: the bar stays with it', near( plain.main.top - plain.h.top, s.main.top - s.a.top ), plain );
+
+	const phone = await open( PHONE );
+	s = await fresh( phone, { rf_header_position: 'sticky' }, [ bar( { rf_onscroll_hide: 'slide', rf_onscroll_back: 'top' } ), main ] );
+	await phone.screenshot( { path: join( SHOTS, 'own-phone-top.png' ) } );
+	const small = await both( phone, 600 );
+	check( 'phone: the bar leaves, nothing wider than the screen, the page stays', away( small ) && small.h.wide <= 0 && near( small.h.first, s.a.first ), small );
+	await phone.screenshot( { path: join( SHOTS, 'own-phone.png' ) } );
+	const calm = await open( { reducedMotion: 'reduce' } );
+	await fresh( calm, {}, [ bar( { rf_onscroll_hide: 'slide' } ), main ] );
+	check( 'less motion: at once', away( await both( calm, 600, 120 ) ) );
+}
+
+async function ownEditor() {
+	const bar = { ...row( [ { ...words, id: 'hsword2' } ], { padding: { unit: 'px', top: '10', right: '20', bottom: '10', left: '20', isLinked: false }, background_background: 'classic', background_color: '#334455' } ), id: 'hsbar01' };
+	const id = make( { rf_header_position: 'fixed', rf_header_scroll_at: 100 }, [ bar, row( [ logo(), words ], BOX ) ] );
+	const e = await open( { viewport: { width: 1500, height: 950 } } );
+	await login( e );
+	await e.goto( `${ BASE }/wp-admin/post.php?post=${ id }&action=refraction` );
+	await e.waitForFunction( () => window.refraction?.documents?.getCurrent?.()?.container?.children?.length > 0, null, { timeout: 90000 } );
+	await e.waitForTimeout( 1500 );
+	const frame = e.frame( { url: /refraction-preview/ } );
+	await e.evaluate( () => {
+		const c = window.refraction.getContainer( 'hsbar01' );
+		window.$e.run( 'panel/editor/open', { model: c.model, view: c.view } );
+	} );
+	await e.waitForTimeout( 600 );
+	await e.evaluate( () => window.$e.route( 'panel/editor/style', { model: window.refraction.getPanelView().getCurrentPageView().model, view: window.refraction.getPanelView().getCurrentPageView().options.editedElementView } ) );
+	await e.waitForTimeout( 600 );
+	await e.locator( '.refraction-control-section_rf_onscroll_behavior' ).click();
+	await e.waitForTimeout( 500 );
+	await e.screenshot( { path: join( SHOTS, 'own-panel-open.png' ) } );
+	const seen = async ( name ) => e.locator( `.refraction-control-${ name }` ).isVisible();
+	check( 'panel: Try It Here, offsets, speed and When Scrolling Down are in the container', await seen( 'rf_onscroll_try' ) && await seen( 'rf_onscroll_at' ) && await seen( 'rf_onscroll_until' ) && await seen( 'rf_onscroll_speed' ) && await seen( 'rf_onscroll_hide' ) && ! await seen( 'rf_onscroll_back' ) );
+	const least = frame.evaluate( () => new Promise( ( done ) => {
+		const n = document.querySelector( '.refraction-element-hsrow01' );
+		const first = n.getBoundingClientRect().top;
+		let most = 0;
+		const end = Date.now() + 2600;
+		( function look2() {
+			most = Math.max( most, first - n.getBoundingClientRect().top );
+			return Date.now() < end ? requestAnimationFrame( look2 ) : done( [ most, first - n.getBoundingClientRect().top ] );
+		}() );
+	} ) );
+	await e.locator( '.refraction-control-rf_onscroll_hide select' ).selectOption( 'slide' );
+	const shown = await least;
+	check( 'Edit Mode: choosing how it leaves shows it once, then it is back', shown[ 0 ] > 25 && near( shown[ 1 ], 0 ), shown );
+	check( 'panel: Starts After and Comes Back follow', await seen( 'rf_onscroll_hide_at' ) && await seen( 'rf_onscroll_back' ) );
+	await e.screenshot( { path: join( SHOTS, 'own-panel.png' ) } );
+	await e.locator( '.refraction-control-rf_onscroll_try button' ).click();
+	await e.waitForTimeout( 600 );
+	const move = async ( y ) => {
+		await frame.evaluate( ( n ) => window.scrollTo( { top: n, behavior: 'instant' } ), y );
+		await e.waitForTimeout( 700 );
+		return [ ( await box( frame ) ).top, ( await box( frame, 'hsbar01' ) ).height ];
+	};
+	const t0 = await move( 0 );
+	const t1 = await move( 500 );
+	await e.screenshot( { path: join( SHOTS, 'own-try.png' ) } );
+	check( 'Try It Here from the container: the bar leaves as on the site', near( t0[ 0 ], t0[ 1 ], 3 ) && near( t1[ 0 ], 0, 3 ), [ t0, t1 ] );
+	await e.locator( '.refraction-control-rf_onscroll_try button' ).click();
+	await e.waitForTimeout( 400 );
+	const left = await frame.evaluate( () => document.querySelector( '.refraction-element-hsbar01' ).getAttribute( 'style' ) || '' );
+	check( 'stopped: nothing stays behind', '' === left && ! /rf-row/.test( ( await box( frame, 'hsbar01' ) ).classes ), left );
+	await e.evaluate( () => window.$e.run( 'document/elements/settings', { container: window.refraction.documents.getCurrent().container, settings: { rf_header_position: 'default' }, options: { external: true } } ) );
+	await e.waitForTimeout( 700 );
+	await e.locator( '.refraction-control-rf_onscroll_try button' ).click();
+	await e.waitForTimeout( 500 );
+	check( 'a header that scrolls away: Try It Here says what to choose first', await frame.getByText( 'choose Fixed or Sticky' ).isVisible() );
+	await e.screenshot( { path: join( SHOTS, 'own-note.png' ) } );
+}
+
 try {
-	for ( const [ name, run ] of Object.entries( { site, menu, editor, rows: containers, rowsedit: containersEditor } ) ) {
+	for ( const [ name, run ] of Object.entries( { site, menu, editor, rows: containers, rowsedit: containersEditor, own, ownedit: ownEditor } ) ) {
 		if ( [ name, 'all' ].includes( arg( 'part', 'all' ) ) ) {
 			await run();
 		}

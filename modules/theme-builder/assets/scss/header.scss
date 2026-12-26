@@ -50,9 +50,27 @@
 	transition: none !important;
 }
 
-// A container's own "Show" (Header On Scroll). In the editor the hidden one is faint, so it can still be chosen.
-.rf-rows-scrolled .rf-onscroll-top.rf-onscroll-top,
-.rf-onscroll-scrolled.rf-onscroll-scrolled:not(.rf-rows-scrolled *) {
+// A container that leaves by itself closes its room with a negative margin, which must not go through the header.
+.rf-header-folds {
+	display: flow-root;
+}
+
+.rf-row-moving.rf-row-moving {
+	// The script moves it: no transition of the transform on top of that.
+	transition-property: background, border, border-radius, box-shadow, padding, min-height !important;
+	overflow-anchor: none;
+}
+
+.rf-row-away.rf-row-away {
+	pointer-events: none;
+}
+
+// A container's own "Show" (On Scroll). In the editor the hidden one is faint, so it can still be chosen.
+// `rf-row-scrolled` and `rf-row-top` are the state of a container with an Effects Offset of its own.
+.rf-rows-scrolled .rf-onscroll-top.rf-onscroll-top:not(.rf-row-top),
+.rf-row-scrolled.rf-onscroll-top.rf-onscroll-top,
+.rf-onscroll-scrolled.rf-onscroll-scrolled:not(.rf-rows-scrolled *, .rf-row-scrolled),
+.rf-row-top.rf-onscroll-scrolled.rf-onscroll-scrolled {
 	display: none;
 }
 
