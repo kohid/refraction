@@ -14,9 +14,9 @@ export function RefractionLogo( { height = 20, sx, ...props }: RefractionLogoPro
 	// Icon is square
 	const iconSize = height;
 
-	// Wordmark viewBox is 1002x178
+	// Wordmark viewBox is 1108x178
 	const wordmarkHeight = height * 0.8;
-	const wordmarkWidth = wordmarkHeight * ( 1002 / 178 );
+	const wordmarkWidth = wordmarkHeight * ( 1108 / 178 );
 
 	return (
 		<Stack

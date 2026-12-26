@@ -3,7 +3,7 @@ import { SvgIcon, type SvgIconProps } from '@elementor/ui';
 
 // Written by scripts/build-brand.py.
 const WORD =
-	'M14 164V55A41 41 0 0 1 55 14H60A41 41 0 0 1 60 96H48M60 96L100 164M134 136L220 96A48 48 0 1 0 212 147M274 164V44A28 28 0 0 1 302 16H306M252 68H302M334 164V68M334 112A44 44 0 0 1 378 68M496 116A48 48 0 1 1 400 116A48 48 0 1 1 496 116ZM496 68V164M612 82A48 48 0 1 0 612 150M664 30V136A28 28 0 0 0 692 164H696M642 68H692M734 68V164M734 30V30.1M864 116A48 48 0 1 1 768 116A48 48 0 1 1 864 116ZM900 164V68M900 112A44 44 0 0 1 988 112V164';
+	'M14 164V14H56A42 42 0 0 1 56 98H14M60 98L102 164M144 116H248A52 52 0 1 0 234 152M290 164V48A34 34 0 0 1 324 14M290 68H326M368 164V68M368 114A46 46 0 0 1 414 68M558 116A52 52 0 1 1 454 116A52 52 0 1 1 558 116ZM558 66V164M690 80A52 52 0 1 0 690 152M734 30V130A34 34 0 0 0 768 164M734 68H770M814 68V164M814 32V32.1M960 116A52 52 0 1 1 856 116A52 52 0 1 1 960 116ZM1002 164V68M1002 114A46 46 0 0 1 1094 114V164';
 
 /**
  * The name Refraction in its own round lettering. Uses currentColor, so it reads on dark and light.
@@ -11,11 +11,11 @@ const WORD =
  */
 export function RefractionWordmark( props: SvgIconProps ) {
 	return (
-		<SvgIcon viewBox="0 0 1002 178" { ...props }>
+		<SvgIcon viewBox="0 0 1108 178" { ...props }>
 			<path
 				fill="none"
 				stroke="currentColor"
-				strokeWidth="19"
+				strokeWidth="15"
 				strokeLinecap="round"
 				strokeLinejoin="round"
 				d={ WORD }

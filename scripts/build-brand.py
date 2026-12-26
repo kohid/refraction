@@ -91,30 +91,28 @@ def fill_path(shape):
 
 
 # --------------------------------------------------------- the lettering (y down, capital top 0, small top 54, foot 150)
-# Round and simple (0.207.1, the owner's wish): one weight, round ends, every bowl a circle or part of one. Two letters are
-# its own: the R is one arch with a leg, and the bar of the e rises. Only M, L, H, V, A and Z, in whole coordinates.
-CIRCLE = 'M96 102A48 48 0 1 1 0 102A48 48 0 1 1 96 102Z'
+# Thin, wide and round (0.207.2, chosen by the owner from three samples): one light weight near the mark's own lines, bowls
+# that are whole circles, an f and a t with their bar on one side only. Only M, L, H, V, A and Z, in whole coordinates.
+CIRCLE = 'M104 102A52 52 0 1 1 0 102A52 52 0 1 1 104 102Z'
 LETTERS = {
-    'R': ('M0 150V41A41 41 0 0 1 41 0H46A41 41 0 0 1 46 82H34M46 82L86 150', 86),
-    'e': ('M6 122L92 82A48 48 0 1 0 84 133', 96),
-    'f': ('M18 150V30A28 28 0 0 1 46 2H50M-4 54H46', 46),
-    'r': ('M0 150V54M0 98A44 44 0 0 1 44 54', 42),
-    'a': (CIRCLE + 'M96 54V150', 96),
-    'c': ('M82 68A48 48 0 1 0 82 136', 84),
-    't': ('M18 16V122A28 28 0 0 0 46 150H50M-4 54H46', 50),
-    'i': ('M0 54V150M0 16V16.1', 0),
-    'o': (CIRCLE, 96),
-    'n': ('M0 150V54M0 98A44 44 0 0 1 88 98V150', 88),
+    'R': ('M0 150V0H42A42 42 0 0 1 42 84H0M46 84L88 150', 88),
+    'e': ('M0 102H104A52 52 0 1 0 90 138', 104),
+    'f': ('M0 150V34A34 34 0 0 1 34 0M0 54H36', 36),
+    'r': ('M0 150V54M0 100A46 46 0 0 1 46 54', 44),
+    'a': (CIRCLE + 'M104 52V150', 104),
+    'c': ('M90 66A52 52 0 1 0 90 138', 92),
+    't': ('M0 16V116A34 34 0 0 0 34 150M0 54H36', 38),
+    'i': ('M0 54V150M0 18V18.1', 0),
+    'o': (CIRCLE, 104),
+    'n': ('M0 150V54M0 100A46 46 0 0 1 92 100V150', 92),
     'J': ('M56 0V108A42 42 0 0 1 14 150H8', 56),
-    'u': ('M0 54V106A44 44 0 0 0 88 106M88 54V150', 88),
-    's': ('M68 68A34 30 0 0 0 40 54H30A24 24 0 0 0 30 102H46A24 24 0 0 1 46 150H34A38 36 0 0 1 4 134', 70),
-    ' ': ('', 56),
+    'u': ('M0 54V104A46 46 0 0 0 92 104M92 54V150', 92),
+    's': ('M64 66A34 30 0 0 0 38 54H28A24 24 0 0 0 28 102H44A24 24 0 0 1 44 150H32A38 36 0 0 1 4 136', 68),
+    ' ': ('', 60),
 }
-GAP = 32
-# Two straight stems need more air than the rest, a stem's open side less.
-KERN = {'ti': 6, 'on': 4, 'io': 2, 'ra': -8, 'Re': -4, 'ac': 2, 'us': -2}
+GAP = 42
 CAP = 150
-WORD_STROKE = 17
+WORD_STROKE = 10
 PAD = 14
 ROUND = 'stroke-linecap="round" stroke-linejoin="round"'
 
@@ -138,11 +136,11 @@ def moved(path, dx, dy):
 def letters(text):
     """One path per letter, and the width of the word. The word's box is (0, 0, width, CAP + 2 * PAD)."""
     x, out = PAD, []
-    for char, after in zip(text, text[1:] + '.'):
+    for char in text:
         path, width = LETTERS[char]
         if path:
             out.append(moved(path, x, PAD))
-        x += width + GAP + KERN.get(char + after, 0)
+        x += width + GAP
     return out, x - GAP + PAD
 
 
@@ -274,7 +272,7 @@ def main():
         (lockup(INK), round(120 * lockup_w / H), 120, 'assets/images/app/onboarding/install-pro-logo.png'),
         (split(772, 250, 118, 40, 'Refraction', 520, 125, 20), 772, 250, 'assets/images/plugin/banner-772x250.png'),
         (split(1544, 500, 236, 80, 'Refraction', 1040, 250, 40), 1544, 500, 'assets/images/plugin/banner-1544x500.png'),
-        (split(1200, 900, 400, 104, 'Just Refraction', 600, 450, 74, -36), 1200, 900, 'themes/just-refraction/screenshot.png'),
+        (split(1200, 900, 400, 104, 'Just Refraction', 600, 450, 74, -73), 1200, 900, 'themes/just-refraction/screenshot.png'),
     ])
     write_code()
     print('ok: logo files, pictures and the paths in the code')

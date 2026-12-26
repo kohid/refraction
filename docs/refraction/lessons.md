@@ -780,3 +780,5 @@ Things that went wrong once and how to get them right the first time. Read this 
 - The first `wp` command after an update also prints the data updater's log: read a new post's id from the last line.
 - `check-updater.mjs` says "no stray plugin folder" on a site that also has Refraction Pro: run it on one without.
 - The owner wants the brand lettering simple and round. A dashed line with round ends that starts exactly at the end of its dash shows a dot: start a little past it.
+- For a matter of taste (a font, a logo look), show the owner three clearly different samples on light and dark before building: two rounds of lettering were built before the samples settled it.
+- `check-just-refraction.mjs` runs once per site: it leaves a menu "Main" and a Merriweather body font behind, so a second run fails on "wp menu create" or the font lines. Give it a fresh site (`PORT=N bash scripts/setup-menu-test-site.sh DIR`).
