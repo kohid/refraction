@@ -183,6 +183,7 @@ class Modules_Manager {
 			'addons',
 			'user-profile',
 			'login-register',
+			'tabbed-menu',
 			'part-styles',
 		];
 	}

@@ -742,6 +742,15 @@ Facts that apply to all widgets:
   - Set the style on the part's own class, not a shared one.
   - `Icon_Box_Style::controls()` is the shared icon box trait.
 
+### Tabbed Menu `refraction-tabbed-menu` — tabbed-menu
+- What it is: a menu button with a panel of tabs, links and submenus (0.210.0). Full description: `../tabbed-menu.md`.
+- Settings: one repeater `items` whose rows are a tab, a link or a link under a link (order is structure; a tab can take a WordPress menu); Opening, Menu Button, Submenus, Movement. Style: Menu Button, its icon, Size And Lines (also While The Menu Is Open), Panel, Tabs, Links, Submenus.
+- Shared parts: Button as `opn` (drawn with `Part_Render::as_button()`; the lines take the place of its text), `Part_Style` for tabs, links, sheet and submenu. Highlight Words leaves it out.
+- Drawn: on the server (`is_dynamic_content()` true). Row texts are bound (`data-binding-*`), so typing does not draw it again; what was open is kept by widget id in the handler.
+- Phone: submenus open under their link, first tap opens, 44 px links.
+- Pitfall: submenus are placed from the panel, so nothing between them may be positioned or keep a transform; `play()` takes every style off again.
+- Checks: `check-tabbed-menu.mjs`, `test-tabbed-menu.php`, preset `menus` of `check-edit-and-site.mjs`.
+
 ### User Profile widgets `refraction-profile-*` — user-profile
 
 Seven widgets on one base, `Base\Profile_Widget` (signed-out line, accent and box, title, action buttons, Edit Mode), one

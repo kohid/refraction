@@ -399,6 +399,19 @@ const PRESETS = {
 		},
 	},
 
+	// 0.210.0: Tabbed Menu always on the page and behind its button, beside a Nav Menu's family.
+	menus: {
+		type: 'page',
+		elements: () => {
+			const items = [ [ 'tab', 'Visitors' ], [ 'link', 'Events' ], [ 'link', 'The city' ], [ 'sub', 'About it' ], [ 'tab', 'Business' ], [ 'link', 'Gift card' ] ].map( ( [ kind, label ] ) => ( { _id: id(), kind, label, ...( 'tab' === kind ? {} : { link: { url: '#' } } ) } ) );
+			return [
+				widget( 'refraction-tabbed-menu', { items, display: 'page' }, '.rf-tm__panel', [], [ 'Visitors', 'The city' ] ),
+				widget( 'refraction-tabbed-menu', { items, mark: 'uneven', preview: 'closed' }, '.rf-tm__button .rf-tm__mark' ),
+				widget( 'refraction-dynamic-tabs', {}, '' ),
+			];
+		},
+	},
+
 	// 0.179.0: Icon (no space under it, Icon Animation), Icon List (Icon View, Icon Animation), Icon Box beside them.
 	icons: {
 		type: 'page',

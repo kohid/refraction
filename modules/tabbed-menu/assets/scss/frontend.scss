@@ -1,0 +1,440 @@
+/*
+ * Tabbed Menu. Every look is a variable or a rule weaker than the widget's own settings. Buttons carry one class and a
+ * tag more than they need, so a theme's `button:not():not():not()` does not win.
+ *
+ * Nothing between the panel and a submenu may be positioned or transformed: a submenu beside the panel is placed from it.
+ */
+.rf-tm {
+	--tm-frame: #eef0f1;
+	--tm-paper: #fff;
+	--tm-ink: var(--e-global-color-text, #2b2f33);
+	--tm-accent: var(--e-global-color-accent, #0d9488);
+	--tm-edge: 12px;
+	position: relative;
+	display: flex;
+	color: var(--tm-ink);
+	text-align: start;
+
+	*,
+	*::before {
+		box-sizing: border-box;
+	}
+
+	[hidden] {
+		display: none;
+	}
+
+	ul.rf-tm__list,
+	ul.rf-tm__sub {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li.rf-tm__item {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+
+		&::before,
+		&::marker {
+			content: none;
+		}
+	}
+
+	:is(a, button):focus-visible {
+		outline: 2px solid var(--tm-accent);
+		outline-offset: 2px;
+	}
+}
+
+/* A theme's box around what has the focus: only for the keyboard, not after a tap. */
+.rf-tm .rf-tm__panel :is(.rf-tm__link, .rf-tm__more, .rf-tm__tab):focus:not(:focus-visible) {
+	outline: none;
+}
+
+.rf-tm.is-open {
+	z-index: 100;
+}
+
+/* ---------- the button */
+
+.rf-tm .rf-tm__open button.rf-tm__button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: var(--tm-button, 44px);
+	min-height: var(--tm-button, 44px);
+	padding: 0;
+	border: 0 solid;
+	cursor: pointer;
+}
+
+.rf-tm .rf-tm__open.has-label button.rf-tm__button {
+	padding: 0 1em;
+}
+
+.rf-tm__button .refraction-button-text {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6em;
+}
+
+.rf-tm__mark {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--tm-line-gap, 5px);
+	width: var(--tm-mark, 24px);
+	font-size: var(--tm-mark, 24px);
+
+	i {
+		width: 100%;
+		height: var(--tm-line, 2px);
+		border-radius: 9px;
+		background: currentcolor;
+		transition: transform 0.3s cubic-bezier(0.3, 0.9, 0.3, 1), width 0.3s, opacity 0.2s;
+	}
+
+	.rf-tm__icon + .rf-tm__icon {
+		display: none;
+	}
+}
+
+.rf-tm__mark--uneven {
+	align-items: flex-end;
+
+	i:nth-child(1) {
+		width: 70%;
+	}
+
+	i:nth-child(3) {
+		width: 45%;
+	}
+}
+
+@media (hover: hover) {
+	.rf-tm__button:hover .rf-tm__mark--three i:nth-child(1) {
+		width: 70%;
+	}
+
+	.rf-tm__button:hover .rf-tm__mark--three i:nth-child(3) {
+		width: 80%;
+	}
+
+	.rf-tm__button:hover .rf-tm__mark--uneven i {
+		width: 100%;
+	}
+}
+
+.rf-tm .rf-tm__button[aria-expanded="true"] .rf-tm__mark {
+	--step: calc(var(--tm-line-gap, 5px) + var(--tm-line, 2px));
+
+	i:first-child:nth-child(n) {
+		width: 100%;
+		transform: translateY(var(--step)) rotate(45deg);
+	}
+
+	i:last-child:nth-child(n) {
+		width: 100%;
+		transform: translateY(calc(-1 * var(--step))) rotate(-45deg);
+	}
+
+	i:nth-child(2):not(:last-child) {
+		opacity: 0;
+		transform: scaleX(0);
+	}
+
+	&.rf-tm__mark--two {
+		--step: calc((var(--tm-line-gap, 5px) + var(--tm-line, 2px)) / 2);
+	}
+
+	.rf-tm__icon {
+		display: none;
+	}
+
+	.rf-tm__icon + .rf-tm__icon {
+		display: inline-flex;
+	}
+}
+
+.rf-tm__icon {
+	display: inline-flex;
+	flex: none;
+	font-size: 1em;
+
+	svg {
+		width: 1em;
+		height: 1em;
+		fill: currentcolor;
+	}
+}
+
+/* ---------- the panel */
+
+.rf-tm__panel {
+	position: relative;
+	width: 100%;
+	max-width: var(--tm-width, none);
+	padding: 14px;
+	border-radius: 12px;
+	background-color: var(--tm-frame);
+}
+
+.rf-tm--button .rf-tm__panel {
+	position: absolute;
+	top: calc(100% + var(--tm-gap, 10px));
+	left: calc(var(--tm-at, 0px));
+	z-index: 1;
+	width: min(var(--tm-width, 360px), 100vw - 2 * var(--tm-edge));
+	max-width: none;
+	box-shadow: 0 18px 50px -18px rgba(16, 24, 32, 0.45);
+}
+
+/* No room beside it: the panel itself scrolls when it is taller than the screen. */
+.rf-tm--button[data-sub="under"] .rf-tm__panel {
+	max-height: var(--tm-room, none);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.rf-tm__tabs {
+	display: flex;
+	gap: var(--tm-tab-gap, 0);
+	margin-bottom: var(--tm-tab-space, 0);
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.rf-tm div.rf-tm__tabs button.rf-tm__tab {
+	display: inline-flex;
+	flex: 1 1 auto;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5em;
+	min-width: 0;
+	margin: 0;
+	padding: 11px 14px;
+	border: 0 solid;
+	border-radius: 8px 8px 0 0;
+	background: transparent;
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	line-height: 1.25;
+	letter-spacing: normal;
+	text-transform: none;
+	white-space: normal;
+	cursor: pointer;
+	transition: background-color 0.2s, color 0.2s;
+}
+
+/* The open tab is one sheet of paper with its links. */
+.rf-tm div.rf-tm__tabs button.rf-tm__tab:where([aria-selected="true"]) {
+	background: var(--tm-paper);
+	color: var(--tm-accent);
+}
+
+.rf-tm div.rf-tm__tabs button.rf-tm__tab:focus-visible {
+	outline-offset: -3px;
+}
+
+.rf-tm__sheets {
+	padding: 12px 14px;
+	border-radius: 0 0 8px 8px;
+	background: var(--tm-paper);
+}
+
+.rf-tm__sheets:first-child {
+	border-radius: 8px;
+}
+
+/* ---------- links */
+
+.rf-tm__list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--tm-link-gap, 0);
+}
+
+.rf-tm__row {
+	display: flex;
+	align-items: center;
+	gap: var(--tm-arrow-gap, 8px);
+}
+
+.rf-tm a.rf-tm__link,
+.rf-tm span.rf-tm__link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.55em;
+	min-width: 0;
+	padding: 5px 0;
+	color: var(--tm-ink);
+	line-height: 1.35;
+	text-decoration: none;
+	overflow-wrap: anywhere;
+	transition: color 0.2s, background-color 0.2s, translate 0.25s;
+}
+
+.rf-tm span.rf-tm__link {
+	cursor: pointer;
+}
+
+.rf-tm .rf-tm__row:hover > .rf-tm__link,
+.rf-tm .rf-tm__item.is-open > .rf-tm__row > .rf-tm__link,
+.rf-tm .rf-tm__row > .rf-tm__link.is-current {
+	color: var(--tm-accent);
+}
+
+.rf-tm .rf-tm__row > .rf-tm__link.is-current {
+	font-weight: 600;
+}
+
+.rf-tm--arrow-end .rf-tm__link {
+	flex: 1 1 auto;
+}
+
+.rf-tm--arrow-before .rf-tm__more {
+	order: -1;
+}
+
+.rf-tm .rf-tm__row button.rf-tm__more {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	margin: 0;
+	padding: 0;
+	border: 0 solid;
+	border-radius: 4px;
+	background: transparent;
+	box-shadow: none;
+	color: inherit;
+	font-size: var(--tm-arrow, 14px);
+	line-height: 1;
+	cursor: pointer;
+
+	/* A finger needs more than the arrow. */
+	&::before {
+		position: absolute;
+		inset: calc((1em - 40px) / 2);
+		content: "";
+	}
+}
+
+.rf-tm .rf-tm__row:hover > button.rf-tm__more,
+.rf-tm .rf-tm__item.is-open > .rf-tm__row > button.rf-tm__more {
+	color: var(--tm-accent);
+}
+
+.rf-tm__arrow {
+	display: inline-flex;
+	transition: rotate 0.25s;
+
+	svg {
+		width: 1em;
+		height: 1em;
+	}
+
+	svg:not([stroke]) {
+		fill: currentcolor;
+	}
+}
+
+.rf-tm--turn .rf-tm__item.is-open > .rf-tm__row .rf-tm__arrow {
+	rotate: 180deg;
+}
+
+.rf-tm--turn[data-sub="left"] .rf-tm__list > .rf-tm__item.is-open > .rf-tm__row .rf-tm__arrow {
+	rotate: 90deg;
+}
+
+.rf-tm--turn[data-sub="right"] .rf-tm__list > .rf-tm__item.is-open > .rf-tm__row .rf-tm__arrow {
+	rotate: -90deg;
+}
+
+.rf-tm--hover-shift .rf-tm__row:hover > .rf-tm__link {
+	translate: 5px;
+}
+
+.rf-tm--hover-line .rf-tm__text {
+	background: linear-gradient(currentcolor, currentcolor) 0 100% / 0 1.5px no-repeat;
+	transition: background-size 0.3s;
+}
+
+.rf-tm--hover-line .rf-tm__row:hover > .rf-tm__link .rf-tm__text {
+	background-size: 100% 1.5px;
+}
+
+/* ---------- submenus */
+
+.rf-tm__sub {
+	display: none;
+}
+
+.rf-tm__item.is-open > .rf-tm__sub {
+	display: block;
+}
+
+.rf-tm ul.rf-tm__sub .rf-tm__item + .rf-tm__item {
+	margin-top: var(--tm-sub-link-gap, 0);
+}
+
+.rf-tm[data-sub="under"] ul.rf-tm__sub,
+.rf-tm ul.rf-tm__sub ul.rf-tm__sub {
+	padding-inline-start: var(--tm-indent, 16px);
+}
+
+.rf-tm:is([data-sub="left"], [data-sub="right"]) .rf-tm__list > .rf-tm__item > ul.rf-tm__sub {
+	position: absolute;
+	top: var(--tm-top, 0);
+	z-index: 2;
+	width: var(--tm-sub-width, max-content);
+	max-width: calc(100vw - 2 * var(--tm-edge));
+	padding: 12px 16px;
+	border-radius: 10px;
+	background-color: var(--tm-paper);
+	box-shadow: 0 14px 40px -14px rgba(16, 24, 32, 0.4);
+}
+
+.rf-tm[data-sub="left"] .rf-tm__list > .rf-tm__item > .rf-tm__sub {
+	right: calc(100% + var(--tm-sub-gap, -10px));
+}
+
+.rf-tm[data-sub="right"] .rf-tm__list > .rf-tm__item > .rf-tm__sub {
+	left: calc(100% + var(--tm-sub-gap, -10px));
+}
+
+/* The levels below the first stay open inside their submenu. */
+.rf-tm:is([data-sub="left"], [data-sub="right"]) .rf-tm__sub .rf-tm__sub {
+	display: block;
+}
+
+.rf-tm:is([data-sub="left"], [data-sub="right"]) .rf-tm__sub .rf-tm__row button.rf-tm__more {
+	display: none;
+}
+
+/* Only while the script reads how wide the submenus are. */
+.rf-tm.is-measuring .rf-tm__sheet[hidden] {
+	display: block;
+	position: absolute;
+	visibility: hidden;
+}
+
+.rf-tm.is-measuring .rf-tm__list > .rf-tm__item > .rf-tm__sub {
+	display: block;
+	visibility: hidden;
+}
+
+@media (pointer: coarse) {
+	.rf-tm .rf-tm__link {
+		min-height: 44px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rf-tm *,
+	.rf-tm *::before {
+		transition: none;
+	}
+}

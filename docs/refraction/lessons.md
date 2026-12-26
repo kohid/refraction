@@ -825,3 +825,12 @@ Things that went wrong once and how to get them right the first time. Read this 
 - A widget that starts with sample figures ("6 visits today") must be emptied when a page is made for somebody: samples pass for real there.
 - Twenty Twenty-One paints every button with `button:not(:hover):not(:active):not(...)` (0,3,1). A reset needs `html .rf-x.rf-x button.y` (0,3,2): more than the theme, less than the Style settings. Look at widgets with buttons on that theme too.
 - Checks must not seed something for "today at 10:00": before ten it lies in the future and is not counted. Checks that count what is on the site need a fresh copy of it.
+
+## Tabbed Menu (0.210.0)
+
+- A repeater's `title_field` may not hold a `}` inside `{{ }}` (an object literal): the template language stops there, the words are printed as they are, and a `style` made that way is dropped without an error. Use `a ? b : c`.
+- Colors for "normal" next to an "open" or "current" look: write the normal ones on `:where(:not(.is-current))`. It leaves the marked one alone and weighs nothing, so hover and submenu settings still win in their order.
+- A flyout placed from its panel needs every element between them without `position`, `transform` or `filter`; animate those and clear the styles by the clock.
+- A flat list with a kind per row (tab, link, under a link) gives nesting without a repeater in a repeater, and dragging moves things between groups.
+- Themes draw a focus box on `a:focus`, which stays after a tap that keeps the page: `:focus:not(:focus-visible) { outline: none }` inside the widget.
+- In the editor the header around a page runs its scripts too: open something for the designer only inside `.refraction-edit-mode`.
