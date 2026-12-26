@@ -10,6 +10,7 @@ use Refraction\Modules\ThemeBuilder\Classes\Admin_Page;
 use Refraction\Modules\ThemeBuilder\Classes\Conditions_Ajax;
 use Refraction\Modules\ThemeBuilder\Classes\Conditions_Manager;
 use Refraction\Modules\ThemeBuilder\Classes\Conditions_Store;
+use Refraction\Modules\ThemeBuilder\Classes\Header_Rows;
 use Refraction\Modules\ThemeBuilder\Classes\Environment;
 use Refraction\Modules\ThemeBuilder\Classes\Locations_Manager;
 use Refraction\Modules\ThemeBuilder\Classes\Preview_Ajax;
@@ -118,6 +119,7 @@ class Module extends BaseModule {
 		// Built on first use below; the admin page registers its own hooks.
 		$this->get_admin_page();
 		new Conditions_Ajax();
+		new Header_Rows();
 		new Preview_Ajax();
 		new Preview_Context();
 

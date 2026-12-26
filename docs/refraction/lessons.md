@@ -804,6 +804,11 @@ Things that went wrong once and how to get them right the first time. Read this 
 - `Conditions::check()` warned when a condition names a device's copy of a setting (`name_mobile`) that was never saved; it reads it as empty now.
 - The refreshed panel draws the per-screen icon itself (`panel.js`): page and Site Settings had none until 0.208.0. A new kind of panel page must be added to `settingsView()`.
 - In the editor the "Add container" area is inside the document: a background on the document colors it too.
+- Two things that react to the scroll on the same element need one owner. On a site moved from Elementor the header was Fixed (Header Settings) and its container still had its own Sticky: two offsets, two state classes, and a `position: fixed` inside a moved header left it. Now the header leads (0.209.0).
+- Settings printed in the page (`data-*`) and the script that reads them can be of different versions: a page cache keeps the old HTML. Give every new key a fallback in the script; `y > undefined` is false and made the header flip at each scroll. Found only by running the new script on the real page's old HTML, so do that.
+- "Only near the top" must not mean exactly 0 px.
+- A blur layer above an element's own rounded background smears its corners. Leave the element without a stacking context so the layer lies under its background.
+- A section for one kind of document: `'only_in_documents' => [ 'header' ]` on the section.
 
 ## Forms and payments (Refraction Pro 0.7.0)
 

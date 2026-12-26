@@ -9,10 +9,10 @@ import { run } from './scroll';
 const text = window.refractionHeaderText || {};
 const editor = () => window.parent && window.parent !== window && window.parent.refraction;
 const body = document.body;
-const TABS = '.refraction-control-rf_header_tab_scrolled, .refraction-control-rf_header_tab_top, .refraction-control-rf_logo_tab_scrolled, .refraction-control-rf_logo_tab_top';
+const TABS = '.refraction-control-rf_header_tab_scrolled, .refraction-control-rf_header_tab_top, .refraction-control-rf_logo_tab_scrolled, .refraction-control-rf_logo_tab_top, .refraction-control-rf_onscroll_tab_scrolled, .refraction-control-rf_onscroll_tab_top';
 let trial = null; // Stops a trial.
 
-const show = ( scrolled ) => ! trial && body.classList.toggle( 'rf-scrolled', scrolled );
+const show = ( scrolled ) => ! trial && [ 'rf-scrolled', 'rf-rows-scrolled' ].forEach( ( name ) => body.classList.toggle( name, scrolled ) );
 const model = () => editor()?.settings?.page?.model;
 const root = () => document.querySelector( '.refraction[data-refraction-type="header"]' );
 
@@ -24,8 +24,12 @@ const root = () => document.querySelector( '.refraction[data-refraction-type="he
 function config( s ) {
 	const number = ( v ) => Math.max( 0, Math.min( 5000, parseInt( v, 10 ) || 0 ) );
 
+	const at = number( s.rf_header_scroll_at );
+	const until = s.rf_header_scroll_back;
+
 	return {
-		at: number( s.rf_header_scroll_at ),
+		at,
+		until: '' === until || null === until || undefined === until ? at : Math.min( at, number( until ) ),
 		hide: [ 'slide', 'fade', 'scale', 'flip', 'blur' ].includes( s.rf_header_hide ) ? s.rf_header_hide : '',
 		hideAt: number( s.rf_header_hide_at ),
 		back: [ 'up', 'top', 'drop' ].includes( s.rf_header_back ) ? s.rf_header_back : 'up',
@@ -131,7 +135,7 @@ function hook( tries ) {
 		}
 
 		if ( trial ) {
-			if ( keys.some( ( key ) => /^rf_header_(position|scroll_at|hide|hide_at|back|speed)/.test( key ) ) ) {
+			if ( keys.some( ( key ) => /^rf_header_(position|scroll_at|scroll_back|hide|hide_at|back|speed)/.test( key ) ) ) {
 				again();
 			}
 		} else if ( root() ) {
@@ -139,8 +143,12 @@ function hook( tries ) {
 		}
 	};
 	const onRun = ( component, command, args ) => {
-		if ( 'document/elements/settings' === command && Object.keys( args?.settings || {} ).some( ( key ) => 0 === key.indexOf( 'rf_scrolled_' ) ) ) {
+		const keys = 'document/elements/settings' === command ? Object.keys( args?.settings || {} ) : [];
+
+		if ( keys.some( ( key ) => /^rf_(onscroll_)?scrolled_/.test( key ) ) ) {
 			show( true );
+		} else if ( keys.some( ( key ) => 0 === key.indexOf( 'rf_onscroll_top_' ) ) ) {
+			show( false );
 		} else if ( 'panel/editor/open' === command ) {
 			show( false );
 		}

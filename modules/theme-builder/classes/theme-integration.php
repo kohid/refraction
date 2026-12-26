@@ -48,7 +48,7 @@ class Theme_Integration {
 
 				$document = Locations_Manager::HEADER === $location ? \Refraction\Plugin::$instance->documents->get( $id ) : null;
 
-				if ( $document instanceof \Refraction\Modules\ThemeBuilder\Documents\Header && Header_Scroll::is_styled( $document->get_saved_settings() ) ) {
+				if ( $document instanceof \Refraction\Modules\ThemeBuilder\Documents\Header && ( Header_Scroll::is_styled( $document->get_saved_settings() ) || Header_Scroll::has_rows( (string) get_post_meta( $id, '_refraction_data', true ) ) ) ) {
 					wp_enqueue_style( 'refraction-header-scroll' );
 				}
 			}

@@ -63,7 +63,7 @@ When a widget reuses one of these as a part, it carries these too (the coverage 
 | Button | The Button widget is the button inside Call to Action, Flip Box, Price Table, Slides (two), the Records widgets and record fields: all its settings, icon and hover animation | `shared-parts.md` |
 | Image | Card stack moved to the Image Stack widget (old pages keep theirs) | `image-stack.md` |
 | Testimonial, Alert, Author Box, Call to Action | Long Text / Show more / Tooltip on their text | `text-display.md` |
-| Container | Live Background, Texture (main containers), Keep Inside This Container, Floating, Background image over gradient | see above |
+| Container | Header On Scroll (only in a header: Show, and its look At The Top and When Scrolled; `theme-builder.md`), Live Background, Texture (main containers), Keep Inside This Container, Floating, Background image over gradient | see above |
 | Google Maps | Markers by address (looked up when an address is typed in the editor; the point is saved in the page) | `map-markers.md` |
 | Hotspot | Container Instead Of Text per item; drag markers in Edit Mode | `map-markers.md`, `pro-widgets-2.md` |
 | Archive Posts, Posts, Blog Posts, Blog Archive | the "nothing found" message also shows when a filter leaves the list empty (0.204.0) | `loop-builder.md` |

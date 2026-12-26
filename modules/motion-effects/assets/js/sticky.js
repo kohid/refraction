@@ -8,6 +8,9 @@
  * parent. Past the effects offset the element gets `.rf-sticky--effects` (shrink / solid background styles
  * are CSS on that class).
  *
+ * In a header that stays on the screen itself (Header Settings > Position) the container does not move: the header
+ * holds it, and it takes its scrolled style together with the header (theme-builder's header/scroll.js).
+ *
  * Config comes from `data-rf-sticky` (clamped by PHP); in the editor preview it is built from the element
  * settings with the same limits.
  */
@@ -92,9 +95,27 @@
 		return bar.offsetHeight;
 	}
 
+	/**
+	 * A header that scrolls away with only this container kept: its containers' own scrolled looks follow the container.
+	 *
+	 * @param {HTMLElement} el
+	 * @param {boolean}     on
+	 */
+	function headerRows( el, on ) {
+		const header = el.closest( '.refraction-location-header' );
+
+		if ( header && ! isLed( el ) ) {
+			header.classList.toggle( 'rf-rows-scrolled', on );
+		}
+	}
+
 	function unstick( entry ) {
 		if ( entry.placeholder && entry.placeholder.parentNode ) {
 			entry.placeholder.parentNode.removeChild( entry.placeholder );
+		}
+
+		if ( entry.stuck ) {
+			headerRows( entry.el, false );
 		}
 
 		entry.placeholder = null;
@@ -103,6 +124,14 @@
 		[ 'position', 'top', 'bottom', 'left', 'width' ].forEach( ( p ) => {
 			entry.el.style[ p ] = '';
 		} );
+	}
+
+	const HEADER = '.refraction-location-header, .rf-header-tried';
+
+	function isLed( el ) {
+		const header = el.closest( HEADER );
+
+		return !! header && [ 'fixed', 'sticky' ].includes( window.getComputedStyle( header ).position );
 	}
 
 	function stick( entry ) {
@@ -130,10 +159,23 @@
 		}
 
 		if ( cfg.devices.indexOf( device ) < 0 ) {
-			if ( entry.stuck ) {
+			if ( entry.stuck || el.classList.contains( 'rf-sticky--led' ) ) {
 				unstick( entry );
+				el.classList.remove( 'rf-sticky--led' );
 			}
 
+			return;
+		}
+
+		const led = isLed( el );
+
+		if ( led !== el.classList.contains( 'rf-sticky--led' ) ) {
+			unstick( entry );
+			el.classList.toggle( 'rf-sticky--led', led );
+			el.classList.toggle( 'rf-sticky--effects', led && !! el.closest( '.rf-scrolled' ) );
+		}
+
+		if ( led ) {
 			return;
 		}
 
@@ -167,7 +209,10 @@
 		el.style.bottom = 'auto';
 		el.style.top = y + 'px';
 
-		el.classList.toggle( 'rf-sticky--effects', window.pageYOffset > cfg.effectsOffset );
+		const past = window.pageYOffset > cfg.effectsOffset;
+
+		el.classList.toggle( 'rf-sticky--effects', past );
+		headerRows( el, past );
 	}
 
 	function tick() {

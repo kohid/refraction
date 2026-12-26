@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.208.0
+Stable tag: 0.209.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,12 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.209.0 =
+* New for containers in the Header builder: Style > Header On Scroll. Each container has its own "At The Top" and "When Scrolled" look (background, blur behind, text and menu color, border, corners, shadow, padding, min height), and can show always, only at the top or only when scrolled. The canvas shows each look as you style it.
+* New in Header Settings > On Scroll: Back To The Top Style At, so the scrolled background and logo can stay until the very top of the page.
+* Fixed: a container with its own Sticky inside a Fixed or Sticky header. The logo, the background and the container changed at different places, and the container could leave the header. They change together now.
+* Fixed: "Comes Back: Only near the top" brought the header back only at the very top of the page. It returns once the Effects Offset is reached.
 
 = 0.208.0 =
 * New in Header Settings: Position (Default, Absolute, Fixed or Sticky, per screen size, with an offset from the top).

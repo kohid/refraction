@@ -37,9 +37,8 @@
 	transition: var(--rf-header-speed, 300ms) ease;
 	transition-property: background-color, border, border-radius, box-shadow, padding, margin;
 
-	> .e-con,
-	> .refraction-section-wrap > .e-con {
-		transition: background var(--background-transition, 0.3s), border var(--border-transition, 0.3s), box-shadow var(--border-transition, 0.3s), transform var(--e-con-transform-transition-duration, 0.4s), padding var(--rf-header-speed, 300ms) ease, min-height var(--rf-header-speed, 300ms) ease;
+	.e-con {
+		transition: background var(--background-transition, 0.3s), border var(--border-transition, 0.3s), box-shadow var(--border-transition, 0.3s), transform var(--e-con-transform-transition-duration, 0.4s), padding var(--rf-header-speed, 300ms) ease, min-height var(--rf-header-speed, 300ms) ease, border-radius var(--rf-header-speed, 300ms) ease;
 	}
 }
 
@@ -49,6 +48,24 @@
 
 .rf-header-measuring :is(.refraction, .e-con, img) {
 	transition: none !important;
+}
+
+// A container's own "Show" (Header On Scroll). In the editor the hidden one is faint, so it can still be chosen.
+.rf-rows-scrolled .rf-onscroll-top.rf-onscroll-top,
+.rf-onscroll-scrolled.rf-onscroll-scrolled:not(.rf-rows-scrolled *) {
+	display: none;
+}
+
+.refraction-editor-active:not(.rf-header-trying) .refraction-edit-area[data-refraction-type="header"] {
+	.rf-onscroll-top.rf-onscroll-top,
+	.rf-onscroll-scrolled.rf-onscroll-scrolled {
+		display: var(--display);
+	}
+}
+
+.refraction-editor-active.rf-rows-scrolled:not(.rf-header-trying) .refraction-edit-area .rf-onscroll-top,
+.refraction-editor-active:not(.rf-rows-scrolled, .rf-header-trying) .refraction-edit-area[data-refraction-type="header"] .rf-onscroll-scrolled {
+	opacity: 0.35;
 }
 
 // In the editor the place to add a container is inside the header: it goes under it, off its background.
@@ -150,8 +167,7 @@
 	.refraction-location-header > .refraction,
 	.refraction[data-refraction-type="header"] {
 		&,
-		> .e-con,
-		> .refraction-section-wrap > .e-con {
+		.e-con {
 			transition: none;
 		}
 	}

@@ -479,6 +479,13 @@ module.exports = {
 	},
 
 	isActiveControl( controlModel, values, controls ) {
+		// Settings that belong to one kind of document only, such as a header's containers.
+		const documents = controlModel.only_in_documents || controlModel.get?.( 'only_in_documents' );
+
+		if ( documents && ! documents.includes( refraction.config.document?.type ) ) {
+			return false;
+		}
+
 		const condition = controlModel.condition || controlModel.get?.( 'condition' );
 		const conditions = controlModel.conditions || controlModel.get?.( 'conditions' );
 

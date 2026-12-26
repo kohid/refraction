@@ -92,14 +92,22 @@ choice only affects the editor.
 Header Settings has three sections of its own, before Display Conditions (`Header::register_layout_controls()`):
 
 - **Position**: Default, Absolute, Fixed or Sticky, per screen size; offset from the top; z-index. Pure CSS: the setting writes `--rf-header-position` and `assets/scss/header.scss` uses it on `<header class="refraction-location-header">`. A header that changes nothing here loads neither that stylesheet nor the script.
-- **On Scroll** (Fixed and Sticky): Effects Offset, speed, what happens when scrolling down (slide, fade, scale, flip, blur), after how many px, and when it comes back (`up`, `top`, or `drop`: leaves and returns at once in its scrolled style). "Try It Here" puts a sample page under the header in the editor and runs the same script.
+- **On Scroll** (Fixed and Sticky): Effects Offset, speed, what happens when scrolling down (slide, fade, scale, flip, blur), after how many px, and when it comes back (`up`, `top`: once the page is within the Effects Offset or Starts After of the top, or `drop`: leaves and returns at once in its scrolled style). Back To The Top Style At (`rf_header_scroll_back`, sent as `until`) is where, scrolling up, the At The Top style returns: empty is the Effects Offset, 0 the very top. "Try It Here" puts a sample page under the header in the editor and runs the same script.
 - **Header Style**, tabs At The Top and When Scrolled: background, blur behind, text/menu/icon color, border, corners, shadow, padding, side space; scrolled also the containers' vertical padding and min height.
 
 `assets/js/header/scroll.js` (site: `frontend.js`, editor: `editor.js`) puts `rf-scrolled` on the `<header>` (in the editor on the `<body>`) and plays the hiding with animejs. Its settings travel in `data-rf-header`, made by the pure class `Header_Scroll`. It only acts while the computed position is fixed or sticky, so a position for phones only works. It never hides while a menu in the header is open or a link in it has keyboard focus, and it is instant for people who ask for less motion.
 
 In the editor the canvas shows the state whose settings are open: the When Scrolled tab (of the header or of Site Logo) shows the scrolled look, At The Top or another element goes back.
 
-A container's own Sticky (Advanced) is separate and unchanged: use one or the other.
+### Containers in a header: Style > Header On Scroll (0.209.0)
+
+`Header_Rows` adds the section to the container, `Header_Look` draws the settings (the same ones as Header Style, so a change reaches both). It is offered only while a header is edited (`'only_in_documents' => [ 'header' ]` on the section, read by `refraction.helpers.isActiveControl()`; any section can use it) and does nothing in a container copied to a page.
+
+- **Show** (`rf_onscroll_show`): always, only at the top, only when scrolled. The canvas shows the other one faint, so it can still be chosen; Try It Here hides it as the site does.
+- **At The Top** (`rf_onscroll_top_*`) and **When Scrolled** (`rf_onscroll_scrolled_*`): background, blur behind, text/menu/icon color, border, corners, shadow, padding, min height. Empty: the container's other settings, then the look at the top.
+- The state is the class `rf-rows-scrolled`, set together with `rf-scrolled` by `scroll.js`; in a header that scrolls away it is set by a container's own Sticky (`sticky.js`). For own CSS: `.rf-rows-scrolled .my-class`.
+
+A container's own Sticky (Advanced) inside a header that is Fixed or Sticky on this screen does not move: the header holds it (`rf-sticky--led`) and it takes its `rf-sticky--effects` style together with the header. In any other header it works as before.
 
 Tests: `php scripts/test-header-scroll.php`; `node scripts/check-header-scroll.mjs --site DIR --port N --part site|menu|editor` (one site per part, side by side).
 

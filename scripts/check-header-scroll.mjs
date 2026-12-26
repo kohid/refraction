@@ -2,8 +2,8 @@
 /**
  * Header Settings > Position, On Scroll and Header Style, and Site Logo > When Scrolled (0.208.0), on a test site.
  *
- * Usage: node scripts/check-header-scroll.mjs --site DIR --port N [--part site|menu|editor] [--shots DIR]
- * The three parts do not depend on each other: run them side by side, each on a site of its own. Headers made here are deleted again.
+ * Usage: node scripts/check-header-scroll.mjs --site DIR --port N [--part site|menu|editor|rows|rowsedit] [--shots DIR]
+ * The parts do not depend on each other: run them side by side, each on a site of its own. Headers made here are deleted again.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -385,8 +385,167 @@ async function editor() {
 	check( 'another element: back to the look at the top', ! s.scrolled && near( s.logo, 160 ), s );
 }
 
+// Containers in the header: their own look at the top and when scrolled, and an older Sticky of their own.
+const BOX = {
+	rf_onscroll_top_background: 'classic', rf_onscroll_top_color: '#00aa00', rf_onscroll_top_ink: '#111111',
+	rf_onscroll_scrolled_background: 'classic', rf_onscroll_scrolled_color: '#aa00aa', rf_onscroll_scrolled_ink: '#ffee00',
+	rf_onscroll_scrolled_padding: { unit: 'px', top: '6', right: '30', bottom: '6', left: '30', isLinked: false }, rf_onscroll_scrolled_corners: { unit: 'px', top: '0', right: '0', bottom: '18', left: '18', isLinked: false },
+	rf_onscroll_scrolled_blur: px( 9 ),
+};
+const box = ( p, id = 'hsrow01' ) => p.evaluate( ( i ) => {
+	const n = document.querySelector( `.refraction-element-${ i }` );
+	const s = getComputedStyle( n );
+	const r = n.getBoundingClientRect();
+	const word = n.querySelector( '.refraction-heading-title' );
+	return { bg: s.backgroundColor, top: r.top, bottom: r.bottom, height: r.height, width: r.width, position: s.position, radius: s.borderBottomLeftRadius, padding: s.paddingTop, blur: getComputedStyle( n, '::after' ).backdropFilter, shown: r.height > 0 && 'none' !== s.display, ink: word && getComputedStyle( word ).color, classes: n.className, opacity: s.opacity };
+}, id );
+
+async function containers() {
+	const p = await open();
+	const second = { ...row( [ { ...words, id: 'hsword2', settings: { ...words.settings, title: 'Second row' } } ], { rf_onscroll_show: 'top' } ), id: 'hsrow02' };
+	const third = { ...row( [ { ...words, id: 'hsword3', settings: { ...words.settings, title: 'Third row' } } ], { rf_onscroll_show: 'scrolled' } ), id: 'hsrow03' };
+	const small = logo( { rf_scrolled_width: px( 60 ) } );
+
+	// As on a site moved from Elementor: the header is Fixed, and its container still has its own Sticky.
+	clear();
+	make( { rf_header_position: 'fixed', rf_header_scroll_at: 100, rf_header_hide: 'slide', rf_header_scrolled_background: 'classic', rf_header_scrolled_color: '#123456' }, [ row( [ small, words ], { rf_sticky: 'top', rf_sticky_solid: '#00ff00' } ) ] );
+	await visit( p );
+	const seen = [];
+	for ( const y of [ 0, 40, 90, 140, 700, 640, 300, 140, 90, 40, 0 ] ) {
+		const s = await to( p, y );
+		const b = await box( p );
+		seen.push( { y, header: s.scrolled, bg: s.bg, logo: Math.round( s.logo[ 0 ] ), row: b.bg, position: b.position, off: Math.round( b.top - s.top ) } );
+	}
+	check( 'a container with its own Sticky: logo, background and container change together', seen.every( ( s ) => s.header === ( s.y > 100 ) && ( s.logo === ( s.header ? 60 : 160 ) ) && ( 'rgb(0, 255, 0)' === s.row ) === s.header ), seen );
+	check( 'and it stays in its place in the header', seen.every( ( s ) => 'fixed' !== s.position && 0 === s.off ), seen );
+
+	clear();
+	make( {}, [ row( [ small, words ], { rf_sticky: 'top', rf_sticky_effects_offset: 50, ...BOX } ) ] );
+	await visit( p );
+	let a = await box( p );
+	await to( p, 600 );
+	let b = await box( p );
+	check( 'a header that only has a Sticky container: that container has both looks too', 'rgb(0, 170, 0)' === a.bg && 'rgb(170, 0, 170)' === b.bg && 'fixed' === b.position, [ a, b ] );
+	await to( p, 0 );
+	b = await box( p );
+	check( 'and its look at the top returns', 'rgb(0, 170, 0)' === b.bg && 'fixed' !== b.position, b );
+
+	clear();
+	make( { rf_header_position: 'fixed', rf_header_scroll_at: 100 }, [ row( [ small, words ], BOX ), second, third ] );
+	await visit( p );
+	a = await box( p );
+	const top2 = await box( p, 'hsrow02' );
+	const top3 = await box( p, 'hsrow03' );
+	check( 'container, at the top: its color and text color', 'rgb(0, 170, 0)' === a.bg && 'rgb(17, 17, 17)' === a.ink, a );
+	check( 'Show: only the rows for the top', top2.shown && ! top3.shown, [ top2, top3 ] );
+	await p.screenshot( { path: join( SHOTS, 'rows-top.png' ) } );
+	await to( p, 500 );
+	b = await box( p );
+	const down2 = await box( p, 'hsrow02' );
+	const down3 = await box( p, 'hsrow03' );
+	check( 'container, scrolled: color, text, corners, padding and blur', 'rgb(170, 0, 170)' === b.bg && 'rgb(255, 238, 0)' === b.ink && '18px' === b.radius && 'blur(9px)' === b.blur && b.height < a.height - 30, [ a, b ] );
+	check( 'Show: only the rows for when scrolled', ! down2.shown && down3.shown, [ down2, down3 ] );
+	await p.screenshot( { path: join( SHOTS, 'rows-scrolled.png' ) } );
+	await to( p, 0 );
+	b = await box( p );
+	check( 'back at the top: as it was', 'rgb(0, 170, 0)' === b.bg && near( b.height, a.height ) && ( await box( p, 'hsrow02' ) ).shown, b );
+
+	// Coming back near the top, and its own place to return to the look at the top.
+	const back = async ( settings ) => {
+		clear();
+		make( { rf_header_position: 'fixed', rf_header_scroll_at: 200, ...LOOK, ...settings } );
+		await visit( p );
+		const out = {};
+		for ( const [ k, y ] of [ [ 'down', 120 ], [ 'deep', 800 ], [ 'mid', 500 ], [ 'near', 150 ], [ 'low', 40 ], [ 'top', 0 ] ] ) {
+			out[ k ] = await to( p, y );
+		}
+		return out;
+	};
+	let r = await back( { rf_header_hide: 'slide', rf_header_back: 'top' } );
+	check( 'Only near the top: away in the middle, back before the very top', r.down.bottom <= 0 && r.mid.bottom <= 0 && near( r.near.top, 0 ) && near( r.top.top, 0 ), r );
+	r = await back( { rf_header_scroll_back: 0 } );
+	check( 'Returns to the look at the top only there', ! r.down.scrolled && r.mid.scrolled && r.near.scrolled && r.low.scrolled && ! r.top.scrolled, r );
+	r = await back( {} );
+	check( 'left empty: at the Effects Offset, both ways', ! r.down.scrolled && r.mid.scrolled && ! r.near.scrolled, r );
+
+	// A page kept by a cache since before 0.209.0: its header has no `until`.
+	await p.route( pageUrl, async ( route ) => {
+		const response = await route.fetch();
+		route.fulfill( { response, body: ( await response.text() ).replace( /&quot;until&quot;:\d+,/, '' ) } );
+	} );
+	r = await back( {} );
+	const again = [ ( await to( p, 600 ) ).scrolled, ( await to( p, 700 ) ).scrolled, ( await to( p, 800 ) ).scrolled ];
+	check( 'an older page from a cache: scrolled stays scrolled', r.deep.scrolled && r.mid.scrolled && ! r.near.scrolled && again.every( Boolean ), again );
+	await p.unroute( pageUrl );
+
+	const phone = await open( PHONE );
+	clear();
+	make( { rf_header_position: 'sticky', rf_header_scroll_at: 60 }, [ row( [ small, words ], { ...BOX, flex_direction_mobile: 'row', rf_onscroll_scrolled_padding_mobile: { unit: 'px', top: '3', right: '12', bottom: '3', left: '12', isLinked: false } } ), third ] );
+	const first = await visit( phone );
+	const s = await to( phone, 500 );
+	b = await box( phone );
+	check( 'phone: the scrolled look, its own padding, nothing wider than the screen', 'rgb(170, 0, 170)' === b.bg && ( await box( phone, 'hsrow03' ) ).shown && 0 === s.wide && near( s.first, first.first, 1 ), [ b, s, first ] );
+	await phone.screenshot( { path: join( SHOTS, 'rows-phone.png' ) } );
+
+	const page = Number( php( `$doc = Refraction\\Plugin::$instance->documents->create( 'wp-page', [ 'post_title' => 'HS page two', 'post_status' => 'publish', 'post_type' => 'page' ] ); $doc->save( [ 'elements' => json_decode( base64_decode( '${ b64( [ row( [ words ], BOX ) ] ) }' ), true ), 'settings' => [ 'post_status' => 'publish' ] ] ); echo $doc->get_main_id();` ) );
+	await p.goto( `${ BASE }/?p=${ page }` );
+	check( 'pasted into a page, the settings do nothing', 'rgb(0, 170, 0)' !== ( await p.locator( 'main .refraction-element-hsrow01, .refraction-page .refraction-element-hsrow01, .refraction-element-hsrow01' ).last().evaluate( ( n ) => getComputedStyle( n ).backgroundColor ) ) );
+}
+
+async function containersEditor() {
+	const third = { ...row( [ { ...words, id: 'hsword3' } ], { rf_onscroll_show: 'scrolled' } ), id: 'hsrow03' };
+	const id = make( { rf_header_position: 'sticky' }, [ row( [ logo( { rf_scrolled_width: px( 80 ) } ), words ] ), third ] );
+	const p = await open( { viewport: { width: 1500, height: 950 } } );
+	const edit = async ( post ) => {
+		await p.goto( `${ BASE }/wp-admin/post.php?post=${ post }&action=refraction` );
+		await p.waitForFunction( () => window.refraction?.documents?.getCurrent?.()?.container && ! document.body.classList.contains( 'refraction-panel-loading' ), null, { timeout: 90000 } );
+		await p.waitForTimeout( 1500 );
+	};
+	const pick = async ( element ) => {
+		await p.evaluate( ( e ) => {
+			const c = window.refraction.getContainer( e );
+			window.$e.run( 'panel/editor/open', { model: c.model, view: c.view } );
+		}, element );
+		await p.waitForTimeout( 600 );
+		await p.evaluate( () => window.$e.route( 'panel/editor/style', { model: window.refraction.getPanelView().getCurrentPageView().model, view: window.refraction.getPanelView().getCurrentPageView().options.editedElementView } ) );
+		await p.waitForTimeout( 700 );
+	};
+	await login( p );
+	await edit( id );
+	const frame = p.frame( { url: /refraction-preview/ } );
+	const set = async ( settings ) => {
+		await p.evaluate( ( v ) => window.$e.run( 'document/elements/settings', { container: window.refraction.getContainer( 'hsrow01' ), settings: v } ), settings );
+		await p.waitForTimeout( 700 );
+		return { ...await box( frame ), scrolled: await frame.evaluate( () => document.body.classList.contains( 'rf-scrolled' ) ) };
+	};
+	await pick( 'hsrow01' );
+	const section = p.locator( '.refraction-control-section_rf_onscroll' );
+	check( 'panel: a container in a header has "Header On Scroll"', await section.isVisible() );
+	await section.click();
+	await p.waitForTimeout( 500 );
+	await p.screenshot( { path: join( SHOTS, 'panel-container.png' ) } );
+	let s = await set( { rf_onscroll_top_background: 'classic', rf_onscroll_top_color: '#00aa00' } );
+	check( 'At The Top: the color shows at once', ! s.scrolled && 'rgb(0, 170, 0)' === s.bg, s );
+	await p.locator( '.refraction-control-rf_onscroll_tab_scrolled' ).click();
+	await p.waitForTimeout( 600 );
+	s = { scrolled: await frame.evaluate( () => document.body.classList.contains( 'rf-scrolled' ) ), logo: await frame.evaluate( () => document.querySelector( '.refraction-theme-logo img' ).offsetWidth ) };
+	check( 'the When Scrolled tab shows the scrolled header, logo included', s.scrolled && near( s.logo, 80 ), s );
+	s = await set( { rf_onscroll_scrolled_background: 'classic', rf_onscroll_scrolled_color: '#aa00aa', rf_onscroll_scrolled_corners: { unit: 'px', top: '20', right: '20', bottom: '20', left: '20', isLinked: true }, rf_onscroll_scrolled_ink: '#ffee00' } );
+	check( 'When Scrolled: color, corners and text show at once', 'rgb(170, 0, 170)' === s.bg && '20px' === s.radius && 'rgb(255, 238, 0)' === s.ink, s );
+	await p.screenshot( { path: join( SHOTS, 'editor-container-scrolled.png' ) } );
+	await p.locator( '.refraction-control-rf_onscroll_tab_top' ).click();
+	await p.waitForTimeout( 600 );
+	const faint = await box( frame, 'hsrow03' );
+	check( 'the At The Top tab goes back; a row only for scrolled is faint, still selectable', 'rgb(0, 170, 0)' === ( await box( frame ) ).bg && faint.shown && Number( faint.opacity ) < 0.6, faint );
+
+	const page = Number( php( `$doc = Refraction\\Plugin::$instance->documents->create( 'wp-page', [ 'post_title' => 'HS page two', 'post_status' => 'publish', 'post_type' => 'page' ] ); $doc->save( [ 'elements' => json_decode( base64_decode( '${ b64( [ row( [ words ] ) ] ) }' ), true ), 'settings' => [ 'post_status' => 'publish' ] ] ); echo $doc->get_main_id();` ) );
+	await edit( page );
+	await pick( 'hsrow01' );
+	check( 'panel: a container on a page has no such section', await p.locator( '.refraction-control-section_background' ).isVisible() && ! await section.isVisible() );
+}
+
 try {
-	for ( const [ name, run ] of Object.entries( { site, menu, editor } ) ) {
+	for ( const [ name, run ] of Object.entries( { site, menu, editor, rows: containers, rowsedit: containersEditor } ) ) {
 		if ( [ name, 'all' ].includes( arg( 'part', 'all' ) ) ) {
 			await run();
 		}

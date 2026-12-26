@@ -38,13 +38,22 @@ class Header_Scroll {
 		return false;
 	}
 
-	/** @return array{at: int, hide: string, hideAt: int, back: string} What header-scroll.js reads. */
+	/** Whether a container of the header has a look of its own at the top or when scrolled (Header_Rows). */
+	public static function has_rows( string $elements ): bool {
+		return false !== strpos( $elements, '"rf_onscroll_' );
+	}
+
+	/** @return array{at: int, until: int, hide: string, hideAt: int, back: string} What header-scroll.js reads. */
 	public static function config( array $saved ): array {
 		$hide = $saved['rf_header_hide'] ?? '';
 		$back = $saved['rf_header_back'] ?? '';
 
+		$at = self::number( $saved['rf_header_scroll_at'] ?? 0 );
+		$until = $saved['rf_header_scroll_back'] ?? '';
+
 		return [
-			'at' => self::number( $saved['rf_header_scroll_at'] ?? 0 ),
+			'at' => $at,
+			'until' => is_numeric( $until ) ? min( $at, self::number( $until ) ) : $at,
 			'hide' => in_array( $hide, self::HIDE, true ) ? $hide : '',
 			'hideAt' => self::number( $saved['rf_header_hide_at'] ?? 0 ),
 			'back' => in_array( $back, self::BACK, true ) ? $back : 'up',
