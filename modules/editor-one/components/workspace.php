@@ -144,8 +144,7 @@ class Workspace {
 		<div class="rfws-top">
 			<button type="button" class="rfws-menu" aria-expanded="false" aria-controls="rfws-nav" aria-label="<?php echo esc_attr__( 'Refraction menu', 'refraction' ); ?>"><span aria-hidden="true"></span></button>
 			<a class="rfws-brand" href="<?php echo esc_url( Menu_Config::get_refraction_home_url() ); ?>">
-				<img src="<?php echo esc_url( REFRACTION_ASSETS_URL . 'images/refraction-logo.svg' ); ?>" alt="" width="30" height="30">
-				<span>Refraction</span>
+				<?php echo \Refraction\Core\Utils\Brand::mark( 'rfws-brand__mark' ) . \Refraction\Core\Utils\Brand::wordmark( 'rfws-brand__word' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Our own fixed SVG. ?>
 			</a>
 			<div class="rfws-find" role="search">
 				<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>

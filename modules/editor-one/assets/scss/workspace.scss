@@ -112,15 +112,22 @@ body.rfws {
 	width: calc(var(--rfws-side) - 12px);
 	padding-inline-start: 16px;
 	color: var(--rfa-frame-strong);
-	font-size: 16px;
-	font-weight: 700;
-	letter-spacing: -0.01em;
 	text-decoration: none;
 
 	&:hover,
 	&:focus {
 		color: var(--rfa-frame-strong);
 	}
+}
+
+.rfws-brand__mark {
+	width: 28px;
+	height: 32px;
+}
+
+.rfws-brand__word {
+	width: 110px;
+	height: 21px;
 }
 
 .rfws-find {
@@ -590,7 +597,7 @@ body.rfws {
 }
 
 @media (max-width: 782px) {
-	.rfws-brand span {
+	.rfws-brand__word {
 		position: absolute;
 		width: 1px;
 		height: 1px;

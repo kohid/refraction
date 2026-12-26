@@ -1,16 +1,20 @@
 import * as React from 'react';
 import { SvgIcon, type SvgIconProps } from '@elementor/ui';
 
+// Written by scripts/build-brand.py.
+const SMALL_MARK =
+	'M1.6 227.9L128 300.7L254.4 227.9L254.4 73.7L128 -0.8L1.6 73.7ZM238.4 82.9L238.4 192.2L149.1 30.2ZM17.6 82.9L106.9 30.2L17.6 192.2ZM226.2 203.2L191 184L128 64.1L65 184L29.8 203.2L128 25.1ZM174.3 186.7L128 212L81.7 186.7L128 98.5ZM185 199L230 223.5L136 277.7L136 225.8ZM120 225.8L120 277.7L26 223.5L71 199Z';
+
 /**
- * The Refraction logo in one color (0.117.0): the corner with its spectrum bars cut out, and the circle. Uses
- * currentColor, so it inherits color from the parent or theme. Full color: assets/images/refraction-logo.svg.
+ * The Refraction logo for small sizes. Uses currentColor, so it reads on dark and light.
  * @param props
  */
-export function RefractionIcon( props: SvgIconProps ) {
+export const RefractionIcon = React.forwardRef< SVGSVGElement, SvgIconProps >( ( props, ref ) => {
 	return (
-		<SvgIcon viewBox="0 0 500 500" { ...props }>
-			<path fill="currentColor" fillRule="evenodd" d="M173.6 500 L0 500 L0 0 L500 0 L500 173.6 L173.6 173.6 L173.6 500ZM10 173.6 L165 219.7 L165 250 L10 250 L10 173.6ZM173.6 10 L219.7 165 L250 165 L250 10 L173.6 10ZM10 330 L10 270 L165 270 L165 330 L10 330ZM330 10 L270 10 L270 165 L330 165 L330 10ZM10 410 L10 350 L165 350 L165 410 L10 410ZM410 10 L350 10 L350 165 L410 165 L410 10ZM10 430 L10 490 L165 490 L165 430 L10 430ZM430 10 L490 10 L490 165 L430 165 L430 10ZM10 152.8 L165 198.8 L165 179.1 L10 24.1 L10 152.8ZM152.8 10 L198.8 165 L179.1 165 L24.1 10 L152.8 10Z" />
-			<circle fill="currentColor" cx="412.5" cy="412.5" r="77.5" />
+		<SvgIcon viewBox="-22 0 300 300" { ...props } ref={ ref }>
+			<path fill="currentColor" d={ SMALL_MARK } />
 		</SvgIcon>
 	);
-}
+} );
+
+RefractionIcon.displayName = 'RefractionIcon';

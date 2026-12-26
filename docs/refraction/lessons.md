@@ -769,3 +769,13 @@ Things that went wrong once and how to get them right the first time. Read this 
 - A popup in a page with light text is white by default and nothing can be read. The popup must follow the chosen text color when it has no background of its own.
 - A signed "opened at" token that is refreshed with every reload of data makes a quick visitor look like a robot ("try again in a moment"). Keep the first one while it is good.
 - Checks of booking must not run into the demo's limit of 3: the pretend server's mu-plugin answers `pre_option_refraction_pro_demo`.
+
+## Drawing the logo (0.207.0)
+
+- A logo picture with fixed colors needs a tile on half of the seven looks. Inline SVG in `currentColor` (or a CSS mask) needs none. `prefers-color-scheme` inside an SVG file follows the computer, not the look chosen in Refraction.
+- An animated SVG used as a mask is not sure to move in every browser, and one caught at its first frame is invisible: the loader is inline SVG moved by the page's CSS, and `animation-fill-mode: backwards` leaves the finished logo when nothing moves.
+- Thin lines blur at 16 to 40 px: draw a second, simpler mark for small sizes instead of scaling the full one.
+- Sharp lines that meet in a tip make a long spike when they are one path with a miter; keep them separate paths.
+- WordPress recolors only `fill` in a menu icon, so its icon needs filled shapes, not strokes.
+- The first `wp` command after an update also prints the data updater's log: read a new post's id from the last line.
+- `check-updater.mjs` says "no stray plugin folder" on a site that also has Refraction Pro: run it on one without.

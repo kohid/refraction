@@ -4,40 +4,130 @@
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 30px;
+	gap: 22px;
 }
 
+// The Refraction logo drawing itself (0.207.0): inline SVG from core/utils/brand.php, in the color of the text, so it reads
+// on every light and dark look. The lines draw from the top of the prism down, the name follows, then light enters at
+// the top, splits into colors along the lines and meets at the foot, again and again until the editor is ready.
 .refraction-loader {
-	position: relative;
-	height: 136px;
-	width: 136px;
-	overflow: hidden;
-	border-radius: 30px;
-	background-color: #fff;
-	box-sizing: border-box; // For admin
-	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12), 0 18px 40px rgba(0, 0, 0, 0.18);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 24px;
+	color: var(--e-a-color-txt, #454a4b);
+
+	svg {
+		display: block;
+		overflow: visible;
+	}
+
+	path {
+		fill: none;
+		stroke-miterlimit: 10;
+		stroke-dasharray: 1;
+	}
 }
 
-// The Refraction logo (0.117.0): its spectrum bars light up pair by pair from the corner outward while its circle
-// breathes; the animation lives in the SVG itself (still with reduced motion). The four boxes of the old markup stay
-// in the HTML of the editor, admin and block editor loaders but are no longer drawn.
-.refraction-loader-boxes {
-	height: 100%;
-	width: 100%;
-	background: url("../images/refraction-loader.svg") center / contain no-repeat;
+.refraction-loader__mark {
+	width: 111px;
+	height: 130px;
 }
 
-.refraction-loader-box {
-	display: none;
+.refraction-loader__word {
+	width: 194px;
+	height: 37px;
+	stroke: currentColor;
+	stroke-width: 15;
+
+	path {
+		animation: refraction-loader-draw 0.6s calc(0.5s + var(--i) * 0.06s) cubic-bezier(0.3, 0, 0.2, 1) backwards;
+	}
+}
+
+.refraction-loader__lines {
+	stroke: currentColor;
+	stroke-width: 7.6;
+
+	path {
+		animation: refraction-loader-draw 0.9s calc(var(--i) * 0.07s) cubic-bezier(0.3, 0, 0.2, 1) backwards;
+	}
+}
+
+.refraction-loader__light {
+	stroke-width: 9;
+
+	path {
+		stroke-dasharray: 0.16 2;
+		stroke-dashoffset: 0.17;
+		animation: refraction-loader-light 2.4s 1.7s cubic-bezier(0.45, 0.05, 0.4, 1) infinite;
+	}
+
+	// Red to violet, left to right.
+	path:nth-child(1) {
+		stroke: #e5484d;
+	}
+
+	path:nth-child(2) {
+		stroke: #f07b1f;
+	}
+
+	path:nth-child(3) {
+		stroke: #d9a400;
+	}
+
+	path:nth-child(4) {
+		stroke: #2fa36b;
+	}
+
+	path:nth-child(5) {
+		stroke: #1f8fe8;
+	}
+
+	path:nth-child(6) {
+		stroke: #8a55d7;
+	}
+}
+
+@keyframes refraction-loader-draw {
+
+	from {
+		stroke-dashoffset: 1;
+	}
+
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+
+// The last fifth is a pause: one ray of light, then a breath.
+@keyframes refraction-loader-light {
+
+	from {
+		stroke-dashoffset: 0.17;
+	}
+
+	80%,
+	to {
+		stroke-dashoffset: -1.01;
+	}
 }
 
 .refraction-loading-title {
-	$spacing: 7px;
-	color: var(--e-a-color-txt);
+	color: var(--e-a-color-txt-muted, var(--e-a-color-txt));
 	text-align: center;
-	text-transform: uppercase;
-	letter-spacing: $spacing;
-	text-indent: $spacing;
-	font-size: 10px;
+	font-size: 13px;
+	line-height: 1.4;
 	width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.refraction-loader path {
+		animation: none;
+	}
+
+	.refraction-loader__light {
+		display: none;
+	}
 }

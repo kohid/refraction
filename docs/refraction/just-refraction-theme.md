@@ -4,6 +4,8 @@ A plain WordPress theme for Refraction sites, in `themes/just-refraction` (writt
 
 Browser check: `node scripts/check-just-refraction.mjs --site DIR --port N` (installs `dist/just-refraction.zip` on a site that has Refraction).
 
+The theme's picture in Appearance > Themes (`screenshot.png`, theme 1.2.0) is drawn by `scripts/build-brand.py`: the Refraction logo and "Just Refraction" in its lettering. The logo is never put on a visitor's page: the header there shows the site's own logo or name.
+
 ## What it does and does not do
 
 - **No styles on Refraction pages**: on a page built with Refraction the theme prints only the page skeleton (`wp_head`, `body_class`, `wp_body_open`, a `main#content` landmark, `wp_footer`) and the content. No title (Refraction draws it), no scripts, no CSS except one inline accessibility rule (`.screen-reader-text` and the skip link shown on keyboard focus) and the global fonts below.

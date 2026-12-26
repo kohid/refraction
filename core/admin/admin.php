@@ -199,14 +199,7 @@ class Admin extends App {
 					<?php echo esc_html__( 'Edit with Refraction', 'refraction' ); ?>
 				</div>
 				<div class="refraction-loader-wrapper">
-					<div class="refraction-loader">
-						<div class="refraction-loader-boxes">
-							<div class="refraction-loader-box"></div>
-							<div class="refraction-loader-box"></div>
-							<div class="refraction-loader-box"></div>
-							<div class="refraction-loader-box"></div>
-						</div>
-					</div>
+					<?php echo \Refraction\Core\Utils\Brand::loader(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Our own fixed SVG. ?>
 					<div class="refraction-loading-title"><?php echo esc_html__( 'Loading', 'refraction' ); ?></div>
 				</div>
 			</a>

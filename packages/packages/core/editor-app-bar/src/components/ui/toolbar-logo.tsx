@@ -9,9 +9,13 @@ interface StyledRefractionLogoProps extends SvgIconProps {
 
 type ToolbarLogoProps = Omit< ToggleButtonProps, 'value' >;
 
+// Written by scripts/build-brand.py.
+const SMALL_MARK =
+	'M1.6 227.9L128 300.7L254.4 227.9L254.4 73.7L128 -0.8L1.6 73.7ZM238.4 82.9L238.4 192.2L149.1 30.2ZM17.6 82.9L106.9 30.2L17.6 192.2ZM226.2 203.2L191 184L128 64.1L65 184L29.8 203.2L128 25.1ZM174.3 186.7L128 212L81.7 186.7L128 98.5ZM185 199L230 223.5L136 277.7L136 225.8ZM120 225.8L120 277.7L26 223.5L71 199Z';
+
 /**
- * The Refraction logo (0.117.0, assets/images/refraction-logo.svg) on a white tile; on hover it fades into the three
- * bars of a menu icon (see StyledRefractionLogo).
+ * The Refraction logo for small sizes, in the button's own color so it reads on dark and light; on hover it fades into
+ * the three bars of a menu icon (see StyledRefractionLogo).
  *
  * @param props The icon's props.
  */
@@ -19,22 +23,7 @@ const RefractionLogo = ( props: SvgIconProps ) => {
 	return (
 		<SvgIcon viewBox="0 0 32 32" { ...props }>
 			<g className="rf-logo">
-				<rect width="32" height="32" rx="7" fill="#ffffff" />
-				<g transform="scale(0.064)">
-					<polygon points="173.636,500 0,500 0,0 500,0 500,173.636 173.636,173.636 173.636,500" fill="#092351" />
-					<polygon points="10,173.636 165,219.654 165,250 10,250 10,173.636" fill="#7fff00" />
-					<polygon points="173.636,10 219.654,165 250,165 250,10 173.636,10" fill="#00ffff" />
-					<polygon points="10,330 10,270 165,270 165,330 10,330" fill="#ffff00" />
-					<polygon points="330,10 270,10 270,165 330,165 330,10" fill="#007fff" />
-					<polygon points="10,410 10,350 165,350 165,410 10,410" fill="#ff7f00" />
-					<polygon points="410,10 350,10 350,165 410,165 410,10" fill="#0000ff" />
-					<polygon points="10,430 10,490 165,490 165,430 10,430" fill="#ff0000" />
-					<polygon points="430,10 490,10 490,165 430,165 430,10" fill="#7f00ff" />
-					<polygon points="10,152.773 165,198.791 165,179.142 10,24.142 10,152.773" fill="#00ff00" />
-					<polygon points="152.773,10 198.791,165 179.142,165 24.142,10 152.773,10" fill="#00ff7f" />
-					<circle cx="412.5" cy="412.5" r="77.5" fill="#000000" />
-					<circle cx="412.5" cy="412.5" r="76" fill="none" stroke="#ffffff" strokeWidth="3" />
-				</g>
+				<path transform="translate(4.4 2.4) scale(0.0907)" d={ SMALL_MARK } />
 			</g>
 			<g className="rf-menu">
 				<circle cx="16" cy="16" r="16" />

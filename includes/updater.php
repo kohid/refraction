@@ -207,6 +207,8 @@ class Updater {
 			'url' => 'https://github.com/' . self::get_repository(),
 			'package' => '',
 			'requires_php' => '7.4',
+			'icons' => self::icons(),
+			'banners' => self::banners(),
 		];
 
 		if ( is_array( $release ) ) {
@@ -234,6 +236,36 @@ class Updater {
 		}
 
 		return $transient;
+	}
+
+	/** The logo beside Refraction on WordPress's update screens: files of the plugin itself, so nothing is asked elsewhere. */
+	private static function icons(): array {
+		return [
+			'svg' => REFRACTION_ASSETS_URL . 'images/plugin/icon.svg',
+			'2x' => REFRACTION_ASSETS_URL . 'images/plugin/icon-256x256.png',
+			'default' => REFRACTION_ASSETS_URL . 'images/plugin/icon-256x256.png',
+		];
+	}
+
+	/** The picture at the top of the "View details" window. */
+	private static function banners(): array {
+		return [
+			'low' => REFRACTION_ASSETS_URL . 'images/plugin/banner-772x250.png',
+			'high' => REFRACTION_ASSETS_URL . 'images/plugin/banner-1544x500.png',
+		];
+	}
+
+	private static function description(): string {
+		$points = [
+			esc_html__( 'Design pages by dragging widgets into containers, and see every change as you make it.', 'refraction' ),
+			esc_html__( 'Build the header, footer, posts, archives and 404 page with the Theme Builder.', 'refraction' ),
+			esc_html__( 'Set colors and fonts once in Site Settings and use them on every page.', 'refraction' ),
+			esc_html__( 'Give each design its own tablet and phone layout.', 'refraction' ),
+		];
+
+		return '<p>' . esc_html__( 'Refraction is a drag-and-drop page builder for WordPress that runs on your own server, with no account and no tracking.', 'refraction' ) . '</p>'
+			. '<ul><li>' . implode( '</li><li>', $points ) . '</li></ul>'
+			. '<p>' . esc_html__( 'Updates come from its GitHub releases page.', 'refraction' ) . '</p>';
 	}
 
 	/**
@@ -267,8 +299,10 @@ class Updater {
 			'requires_php' => '7.4',
 			'last_updated' => $release['published'],
 			'download_link' => $release['package'],
+			'icons' => self::icons(),
+			'banners' => self::banners(),
 			'sections' => [
-				'description' => '<p>' . esc_html__( 'Refraction is a drag-and-drop page builder for WordPress. This update is delivered from its GitHub releases page.', 'refraction' ) . '</p>',
+				'description' => self::description(),
 				'changelog' => $release['changelog'],
 			],
 		];

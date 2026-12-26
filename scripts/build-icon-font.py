@@ -7,7 +7,7 @@ Rebuilds the Refraction icon font brand glyphs and writes the font files.
 Input and output: assets/lib/rficons/fonts/rficons.{ttf,woff,woff2} and assets/lib/rficons/rficons.json.
 
 The icon set is the third-party icon font that the upstream project shipped (GPL-3.0-or-later). Only the
-brand glyphs are replaced here by an original Refraction mark (a prism splitting a beam into three rays):
+brand glyphs are replaced here by the small Refraction mark of scripts/build-brand.py:
 
     refraction         the bare mark
     refraction-circle  the mark knocked out of a disc   (the circle glyph also serves refraction-square)
@@ -16,16 +16,16 @@ brand glyphs are replaced here by an original Refraction mark (a prism splitting
 The upstream company-logo glyph ("pojome") is emptied. The script is re-runnable: it renames the old glyph names if it
 still finds them and always redraws the brand glyphs from the geometry below.
 """
+import importlib.util
 import json
 import os
 import sys
 
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
-from shapely.geometry import LineString, Point, Polygon, box
+from shapely.geometry import Point, box
 from shapely.affinity import scale as shp_scale, translate
 from shapely.geometry.polygon import orient
-from shapely.ops import unary_union
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 DIR = os.path.join(ROOT, 'assets', 'lib', 'rficons')
@@ -37,20 +37,10 @@ ASCENT = 850   # font units: the 1000 x 1000 design box runs from y = 850 (top) 
 SIZE = 1000
 
 # ---------------------------------------------------------------------------------------------- geometry
-# Design grid is 100 x 100 (y down): an equilateral prism, one beam in on the left, three rays out on the right.
-PRISM = [(40, 12), (66, 57), (14, 57)]
-BEAM_IN = [(2, 50), (24.6, 39.4)]
-RAYS_OUT = [[(52.1, 33), (90, 16)], [(57.6, 42.5), (92, 42.5)], [(63.1, 52), (90, 69)]]
-RING_W = 8.0
-RAY_W = 6.0
-
-
-def mark(res=16):
-    tri = Polygon(PRISM)
-    ring = tri.buffer(RING_W / 2, join_style=1, resolution=res).difference(tri.buffer(-RING_W / 2, join_style=1, resolution=res))
-    lines = [LineString(BEAM_IN)] + [LineString(r) for r in RAYS_OUT]
-    parts = [ring] + [l.buffer(RAY_W / 2, cap_style=1, resolution=res) for l in lines]
-    return unary_union(parts)
+_spec = importlib.util.spec_from_file_location('build_brand', os.path.join(ROOT, 'scripts', 'build-brand.py'))
+_brand = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_brand)
+mark = _brand.small_mark
 
 
 def fit(geom, size, cx, cy):
@@ -64,7 +54,7 @@ def fit(geom, size, cx, cy):
 
 def glyph_shapes():
     bare = fit(mark(), 960, SIZE / 2, SIZE / 2)
-    knock = fit(mark(), 700, SIZE / 2, SIZE / 2)
+    knock = fit(mark(), 680, SIZE / 2, SIZE / 2)
     disc = Point(SIZE / 2, SIZE / 2).buffer(SIZE / 2, resolution=48).difference(knock)
     sq = box(0, 0, SIZE, SIZE).buffer(-190).buffer(190, resolution=24).difference(knock)
     return {'refraction': bare, 'refraction-circle': disc, 'refraction-square': sq}

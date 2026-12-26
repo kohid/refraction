@@ -9,14 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 <div id="refraction-loading">
 	<div class="refraction-loader-wrapper">
-		<div class="refraction-loader" aria-hidden="true">
-			<div class="refraction-loader-boxes">
-				<div class="refraction-loader-box"></div>
-				<div class="refraction-loader-box"></div>
-				<div class="refraction-loader-box"></div>
-				<div class="refraction-loader-box"></div>
-			</div>
-		</div>
+		<?php echo \Refraction\Core\Utils\Brand::loader(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Our own fixed SVG. ?>
 		<div class="refraction-loading-title"><?php echo esc_html__( 'Loading', 'refraction' ); ?></div>
 	</div>
 </div>
