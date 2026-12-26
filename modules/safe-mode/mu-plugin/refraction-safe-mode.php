@@ -2,13 +2,15 @@
 /**
  * Plugin Name: Refraction Safe Mode
  * Description: Safe Mode allows you to troubleshoot issues by only loading the editor, without loading the theme or any other plugin.
- * Author: Refraction contributors (based on Elementor by Elementor.com)
+ * Author: Refraction
  * Version: 1.0.0
  *
  * Text Domain: refraction
  *
  * @package Refraction
  * @category Safe Mode
+ *
+ * Based on Elementor (Copyright Elementor Ltd. and contributors). See NOTICE and license.txt.
  *
  * Refraction is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by

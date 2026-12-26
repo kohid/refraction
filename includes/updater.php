@@ -144,12 +144,41 @@ class Updater {
 
 	private function __construct() {
 		add_filter( 'pre_set_site_transient_update_plugins', [ $this, 'inject_update' ] );
+		add_filter( 'site_transient_update_plugins', [ $this, 'drop_old_offer' ] );
 		add_filter( 'plugin_action_links_' . REFRACTION_PLUGIN_BASE, [ $this, 'add_check_link' ] );
 		add_action( 'load-plugins.php', [ $this, 'handle_manual_check' ] );
 		add_action( 'admin_notices', [ $this, 'render_check_notice' ] );
 		add_action( 'network_admin_notices', [ $this, 'render_check_notice' ] );
 		add_filter( 'plugins_api', [ $this, 'plugin_information' ], 20, 3 );
 		add_filter( 'upgrader_source_selection', [ $this, 'fix_source_directory' ], 10, 4 );
+	}
+
+	/**
+	 * The version in the plugin's folder. Right after an update that is not REFRACTION_VERSION: the request that
+	 * updates still runs the old code, and saves the list of updates once more at its end.
+	 */
+	private static function installed_version(): string {
+		$version = is_readable( REFRACTION__FILE__ ) ? (string) get_file_data( REFRACTION__FILE__, [ 'version' => 'Version' ] )['version'] : '';
+
+		return '' === $version ? REFRACTION_VERSION : $version;
+	}
+
+	/**
+	 * A saved offer of a version that is here already is no offer. The version updated from may have saved one.
+	 *
+	 * @param mixed $transient The `update_plugins` site transient value.
+	 *
+	 * @return mixed
+	 */
+	public function drop_old_offer( $transient ) {
+		$offer = is_object( $transient ) && isset( $transient->response ) && is_array( $transient->response ) ? ( $transient->response[ REFRACTION_PLUGIN_BASE ] ?? null ) : null;
+
+		if ( is_object( $offer ) && version_compare( (string) ( $offer->new_version ?? '' ), self::installed_version(), '<=' ) ) {
+			unset( $transient->response[ REFRACTION_PLUGIN_BASE ] );
+			$transient->no_update[ REFRACTION_PLUGIN_BASE ] = $offer;
+		}
+
+		return $transient;
 	}
 
 	/**
@@ -194,7 +223,7 @@ class Updater {
 			$transient->no_update = [];
 		}
 
-		if ( is_array( $release ) && version_compare( $release['version'], REFRACTION_VERSION, '>' ) ) {
+		if ( is_array( $release ) && version_compare( $release['version'], self::installed_version(), '>' ) ) {
 			$transient->response[ REFRACTION_PLUGIN_BASE ] = $item;
 
 			unset( $transient->no_update[ REFRACTION_PLUGIN_BASE ] );
@@ -232,7 +261,7 @@ class Updater {
 			'name' => 'Refraction',
 			'slug' => self::SLUG,
 			'version' => $release['version'],
-			'author' => '<a href="https://github.com/' . esc_attr( self::get_repository() ) . '">Refraction contributors</a> (based on Elementor by Elementor.com)',
+			'author' => '<a href="https://github.com/' . esc_attr( self::get_repository() ) . '">Refraction</a>',
 			'homepage' => $release['url'],
 			'requires' => '6.8',
 			'requires_php' => '7.4',

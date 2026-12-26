@@ -100,6 +100,8 @@ define( 'WP_HTTP_BLOCK_EXTERNAL', true );
 define( 'WP_ACCESSIBLE_HOSTS', '127.0.0.1' );
 define( 'REFRACTION_UPDATE_API_BASE', $state['api_base'] ?? 'http://127.0.0.1:${ FAKE_PORT }' );
 if ( ! empty( $state['disable'] ) ) { define( 'REFRACTION_DISABLE_UPDATE_CHECK', true ); }
+// WordPress.org answers "nothing new", as on a real site: without an answer WordPress does not keep the list it made.
+add_filter( 'pre_http_request', function ( $pre, $args, $url ) { return false !== strpos( $url, 'api.wordpress.org/plugins/update-check' ) ? [ 'headers' => [], 'body' => '{"plugins":[],"no_update":[],"translations":[]}', 'response' => [ 'code' => 200, 'message' => 'OK' ], 'cookies' => [], 'filename' => null ] : $pre; }, 10, 3 );
 add_filter( 'http_request_host_is_external', function ( $external, $host ) { return '127.0.0.1' === $host ? true : $external; }, 10, 2 );
 add_filter( 'http_allowed_safe_ports', function ( $ports ) { $ports[] = ${ FAKE_PORT }; return $ports; } );
 ` );
@@ -225,6 +227,11 @@ async function main() {
 			await page.screenshot( { path: join( SHOTS, 'updater-after-update.png' ), fullPage: true } );
 			check( wp( 'plugin', 'get', 'refraction', '--field=version' ) === NEW_VERSION, `Update now installs ${ NEW_VERSION } in place`, wp( 'plugin', 'get', 'refraction', '--field=version' ) );
 			check( wp( 'plugin', 'get', 'refraction', '--field=status' ) === 'active', 'plugin is still active after the update' );
+			// The update ran in the old version's code, which saves the list of updates again (seen on a live site).
+			await page.goto( `${ BASE }/wp-admin/plugins.php` );
+			check( 0 === await page.locator( `tr.plugin-update-tr[data-plugin="${ PLUGIN }"]` ).count(), 'the version just installed is not offered again' );
+			const author = await page.locator( `tr[data-plugin="${ PLUGIN }"] .plugin-version-author-uri` ).first().innerText();
+			check( /By Refraction \|/.test( author ), 'the author is Refraction', author );
 			const dirs = readdirSync( join( WP_DIR, 'wp-content/plugins' ) ).filter( ( d ) => /refraction/i.test( d ) );
 			check( dirs.join() === 'refraction', 'no stray plugin folder (only refraction/)', dirs.join() );
 		} );

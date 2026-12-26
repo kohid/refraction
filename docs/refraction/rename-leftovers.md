@@ -22,7 +22,7 @@ and recorded test fixtures alone.
 | 38 | `hello-elementor` | Slug of the external "Hello Elementor" WordPress theme (wordpress.org). Used by test setup scripts, `.wp-env.json`, `.gitignore`, ESLint and plugin-file ignore globs. |
 | 1 | `composer.json`: `elementor/elementor-editor-testing` | External dev-only composer package used by PHP tests. |
 | 17 | `elementOrSelector` in `assets/lib/motion/motion.js` | Third-party library identifier that merely contains the letters. |
-| 2 | `Author: Elementor.com` style attribution in `refraction.php` and `modules/safe-mode/mu-plugin/refraction-safe-mode.php` | Intentional: "Refraction contributors (based on Elementor by Elementor.com)". |
+| 2 | "Based on Elementor" in the comments of `refraction.php` and `modules/safe-mode/mu-plugin/refraction-safe-mode.php` | Attribution the license asks for. The Author shown in WordPress is "Refraction" (0.206.1, owner). |
 | 2 | Attribution lines containing the word "Elementor" (copyright / "based on") | Protected by the script. |
 | script | `scripts/rename-to-refraction.mjs` mentions the old name by necessity | Rename tool. |
 

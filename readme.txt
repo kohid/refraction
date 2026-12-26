@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.206.0
+Stable tag: 0.206.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.206.1 =
+* Fix: right after an update the Plugins screen could offer the version that was just installed once more.
+* The Plugins screen names Refraction as the author. Where the code comes from stays in NOTICE, license.txt and Credits.
 
 = 0.206.0 =
 * New: other widgets can offer signing in with Google and Facebook with the same keys. The Form Builder of Refraction Pro 0.3.0 does, in forms that sign people in or create an account.

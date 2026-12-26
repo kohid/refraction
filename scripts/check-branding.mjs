@@ -35,7 +35,7 @@ const WPDIR = join( SITE, 'wordpress' );
 mkdirSync( SHOTS, { recursive: true } );
 
 // Attribution that is required by the licence and stays on purpose (plugin author line on the Plugins screen).
-const ALLOW = [ /based on Elementor by Elementor\.com/i, /Elementor Ltd/i ];
+const ALLOW = [ /Elementor Ltd/i ];
 const RE = /element[o]r/i; // written element[o]r so scripts/rename-to-refraction.mjs can never rewrite it
 
 const wp = ( ...a ) => execFileSync( 'php', [ '-d', 'memory_limit=512M', WPCLI, `--path=${ WPDIR }`, '--allow-root', ...a ], { encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'pipe' ] } ).trim();

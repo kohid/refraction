@@ -755,3 +755,9 @@ Things that went wrong once and how to get them right the first time. Read this 
 - `.block li { margin: 0; padding: 0 }` as a reset beats every part's own single class. Put the elements in `:where()`.
 - White at 70 to 90 % on a mid color fails contrast, and a white wash under white words makes it worse. On a colored card use full white, and darken what lies under words.
 - After adding something through a request, show the words the server kept, not the typed ones: they can differ after cleaning.
+
+## Updates (0.206.1 and Refraction Pro 0.4.1)
+
+- The request that updates a plugin still runs the old version's code, and WordPress saves its list of updates once more at its end: comparing with the version constant offers the version just installed again. Read the version from the file, and drop an offer that is not newer when the list is read (the version updated from may have saved one).
+- A test site that blocks wordpress.org hides this: WordPress only keeps the list when wordpress.org answers. Let the test answer "nothing new".
+- A file of a private GitHub release: ask `releases/assets/ID` with `Accept: application/octet-stream` and no redirects, then fetch the address it gives without the key. WordPress would send the key along, and the file's host refuses it.
