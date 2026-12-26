@@ -804,3 +804,10 @@ Things that went wrong once and how to get them right the first time. Read this 
 - `Conditions::check()` warned when a condition names a device's copy of a setting (`name_mobile`) that was never saved; it reads it as empty now.
 - The refreshed panel draws the per-screen icon itself (`panel.js`): page and Site Settings had none until 0.208.0. A new kind of panel page must be added to `settingsView()`.
 - In the editor the "Add container" area is inside the document: a background on the document colors it too.
+
+## Forms and payments (Refraction Pro 0.7.0)
+
+- A widget that draws its own `<form>` breaks inside a Form page: the browser drops the inner tag and `querySelector( 'form ...' )` finds nothing. A widget that can stand in a form is a field there (`Form_Field`), without a form of its own. Check it in a Form Canvas, not only on a page.
+- An element made with `document.createElement( 'form' )` may stand inside another form, but its `submit` goes up to the outer one: stop it.
+- Styling settings write selectors with `{{WRAPPER}}`, which beat a state class of the module (`.is-paying > *`): a state that hides needs `!important`.
+- A check that looks at a message the server sends back must wait for it; one that waits for an error can miss it when a script replaces it with a better one.
