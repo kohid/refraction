@@ -1,0 +1,164 @@
+/**
+ * Header Settings and Site Logo in the editor. The canvas shows the state whose settings are open: the "When Scrolled"
+ * tab, or a changed scrolled setting, puts `rf-scrolled` on the body; "At The Top", another element or another section
+ * takes it off. "Try It Here" puts a page under the header and runs the site's own script on it until it is stopped
+ * (the button again, the chip on the canvas, or Escape).
+ */
+import { run } from './scroll';
+
+const text = window.refractionHeaderText || {};
+const editor = () => window.parent && window.parent !== window && window.parent.refraction;
+const body = document.body;
+const TABS = '.refraction-control-rf_header_tab_scrolled, .refraction-control-rf_header_tab_top, .refraction-control-rf_logo_tab_scrolled, .refraction-control-rf_logo_tab_top';
+let trial = null; // Stops a trial.
+
+const show = ( scrolled ) => ! trial && body.classList.toggle( 'rf-scrolled', scrolled );
+const model = () => editor()?.settings?.page?.model;
+const root = () => document.querySelector( '.refraction[data-refraction-type="header"]' );
+
+/**
+ * The same limits as Header_Scroll::config() in PHP.
+ *
+ * @param {Object} s The header's settings.
+ */
+function config( s ) {
+	const number = ( v ) => Math.max( 0, Math.min( 5000, parseInt( v, 10 ) || 0 ) );
+
+	return {
+		at: number( s.rf_header_scroll_at ),
+		hide: [ 'slide', 'fade', 'scale', 'flip', 'blur' ].includes( s.rf_header_hide ) ? s.rf_header_hide : '',
+		hideAt: number( s.rf_header_hide_at ),
+		back: [ 'up', 'top', 'drop' ].includes( s.rf_header_back ) ? s.rf_header_back : 'up',
+	};
+}
+
+/** A plain page to scroll: a picture-like first screen, then text. Not saved, not selectable. */
+function samplePage() {
+	const page = document.createElement( 'div' );
+
+	page.className = 'rf-header-sample';
+	page.setAttribute( 'aria-hidden', 'true' );
+	page.innerHTML = '<div class="rf-header-sample__first"></div>' + '<div class="rf-header-sample__text"><i></i><i></i><i></i><i></i></div>'.repeat( 7 );
+
+	return page;
+}
+
+function chip() {
+	const box = document.createElement( 'div' );
+	const button = document.createElement( 'button' );
+
+	box.className = 'rf-header-trial';
+	box.setAttribute( 'role', 'status' );
+	box.append( text.trying || '' );
+	button.type = 'button';
+	button.textContent = text.stop || '';
+	button.addEventListener( 'click', () => trial?.() );
+	box.append( button );
+
+	return box;
+}
+
+function start() {
+	const header = root();
+
+	if ( ! header ) {
+		return;
+	}
+
+	show( false );
+	const sample = samplePage();
+	const box = chip();
+
+	header.classList.add( 'rf-header-tried' );
+	body.classList.add( 'rf-header-trying' );
+	header.after( sample );
+	body.append( box );
+	window.scrollTo( { top: 0, behavior: 'instant' } );
+
+	const stop = run( { header, inner: header, scope: body, cfg: config( model().toJSON() ) } );
+	const escape = ( e ) => 'Escape' === e.key && trial?.();
+
+	[ window, window.parent ].forEach( ( w ) => w.addEventListener( 'keydown', escape ) );
+
+	trial = () => {
+		trial = null;
+		[ window, window.parent ].forEach( ( w ) => w.removeEventListener( 'keydown', escape ) );
+		stop();
+		sample.remove();
+		box.remove();
+		header.classList.remove( 'rf-header-tried' );
+		body.classList.remove( 'rf-header-trying' );
+		window.scrollTo( { top: 0, behavior: 'instant' } );
+	};
+}
+
+/**
+ * The preview builds its parts after this script runs: wait for them, then hook in.
+ *
+ * @param {number} tries
+ */
+function hook( tries ) {
+	if ( ! editor()?.channels || ! model() || ! window.refractionFrontend?.hooks ) {
+		if ( tries < 300 ) {
+			window.setTimeout( () => hook( tries + 1 ), 100 );
+		}
+		return;
+	}
+
+	const { document: panel } = window.parent;
+	const channel = editor().channels.editor;
+	const page = model();
+	const commands = window.parent.$e?.commands;
+	const again = () => {
+		trial();
+		start();
+	};
+	const onTab = ( e ) => {
+		const tab = e.target.closest?.( TABS );
+
+		if ( tab ) {
+			show( tab.matches( '[class*="_tab_scrolled"]' ) );
+		} else if ( e.target.closest?.( '.refraction-control-type-section, .refraction-panel-navigation-tab' ) ) {
+			show( false );
+		}
+	};
+	const onTry = () => ( trial ? trial() : start() );
+	const onPage = ( changed ) => {
+		const keys = Object.keys( changed.changed || {} ).filter( ( key ) => 0 === key.indexOf( 'rf_header_' ) );
+
+		if ( ! keys.length ) {
+			return;
+		}
+
+		if ( trial ) {
+			if ( keys.some( ( key ) => /^rf_header_(position|scroll_at|hide|hide_at|back|speed)/.test( key ) ) ) {
+				again();
+			}
+		} else if ( root() ) {
+			show( keys.some( ( key ) => 0 === key.indexOf( 'rf_header_scrolled_' ) ) );
+		}
+	};
+	const onRun = ( component, command, args ) => {
+		if ( 'document/elements/settings' === command && Object.keys( args?.settings || {} ).some( ( key ) => 0 === key.indexOf( 'rf_scrolled_' ) ) ) {
+			show( true );
+		} else if ( 'panel/editor/open' === command ) {
+			show( false );
+		}
+	};
+
+	panel.addEventListener( 'click', onTab, true );
+	channel.on( 'refraction:header:try', onTry );
+	page.on( 'change', onPage );
+	commands?.on?.( 'run:after', onRun );
+	window.addEventListener( 'pagehide', () => {
+		trial?.();
+		panel.removeEventListener( 'click', onTab, true );
+		channel.off( 'refraction:header:try', onTry );
+		page.off( 'change', onPage );
+		commands?.off?.( 'run:after', onRun );
+	} );
+}
+
+if ( /[?&]refraction-preview=/.test( window.location.search ) ) {
+	hook( 0 );
+}

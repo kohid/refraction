@@ -793,3 +793,14 @@ Things that went wrong once and how to get them right the first time. Read this 
 - A state (chosen, booked) needs its own settings, and the normal ones must exclude it, or the normal color hides the state.
 - `container-type: inline-size` hides the width of what is inside. In a Row the widget is 0 wide, and in a column that wraps (every container on a phone) its height is measured at 0 wide, which leaves a tall empty space under it. Give it `contain-intrinsic-inline-size` and the widget `min-width: 0`. Check a new widget in a Row beside another widget, and compare the widget's height with its content's on a phone.
 - The style build removes files from `assets/dev/scss/direction` that git tracks. Before a commit look at `git status` for deletions and run `git checkout HEAD -- assets/dev/scss/direction`; `git add -A` right after a build commits them (it happened twice).
+
+## A header that changes on scroll (0.208.0)
+
+- A sticky header that gets smaller moves the page up, which can take the scroll position back under the offset: it flickers. Keep the lost height free (padding on the `<header>`), and measure the full height with transitions off.
+- `transform`, `filter` and `backdrop-filter` on a header trap a fixed phone menu inside it: clear them once the header is back, and put a blur on `::before`.
+- `:has()` lets a document's settings style its wrapper (`.refraction-location-header:has(> {{WRAPPER}})`): the `<header>` has no id in the document's CSS.
+- A document without `get_css_wrapper_selector()` writes page settings CSS with an empty `{{WRAPPER}}`.
+- `:not(:hover)` in a color rule gives the widget's old color back on hover, and a tapped button stays `:hover` on a phone. Look at a hovered item in the screenshots.
+- `Conditions::check()` warned when a condition names a device's copy of a setting (`name_mobile`) that was never saved; it reads it as empty now.
+- The refreshed panel draws the per-screen icon itself (`panel.js`): page and Site Settings had none until 0.208.0. A new kind of panel page must be added to `settingsView()`.
+- In the editor the "Add container" area is inside the document: a background on the document colors it too.

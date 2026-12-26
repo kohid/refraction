@@ -3,7 +3,7 @@
  * Plugin Name: Refraction
  * Plugin URI: https://github.com/kohid/refraction
  * Description: Refraction is a visual drag-and-drop page builder for WordPress. It runs on your own server and has no accounts, cloud features or upsells.
- * Version: 0.207.3
+ * Version: 0.208.0
  * Author: Refraction
  * Author URI: https://github.com/kohid/refraction
  * Update URI: https://github.com/kohid/refraction
@@ -34,7 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-define( 'REFRACTION_VERSION', '0.207.3' );
+define( 'REFRACTION_VERSION', '0.208.0' );
 define( 'REFRACTION_MINIMUM_WP_VERSION', '6.8' );
 
 // The Refraction release this code base was forked from. Feature gates inherited from upstream

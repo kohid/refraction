@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.207.3
+Stable tag: 0.208.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,13 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.208.0 =
+* New in Header Settings: Position (Default, Absolute, Fixed or Sticky, per screen size, with an offset from the top).
+* New in Header Settings: On Scroll. An effects offset, and what the header does while the page goes down: stay, slide up, fade, shrink, fold or blur away. It comes back when scrolling up, only near the top, or at once in its scrolled style.
+* New in Header Settings: Header Style, with "At The Top" and "When Scrolled": background, blur behind, text and menu color, border, corners, shadow, padding, side space and the containers' height. "Try It Here" plays it in the editor.
+* Site Logo: a height, and a width and height "When Scrolled" with an animated change of size.
+* Editor: page, header and popup settings show the screen size of each per-screen setting, and number fields show more digits.
 
 = 0.207.3 =
 * Fix: on the Refraction screens of the WordPress dashboard, time, month, week and phone fields look like the other fields, in every look. The name field and the foot of the Publish box can be read in the dark looks, and every dropdown shows its arrow.

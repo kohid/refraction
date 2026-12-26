@@ -344,7 +344,8 @@ Modules widgets lose `.refraction-widget-container` when optimized markup is on.
 - ### Breadcrumbs `theme-breadcrumbs` — breadcrumbs.php
   - `<nav class="refraction-theme-breadcrumbs">` with Home label, separator and Show current. Built from WordPress data only (no SEO plugin support).
 - ### Site Logo `theme-site-logo` — site-logo.php
-  - Customizer logo or a chosen image, falling back to the site title text (`.refraction-theme-logo--text`). Style: align, width, max width, radius, opacity and hover opacity. Excluded from Highlight Words.
+  - Customizer logo or a chosen image, falling back to the site title text (`.refraction-theme-logo--text`). Style: align, tabs "At The Top" (width, max width, height) and "When Scrolled" (`rf_scrolled_width`, `rf_scrolled_height`, `rf_scrolled_speed`), radius, opacity and hover opacity. Excluded from Highlight Words.
+  - The scrolled size applies under `.rf-scrolled` (a Fixed or Sticky header, `theme-builder.md` "Position and scrolling") or `.rf-sticky--effects` (a container with its own Sticky). In a header the script animates it (animejs, from measured size to measured size); in a sticky container it is a CSS transition. Check: `check-header-scroll.mjs`.
 - ### Search Form `theme-search-form` — search-form.php
   - `skin` (classic or minimal) with prefix_class `refraction-theme-search--<skin>`, placeholder, button text, post type restriction. Classes `.refraction-theme-search__*`. Excluded from Highlight Words.
 - ### Sitemap `theme-sitemap` — sitemap.php

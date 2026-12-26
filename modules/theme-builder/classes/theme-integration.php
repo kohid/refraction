@@ -45,6 +45,12 @@ class Theme_Integration {
 
 			if ( $id ) {
 				Post_CSS::create( $id )->enqueue();
+
+				$document = Locations_Manager::HEADER === $location ? \Refraction\Plugin::$instance->documents->get( $id ) : null;
+
+				if ( $document instanceof \Refraction\Modules\ThemeBuilder\Documents\Header && Header_Scroll::is_styled( $document->get_saved_settings() ) ) {
+					wp_enqueue_style( 'refraction-header-scroll' );
+				}
 			}
 		}
 

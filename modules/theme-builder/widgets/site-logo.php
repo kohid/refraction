@@ -113,6 +113,9 @@ class Site_Logo extends Theme_Widget_Base {
 			]
 		);
 
+		$this->start_controls_tabs( 'rf_logo_tabs' );
+		$this->start_controls_tab( 'rf_logo_tab_top', [ 'label' => esc_html__( 'At The Top', 'refraction' ) ] );
+
 		$this->add_responsive_control(
 			'width',
 			[
@@ -148,10 +151,84 @@ class Site_Logo extends Theme_Widget_Base {
 			]
 		);
 
+		$this->add_responsive_control(
+			'height',
+			[
+				'label' => esc_html__( 'Height', 'refraction' ),
+				'type' => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'vh', 'custom' ],
+				'range' => [ 'px' => [ 'min' => 10, 'max' => 400 ] ],
+				'description' => esc_html__( 'Set only the width or only the height: the other follows.', 'refraction' ),
+				'selectors' => [
+					'{{WRAPPER}} .refraction-theme-logo img' => 'height: {{SIZE}}{{UNIT}}; object-fit: contain;',
+				],
+			]
+		);
+
+		$this->end_controls_tab();
+		$this->start_controls_tab( 'rf_logo_tab_scrolled', [ 'label' => esc_html__( 'When Scrolled', 'refraction' ) ] );
+
+		$this->add_control(
+			'rf_scrolled_note',
+			[
+				'type' => Controls_Manager::RAW_HTML,
+				'raw' => esc_html__( 'In a header with the Fixed or Sticky position (Header Settings), after its Effects Offset, or in a container that is Sticky (Advanced).', 'refraction' ),
+				'content_classes' => 'refraction-descriptor',
+			]
+		);
+
+		// Set one of the two and the other follows, also when the size at the top has both.
+		$scrolled = static fn( string $css ) => [
+			'.rf-scrolled {{WRAPPER}} .refraction-theme-logo img, .rf-sticky--effects .refraction-element-{{ID}} .refraction-theme-logo.refraction-theme-logo.refraction-theme-logo img' => $css,
+		];
+
+		$this->add_responsive_control(
+			'rf_scrolled_width',
+			[
+				'label' => esc_html__( 'Width', 'refraction' ),
+				'type' => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', '%', 'vw', 'custom' ],
+				'range' => [
+					'px' => [ 'min' => 10, 'max' => 800 ],
+					'%' => [ 'min' => 5, 'max' => 100 ],
+					'vw' => [ 'min' => 5, 'max' => 100 ],
+				],
+				'selectors' => $scrolled( '--rf-logo-width: {{SIZE}}{{UNIT}}; width: {{SIZE}}{{UNIT}}; height: var(--rf-logo-height, auto);' ),
+			]
+		);
+
+		$this->add_responsive_control(
+			'rf_scrolled_height',
+			[
+				'label' => esc_html__( 'Height', 'refraction' ),
+				'type' => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'vh', 'custom' ],
+				'range' => [ 'px' => [ 'min' => 10, 'max' => 400 ] ],
+				'selectors' => $scrolled( '--rf-logo-height: {{SIZE}}{{UNIT}}; height: {{SIZE}}{{UNIT}}; width: var(--rf-logo-width, auto); object-fit: contain;' ),
+			]
+		);
+
+		$this->add_control(
+			'rf_scrolled_speed',
+			[
+				'label' => esc_html__( 'Animation Speed (ms)', 'refraction' ),
+				'type' => Controls_Manager::NUMBER,
+				'min' => 50,
+				'max' => 3000,
+				'step' => 50,
+				'placeholder' => '300',
+				'selectors' => [ '{{WRAPPER}}' => '--rf-logo-speed: {{VALUE}}ms;' ],
+			]
+		);
+
+		$this->end_controls_tab();
+		$this->end_controls_tabs();
+
 		$this->add_control(
 			'radius',
 			[
 				'label' => esc_html__( 'Border Radius', 'refraction' ),
+				'separator' => 'before',
 				'type' => Controls_Manager::DIMENSIONS,
 				'size_units' => [ 'px', '%', 'custom' ],
 				'selectors' => [

@@ -102,6 +102,8 @@ class Module extends BaseModule {
 
 		add_action( 'refraction/elements/categories_registered', [ $this, 'register_widget_category' ] );
 		add_action( 'refraction/frontend/after_register_styles', [ $this, 'register_widget_styles' ] );
+		add_action( 'refraction/frontend/after_register_scripts', [ $this, 'register_header_scripts' ] );
+		add_action( 'refraction/preview/enqueue_scripts', [ $this, 'enqueue_header_preview' ] );
 
 		add_action( 'refraction/documents/register', [ $this, 'register_documents' ] );
 		add_action( 'refraction/controls/register', [ $this, 'register_controls' ] );
@@ -146,6 +148,25 @@ class Module extends BaseModule {
 			[ 'refraction-frontend' ],
 			REFRACTION_VERSION
 		);
+		wp_register_style( 'refraction-header-scroll', REFRACTION_ASSETS_URL . 'css/modules/theme-builder/header' . $suffix . '.css', [], REFRACTION_VERSION );
+	}
+
+	/** A header that stays on the screen (Header Settings > Position), and the same in the editor. */
+	public function register_header_scripts(): void {
+		$suffix = Utils::is_script_debug() ? '' : '.min';
+
+		wp_register_script( 'refraction-header-scroll', REFRACTION_ASSETS_URL . 'js/header-scroll-frontend' . $suffix . '.js', [ 'refraction-anime' ], REFRACTION_VERSION, true );
+		wp_register_script( 'refraction-header-scroll-editor', REFRACTION_ASSETS_URL . 'js/header-scroll-editor' . $suffix . '.js', [ 'refraction-anime' ], REFRACTION_VERSION, true );
+	}
+
+	/** Every preview: Site Logo has a scrolled size on any page. */
+	public function enqueue_header_preview(): void {
+		wp_enqueue_style( 'refraction-header-scroll' );
+		wp_enqueue_script( 'refraction-header-scroll-editor' );
+		wp_localize_script( 'refraction-header-scroll-editor', 'refractionHeaderText', [
+			'trying' => esc_html__( 'Trying the header', 'refraction' ),
+			'stop' => esc_html__( 'Stop', 'refraction' ),
+		] );
 	}
 
 	public function register_documents( Documents_Manager $documents_manager ): void {

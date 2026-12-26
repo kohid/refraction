@@ -364,7 +364,7 @@ function drawControls( view, settings ) {
 		node.classList.toggle( 'rf-er-changed', isActive( settings, base ) && ( isChanged( settings, control ) || ( responsive && changedIn( settings, [ base ] ).length > 0 ) ) );
 
 		if ( responsive && ! model.get( 'popover' )?.start ) {
-			drawDots( node, settings, base );
+			drawDots( node, settings, base, view.getOption( 'editedElementView' ).getContainer() );
 		}
 	} );
 
@@ -389,14 +389,40 @@ function drawValues( view ) {
 	} );
 }
 
-// Site Settings' panel page, when it is the one shown.
-function siteSettingsView() {
+// The panel page of Site Settings, or of a page's, header's or popup's own settings, when it is the one shown.
+function settingsView() {
 	try {
 		const panel = refraction.getPanelView();
+		const page = panel.getCurrentPageView();
 
-		return 'kit_settings' === panel.getCurrentPageName() ? panel.getCurrentPageView().content.currentView || null : null;
+		return {
+			kit_settings: page.content?.currentView,
+			page_settings: page,
+		}[ panel.getCurrentPageName() ] || null;
 	} catch ( e ) {
 		return null;
+	}
+}
+
+// The screen size of every per-screen setting there: it can be told apart and switched as on an element.
+function drawSettingsDots( view ) {
+	view.children?.each( ( child ) => {
+		const settings = child.container?.settings;
+		const model = child.model;
+
+		if ( settings && model.get( 'responsive' ) && ! model.get( 'popover' )?.start && ! SKIP.includes( model.get( 'type' ) ) ) {
+			drawDots( child.el, settings, settings.controls[ baseName( model.attributes ) ] || model.attributes, child.container );
+		}
+	} );
+}
+
+// Redraws when a setting changes.
+function bind( settings ) {
+	if ( settings && boundSettings !== settings ) {
+		boundSettings?.off( 'change', schedule );
+		boundSettings = settings;
+		settings.on( 'change', schedule );
+		closeSizes();
 	}
 }
 
@@ -478,7 +504,7 @@ function drawFxHead( view, idle ) {
 	}
 }
 
-function drawDots( node, settings, base ) {
+function drawDots( node, settings, base, container ) {
 	const title = node.querySelector( '.refraction-control-title' );
 
 	if ( ! title ) {
@@ -494,7 +520,7 @@ function drawDots( node, settings, base ) {
 		button = el( 'button', { type: 'button', class: 'rf-er-dots', onclick: ( e ) => {
 			e.preventDefault();
 			e.stopPropagation();
-			openSizes( button, base.name );
+			openSizes( button, base.name, container );
 		} } );
 		title.after( button );
 	}
@@ -524,13 +550,7 @@ function outside( e ) {
 	}
 }
 
-function openSizes( anchor, base ) {
-	const view = editorView();
-
-	if ( ! view ) {
-		return;
-	}
-
+function openSizes( anchor, base, container ) {
 	const wasOpenFor = popover?.dataset.base;
 
 	closeSizes();
@@ -539,8 +559,7 @@ function openSizes( anchor, base ) {
 		return;
 	}
 
-	const settings = view.model.get( 'settings' );
-	const container = view.getOption( 'editedElementView' ).getContainer();
+	const settings = container.settings;
 	const control = settings.controls[ base ];
 	const list = devices();
 	const label = String( control.label || '' ).replace( /<[^>]*>/g, '' );
@@ -579,7 +598,7 @@ function openSizes( anchor, base ) {
 				const fallback = plain( settings.controls[ name ]?.default );
 				$e.run( 'document/elements/settings', { container, settings: { [ name ]: undefined === fallback || null === fallback ? '' : fallback } } );
 				closeSizes();
-				openSizes( anchor, base );
+				openSizes( anchor, base, container );
 			},
 		}, el( 'i', { class: 'rficon-undo', 'aria-hidden': 'true' } ) ) : null;
 
@@ -624,10 +643,17 @@ function draw() {
 
 	document.body.classList.toggle( 'rf-er-editing', !! view );
 
-	const shown = view || siteSettingsView();
+	const page = view ? null : settingsView();
+	const shown = view || page;
 
 	if ( shown?.isRendered && ! shown.isDestroyed ) {
 		drawValues( shown );
+	}
+
+	if ( page?.isRendered && ! page.isDestroyed ) {
+		bind( page.children.find( ( child ) => child.container )?.container.settings );
+		drawSettingsDots( page );
+		observer?.takeRecords();
 	}
 
 	if ( ! view || ! view.isRendered || view.isDestroyed ) {
@@ -636,12 +662,7 @@ function draw() {
 
 	const settings = view.model.get( 'settings' );
 
-	if ( boundSettings !== settings ) {
-		boundSettings?.off( 'change', schedule );
-		boundSettings = settings;
-		settings.on( 'change', schedule );
-		closeSizes();
-	}
+	bind( settings );
 
 	document.body.dataset.rfErTab = view.activeTab || '';
 	drawFinder( view );

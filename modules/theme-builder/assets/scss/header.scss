@@ -1,0 +1,158 @@
+// Header Settings > Position, On Scroll and Header Style. The script (assets/js/header/scroll.js) adds `rf-scrolled` to
+// the header (in the editor: to the body); the look itself is written by the settings.
+
+.refraction-location-header {
+	// Under WordPress' admin bar; the script keeps the number right on a phone, where that bar scrolls away.
+	--rf-header-bar: 0px;
+	position: var(--rf-header-position, static);
+	inset-block-start: calc(var(--rf-header-offset, 0px) + var(--rf-header-bar));
+	inset-inline: 0;
+	z-index: var(--rf-header-z, 99);
+}
+
+.admin-bar .refraction-location-header {
+	--rf-header-bar: 32px;
+
+	@media (max-width: 782px) {
+		--rf-header-bar: 46px;
+	}
+}
+
+// Room a smaller sticky header leaves free, and one that is away, do not catch clicks.
+.rf-header-live {
+	pointer-events: none;
+
+	&:not(.rf-header-away) > .refraction {
+		pointer-events: auto;
+	}
+}
+
+// A header laid over a page that is being edited must not cover the handles of its first container.
+.refraction-editor-active .refraction-location-header.rf-header-live > .refraction {
+	pointer-events: none;
+}
+
+.refraction-location-header > .refraction,
+.refraction[data-refraction-type="header"] {
+	transition: var(--rf-header-speed, 300ms) ease;
+	transition-property: background-color, border, border-radius, box-shadow, padding, margin;
+
+	> .e-con,
+	> .refraction-section-wrap > .e-con {
+		transition: background var(--background-transition, 0.3s), border var(--border-transition, 0.3s), box-shadow var(--border-transition, 0.3s), transform var(--e-con-transform-transition-duration, 0.4s), padding var(--rf-header-speed, 300ms) ease, min-height var(--rf-header-speed, 300ms) ease;
+	}
+}
+
+.rf-header-live .refraction-theme-logo img {
+	transition: opacity 0.2s; // The script animates its size.
+}
+
+.rf-header-measuring :is(.refraction, .e-con, img) {
+	transition: none !important;
+}
+
+// In the editor the place to add a container is inside the header: it goes under it, off its background.
+.refraction-edit-area[data-refraction-type="header"]:not(.rf-header-tried) {
+	position: relative;
+	min-height: 0;
+
+	> .refraction-add-section:not(.refraction-add-section-inline) {
+		position: absolute;
+		inset-block-start: 100%;
+		inset-inline: 0;
+	}
+}
+
+// ---- Try It Here, in the editor.
+.rf-header-tried.rf-header-tried.rf-header-tried {
+	position: var(--rf-header-position, static);
+	inset-block-start: var(--rf-header-offset, 0px);
+	inset-inline: 0;
+	z-index: var(--rf-header-z, 99);
+	min-height: 0;
+	pointer-events: auto;
+
+	.refraction-add-section,
+	.refraction-editor-element-settings {
+		display: none;
+	}
+}
+
+.rf-header-sample {
+	&__first {
+		height: 70vh;
+		background: linear-gradient(160deg, #5b7285, #93a5ab 55%, #c9c2ae);
+	}
+
+	&__text {
+		display: grid;
+		gap: 16px;
+		max-width: 760px;
+		margin-inline: auto;
+		padding: 56px 24px;
+
+		i {
+			height: 14px;
+			border-radius: 4px;
+			background: #d5dade;
+
+			&:first-child {
+				width: 45%;
+				height: 28px;
+				background: #b7c0c7;
+			}
+
+			&:last-child {
+				width: 70%;
+			}
+		}
+	}
+}
+
+.rf-header-trial {
+	position: fixed;
+	inset-block-end: 20px;
+	inset-inline-start: 50%;
+	z-index: 99999;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 6px 6px 6px 16px;
+	border-radius: 999px;
+	background: #14161c;
+	color: #fff;
+	font: 500 13px/1.3 system-ui, sans-serif;
+	white-space: nowrap;
+	transform: translateX(-50%);
+
+	button {
+		margin: 0;
+		padding: 8px 16px;
+		border: 0;
+		border-radius: 999px;
+		background: #fff;
+		color: #14161c;
+		font: inherit;
+		cursor: pointer;
+
+		&:is(:hover, :focus) {
+			background: #dfe3ea;
+			color: #14161c;
+		}
+	}
+}
+
+[dir="rtl"] .rf-header-trial {
+	transform: translateX(50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.refraction-location-header > .refraction,
+	.refraction[data-refraction-type="header"] {
+		&,
+		> .e-con,
+		> .refraction-section-wrap > .e-con {
+			transition: none;
+		}
+	}
+}

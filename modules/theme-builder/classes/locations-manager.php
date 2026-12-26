@@ -1,6 +1,7 @@
 <?php
 namespace Refraction\Modules\ThemeBuilder\Classes;
 
+use Refraction\Modules\ThemeBuilder\Documents\Header;
 use Refraction\Modules\ThemeBuilder\Documents\Theme_Document;
 use Refraction\Plugin;
 use Refraction\TemplateLibrary\Source_Local;
@@ -225,14 +226,29 @@ class Locations_Manager {
 		 */
 		$classes = (string) apply_filters( 'refraction/theme_builder/location_classes', '', $location, $id );
 
+		$behaviour = self::HEADER === $location ? $this->get_header_behaviour( $id ) : [];
+
+		if ( $behaviour ) {
+			wp_enqueue_script( 'refraction-header-scroll' );
+		}
+
 		return sprintf(
-			'<%1$s class="refraction-location-%2$s%5$s" data-refraction-location="%2$s" data-refraction-template-id="%3$d">%4$s</%1$s>',
+			'<%1$s class="refraction-location-%2$s%5$s" data-refraction-location="%2$s" data-refraction-template-id="%3$d"%6$s>%4$s</%1$s>',
 			tag_escape( $tag ),
 			esc_attr( $location ),
 			$id,
 			$content,
-			'' !== $classes ? ' ' . esc_attr( $classes ) : '' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Builder output is escaped by the elements.
+			'' !== $classes ? ' ' . esc_attr( $classes ) : '', // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Builder output is escaped by the elements.
+			$behaviour ? ' data-rf-header="' . esc_attr( wp_json_encode( $behaviour ) ) . '"' : ''
 		);
+	}
+
+	/** What a header that stays on the screen does while the page scrolls; empty for one that scrolls away. */
+	private function get_header_behaviour( int $id ): array {
+		$document = Plugin::$instance->documents->get( $id );
+		$saved = $document instanceof Header ? $document->get_saved_settings() : [];
+
+		return Header_Scroll::is_pinned( $saved ) ? Header_Scroll::config( $saved ) : [];
 	}
 
 	/** Print the location once per request. Returns whether a Refraction template was printed. */

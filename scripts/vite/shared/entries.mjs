@@ -72,6 +72,8 @@ export const BASE_ENTRIES = {
 	'floating-elements-modal': 'assets/dev/js/admin/floating-elements/new-floating-elements.js',
 	'assets-manager': 'modules/assets-manager/assets/js/assets-manager.js',
 	'theme-builder-editor': 'modules/theme-builder/assets/js/index.js',
+	'header-scroll-frontend': 'modules/theme-builder/assets/js/header/frontend.js',
+	'header-scroll-editor': 'modules/theme-builder/assets/js/header/editor.js',
 	'theme-builder-admin': 'modules/theme-builder/assets/js/admin.js',
 	'woocommerce-frontend': 'modules/woocommerce/assets/js/woocommerce-frontend.js',
 	'loop-builder-editor': 'modules/loop-builder/assets/js/editor.js',

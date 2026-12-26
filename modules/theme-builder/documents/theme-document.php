@@ -54,6 +54,8 @@ abstract class Theme_Document extends Library_Document {
 	protected function register_controls() {
 		parent::register_controls();
 
+		$this->register_layout_controls();
+
 		$this->start_controls_section(
 			'refraction_display_conditions_section',
 			[
@@ -97,6 +99,9 @@ abstract class Theme_Document extends Library_Document {
 
 		$this->end_controls_section();
 	}
+
+	/** Settings of one kind of template, shown before its Display Conditions. */
+	protected function register_layout_controls() {}
 
 	/**
 	 * The editor page renders every widget once on the server so the preview starts filled in: do it against the

@@ -403,6 +403,11 @@ body.rf-er .dialog-widget {
 		}
 	}
 
+	// Room for four digits next to the arrows.
+	input[type="number"].refraction-control-unit-2 {
+		width: 72px;
+	}
+
 	.rf-er-dots {
 		margin: 0 0 0 -4px;
 		padding: 4px;
