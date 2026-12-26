@@ -267,6 +267,10 @@ body.rf-admin #wpbody-content input[type="url"],
 body.rf-admin #wpbody-content input[type="number"],
 body.rf-admin #wpbody-content input[type="password"],
 body.rf-admin #wpbody-content input[type="date"],
+body.rf-admin #wpbody-content input[type="time"],
+body.rf-admin #wpbody-content input[type="month"],
+body.rf-admin #wpbody-content input[type="week"],
+body.rf-admin #wpbody-content input[type="tel"],
 body.rf-admin #wpbody-content input[type="datetime-local"],
 body.rf-admin #wpbody-content select,
 body.rf-admin #wpbody-content textarea {
@@ -281,6 +285,46 @@ body.rf-admin #wpbody-content textarea {
 
 body.rf-admin #wpbody-content textarea {
 	padding: 8px 10px;
+}
+
+/* WordPress draws a dropdown's arrow as a dark picture; this one has the color of the words, in every theme. */
+body.rf-admin #wpbody-content select:not([multiple]):not([size]) {
+	padding-inline-end: 32px;
+	background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+	background-position: right 17px center, right 12px center;
+	background-size: 5px 5px;
+	background-repeat: no-repeat;
+}
+
+body.rf-admin.rtl #wpbody-content select:not([multiple]):not([size]) {
+	background-position: left 12px center, left 17px center;
+}
+
+/* The WordPress edit screen: the name, and the foot of the Publish box. */
+body.rf-admin #wpbody-content #titlediv #title {
+	height: 46px;
+	padding: 0 14px;
+	background-color: var(--rfa-card);
+	color: var(--rfa-ink);
+	font-size: 20px;
+	line-height: 1.3;
+}
+
+body.rf-admin #wpbody-content #titlediv #title-prompt-text {
+	padding: 11px 15px;
+	color: var(--rfa-muted);
+	font-size: 20px;
+	line-height: 24px;
+}
+
+body.rf-admin #wpbody-content #major-publishing-actions {
+	border-top-color: var(--rfa-line);
+	border-radius: 0 0 var(--rfa-radius) var(--rfa-radius);
+	background: var(--rfa-sunken);
+}
+
+body.rf-admin #wpbody-content #major-publishing-actions a.submitdelete {
+	color: var(--rfa-fail);
 }
 
 body.rf-admin #wpbody-content input:focus,

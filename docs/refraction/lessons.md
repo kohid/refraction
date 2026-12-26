@@ -782,3 +782,13 @@ Things that went wrong once and how to get them right the first time. Read this 
 - The owner wants the brand lettering simple and round. A dashed line with round ends that starts exactly at the end of its dash shows a dot: start a little past it.
 - For a matter of taste (a font, a logo look), show the owner three clearly different samples on light and dark before building: two rounds of lettering were built before the samples settled it.
 - `check-just-refraction.mjs` runs once per site: it leaves a menu "Main" and a Merriweather body font behind, so a second run fails on "wp menu create" or the font lines. Give it a fresh site (`PORT=N bash scripts/setup-menu-test-site.sh DIR`).
+
+## Fields, pictures and a form's edges (0.207.3, Pro 0.6.0)
+
+- A list of `input[type="..."]` in an admin stylesheet forgets types: `time` was left white on dark looks. When a field type is new to a screen, look at that screen in a dark look. `background:` on a `select` also removes WordPress's arrow: use `background-color`.
+- WordPress styles `#titlediv #title` and `#major-publishing-actions` by id: they need rules with ids too.
+- `.refraction img { height: auto }` wins over one class: a picture with a height of its own in a widget needs a firmer selector, or its height setting does nothing.
+- A document's own container (`get_container_attributes()`) that carries a widget's class also gets that class's outer margin: it was the empty space above a form in Edit Mode.
+- `!important` in a widget's stylesheet blocks the Style tab. Repeat the class instead (`.x.x.x.x`): above `.kit button:hover`, below `{{WRAPPER}} .a .x.x`.
+- A state (chosen, booked) needs its own settings, and the normal ones must exclude it, or the normal color hides the state.
+- `container-type: inline-size` hides the width of what is inside. In a Row the widget is 0 wide, and in a column that wraps (every container on a phone) its height is measured at 0 wide, which leaves a tall empty space under it. Give it `contain-intrinsic-inline-size` and the widget `min-width: 0`. Check a new widget in a Row beside another widget, and compare the widget's height with its content's on a phone.

@@ -245,4 +245,8 @@ Only in Refraction Pro. The Event Calendar shows events that have a date; this i
 - **Space and time** (`rfb-field-space`): the same calendar as a field of a form, for example the first step of Steps.
 - **Payments**: Refraction > Add-ons > Online payments takes the site owner's Whop key. Booking Calendar > After Choosing >
   Payment; a form's settings > Payment; an event's details > Take the payment online with Whop.
+- **Style of the calendar (Pro 0.6.0)**, the same for the widget and the form field: Colors And Shape, Space Cards (normal,
+  hover, the chosen one), Picture, Name And Price, Calendar (box, titles, weekday names, arrows), Days (chosen, today, not
+  available), Times (chosen, booked, box, legend), Length And People (5 looks, label, number, buttons, box), Price Summary.
+- **Currency of a space (Pro 0.6.0)**: a list of currencies and the position of the symbol; "Another symbol" takes any.
 - How it works inside: `docs/how-it-works.md` of refraction-pro.

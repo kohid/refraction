@@ -210,9 +210,14 @@ html[data-refraction-theme] #wpbody-content input[type="email"],
 html[data-refraction-theme] #wpbody-content input[type="number"],
 html[data-refraction-theme] #wpbody-content input[type="password"],
 html[data-refraction-theme] #wpbody-content input[type="date"],
+html[data-refraction-theme] #wpbody-content input[type="datetime-local"],
+html[data-refraction-theme] #wpbody-content input[type="time"],
+html[data-refraction-theme] #wpbody-content input[type="month"],
+html[data-refraction-theme] #wpbody-content input[type="week"],
+html[data-refraction-theme] #wpbody-content input[type="tel"],
 html[data-refraction-theme] #wpbody-content select,
 html[data-refraction-theme] #wpbody-content textarea {
-	background: var(--rf-bg);
+	background-color: var(--rf-bg);
 	color: var(--rf-text);
 	border: 1px solid var(--rf-field-line);
 	border-radius: var(--rf-radius-xs);
@@ -225,6 +230,12 @@ html[data-refraction-theme] #wpbody-content input[type="url"]:focus,
 html[data-refraction-theme] #wpbody-content input[type="email"]:focus,
 html[data-refraction-theme] #wpbody-content input[type="number"]:focus,
 html[data-refraction-theme] #wpbody-content input[type="password"]:focus,
+html[data-refraction-theme] #wpbody-content input[type="date"]:focus,
+html[data-refraction-theme] #wpbody-content input[type="datetime-local"]:focus,
+html[data-refraction-theme] #wpbody-content input[type="time"]:focus,
+html[data-refraction-theme] #wpbody-content input[type="month"]:focus,
+html[data-refraction-theme] #wpbody-content input[type="week"]:focus,
+html[data-refraction-theme] #wpbody-content input[type="tel"]:focus,
 html[data-refraction-theme] #wpbody-content select:focus,
 html[data-refraction-theme] #wpbody-content textarea:focus {
 	border-color: var(--rf-accent);
