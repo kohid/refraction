@@ -95,14 +95,21 @@ async function main() {
 		// ------------------------------------------------------------ one Events area
 		await a.goto( `${ BASE }/wp-admin/edit.php?post_type=refraction_event`, { waitUntil: 'load' } );
 		let t = await tabs();
-		check( 'events area', 'the Events list has the Events, Bookings, Categories and Event types tabs, Events active', '*Events,Bookings,Categories,Event types' === t.join(), t.join() );
+		// Refraction Pro 0.8.0: Overview, Spaces, Events, Bookings; Categories and Event types are the row under Events.
+		const pro = t.includes( 'Overview' );
+		check( 'events area', 'the Events list has the Events, Bookings, Categories and Event types tabs, Events active', ( pro ? 'Overview,Spaces,*Events,Bookings' : '*Events,Bookings,Categories,Event types' ) === t.join(), t.join() );
 		const views = await a.evaluate( () => document.querySelector( '.subsubsub' )?.textContent || '' );
 		check( 'events area', 'the old links and the New event button are gone from the filter row', ! /Event types and their forms|Categories and colors|New event/.test( views ), views );
 		await shot( 'events-list.png' );
 		for ( const [ url, want ] of [ [ '/wp-admin/edit.php?post_type=refraction_booking', '*Bookings' ], [ '/wp-admin/edit-tags.php?taxonomy=refraction_event_cat&post_type=refraction_event', '*Categories' ], [ '/wp-admin/admin.php?page=refraction-event-types', '*Event types' ] ] ) {
 			await a.goto( BASE + url, { waitUntil: 'load' } );
 			t = await tabs();
-			check( 'events area', `${ want.slice( 1 ) }: the same tabs, this one active`, 4 === t.length && t.includes( want ), t.join() );
+			check( 'events area', `${ want.slice( 1 ) }: the same tabs, this one active`, 4 === t.length && t.includes( pro && '*Bookings' !== want ? '*Events' : want ), t.join() );
+
+			if ( pro && '*Bookings' !== want ) {
+				const more = await a.locator( '.rf-section-more' ).innerText().catch( () => '' );
+				check( 'events area', `${ want.slice( 1 ) }: in the row under Events`, more.includes( want.slice( 1 ) ), more );
+			}
 		}
 
 		// ------------------------------------------------------------ Event types: empty, then the wizard
@@ -204,7 +211,8 @@ async function main() {
 		await login( e, 'editor' );
 		await e.goto( `${ BASE }/wp-admin/edit.php?post_type=refraction_event`, { waitUntil: 'load' } );
 		const et = await e.evaluate( () => [ ...document.querySelectorAll( '.rf-section-tabs .nav-tab' ) ].map( ( x ) => x.textContent.trim() ) );
-		check( 'roles', 'an editor gets Events, Bookings and Categories, not Event types', 'Events,Bookings,Categories' === et.join(), et.join() );
+		check( 'roles', 'an editor gets Events, Bookings and Categories, not Event types', ( pro ? 'Overview,Spaces,Events,Bookings' : 'Events,Bookings,Categories' ) === et.join(), et.join() );
+		check( 'roles', 'and no link to Event types on the page', 0 === await e.locator( '.wrap a[href*="refraction-event-types"], .rf-section-more a[href*="refraction-event-types"]' ).count() );
 		await ectx.close();
 
 		// Narrow: the tabs wrap, nothing scrolls sideways.

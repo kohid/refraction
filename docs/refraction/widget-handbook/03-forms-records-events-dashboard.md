@@ -271,7 +271,7 @@ I read the docs you listed, the readme changelog, the base classes and each modu
 | slug | title | what it does | notable settings |
 |---|---|---|---|
 | `refraction-chart` | Chart | bars, horizontal bars, line, area, pie, donut | data typed in, pasted CSV, or this site (posts, comments, users, form submissions per month); Dynamic Tags on values; accessible table inside the figure; tooltip; "Draw in when shown" off by default |
-| `refraction-data-table` | Data Table | sortable, searchable, paged table | column types text, number, badge, progress, date, link; rows typed, pasted, cell by cell, or latest posts; phones scroll or become cards |
+| `refraction-data-table` | Data Table | sortable, searchable, paged table | column types text, number, badge, progress, date, link; rows typed, pasted, cell by cell, or latest posts; Refraction Pro 0.8.0: also bookings, spaces, events and form entries (`Live_Table`, own column lists, who may see them); phones scroll or become cards |
 | `refraction-stat-card` | Stat Card | icon, label, count-up value, change badge, sparkline | six colors, three layouts, Down Is Good; the count-up is off by default |
 
 Only in Refraction Pro (0.4.0), described in `docs/refraction/dashboard-widgets.md`: `refraction-dash-goal`, `-breakdown`, `-heatmap`, `-board`, `-schedule`, `-feed`, `-actions`, `-welcome`, `-checklist`.

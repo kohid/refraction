@@ -811,3 +811,12 @@ Things that went wrong once and how to get them right the first time. Read this 
 - An element made with `document.createElement( 'form' )` may stand inside another form, but its `submit` goes up to the outer one: stop it.
 - Styling settings write selectors with `{{WRAPPER}}`, which beat a state class of the module (`.is-paying > *`): a state that hides needs `!important`.
 - A check that looks at a message the server sends back must wait for it; one that waits for an error can miss it when a script replaces it with a better one.
+
+## Site pages and live tables (Refraction Pro 0.8.0)
+
+- Never call `is_login()` inside a `login_url` filter: it asks for the login address itself and the request never ends (the PHP server grew to 5 GB). Test `is_admin()` and `did_action( 'wp' )`, which never runs on wp-login.php.
+- A menu item with `is_visible()` false has no page: its address answers "not allowed", because `build_visible_submenu()` takes it off the list WordPress allows pages from. Register it once more with `add_submenu_page( '', ... )` after priority 9999, and set `$title` on `load-{hook}`.
+- `false === get_option( 'x' )` is not "never chosen" when `register_setting()` gives a default. Ask `get_option( 'x', null )`.
+- A widget that starts with sample figures ("6 visits today") must be emptied when a page is made for somebody: samples pass for real there.
+- Twenty Twenty-One paints every button with `button:not(:hover):not(:active):not(...)` (0,3,1). A reset needs `html .rf-x.rf-x button.y` (0,3,2): more than the theme, less than the Style settings. Look at widgets with buttons on that theme too.
+- Checks must not seed something for "today at 10:00": before ten it lies in the future and is not counted. Checks that count what is on the site need a fresh copy of it.

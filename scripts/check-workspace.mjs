@@ -133,7 +133,9 @@ try {
 		if ( got.font.length > 1 ) { bad.push( `${ got.font.length } typefaces: ${ got.font.join( ' + ' ).slice( 0, 160 ) }` ); }
 		if ( got.covered ) { bad.push( `${ got.covered } switches lie over their text` ); }
 		if ( got.groups < 4 ) { bad.push( `${ got.groups } groups` ); }
-		if ( 1 !== got.current.length || current !== got.current[ 0 ] ) { bad.push( `current is "${ got.current }"` ); }
+		// Refraction Pro 0.8.0 has one entry for the four event screens.
+		const lit = [ current, ...( /^Event/.test( current ) ? [ 'Events and bookings' ] : [] ) ];
+		if ( 1 !== got.current.length || ! lit.includes( got.current[ 0 ] ) ) { bad.push( `current is "${ got.current }"` ); }
 		if ( ! got.folded ) { bad.push( 'WordPress menu not folded' ); }
 		if ( got.old ) { bad.push( 'old top bar' ); }
 		if ( got.overflow > 0 ) { bad.push( `${ got.overflow }px too wide` ); }
