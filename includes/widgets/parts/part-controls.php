@@ -27,15 +27,20 @@ class Part_Controls {
 	public static function source( string $widget ): array {
 		static $cache = [];
 
-		if ( ! isset( $cache[ $widget ] ) ) {
+		// Kept per mode (0.215.0): the CSS writer asks for one copy of a setting per screen size, everything else for one
+		// setting in all. A list kept from the first kind had no phone or tablet copies, and a part's settings for them
+		// never reached the site's CSS.
+		$key = Plugin::$instance->breakpoints->get_responsive_control_duplication_mode() . ':' . $widget;
+
+		if ( ! isset( $cache[ $key ] ) ) {
 			$type = Plugin::$instance->widgets_manager->get_widget_types( $widget );
 			$stack = $type ? $type->get_stack( false ) : [];
 			// On the site (Performance::should_optimize_controls()) the controls that write CSS are kept apart, in
 			// `style_controls`: both lists together are the widget's settings.
-			$cache[ $widget ] = array_merge( (array) ( $stack['controls'] ?? [] ), (array) ( $stack['style_controls'] ?? [] ) );
+			$cache[ $key ] = array_merge( (array) ( $stack['controls'] ?? [] ), (array) ( $stack['style_controls'] ?? [] ) );
 		}
 
-		return $cache[ $widget ];
+		return $cache[ $key ];
 	}
 
 	public static function name( string $prefix, string $id ): string {

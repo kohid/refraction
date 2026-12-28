@@ -355,15 +355,17 @@
 	pointer-events: none;
 }
 
+// Dots and Arrows are printed when on for any screen size, and shown where they are on (--rf-ds-dots-on and -show,
+// --rf-ds-arrows-show, written by the settings per screen size).
 // Dots under the device: in the flow, so the section makes room for them; the cards' canvas stops above them.
 .rf-ds--dots {
-	--rf-ds-room: calc(var(--rf-ds-dots-gap, 18px) + var(--rf-ds-dot-size, 8px));
+	--rf-ds-room: calc(var(--rf-ds-dots-on, 0) * (var(--rf-ds-dots-gap, 18px) + var(--rf-ds-dot-size, 8px)));
 }
 
 .rf-ds__dots {
 	position: relative;
 	z-index: 3;
-	display: flex;
+	display: var(--rf-ds-dots-show, none);
 	justify-content: center;
 	gap: calc(var(--rf-ds-dot-size, 8px) * 1.1);
 	height: var(--rf-ds-dot-size, 8px);
@@ -407,6 +409,7 @@
 }
 
 .rf-ds__arrows {
+	display: var(--rf-ds-arrows-show, none);
 	position: relative;
 	z-index: 3;
 	pointer-events: none;
@@ -574,11 +577,7 @@
 	}
 }
 
-// Style > Device > Device Floats Gently.
-.rf-ds-float-yes .rf-ds__device {
-	animation: rf-ds-bob 7s ease-in-out infinite;
-}
-
+// Style > Device > Device Floats Gently (the setting writes the animation, per screen size).
 @keyframes rf-ds-bob {
 	0%, 100% {
 		translate: 0 0;
@@ -597,8 +596,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.rf-ds-float-yes .rf-ds__device {
-		animation: none;
+	.rf-ds .rf-ds__device {
+		animation: none !important;
 	}
 
 	.rf-ds__shot {

@@ -197,6 +197,7 @@ Facts that apply to all widgets:
   - **Floating:**
     - Motion: Up and down, Side to side, Figure of eight, Small circles, Each its own way.
     - Distance, Rock (deg), Time For One Float, Out Of Step, Each At Its Own Speed (0.82x to 1.18x), Stop Floating Under The Mouse.
+    - All of them per screen size since 0.215.0 (`Per_Device`; the handler's `deviceSettings()` reads the size shown and restarts when it changes).
 - **Style tab:** Hover: Lift, Grow, Turn, Comes To The Front, The Others Fade To, Speed (CSS only, under `@media (hover: hover)`, registered `@property` values).
 - **Children:**
   - Nested containers, 3 to start ("Floating #n"). Each is placed by its own Advanced > Position (Absolute, offsets in % of the canvas).
@@ -224,15 +225,16 @@ Facts that apply to all widgets:
   - **Device:** Device (Laptop, Tablet or Phone) then the model: Laptop (notch, camera, classic), Tablet (upright, slim, mini, sideways, slim sideways), Phone (every Phone Showcase phone). Frame Color, Status Bar and Time Shown.
   - **Slides (0.188.0, up to 20):** per slide Title, Screen picture and Screen Background (a hidden single `screen` stays for old pages).
   - **Screen:** Screenshot (fill from the top, full width scrolling, whole), Image Resolution, Position, Attachment, Repeat, Display Size, Screen Background.
-  - **Slideshow:** Screen Change (slide in, fade, zoom, at once), Play By Itself (default on, 4 s), Time Per Slide, Tap The Screen, Dots, Arrows.
+  - **Slideshow:** Screen Change (slide in, fade, zoom, at once), Play By Itself (default on, 4 s), Time Per Slide, Tap The Screen, Dots, Arrows; all per screen size since 0.215.0. Dots and Arrows are printed when on for any size and shown by `--rf-ds-dots-show`, `--rf-ds-dots-on` (their room) and `--rf-ds-arrows-show`; the rest the handler reads.
   - **Floating Cards:** Items, plus Shown On Slide (0 means every slide) per card.
   - **Layout:** Main Container Height, Device Up Or Down, Device On The (Left, Center or Right, r), Device Width (r; defaults by device: phone 300, tablet 420, sideways 600, laptop 680 px), Floating Cards (placed freely or one under another), and the stack gap, width and align.
   - **Floating:** as Floating Container.
   - **Card Motion (0.189.0):**
     - Movement: Circle around the device, Orbit with depth, Follow the mouse, Wave, Breathe, Fly out from the device.
-    - Ring: Places On The Ring, Ring Size (125%), Shape, Ring Height, Size At The Back, Time For One Turn, Direction, Stop While Pointed At.
+    - Ring: Places On The Ring, Ring Size (125%), Shape, Ring Height, Size At The Front (0.215.0) and Size At The Back (each 10 to 200%), Time For One Turn, Direction, Stop While Pointed At.
     - Others: Distance, Rise, Grow, Time For One Wave, Time To Fly Out.
-- **Style tab:** Device (Glow Behind The Device, Glow Size, Box shadow, Tilt, Device Floats Gently); Dots And Arrows; Hover (as Floating Container).
+    - Every one per screen size since 0.215.0: a smaller ring, or no movement, on phones only.
+- **Style tab:** Device (Glow Behind The Device, Glow Size, Box shadow, Tilt, Device Floats Gently, per screen size since 0.215.0); Dots And Arrows; Hover (as Floating Container).
 - **Children:** nested containers, 3 empty ones to start, "Floating Card #n". The device sits beside `.rf-fc`, never inside the children placeholder.
 - **Drawing:**
   - `content_template()` draws the same markup from `template_data()`.
@@ -243,7 +245,7 @@ Facts that apply to all widgets:
   - Editor: Play By Itself plays in the preview; opening a slide row or selecting a card shows its slide and holds it while that row is open or the card is chosen (0.192.2). Play waits only for keyboard focus, not for a clicked dot or arrow.
   - Editor scripts `device-showcase.js` and `floating-container.js`.
 - **Phone/tablet:** the device fits, cards stack under it (the phone default), and the widget box holds them.
-- **Check:** `scripts/check-device-showcase.mjs --shots` covers each device on the site, the phone view, Edit Mode (3 empty cards, every device, model, color and side setting, card drag writing a % offset, mobile view), and the whole Card Motion part (ring spacing, travel, hover stop, orbit depth via `elementFromPoint`, mouse follow, wave, breathe, fly out, phones, reduced motion). The `dynamic` preset of `check-edit-and-site.mjs` has a saved laptop Device Showcase.
+- **Check:** `scripts/check-per-device-settings.mjs` covers what is set per screen size, on the site and in Edit Mode. `scripts/check-device-showcase.mjs --shots` covers each device on the site, the phone view, Edit Mode (3 empty cards, every device, model, color and side setting, card drag writing a % offset, mobile view), and the whole Card Motion part (ring spacing, travel, hover stop, orbit depth via `elementFromPoint`, mouse follow, wave, breathe, fly out, phones, reduced motion). The `dynamic` preset of `check-edit-and-site.mjs` has a saved laptop Device Showcase.
 - **Pitfalls:**
   - Never size a box with `width: min(<size>, 100%)` around an aspect-ratio frame inside a Container (lesson 258).
   - Several repeaters write the same `activeItemIndex`, so look for `.refraction-control-<name> .editable` in the panel (lesson 259).
@@ -490,7 +492,7 @@ Facts that apply to all widgets:
   - **Notes:** Notes (row: Title, Pin Color, Tilt, Side, plus per-device position and width in the free layout).
   - **Layout (r):**
     - Layout: Zigzag, Grid or Free.
-    - Note Width %, Overlap, Free: Starting Step Down, Columns, Space Between Notes.
+    - Note Width %, Overlap, Free: Starting Step Down, Columns, Space Between Notes (Column and Row, linked or not, since 0.215.0; a board saved with one number gets it both ways in `migrate_settings()`).
     - Tilt % (phones 60%).
     - On Hover (lift, straighten and lift).
     - Board Padding.
@@ -511,7 +513,7 @@ Facts that apply to all widgets:
   - Reveal: an IntersectionObserver reveals `.is-pending` rows, and the line draws through a mask (`stroke-dashoffset`). It is not played for reduced motion, and Edit Mode replays it when a Reveal setting changes.
   - Editor `pin-board.js`: `toggleRole()`, dragging a note by its frame or pin, and a right-edge width handle. The place is saved per screen size in one history step. Dragging from the zigzag or grid turns that screen size to Free.
 - **Phone/tablet:** phone notes are wider (82%) with a gentler tilt (60%), and curves are still drawn.
-- **Check:** `scripts/check-pin-board.mjs` covers desktop zigzag (tilt, pins, curves, lined paper), grid, phones 430, 393 and 375, Edit Mode (5 notes, Add Note, Grid), and 0.144.0 (reveal, line shapes, board gradient, Heading and Footer, drag, resize, undo, saved places).
+- **Check:** `scripts/check-per-device-settings.mjs` covers Space Between Notes. `scripts/check-pin-board.mjs` covers desktop zigzag (tilt, pins, curves, lined paper), grid, phones 430, 393 and 375, Edit Mode (5 notes, Add Note, Grid), and 0.144.0 (reveal, line shapes, board gradient, Heading and Footer, drag, resize, undo, saved places).
 - **Pitfalls:**
   - Lines were first measured from the moving, tilted bounding box, so they ended in the air. They now use laid-out offsets (0.145.0).
   - A drag started inside a widget must `preventDefault()` its `pointerdown`, or the editor's HTML5 drag cancels it (lesson 228).

@@ -357,7 +357,9 @@ async function main() {
 			const a = ( await motion( pg ) ).cards.map( read );
 			await pg.waitForTimeout( 500 );
 			const b = ( await motion( pg ) ).cards.map( read );
-			check( 'motion', `${ name }: the cards move one after another (not together) and keep moving`, 3 === new Set( a.map( ( x ) => x.toFixed( 2 ) ) ).size && a.some( ( x, i ) => Math.abs( x - b[ i ] ) > 0.005 ), JSON.stringify( { a, b } ) );
+			// Two cards pass each other now and then, alike for a moment: a pair moves together only when alike both times.
+			const apart = [ [ 0, 1 ], [ 0, 2 ], [ 1, 2 ] ].every( ( [ i, j ] ) => Math.abs( a[ i ] - a[ j ] ) > 0.005 || Math.abs( b[ i ] - b[ j ] ) > 0.005 );
+			check( 'motion', `${ name }: the cards move one after another (not together) and keep moving`, apart && a.some( ( x, i ) => Math.abs( x - b[ i ] ) > 0.005 ), JSON.stringify( { a, b } ) );
 			await ctx.close();
 		}
 

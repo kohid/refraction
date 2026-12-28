@@ -5,7 +5,8 @@ import { animate } from 'animejs';
  *
  * - circle: round a ring about the device's centre (an oval of the device's shape, or a circle), evenly spaced or each
  *   at its own distance, upright. Cards of another slide give up their place: the others close up, smoothly.
- * - orbit: the same ring seen from a little above; cards at the back are smaller and go behind the device.
+ * - orbit: the same ring seen from a little above; cards at the back go behind the device, each end with its own size
+ *   (Size At The Front, Size At The Back).
  * - parallax: each card at its own depth moves away from the mouse (nothing on touch screens).
  * - wave / breathe: the cards rise / grow one after another.
  * - flyin: the cards come out from behind the device, one after another, the first time the section is seen.
@@ -25,7 +26,7 @@ const turnDiff = ( a, b ) => ( ( ( ( b - a ) % 1 ) + 1.5 ) % 1 ) - 0.5;
 
 export default class CardMotion {
 	/**
-	 * @param {Object} host The Device Showcase handler: root(), canvas(), items(), isOff(), getElementSettings().
+	 * @param {Object} host The Device Showcase handler: root(), canvas(), items(), isOff(), deviceSettings().
 	 */
 	constructor( host ) {
 		this.host = host;
@@ -34,11 +35,12 @@ export default class CardMotion {
 	}
 
 	options() {
-		const s = this.host.getElementSettings();
+		// For the screen size shown.
+		const s = this.host.deviceSettings( [ 'card_motion', 'motion_ring', 'motion_ring_size', 'motion_shape', 'motion_tilt', 'motion_front_size', 'motion_back_size', 'motion_turn', 'motion_direction', 'motion_pause_hover', 'motion_depth', 'motion_rise', 'motion_grow', 'motion_beat', 'motion_fly_time' ] );
 		const num = ( v, d, lo, hi ) => {
-			const n = Number( v && 'object' === typeof v ? v.size : v );
+			const n = parseFloat( v );
 
-			return Math.max( lo, Math.min( hi, Number.isFinite( n ) && '' !== v?.size && '' !== v && null !== v ? n : d ) );
+			return Math.max( lo, Math.min( hi, Number.isFinite( n ) ? n : d ) );
 		};
 
 		return {
@@ -47,7 +49,8 @@ export default class CardMotion {
 			size: num( s.motion_ring_size, 125, 40, 250 ) / 100,
 			circle: 'circle' === s.motion_shape,
 			tilt: num( s.motion_tilt, 30, 0, 100 ) / 100,
-			back: num( s.motion_back_size, 65, 30, 100 ) / 100,
+			front: num( s.motion_front_size, 100, 10, 200 ) / 100,
+			back: num( s.motion_back_size, 65, 10, 200 ) / 100,
 			turn: num( s.motion_turn, 30, 4, 120 ) * 1000,
 			dir: 'ccw' === s.motion_direction ? -1 : 1,
 			pauseHover: 'yes' === s.motion_pause_hover,
@@ -336,7 +339,7 @@ export default class CardMotion {
 		// In front (the lower half of the ring) over the device, behind it at the back.
 		const near = ( Math.sin( a ) + 1 ) / 2;
 
-		return { x: x - c.x, y: y - c.y, s: o.back + ( ( 1 - o.back ) * near ), z: Math.sin( a ) >= 0 ? '2' : '0' };
+		return { x: x - c.x, y: y - c.y, s: o.back + ( ( o.front - o.back ) * near ), z: Math.sin( a ) >= 0 ? '2' : '0' };
 	}
 
 	write( { el, x, y, s, z } ) {

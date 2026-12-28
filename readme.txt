@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.214.0
+Stable tag: 0.215.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,13 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.215.0 =
+* Fixed: Typography and the other popup settings were empty on tablet and phone for headings, texts and buttons inside Refraction's widgets (Content Text and many more), and a tablet or phone value did not reach the published page.
+* Pin Board: Space Between Notes has its own Column and Row, linked or separate, for each screen size. Boards made before keep their spacing.
+* Device Showcase: Card Motion, Floating, Slideshow and Device Floats Gently can be set for each screen size, so a phone can have a smaller ring or no movement.
+* Device Showcase: Size At The Front for orbiting cards, next to Size At The Back.
+* Floating Container: the Floating settings can be set for each screen size.
 
 = 0.214.0 =
 * Hover animation for the buttons widgets draw by themselves: arrows, page numbers, Load More, filters, tabs, menu and close buttons, submit, minus and plus, booking and calendar buttons and more, in 85 widgets. Style > Hover animation > Each part, one setting for each kind of button, with the same animations as the Button widget. It shows in Edit Mode as soon as it is chosen, plays for the Tab key and a tap too, and stays still for visitors who ask for less motion.

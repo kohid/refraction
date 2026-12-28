@@ -52,12 +52,26 @@ export default class FloatingContainer extends Base {
 		return canvas ? Array.from( canvas.children ).filter( ( el ) => el.classList.contains( 'e-con' ) ) : [];
 	}
 
-	options() {
-		const s = this.getElementSettings();
-		const num = ( v, d, lo, hi ) => {
-			const n = Number( v && 'object' === typeof v ? v.size : v );
+	/**
+	 * The settings for the screen size shown: each one's own value there, or the next larger size's ('none' and 'no'
+	 * are a choice's None and a switch turned off on a smaller screen, see Per_Device in PHP).
+	 *
+	 * @param {string[]} names The settings to read.
+	 * @return {Object} Their values (a slider's: its number).
+	 */
+	deviceSettings( names ) {
+		const all = this.getElementSettings();
+		const read = refractionFrontend.utils.controls;
 
-			return Math.max( lo, Math.min( hi, Number.isFinite( n ) && '' !== v?.size && '' !== v ? n : d ) );
+		return Object.fromEntries( names.map( ( name ) => [ name, read.getResponsiveControlValue( all, name, 'size' ) ] ) );
+	}
+
+	options() {
+		const s = this.deviceSettings( [ 'float', 'float_distance', 'float_tilt', 'float_duration', 'float_out_of_step', 'float_own_speed', 'float_pause_hover' ] );
+		const num = ( v, d, lo, hi ) => {
+			const n = parseFloat( v );
+
+			return Math.max( lo, Math.min( hi, Number.isFinite( n ) ? n : d ) );
 		};
 
 		return {
@@ -468,10 +482,29 @@ export default class FloatingContainer extends Base {
 		this.settingsModel.on( 'change', this.onSettings );
 	}
 
+	/** Another screen size (a phone turned, a window resized, the editor's switcher): its own settings apply. */
+	watchDevice() {
+		this.device = refractionFrontend.getCurrentDeviceMode();
+		this.onResize = () => {
+			const device = refractionFrontend.getCurrentDeviceMode();
+
+			if ( device !== this.device ) {
+				this.device = device;
+				this.onDevice();
+			}
+		};
+		window.addEventListener( 'resize', this.onResize );
+	}
+
+	onDevice() {
+		this.restartSoon();
+	}
+
 	onInit( ...args ) {
 		super.onInit( ...args );
 		this.watchView();
 		this.watchSettings();
+		this.watchDevice();
 		// In Edit Mode the items are drawn just after the widget: wait for them.
 		this.startTimer = window.setTimeout( () => {
 			this.startFloat();
@@ -487,6 +520,7 @@ export default class FloatingContainer extends Base {
 		this.removeGrips();
 		this.io?.disconnect();
 		this.mo?.disconnect();
+		window.removeEventListener( 'resize', this.onResize );
 		this.settingsModel?.off( 'change', this.onSettings );
 		super.onDestroy();
 	}

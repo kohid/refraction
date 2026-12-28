@@ -57,3 +57,9 @@ Records Table (`tbtn`, `xbtn`) the same.
 ## Small parts: `Part_Style` (0.204.0)
 
 Arrows, dots, badges, rows and calendars are no core widget, so `Part_Controls` does not fit them. `Includes\Widgets\Parts\Part_Style::add( $widget, $prefix, $selector, $what, $options )` gives them the same settings everywhere: font, color, background, border, corners, shadow, padding, with Hover colors on request. New widgets use it directly. For the parts existing widgets lacked, `modules/part-styles/classes/parts.php` is the one list (widget, Style section, part, what is missing); the module adds them to that section. Checks: `scripts/audit-widget-styling.mjs` (what is missing) and `scripts/check-part-styles.mjs` (what is listed works).
+
+## Per screen size (0.215.0)
+
+`Includes\Widgets\Parts\Per_Device` gives `device_args` for `add_responsive_control()`: `choice( $options )` for a SELECT (smaller screens start with "As on the larger screen", and a "None" that is an empty value becomes `none` there) and `toggle()` for a switch (As on the larger screen, On, Off: `''`, `yes`, `no`). The desktop control and saved pages stay as they are. `any( $settings, 'dots' )` says whether a switch is on for any size, to print its markup.
+
+A part's settings per screen size come from the core widget (`Part_Controls::source()`, kept per duplication mode). Check: `scripts/check-per-device-settings.mjs`.

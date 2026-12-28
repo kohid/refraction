@@ -44,6 +44,18 @@ class Pin_Board extends Widget_Nested_Base {
 		return 'refraction-pin-board';
 	}
 
+	/** Space Between Notes was one number until 0.215.0: it becomes both the rows' and the columns'. */
+	protected function migrate_settings( array $settings ): array {
+		foreach ( $settings as $key => $value ) {
+			if ( is_array( $value ) && isset( $value['size'] ) && ! isset( $value['row'], $value['column'] ) && preg_match( '/^gap(_|$)/', (string) $key ) ) {
+				$size = (string) $value['size'];
+				$settings[ $key ] = [ 'unit' => 'px', 'row' => $size, 'column' => $size, 'isLinked' => true ];
+			}
+		}
+
+		return $settings;
+	}
+
 	public function get_title() {
 		return esc_html__( 'Pin Board', 'refraction' );
 	}
@@ -315,11 +327,16 @@ class Pin_Board extends Widget_Nested_Base {
 
 		$this->add_responsive_control( 'gap', [
 			'label' => esc_html__( 'Space Between Notes', 'refraction' ) . ' (px)',
-			'type' => Controls_Manager::SLIDER,
-			'range' => [ 'px' => [ 'min' => 0, 'max' => 120 ] ],
-			'default' => [ 'size' => 36 ],
-			'mobile_default' => [ 'size' => 28 ],
-			'selectors' => [ $root => '--rf-pb-gap: {{SIZE}}px;' ],
+			'type' => Controls_Manager::GAPS,
+			'size_units' => [ 'px' ],
+			'default' => [ 'unit' => 'px', 'row' => '36', 'column' => '36', 'isLinked' => true ],
+			'mobile_default' => [ 'unit' => 'px', 'row' => '28', 'column' => '28', 'isLinked' => true ],
+			'description' => esc_html__( 'Row: between one note and the next below it. Column: side by side, in the grid.', 'refraction' ),
+			// Two rules: with one of the two left empty on a smaller screen, the other still applies there.
+			'selectors' => [
+				$root => '--rf-pb-gap: {{ROW}}px;',
+				'{{WRAPPER}} .rf-pb__notes' => '--rf-pb-col-gap: {{COLUMN}}px;',
+			],
 		] );
 
 		$this->add_responsive_control( 'tilt_strength', [

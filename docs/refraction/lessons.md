@@ -870,3 +870,11 @@ Things that went wrong once and how to get them right the first time. Read this 
 - Read a selector from what the widget prints, not from its trait: two buttons of the first list matched nothing. The check's "not drawn here" list is there to be emptied, not to be accepted.
 - A check that hovers: wait for the size, not for a time; scroll with `behavior: 'instant'` (themes scroll smoothly); take WordPress's admin bar away.
 - Known and older (same on 0.213.0): in `check-slide-order.mjs` a click on a slide in Structure sometimes does not scroll Timed Slides into view (its top stays at 1062). Waiting longer does not help, so it is not the check's timing.
+
+## Settings per screen size (0.215.0)
+
+- **An empty array is true in JavaScript.** Parts copied from a core widget carried `responsive: []` on every setting. In the editor that meant "has a value per screen size", so on a phone each setting inside a popover waited for a phone copy of the popover's switch, which does not exist: an empty Typography popover in every widget with a shared part. PHP's `! empty()` had it right. It is now taken off in `generateResponsiveControls()`.
+- **Editor right, site wrong: look at the duplication mode.** The editor makes the tablet and phone copies in JavaScript; the CSS writer asks PHP for them (`set_responsive_control_duplication_mode( 'on' )`). Anything that caches a list of controls must be kept per mode: `Part_Controls::source()` kept the first one it saw, without copies, and a part's phone and tablet settings never reached the CSS. A check of a responsive setting needs a **saved** page looked at on the site at phone width, not only Edit Mode.
+- On a smaller screen an empty value means "as on the larger one". "None" and a switch turned off need a value of their own there (`Per_Device`), or they can never be chosen.
+- A script must not read `settings.name` of a responsive setting: `deviceSettings()` in the Floating Container handler (over `getResponsiveControlValue()`), and start again when `getCurrentDeviceMode()` changes.
+- `isActiveControl()` with only the popover's switch set answers no when the group also waits for another setting (`conditions`): leave those out in a sweep, or it reports faults that are none.

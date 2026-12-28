@@ -5,6 +5,7 @@ use Refraction\Control_Media;
 use Refraction\Controls_Manager;
 use Refraction\Group_Control_Box_Shadow;
 use Refraction\Group_Control_Image_Size;
+use Refraction\Includes\Widgets\Parts\Per_Device;
 use Refraction\Repeater;
 use Refraction\Modules\Interactions\Widgets\Phone_Showcase;
 
@@ -410,9 +411,23 @@ class Device_Showcase extends Floating_Container {
 
 	/** How the slides change (0.188.0). */
 	private function register_slideshow_controls() {
+		// Read by the script for the screen size shown; each is drawn again when changed.
+		$js = [ 'frontend_available' => true ];
+		// Printed when on for any screen size, shown by CSS where it is on. control_type: PHP reads them too, and a
+		// setting with `selectors` alone counts as style only.
+		$shown = function ( string $on, string $off ) {
+			return [
+				'device_args' => Per_Device::toggle(),
+				'control_type' => 'content',
+				'render_type' => 'template',
+				'selectors_dictionary' => [ 'yes' => $on, 'no' => $off ],
+				'selectors' => [ '{{WRAPPER}} .rf-ds' => '{{VALUE}}' ],
+			];
+		};
+
 		$this->start_controls_section( 'section_slideshow', [ 'label' => esc_html__( 'Slideshow', 'refraction' ) ] );
 
-		$this->add_control( 'change', [
+		$this->add_responsive_control( 'change', $js + [
 			'label' => esc_html__( 'Screen Change', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
 			'default' => 'slide',
@@ -422,9 +437,16 @@ class Device_Showcase extends Floating_Container {
 				'zoom' => esc_html__( 'Zoom', 'refraction' ),
 				'none' => esc_html__( 'At once', 'refraction' ),
 			],
+			'device_args' => Per_Device::choice( [
+				'slide' => esc_html__( 'Slide in, like an app', 'refraction' ),
+				'fade' => esc_html__( 'Fade', 'refraction' ),
+				'zoom' => esc_html__( 'Zoom', 'refraction' ),
+				'none' => esc_html__( 'At once', 'refraction' ),
+			] ),
 		] );
 
-		$this->add_control( 'autoplay', [
+		$this->add_responsive_control( 'autoplay', $js + [
+			'device_args' => Per_Device::toggle(),
 			'label' => esc_html__( 'Play By Itself', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
 			'default' => 'yes',
@@ -432,7 +454,7 @@ class Device_Showcase extends Floating_Container {
 			'description' => esc_html__( 'Moves to the next slide on its own; pauses while pointed at, used or off screen, and never for visitors who ask for less motion. It plays in the editor too; while a slide is open in the panel, that slide stays.', 'refraction' ),
 		] );
 
-		$this->add_control( 'interval', [
+		$this->add_responsive_control( 'interval', $js + [
 			'label' => esc_html__( 'Time Per Slide', 'refraction' ) . ' (s)',
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 1, 'max' => 20, 'step' => 0.5 ] ],
@@ -440,7 +462,8 @@ class Device_Showcase extends Floating_Container {
 			'condition' => [ 'autoplay' => 'yes' ],
 		] );
 
-		$this->add_control( 'tap', [
+		$this->add_responsive_control( 'tap', $js + [
+			'device_args' => Per_Device::toggle(),
 			'label' => esc_html__( 'Tap The Screen For The Next Slide', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
 			'default' => 'yes',
@@ -448,7 +471,7 @@ class Device_Showcase extends Floating_Container {
 			'description' => esc_html__( 'A swipe across the screen moves on or back too.', 'refraction' ),
 		] );
 
-		$this->add_control( 'dots', [
+		$this->add_responsive_control( 'dots', $js + $shown( '--rf-ds-dots-on: 1; --rf-ds-dots-show: flex;', '--rf-ds-dots-on: 0; --rf-ds-dots-show: none;' ) + [
 			'label' => esc_html__( 'Dots', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
 			'default' => 'yes',
@@ -456,7 +479,7 @@ class Device_Showcase extends Floating_Container {
 			'separator' => 'before',
 		] );
 
-		$this->add_control( 'arrows', [
+		$this->add_responsive_control( 'arrows', $js + $shown( '--rf-ds-arrows-show: block;', '--rf-ds-arrows-show: none;' ) + [
 			'label' => esc_html__( 'Arrows', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
 			'return_value' => 'yes',
@@ -473,26 +496,28 @@ class Device_Showcase extends Floating_Container {
 	private function register_card_motion_controls() {
 		$js = [ 'frontend_available' => true, 'render_type' => 'none' ];
 		$ring = [ 'card_motion' => [ 'circle', 'orbit' ] ];
+		$movements = [
+			'' => esc_html__( 'None', 'refraction' ),
+			'circle' => esc_html__( 'Circle around the device', 'refraction' ),
+			'orbit' => esc_html__( 'Orbit with depth (behind and in front)', 'refraction' ),
+			'parallax' => esc_html__( 'Follow the mouse (depth)', 'refraction' ),
+			'wave' => esc_html__( 'Wave, one after another', 'refraction' ),
+			'breathe' => esc_html__( 'Breathe, one after another', 'refraction' ),
+			'flyin' => esc_html__( 'Fly out from the device when seen', 'refraction' ),
+		];
 
 		$this->start_controls_section( 'section_card_motion', [ 'label' => esc_html__( 'Card Motion', 'refraction' ) ] );
 
-		$this->add_control( 'card_motion', $js + [
+		$this->add_responsive_control( 'card_motion', $js + [
 			'label' => esc_html__( 'Movement', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
 			'default' => '',
-			'options' => [
-				'' => esc_html__( 'None', 'refraction' ),
-				'circle' => esc_html__( 'Circle around the device', 'refraction' ),
-				'orbit' => esc_html__( 'Orbit with depth (behind and in front)', 'refraction' ),
-				'parallax' => esc_html__( 'Follow the mouse (depth)', 'refraction' ),
-				'wave' => esc_html__( 'Wave, one after another', 'refraction' ),
-				'breathe' => esc_html__( 'Breathe, one after another', 'refraction' ),
-				'flyin' => esc_html__( 'Fly out from the device when seen', 'refraction' ),
-			],
+			'options' => $movements,
+			'device_args' => Per_Device::choice( $movements ),
 			'description' => esc_html__( 'All the cards move together, on top of their own Floating. Only where the cards are around the device (not one under another); never for visitors who ask for less motion.', 'refraction' ),
 		] );
 
-		$this->add_control( 'motion_ring', $js + [
+		$this->add_responsive_control( 'motion_ring', $js + [
 			'label' => esc_html__( 'Places On The Ring', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
 			'default' => 'even',
@@ -500,10 +525,14 @@ class Device_Showcase extends Floating_Container {
 				'even' => esc_html__( 'Evenly spaced', 'refraction' ),
 				'own' => esc_html__( 'Where I put them (each keeps its distance)', 'refraction' ),
 			],
+			'device_args' => Per_Device::choice( [
+				'even' => esc_html__( 'Evenly spaced', 'refraction' ),
+				'own' => esc_html__( 'Where I put them (each keeps its distance)', 'refraction' ),
+			] ),
 			'condition' => $ring,
 		] );
 
-		$this->add_control( 'motion_ring_size', $js + [
+		$this->add_responsive_control( 'motion_ring_size', $js + [
 			'label' => esc_html__( 'Ring Size', 'refraction' ) . ' (%)',
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 40, 'max' => 250 ] ],
@@ -512,7 +541,7 @@ class Device_Showcase extends Floating_Container {
 			'condition' => $ring + [ 'motion_ring' => 'even' ],
 		] );
 
-		$this->add_control( 'motion_shape', $js + [
+		$this->add_responsive_control( 'motion_shape', $js + [
 			'label' => esc_html__( 'Shape', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
 			'default' => 'oval',
@@ -520,10 +549,14 @@ class Device_Showcase extends Floating_Container {
 				'oval' => esc_html__( 'Oval, the device\'s shape', 'refraction' ),
 				'circle' => esc_html__( 'Circle', 'refraction' ),
 			],
+			'device_args' => Per_Device::choice( [
+				'oval' => esc_html__( 'Oval, the device\'s shape', 'refraction' ),
+				'circle' => esc_html__( 'Circle', 'refraction' ),
+			] ),
 			'condition' => [ 'card_motion' => 'circle' ],
 		] );
 
-		$this->add_control( 'motion_tilt', $js + [
+		$this->add_responsive_control( 'motion_tilt', $js + [
 			'label' => esc_html__( 'Ring Height', 'refraction' ) . ' (%)',
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 0, 'max' => 100 ] ],
@@ -532,15 +565,24 @@ class Device_Showcase extends Floating_Container {
 			'condition' => [ 'card_motion' => 'orbit' ],
 		] );
 
-		$this->add_control( 'motion_back_size', $js + [
+		$this->add_responsive_control( 'motion_front_size', $js + [
+			'label' => esc_html__( 'Size At The Front', 'refraction' ) . ' (%)',
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 10, 'max' => 200 ] ],
+			'default' => [ 'size' => 100 ],
+			'description' => esc_html__( 'Of each card\'s own size, at the front of the ring and at the back; in between it changes little by little.', 'refraction' ),
+			'condition' => [ 'card_motion' => 'orbit' ],
+		] );
+
+		$this->add_responsive_control( 'motion_back_size', $js + [
 			'label' => esc_html__( 'Size At The Back', 'refraction' ) . ' (%)',
 			'type' => Controls_Manager::SLIDER,
-			'range' => [ 'px' => [ 'min' => 30, 'max' => 100 ] ],
+			'range' => [ 'px' => [ 'min' => 10, 'max' => 200 ] ],
 			'default' => [ 'size' => 65 ],
 			'condition' => [ 'card_motion' => 'orbit' ],
 		] );
 
-		$this->add_control( 'motion_turn', $js + [
+		$this->add_responsive_control( 'motion_turn', $js + [
 			'label' => esc_html__( 'Time For One Turn', 'refraction' ) . ' (s)',
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 4, 'max' => 120 ] ],
@@ -548,7 +590,7 @@ class Device_Showcase extends Floating_Container {
 			'condition' => $ring,
 		] );
 
-		$this->add_control( 'motion_direction', $js + [
+		$this->add_responsive_control( 'motion_direction', $js + [
 			'label' => esc_html__( 'Direction', 'refraction' ),
 			'type' => Controls_Manager::CHOOSE,
 			'default' => 'cw',
@@ -560,16 +602,17 @@ class Device_Showcase extends Floating_Container {
 			'condition' => $ring,
 		] );
 
-		$this->add_control( 'motion_pause_hover', $js + [
+		$this->add_responsive_control( 'motion_pause_hover', $js + [
 			'label' => esc_html__( 'Stop While Pointed At', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
 			'default' => 'yes',
 			'return_value' => 'yes',
+			'device_args' => Per_Device::toggle(),
 			'description' => esc_html__( 'The ring stops while the mouse is on a card, so it can be read and clicked.', 'refraction' ),
 			'condition' => $ring,
 		] );
 
-		$this->add_control( 'motion_depth', $js + [
+		$this->add_responsive_control( 'motion_depth', $js + [
 			'label' => esc_html__( 'Distance', 'refraction' ) . ' (px)',
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 4, 'max' => 120 ] ],
@@ -578,7 +621,7 @@ class Device_Showcase extends Floating_Container {
 			'condition' => [ 'card_motion' => 'parallax' ],
 		] );
 
-		$this->add_control( 'motion_rise', $js + [
+		$this->add_responsive_control( 'motion_rise', $js + [
 			'label' => esc_html__( 'Rise', 'refraction' ) . ' (px)',
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 2, 'max' => 80 ] ],
@@ -586,7 +629,7 @@ class Device_Showcase extends Floating_Container {
 			'condition' => [ 'card_motion' => 'wave' ],
 		] );
 
-		$this->add_control( 'motion_grow', $js + [
+		$this->add_responsive_control( 'motion_grow', $js + [
 			'label' => esc_html__( 'Grow', 'refraction' ) . ' (%)',
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 1, 'max' => 40 ] ],
@@ -594,7 +637,7 @@ class Device_Showcase extends Floating_Container {
 			'condition' => [ 'card_motion' => 'breathe' ],
 		] );
 
-		$this->add_control( 'motion_beat', $js + [
+		$this->add_responsive_control( 'motion_beat', $js + [
 			'label' => esc_html__( 'Time For One Wave', 'refraction' ) . ' (s)',
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 1, 'max' => 20, 'step' => 0.5 ] ],
@@ -602,7 +645,7 @@ class Device_Showcase extends Floating_Container {
 			'condition' => [ 'card_motion' => [ 'wave', 'breathe' ] ],
 		] );
 
-		$this->add_control( 'motion_fly_time', $js + [
+		$this->add_responsive_control( 'motion_fly_time', $js + [
 			'label' => esc_html__( 'Time To Fly Out', 'refraction' ) . ' (s)',
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 0.2, 'max' => 4, 'step' => 0.1 ] ],
@@ -767,10 +810,12 @@ class Device_Showcase extends Floating_Container {
 			'selectors' => [ '{{WRAPPER}} .rf-ds__device' => 'rotate: {{SIZE}}deg;' ],
 		] );
 
-		$this->add_control( 'device_float', [
+		$this->add_responsive_control( 'device_float', [
+			'device_args' => Per_Device::toggle(),
 			'label' => esc_html__( 'Device Floats Gently', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
-			'prefix_class' => 'rf-ds-float-',
+			'selectors_dictionary' => [ 'yes' => 'rf-ds-bob 7s ease-in-out infinite', 'no' => 'none' ],
+			'selectors' => [ '{{WRAPPER}} .rf-ds__device' => 'animation: {{VALUE}};' ],
 			'description' => esc_html__( 'Up and down, slowly. Visitors who ask for less motion see it still.', 'refraction' ),
 		] );
 
@@ -784,10 +829,10 @@ class Device_Showcase extends Floating_Container {
 			'tab' => Controls_Manager::TAB_STYLE,
 			'conditions' => [
 				'relation' => 'or',
-				'terms' => [
-					[ 'name' => 'dots', 'value' => 'yes' ],
-					[ 'name' => 'arrows', 'value' => 'yes' ],
-				],
+				// On for any screen size.
+				'terms' => array_map( function ( $name ) {
+					return [ 'name' => $name, 'value' => 'yes' ];
+				}, array_merge( Per_Device::keys( 'dots' ), Per_Device::keys( 'arrows' ) ) ),
 			],
 		] );
 
@@ -992,17 +1037,14 @@ class Device_Showcase extends Floating_Container {
 		$nav = $n > 1;
 
 		return 'rf-ds rf-ds--' . $kind . ( 'tablet-wide' === $models[ $key ][5] ? ' rf-ds--wide' : '' ) . ' rf-ds--fit-' . self::fit( $s )
-			. ' rf-ds--change-' . $change . ( $nav && 'yes' === ( $s['dots'] ?? '' ) ? ' rf-ds--dots' : '' ) . ( $nav && 'yes' === ( $s['arrows'] ?? '' ) ? ' rf-ds--arrows' : '' )
+			. ' rf-ds--change-' . $change . ( $nav && Per_Device::any( $s, 'dots' ) ? ' rf-ds--dots' : '' ) . ( $nav && Per_Device::any( $s, 'arrows' ) ? ' rf-ds--arrows' : '' )
 			. ( $nav && 'yes' === ( $s['tap'] ?? '' ) ? ' is-tappable' : '' );
 	}
 
-	/** What the script needs: slide count, playing, tapping, each card's slide. */
+	/** What the script needs besides the settings it reads per screen size: slide count, each card's slide. */
 	private function config( array $s, int $n ): array {
 		return [
 			'n' => $n,
-			'autoplay' => 'yes' === ( $s['autoplay'] ?? '' ),
-			'interval' => max( 1, min( 20, (float) ( $s['interval']['size'] ?? 4 ) ) ),
-			'tap' => 'yes' === ( $s['tap'] ?? '' ),
 			'cards' => self::card_slides( $s ),
 		];
 	}
@@ -1015,10 +1057,10 @@ class Device_Showcase extends Floating_Container {
 		<div class="<?php echo esc_attr( $this->root_class( $s, $n ) ); ?>" data-rf-ds="<?php echo esc_attr( wp_json_encode( $this->config( $s, $n ) ) ); ?>">
 			<div class="rf-ds__stage">
 				<div class="rf-ds__device"><?php echo $this->device_html( $s ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped while built. ?></div>
-				<?php if ( $n > 1 && 'yes' === ( $s['arrows'] ?? '' ) ) {
+				<?php if ( $n > 1 && Per_Device::any( $s, 'arrows' ) ) {
 					echo $this->arrows_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped while built.
 				} ?>
-				<?php if ( $n > 1 && 'yes' === ( $s['dots'] ?? '' ) ) {
+				<?php if ( $n > 1 && Per_Device::any( $s, 'dots' ) ) {
 					echo $this->dots_html( $n ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped while built.
 				} ?>
 				<div class="rf-fc" data-move-label="<?php echo esc_attr( $this->move_label() ); ?>">
@@ -1086,8 +1128,13 @@ class Device_Showcase extends Floating_Container {
 		} );
 
 		var screen = '<div class="rf-ds__shots">' + shots + '</div>';
-		var dots = n > 1 && 'yes' === settings.dots;
-		var arrows = n > 1 && 'yes' === settings.arrows;
+		var any = function( keys ) {
+			return _.some( keys, function( key ) {
+				return 'yes' === settings[ key ];
+			} );
+		};
+		var dots = n > 1 && any( <?php echo wp_json_encode( Per_Device::keys( 'dots' ) ); ?> );
+		var arrows = n > 1 && any( <?php echo wp_json_encode( Per_Device::keys( 'arrows' ) ); ?> );
 		var tap = n > 1 && 'yes' === settings.tap;
 		var root = 'rf-ds rf-ds--' + kind + ( 'tablet-wide' === family ? ' rf-ds--wide' : '' ) + ' rf-ds--fit-' + fit + ' rf-ds--change-' + change + ( dots ? ' rf-ds--dots' : '' ) + ( arrows ? ' rf-ds--arrows' : '' ) + ( tap ? ' is-tappable' : '' );
 		var status = rfDs.status[ settings.status_bar ] ? rfDs.status[ settings.status_bar ].replace( '%TIME%', esc( settings.status_time ) ) : '';
@@ -1095,8 +1142,7 @@ class Device_Showcase extends Floating_Container {
 			var v = parseInt( item.item_slide, 10 );
 			return isNaN( v ) ? 0 : Math.max( 0, Math.min( <?php echo (int) self::MAX_SLIDES; ?>, v ) );
 		} );
-		var interval = settings.interval && settings.interval.size ? Math.max( 1, Math.min( 20, Number( settings.interval.size ) ) ) : 4;
-		var config = JSON.stringify( { n: n, autoplay: 'yes' === settings.autoplay, interval: interval, tap: 'yes' === settings.tap, cards: cards } );
+		var config = JSON.stringify( { n: n, cards: cards } );
 		var device;
 
 		if ( 'laptop' === kind ) {

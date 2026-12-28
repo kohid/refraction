@@ -2,6 +2,7 @@
 namespace Refraction\Modules\FloatingContainer\Widgets;
 
 use Refraction\Controls_Manager;
+use Refraction\Includes\Widgets\Parts\Per_Device;
 use Refraction\Modules\NestedElements\Base\Widget_Nested_Base;
 use Refraction\Modules\NestedElements\Controls\Control_Nested_Repeater;
 use Refraction\Modules\ProWidgets\Module as ProWidgets;
@@ -250,68 +251,74 @@ class Floating_Container extends Widget_Nested_Base {
 
 		// Read by the front-end script only: no CSS, no new render.
 		$js = [ 'frontend_available' => true, 'render_type' => 'none' ];
+		$on = [ 'float!' => [ '', 'none' ] ];
+		$motions = [
+			'' => esc_html__( 'None (still)', 'refraction' ),
+			'bob' => esc_html__( 'Up and down', 'refraction' ),
+			'sway' => esc_html__( 'Side to side', 'refraction' ),
+			'drift' => esc_html__( 'Figure of eight', 'refraction' ),
+			'orbit' => esc_html__( 'Small circles', 'refraction' ),
+			'mixed' => esc_html__( 'Each its own way', 'refraction' ),
+		];
 
-		$this->add_control( 'float', $js + [
+		$this->add_responsive_control( 'float', $js + [
 			'label' => esc_html__( 'Motion', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
 			'default' => 'bob',
-			'options' => [
-				'' => esc_html__( 'None (still)', 'refraction' ),
-				'bob' => esc_html__( 'Up and down', 'refraction' ),
-				'sway' => esc_html__( 'Side to side', 'refraction' ),
-				'drift' => esc_html__( 'Figure of eight', 'refraction' ),
-				'orbit' => esc_html__( 'Small circles', 'refraction' ),
-				'mixed' => esc_html__( 'Each its own way', 'refraction' ),
-			],
+			'options' => $motions,
+			'device_args' => Per_Device::choice( $motions ),
 			'description' => esc_html__( 'Plays in the editor too. Visitors who ask for less motion see the items still.', 'refraction' ),
 		] );
 
-		$this->add_control( 'float_distance', $js + [
+		$this->add_responsive_control( 'float_distance', $js + [
 			'label' => esc_html__( 'Distance (px)', 'refraction' ),
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 1, 'max' => 80 ] ],
 			'default' => [ 'unit' => 'px', 'size' => 12 ],
-			'condition' => [ 'float!' => '' ],
+			'condition' => $on,
 		] );
 
-		$this->add_control( 'float_tilt', $js + [
+		$this->add_responsive_control( 'float_tilt', $js + [
 			'label' => esc_html__( 'Rock (deg)', 'refraction' ),
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 0, 'max' => 15, 'step' => 0.5 ] ],
 			'default' => [ 'unit' => 'px', 'size' => 1.5 ],
 			'description' => esc_html__( 'A little turn back and forth while floating. 0: none.', 'refraction' ),
-			'condition' => [ 'float!' => '' ],
+			'condition' => $on,
 		] );
 
-		$this->add_control( 'float_duration', $js + [
+		$this->add_responsive_control( 'float_duration', $js + [
 			'label' => esc_html__( 'Time For One Float (s)', 'refraction' ),
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 1, 'max' => 30, 'step' => 0.5 ] ],
 			'default' => [ 'unit' => 'px', 'size' => 6 ],
-			'condition' => [ 'float!' => '' ],
+			'condition' => $on,
 		] );
 
-		$this->add_control( 'float_out_of_step', $js + [
+		$this->add_responsive_control( 'float_out_of_step', $js + [
 			'label' => esc_html__( 'Out Of Step', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
+			'device_args' => Per_Device::toggle(),
 			'default' => 'yes',
 			'description' => esc_html__( 'Each item at a different point of its float, so they never move together.', 'refraction' ),
-			'condition' => [ 'float!' => '' ],
+			'condition' => $on,
 		] );
 
-		$this->add_control( 'float_own_speed', $js + [
+		$this->add_responsive_control( 'float_own_speed', $js + [
 			'label' => esc_html__( 'Each At Its Own Speed', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
+			'device_args' => Per_Device::toggle(),
 			'default' => 'yes',
-			'condition' => [ 'float!' => '' ],
+			'condition' => $on,
 		] );
 
-		$this->add_control( 'float_pause_hover', $js + [
+		$this->add_responsive_control( 'float_pause_hover', $js + [
 			'label' => esc_html__( 'Stop Floating Under The Mouse', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
+			'device_args' => Per_Device::toggle(),
 			'default' => 'yes',
 			'description' => esc_html__( 'The item holds still while pointed at, so its links are easy to click.', 'refraction' ),
-			'condition' => [ 'float!' => '' ],
+			'condition' => $on,
 		] );
 
 		$this->end_controls_section();

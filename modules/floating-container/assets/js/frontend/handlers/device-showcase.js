@@ -132,8 +132,33 @@ export default class DeviceShowcase extends FloatingContainer {
 
 	// ---------------------------------------------------------------- playing by itself
 
+	/** The slideshow's settings for the screen size shown (Dots and Arrows show by CSS). */
+	readPlay() {
+		const s = this.deviceSettings( [ 'autoplay', 'interval', 'tap', 'change' ] );
+		const root = this.root();
+		const tap = 'yes' === s.tap && this.count() > 1;
+		const change = [ 'slide', 'fade', 'zoom', 'none' ].includes( s.change ) ? s.change : 'slide';
+
+		this.play = { on: 'yes' === s.autoplay, time: Math.max( 1, Math.min( 20, parseFloat( s.interval ) || 4 ) ), tap };
+
+		if ( root ) {
+			root.className = root.className.replace( /rf-ds--change-\w+/, 'rf-ds--change-' + change );
+			root.classList.toggle( 'is-tappable', tap );
+		}
+	}
+
+	onDevice() {
+		super.onDevice();
+
+		if ( this.play ) {
+			this.readPlay();
+			this.restartPlay();
+			this.restartMotion( false );
+		}
+	}
+
 	canPlay() {
-		return this.cfg.autoplay && ! this.held && this.count() > 1 && ! this.reduced() && this.visible && ! document.hidden && ! this.hovered && ! this.focused;
+		return this.play.on && ! this.held && this.count() > 1 && ! this.reduced() && this.visible && ! document.hidden && ! this.hovered && ! this.focused;
 	}
 
 	reduced() {
@@ -144,7 +169,7 @@ export default class DeviceShowcase extends FloatingContainer {
 		window.clearTimeout( this.playTimer );
 
 		if ( this.canPlay() ) {
-			this.playTimer = window.setTimeout( () => this.show( this.at + 1 ), ( Number( this.cfg.interval ) || 4 ) * 1000 );
+			this.playTimer = window.setTimeout( () => this.show( this.at + 1 ), this.play.time * 1000 );
 		}
 	}
 
@@ -158,6 +183,7 @@ export default class DeviceShowcase extends FloatingContainer {
 		}
 
 		this.cfg = this.config();
+		this.readPlay();
 		this.at = 0;
 		this.visible = true;
 		this.hovered = false;
@@ -230,7 +256,7 @@ export default class DeviceShowcase extends FloatingContainer {
 					return;
 				}
 
-				if ( this.cfg.tap && ! e.target.closest( 'a' ) ) {
+				if ( this.play.tap && ! e.target.closest( 'a' ) ) {
 					this.pick( this.at + 1 );
 				}
 			} );

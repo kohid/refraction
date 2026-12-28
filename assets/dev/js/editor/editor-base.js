@@ -1582,6 +1582,13 @@ export default class EditorBase extends Marionette.Application {
 
 			// Only handle responsive controls in this loop.
 			if ( ! controlConfig.is_responsive ) {
+				// An empty "responsive" (a part's copied control, see Part_Controls) is not a value per screen size. Left
+				// in, it reads as true: on a phone every setting that depends on it asked for a phone copy that does not
+				// exist, and never applied (0.215.0: an empty Typography popover).
+				if ( controlConfig.responsive && ! Object.keys( controlConfig.responsive ).length ) {
+					delete controlConfig.responsive;
+				}
+
 				newControlsStack[ controlName ] = controlConfig;
 
 				return;

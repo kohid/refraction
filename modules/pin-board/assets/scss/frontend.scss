@@ -87,7 +87,7 @@
 	display: var(--rf-pb-display, flex);
 	flex-direction: column;
 	grid-template-columns: var(--rf-pb-cols-css, none);
-	gap: var(--rf-pb-row-gap, var(--rf-pb-gap, 36px)) var(--rf-pb-gap, 36px);
+	gap: var(--rf-pb-row-gap, var(--rf-pb-gap, 36px)) var(--rf-pb-col-gap, var(--rf-pb-gap, 36px));
 }
 
 // The heading and footer: across the board, above and below the notes.
