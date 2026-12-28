@@ -31,7 +31,7 @@
 				font-size: 25px;
 				color: $slides_gui;
 				top: 50%;
-				transform: translateY(-50%);
+				translate: 0 -50%; // Not transform: a hover animation moves it (0.214.0).
 
 				svg {
 					fill: $slides_gui;
@@ -77,7 +77,7 @@
 
 				.refraction-swiper-button,
 				~ .refraction-swiper-button {
-					transform: translate3d(0, -50%, 1px);
+					translate: 0 -50% 1px;
 				}
 			}
 		}

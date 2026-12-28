@@ -861,3 +861,12 @@ Things that went wrong once and how to get them right the first time. Read this 
 - A check that opens the panel for a widget that does not exist leaves the last widget's panel open and changes that one: a false "reproduction". Compare the setting of the widget itself too.
 - The build turns `import( url )` of a script into `require()`. Load an ES module library with `<script type="module">` (PDF.js sets `window.pdfjsLib`), and name it `.js`: servers often send `.mjs` as text.
 - PDF.js 6 has no `convertToViewportRectangle()`: convert two corners with `convertToViewportPoint()`.
+
+## A hover animation for every button (0.214.0)
+
+- A setting with `selectors` and no `render_type` is taken out of the widget's settings on the site (`Controls_Manager::is_style_control()`), so its `get_assets()` is never asked and the CSS file it needs is not loaded. It works in Edit Mode, so only a look at the site finds it. Give it `control_type => 'content'`.
+- Center with `translate`, not with `transform`: hover animations, reveals and scripts all write `transform`.
+- `all: unset` on a button beats the class of a hover animation. Reset the properties by name.
+- Read a selector from what the widget prints, not from its trait: two buttons of the first list matched nothing. The check's "not drawn here" list is there to be emptied, not to be accepted.
+- A check that hovers: wait for the size, not for a time; scroll with `behavior: 'instant'` (themes scroll smoothly); take WordPress's admin bar away.
+- Known and older (same on 0.213.0): in `check-slide-order.mjs` a click on a slide in Structure sometimes does not scroll Timed Slides into view (its top stays at 1062). Waiting longer does not help, so it is not the check's timing.

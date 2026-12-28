@@ -66,7 +66,7 @@
 	background-color: rgba(10, 12, 18, 0.6);
 	color: #fff;
 	cursor: pointer;
-	transform: translateY(-50%);
+	translate: 0 -50%; // Not transform: a hover animation moves it.
 	transition: background-color 0.2s ease, opacity 0.2s ease;
 
 	svg {
@@ -125,13 +125,13 @@
 
 .refraction-nc.is-vertical .refraction-nc__prev {
 	inset-block-start: 12px;
-	transform: rotate(90deg);
+	rotate: 90deg;
 }
 
 .refraction-nc.is-vertical .refraction-nc__next {
 	inset-block-start: auto;
 	inset-block-end: 12px;
-	transform: rotate(90deg);
+	rotate: 90deg;
 }
 
 .refraction-nc__pagination {

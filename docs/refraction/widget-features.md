@@ -37,6 +37,7 @@ widget's element).
 |---|---|---|
 | Reveal animation (Reveal effects, classic Entrance Animation, duration, delay) | Style > Reveal animation | `settings-tabs.md`, `motion.md` |
 | Hover animation (lift, pop, tilt...; the classic Quick effect at the top) | Style > Hover animation | `modules/hover-motion`, `hover-motion.md` |
+| Hover animation for each button a widget draws (arrows, page numbers, Load more, filters, close, submit, minus and plus...; 0.214.0). A new widget's buttons are added to `Hover_Parts` | Style > Hover animation > Each part | `modules/hover-motion/classes/hover-parts.php`, `hover-motion.md` |
 | Floating (Up and down, Side to side, Figure of eight, Small circles, Breathe, Rock) | Style > Floating | `modules/floating-motion`, `floating-motion.md` |
 | Highlight Words, and Highlighted Text style (widgets with a title or description) | Content > Highlight Words, Style > Highlighted Text | `modules/highlight-words`, `highlight-words.md` |
 | Scrolling Effects, Mouse Effects, Sticky, Interactions | Advanced | `motion.md`, `interactions.md` |

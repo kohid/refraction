@@ -200,7 +200,10 @@
 }
 
 .refraction-custom-embed-play {
-	@include absolute-center;
+	position: absolute;
+	inset-block-start: 50%;
+	inset-inline-start: 50%;
+	translate: calc(-50% * var(--direction-multiplier, 1)) -50%; // Not transform: a hover animation moves it (0.214.0).
 	$refraction-custom-embed-play-icon-size: 100px;
 	$refraction-custom-embed-play-icon-color: #fff;
 	$refraction-custom-embed-play-icon-shadow: 1px 0 6px rgba(0, 0, 0, 0.3);

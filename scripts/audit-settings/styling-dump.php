@@ -3,7 +3,8 @@
  * For scripts/audit-widget-styling.mjs: saves pages with every widget at its defaults and writes each widget type's
  * style rules (control, tab, selector, CSS). Usage: wp eval-file styling-dump.php OUT.json [PER_PAGE] [styled] [PAGES]
  * `styled` (scripts/check-part-styles.mjs): every setting of modules/part-styles is set to a value no widget has by
- * itself, and OUT.json lists the parts; PAGES (12,34) are pages copied with the same settings.
+ * itself, and OUT.json lists the parts; `hover:EFFECT` (scripts/check-hover-parts.mjs) does that with the Hover Animation of
+ * modules/hover-motion/classes/hover-parts.php; PAGES (12,34) are pages copied with the same settings.
  */
 use Refraction\Controls_Manager;
 use Refraction\Plugin;
@@ -15,10 +16,21 @@ $types = Plugin::$instance->widgets_manager->get_widget_types();
 $skip = static function ( string $name ): bool {
 	return 0 === strpos( $name, 'wp-widget-' ) || in_array( $name, [ 'common', 'common-base', 'common-optimized', 'inner-section', 'global', 'html', 'shortcode' ], true );
 };
-$styled = 'styled' === ( $args[2] ?? '' );
-$label = $styled ? 'Part styles' : 'Styling audit';
-$dress = static function ( string $name ) use ( $styled ): array {
+$hover = 0 === strpos( $args[2] ?? '', 'hover:' ) ? substr( $args[2], 6 ) : '';
+$styled = 'styled' === ( $args[2] ?? '' ) || $hover;
+$label = $hover ? "Hover parts $hover" : ( $styled ? 'Part styles' : 'Styling audit' );
+$dress = static function ( string $name ) use ( $styled, $hover ): array {
 	$set = [];
+
+	if ( $hover ) {
+		foreach ( \Refraction\Modules\HoverMotion\Classes\Hover_Parts::of( $name ) as $parts ) {
+			foreach ( $parts as $id => $part ) {
+				$set[ "rfh_{$id}_hover_animation" ] = $hover;
+			}
+		}
+
+		return $set;
+	}
 
 	foreach ( $styled ? \Refraction\Modules\PartStyles\Classes\Parts::of( $name ) : [] as $section => $parts ) {
 		foreach ( 0 === strpos( $section, 'after:' ) ? array_merge( ...array_values( array_column( $parts, 'parts' ) ) ) : $parts as $id => $part ) {
@@ -104,6 +116,44 @@ $samples = [
 	'rfb-field-time' => [ [], [ 'field_look' => 'buttons' ] ],
 	'rfb-field-select' => [ [], [ 'field_look' => 'search' ], [ 'field_look' => 'buttons' ] ],
 ];
+
+if ( $hover ) {
+	// Settings that draw the buttons a widget starts without.
+	$long = str_repeat( 'Words enough to be cut after a few lines on any screen. ', 30 );
+	// Pictures and a biography: Portfolio lists only posts with one, Author Box shows its text.
+	foreach ( get_posts( [ 'numberposts' => 3, 'fields' => 'ids' ] ) as $k => $post_id ) {
+		if ( ! has_post_thumbnail( $post_id ) && ! empty( $gallery[ $k ]['id'] ) ) {
+			set_post_thumbnail( $post_id, $gallery[ $k ]['id'] );
+		}
+	}
+	update_user_meta( 1, 'description', $long );
+	$cut = [ 'box_description_display' => 'clamp', 'box_clamp_by' => 'height', 'box_clamp_height' => [ 'unit' => 'px', 'size' => 60 ], 'box_read_more' => 'yes' ];
+	$loop = [ 'template_id' => (string) $card_id, 'posts_per_page' => 1, 'query_posts_per_page' => 1, 'query_post_type' => 'post' ];
+	$samples = [
+		'video' => [ [ 'show_image_overlay' => 'yes', 'image_overlay' => [ 'url' => $gallery[0]['url'] ?? '', 'id' => $gallery[0]['id'] ?? '' ] ] ],
+		'image-box' => [ [ 'box_button_text' => 'Go', 'description_text' => $long ] + $cut ],
+		'icon-box' => [ [ 'box_button_text' => 'Go', 'description_text' => $long ] + $cut ],
+		'text-editor' => [ [ 'editor' => "<p>$long</p>" ] + $cut ],
+		'refraction-nav-menu' => [ [ 'menu' => (string) $menu->term_id, 'layout' => 'dropdown', 'panel_style' => 'offcanvas-right' ] ],
+		'theme-author-box' => [ $cut ],
+		'refraction-reviews' => [ [ 'reviews' => [ [ '_id' => 'r1', 'name' => 'Ann', 'review' => 'Good' ], [ '_id' => 'r2', 'name' => 'Ben', 'review' => 'Good' ] ], 'slides_to_show' => '1', 'layout' => 'carousel' ] ],
+		'refraction-sidebar-panel' => [ [], [ 'look' => 'modal' ] ],
+		'rfb-field-event-ticket-limit' => [ [ 'stepper' => 'yes' ], [ 'field_look' => 'buttons', 'field_max' => 4 ] ],
+		'rfb-field-event-tickets-per-person' => [ [ 'stepper' => 'yes' ], [ 'field_look' => 'buttons', 'field_max' => 4 ] ],
+		'rfb-field-country' => [ [ 'field_look' => 'buttons', 'country_only' => [ 'PH', 'GB' ] ] ],
+		'rfb-field-event-category' => [ [ 'field_look' => 'buttons' ] ],
+		'refraction-ring-diagram' => [ [ 'arrows' => 'yes' ] ],
+		'refraction-dynamic-container' => [ [ 'sc_show' => 'yes', 'layout' => 'slide' ] ],
+		'refraction-flip-book' => [ [ 'full' => 'yes', 'play' => 'yes' ] ],
+		'refraction-blockquote' => [ [ 'tweet_button' => 'yes' ] ],
+		'refraction-form' => [ [], [ 'form_fields' => [ [ '_id' => 'f1', 'custom_id' => 'a', 'field_type' => 'step', 'field_label' => 'One' ], [ '_id' => 'f2', 'custom_id' => 'b', 'field_type' => 'text', 'field_label' => 'Name' ], [ '_id' => 'f3', 'custom_id' => 'c', 'field_type' => 'step', 'field_label' => 'Two' ], [ '_id' => 'f4', 'custom_id' => 'd', 'field_type' => 'text', 'field_label' => 'City' ] ] ] ],
+		'loop-grid' => [ $loop + [ 'pagination_type' => 'numbers_prev_next' ], $loop + [ 'pagination_type' => 'load_more' ] ],
+		'posts' => [ $loop + [ 'pagination_type' => 'numbers_prev_next' ], $loop + [ 'pagination_type' => 'load_more' ] ],
+		'portfolio' => [ $loop + [ 'pagination_type' => 'numbers_prev_next', 'show_filter' => 'yes' ], $loop + [ 'pagination_type' => 'load_more' ] ],
+		'blog-posts' => [ $loop + [ 'pagination_type' => 'numbers_prev_next' ] ],
+		'blog-archive' => [ [ 'archive_posts_per_page' => 1 ] + $loop + [ 'pagination_type' => 'numbers_prev_next' ] ],
+	] + $samples;
+}
 
 foreach ( $types as $name => $widget ) {
 	if ( $skip( $name ) ) {
@@ -193,7 +243,17 @@ foreach ( $styled ? array_filter( explode( ',', $args[3] ?? '' ) ) : [] as $id )
 	$out['pages'][] = $page;
 }
 
-if ( $styled ) {
+foreach ( $hover ? \Refraction\Modules\HoverMotion\Classes\Hover_Parts::all() : [] as $name => $sections ) {
+	$controls = isset( $types[ $name ] ) ? $types[ $name ]->get_controls() : null;
+	$out['parts'][ $name ] = null === $controls ? null : [];
+	foreach ( null === $controls ? [] : $sections as $section => $parts ) {
+		foreach ( $parts as $id => $part ) {
+			$out['parts'][ $name ][] = [ 'id' => $id, 'label' => $part[0], 'selector' => $part[1], 'section' => isset( $controls[ $section ] ), 'there' => isset( $controls[ "rfh_{$id}_hover_animation" ] ) ];
+		}
+	}
+}
+
+if ( $styled && ! $hover ) {
 	foreach ( array_keys( \Refraction\Modules\PartStyles\Classes\Parts::all() ) as $name ) {
 		$controls = isset( $types[ $name ] ) ? $types[ $name ]->get_controls() : null;
 		$out['parts'][ $name ] = null === $controls ? null : [];

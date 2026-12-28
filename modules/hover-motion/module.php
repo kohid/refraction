@@ -3,6 +3,7 @@ namespace Refraction\Modules\HoverMotion;
 
 use Refraction\Controls_Manager;
 use Refraction\Core\Base\Module as BaseModule;
+use Refraction\Modules\HoverMotion\Classes\Hover_Parts;
 use Refraction\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -23,6 +24,9 @@ class Module extends BaseModule {
 
 	const SCRIPT = 'refraction-hover-motion';
 
+	/** The settings of Hover_Parts start with this. */
+	const PART = 'rfh_';
+
 	public function get_name() {
 		return 'hover-motion';
 	}
@@ -37,6 +41,9 @@ class Module extends BaseModule {
 		add_action( 'refraction/frontend/after_register_scripts', [ $this, 'register_assets' ] );
 		add_action( 'refraction/preview/enqueue_scripts', [ $this, 'enqueue_for_preview' ] );
 		add_action( 'refraction/frontend/before_render', [ $this, 'maybe_enqueue' ] );
+
+		// The buttons a widget draws by itself (0.214.0).
+		add_action( 'refraction/element/before_section_end', [ $this, 'add_part_settings' ], 10, 2 );
 
 		// One list per part (0.152.0-foundation.7): a button's (or an icon's, a picture's...) hover setting offers the
 		// animejs animations next to the classic CSS effects, so a part has one hover choice, not two.
@@ -55,10 +62,38 @@ class Module extends BaseModule {
 		return $animations;
 	}
 
-	/** Whether an element's parts use one of the animejs animations (a hover setting holding `rf-...`). */
+	/**
+	 * A Hover Animation for each button on the list. It writes a CSS variable to the button, so a change shows in Edit
+	 * Mode without drawing the widget again.
+	 *
+	 * @param \Refraction\Controls_Stack $element The widget; $section the id of the section about to end.
+	 */
+	public function add_part_settings( $element, $section ): void {
+		$parts = Hover_Parts::of( $element->get_name() )[ $section ] ?? [];
+
+		if ( ! $parts ) {
+			return;
+		}
+
+		$condition = array_intersect_key( (array) $element->get_controls( $section ), [ 'condition' => 1, 'conditions' => 1 ] );
+
+		foreach ( $parts as $id => [ $label, $selectors ] ) {
+			$selector = implode( ', ', array_map( static fn( $one ) => '{{WRAPPER}} ' . trim( $one ), explode( ',', $selectors ) ) );
+
+			$element->add_control( self::PART . $id . '_hover_animation', [
+				'label' => $label,
+				'type' => Controls_Manager::HOVER_ANIMATION,
+				// Not only a style: on the site the page also loads the effect's own CSS file.
+				'control_type' => 'content',
+				'selectors' => [ $selector => '--rf-hover-fx: {{VALUE}};' ],
+			] + $condition );
+		}
+	}
+
+	/** Whether an element's parts need the script: one of the animejs animations (a hover setting holding `rf-...`), or any on a button of Hover_Parts. */
 	private static function part_uses_motion( array $settings ): bool {
 		foreach ( $settings as $key => $value ) {
-			if ( is_string( $value ) && 0 === strpos( $value, 'rf-' ) && false !== strpos( (string) $key, 'hover_animation' ) ) {
+			if ( is_string( $value ) && '' !== $value && false !== strpos( (string) $key, 'hover_animation' ) && ( 0 === strpos( $value, 'rf-' ) || 0 === strpos( (string) $key, self::PART ) ) ) {
 				return true;
 			}
 		}

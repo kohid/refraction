@@ -73,7 +73,7 @@
 	cursor: pointer;
 	transition: transform 0.2s ease;
 
-	&:hover {
+	&:not([class*="refraction-animation-"]):hover {
 		transform: scale(1.06);
 	}
 

@@ -139,7 +139,6 @@ await e.evaluate( ( m ) => Object.values( m ).forEach( ( info ) => {
 await e.waitForTimeout( 1500 );
 report( 'move new', await state() );
 
-
 // ---------------------------------------------------------------- Structure
 await e.evaluate( () => $e.run( 'navigator/open' ) );
 await e.waitForTimeout( 800 );
@@ -175,6 +174,12 @@ for ( const [ t, info ] of Object.entries( made ) ) {
 		await item.click();
 	}
 	await e.waitForTimeout( 1600 );
+	// The preview glides there for a second after half a second: wait for it on a busy machine.
+	await frameEl().waitForFunction( ( wid ) => {
+		const r = document.querySelector( `[data-id="${ wid }"]` ).getBoundingClientRect();
+		return r.top < window.innerHeight && r.bottom > 0;
+	}, info.id, { timeout: 4000 } ).catch( () => {} );
+	await e.waitForTimeout( 300 );
 	const after = await e.evaluate( ( [ wid, cid ] ) => {
 		const c = refraction.getContainer( wid );
 		const doc = document.querySelector( 'iframe#refraction-preview-iframe' ).contentDocument;
@@ -227,7 +232,7 @@ for ( const [ t, info ] of Object.entries( made ) ) {
 		}, info.id );
 		dup = enabled ? `${ before } -> ${ aft.join( '/' ) }` : 'disabled';
 	}
-	const okAll = shown === child.title && after.active === 3 && after.widgetInView && ( 'refraction-mega-menu' === t || after.visible.split( ',' ).includes( after.expect ) ) && /^Renamed/.test( renamed ) && /-> (\d+)\/\1$/.test( dup );
+	const okAll = shown === child.title && 3 === after.active && after.widgetInView && ( 'refraction-mega-menu' === t || after.visible.split( ',' ).includes( after.expect ) ) && /^Renamed/.test( renamed ) && /-> (\d+)\/\1$/.test( dup );
 	check( 'structure', `${ t }: the list name, a click shows that slide in view, rename renames the row, Duplicate`, okAll, `title[${ shown } vs ${ child.title }] active[${ after.active }] inView[${ after.widgetInView } ${ after.top }] visible[${ after.visible } want ${ after.expect }] renamed[${ renamed }] dup[${ dup }]` );
 }
 report( 'after str', await state() );

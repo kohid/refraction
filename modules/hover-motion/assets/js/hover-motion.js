@@ -257,6 +257,116 @@ import { stagger } from 'animejs/utils';
 		play( nodes, { rotateY: x * max * 2, rotateX: -y * max * 2, scale: 1 + ( 0.02 * cfg.strength ) }, { duration: 400, ease: 'outQuad' } );
 	}
 
+	// A button a widget draws by itself (0.214.0, classes/hover-parts.php): its setting is the CSS variable --rf-hover-fx on
+	// the button. It becomes the class every other part has when the pointer (or the keyboard) comes to it, so buttons a
+	// script draws later have it too, and Edit Mode needs no redraw.
+	const FX = '--rf-hover-fx';
+	const REST = 380;
+
+	try {
+		// A button's variable is its own, not its icon's. An older browser hands it down: dress() takes the outermost.
+		window.CSS.registerProperty( { name: FX, syntax: '*', inherits: false } );
+	} catch ( e ) {}
+
+	const effectOf = ( node ) => getComputedStyle( node ).getPropertyValue( FX ).trim();
+
+	function undress( node ) {
+		window.clearTimeout( node.rfHoverRest );
+		node.classList.remove( `refraction-animation-${ node.rfHoverFx }` );
+		node.style.removeProperty( 'animation' );
+		node.style.removeProperty( 'transform' );
+		node.rfHoverFx = '';
+	}
+
+	/**
+	 * Gives the button under the pointer its animation.
+	 * @param {Node} target Where the pointer or the focus is.
+	 */
+	function dress( target ) {
+		let button = null;
+
+		for ( let node = target && target.closest ? target : null; node && ! node.classList.contains( 'refraction-element' ); node = node.parentElement ) {
+			if ( effectOf( node ) ) {
+				button = node;
+			} else if ( button ) {
+				break;
+			}
+		}
+
+		if ( ! button ) {
+			// Set back to None in the editor.
+			const old = target && target.closest && target.closest( '[class*="refraction-animation-"]' );
+
+			if ( old && old.rfHoverFx ) {
+				undress( old );
+			}
+
+			return null;
+		}
+
+		window.clearTimeout( button.rfHoverRest );
+
+		if ( button.disabled || 'true' === button.getAttribute( 'aria-disabled' ) ) {
+			return null;
+		}
+
+		const effect = effectOf( button );
+
+		if ( button.rfHoverFx && ( button.rfHoverFx !== effect || button.rfHoverResting ) ) {
+			undress( button );
+		}
+
+		button.rfHoverResting = false;
+
+		if ( ! button.rfHoverFx ) {
+			if ( 0 !== effect.indexOf( 'rf-' ) ) {
+				easeMoves( button );
+			}
+
+			button.rfHoverFx = effect;
+			button.classList.add( `refraction-animation-${ effect }` );
+		}
+
+		return button;
+	}
+
+	/**
+	 * The CSS effects ease the transform; a button with its own list of eased properties would jump.
+	 * @param {HTMLElement} button The button.
+	 */
+	function easeMoves( button ) {
+		const now = getComputedStyle( button );
+
+		if ( ! now.transitionProperty.split( ',' ).some( ( prop ) => [ 'all', 'transform' ].includes( prop.trim() ) ) ) {
+			button.style.transition = `${ now.transition }, transform 0.3s ease-out`;
+		}
+	}
+
+	/**
+	 * A clicked button keeps the focus, and a tapped one its hover, and the CSS effects hold on both: an arrow pressed a
+	 * few times would stay grown. Back to rest, then without the class until the next time.
+	 * @param {HTMLElement} button The button.
+	 */
+	function rest( button ) {
+		if ( ! button.rfHoverFx || 0 === button.rfHoverFx.indexOf( 'rf-' ) || button.rfHoverResting ) {
+			return;
+		}
+
+		button.rfHoverResting = true;
+		button.style.animation = 'none';
+		button.style.transform = 'none';
+		button.rfHoverRest = window.setTimeout( () => {
+			undress( button );
+			button.rfHoverResting = false;
+		}, REST );
+	}
+
+	const worn = ( node ) => {
+		const button = node && node.closest ? node.closest( '[class*="refraction-animation-"]' ) : null;
+
+		return button && button.rfHoverFx ? button : null;
+	};
+
 	const KEEP = [ 'lift', 'pop', 'press', 'tilt', 'pulse', 'float' ];
 	const active = new Map();
 
@@ -341,6 +451,7 @@ import { stagger } from 'animejs/utils';
 			return;
 		}
 
+		dress( event.target );
 		animated( event.target ).forEach( ( el ) => {
 			if ( ! event.relatedTarget || ! el.contains( event.relatedTarget ) ) {
 				start( el );
@@ -358,6 +469,19 @@ import { stagger } from 'animejs/utils';
 				end( el );
 			}
 		} );
+
+		const button = worn( event.target );
+
+		if ( button && ! button.contains( event.relatedTarget ) && button.matches( ':focus' ) && ! button.matches( ':focus-visible' ) ) {
+			rest( button );
+		}
+	} );
+
+	// With the keyboard the CSS effects play on focus, as on the Button widget.
+	document.addEventListener( 'focusin', ( event ) => {
+		if ( event.target.matches && event.target.matches( ':focus-visible' ) ) {
+			dress( event.target );
+		}
 	} );
 
 	document.addEventListener( 'pointermove', ( event ) => {
@@ -374,10 +498,16 @@ import { stagger } from 'animejs/utils';
 			return;
 		}
 
+		const button = dress( event.target );
+
 		animated( event.target ).forEach( ( el ) => {
 			start( el );
 			window.setTimeout( () => end( el ), 650 );
 		} );
+
+		if ( button ) {
+			window.setTimeout( () => rest( button ), 650 );
+		}
 	}, { passive: true } );
 
 	/** Editor: a newly chosen animation (or a change to it) plays once on the element at once. */
@@ -405,6 +535,13 @@ import { stagger } from 'animejs/utils';
 					if ( changed.some( ( key ) => -1 !== key.indexOf( 'hover_animation' ) && 0 === String( model.changed[ key ] || '' ).indexOf( 'rf-' ) ) ) {
 						window.setTimeout( () => {
 							const drawn = document.querySelector( `.refraction-element[data-id="${ el.getAttribute( 'data-id' ) }"]` );
+
+							// Buttons a widget draws by itself get theirs when it is needed: now.
+							( drawn ? drawn.querySelectorAll( 'button, a, summary, [role="button"]' ) : [] ).forEach( ( button ) => {
+								if ( 0 === effectOf( button ).indexOf( 'rf-' ) ) {
+									dress( button );
+								}
+							} );
 
 							( drawn ? drawn.querySelectorAll( '[class*="refraction-animation-rf-"]' ) : [] ).forEach( ( part ) => {
 								active.delete( part );

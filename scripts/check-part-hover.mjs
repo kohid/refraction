@@ -159,7 +159,7 @@ async function main() {
 			const headings = visible( '.refraction-control-rf_quick_hover_heading .refraction-control-title, .refraction-control-rf_whole_hover_heading .refraction-control-title' ).map( ( x ) => x.textContent.trim() );
 			return { titles, options, headings };
 		} );
-		check( 'panel', 'Style > Hover animation: "First button" and "Second button" under "Each part", the element\'s own animation under "Whole element"', 'First button,Second button' === panel.titles.join() && 'Each part,Whole element' === panel.headings.join(), JSON.stringify( panel.titles.concat( panel.headings ) ) );
+		check( 'panel', 'Style > Hover animation: "First button" and "Second button" under "Each part", the element\'s own animation under "Whole element"', [ 'First button', 'Second button' ].every( ( name ) => panel.titles.includes( name ) ) && 'Each part,Whole element' === panel.headings.join(), JSON.stringify( panel.titles.concat( panel.headings ) ) );
 		check( 'panel', 'one list per part with the CSS effects and the smooth ones', panel.options.includes( 'grow' ) && panel.options.includes( 'rf-pop' ) && panel.options.includes( 'rf-lift' ), panel.options.slice( 0, 6 ).join( ' ' ) );
 		await ed.screenshot( { path: join( SHOTS, 'panel.png' ) } );
 

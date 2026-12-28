@@ -277,7 +277,7 @@
 		position: absolute;
 		top: 50%;
 		z-index: 2;
-		transform: translateY(-50%);
+		translate: 0 -50%; // Not transform: a hover animation moves it.
 		display: flex;
 		align-items: center;
 		justify-content: center;

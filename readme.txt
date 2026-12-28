@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.213.0
+Stable tag: 0.214.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.214.0 =
+* Hover animation for the buttons widgets draw by themselves: arrows, page numbers, Load More, filters, tabs, menu and close buttons, submit, minus and plus, booking and calendar buttons and more, in 85 widgets. Style > Hover animation > Each part, one setting for each kind of button, with the same animations as the Button widget. It shows in Edit Mode as soon as it is chosen, plays for the Tab key and a tap too, and stays still for visitors who ask for less motion.
+* Carousel arrows, hotspot markers and the video play button stay exactly in their place while they animate.
 
 = 0.213.0 =
 * Flip Book: the pages can come from a PDF file. Content > Pages > Pages From: Containers, or A PDF file from your Media Library. Every page of the PDF becomes a page of the book, in the PDF's own shape, and its links work. The PDF is only fetched when the book comes near the screen, long PDFs stay light on phones, and there is an optional download button. Your containers are kept for when you switch back. The PDF reader (PDF.js by Mozilla, Apache License 2.0) is bundled in the plugin; nothing is loaded from another site.
