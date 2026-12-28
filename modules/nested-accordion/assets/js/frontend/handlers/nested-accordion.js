@@ -59,7 +59,7 @@ export default class NestedAccordion extends Base {
 		const { container, index, targetContainer, action: { type } } = event.detail,
 			view = container.view.$el,
 			id = container.model.get( 'id' ),
-			currentId = this.$element.data( 'id' );
+			currentId = this.getID();
 
 		if ( id === currentId ) {
 			const { $accordionItems } = this.getDefaultElements();

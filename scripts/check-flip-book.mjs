@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
  * Flip Book (0.212.0): the three looks, every way to turn a page, widgets that work on the pages, links, playing by
- * itself, full screen, the phone, and Edit Mode.
+ * itself, full screen, the phone, and Edit Mode. 0.213.0: pages from a PDF (pdf), and settings chosen in the panel of a
+ * book that was copied, pasted, put in tabs or brought back by Undo (choose).
  *
- * Usage: node scripts/check-flip-book.mjs --site DIR --port N [--part site|look|phone|editor] [--shots DIR]
+ * Usage: node scripts/check-flip-book.mjs --site DIR --port N [--part site|look|phone|editor|pdf|choose] [--shots DIR]
  * The parts do not depend on each other: run them side by side. What is made here is deleted again.
  */
 import { execFileSync } from 'node:child_process';
@@ -71,7 +72,7 @@ const ready = ( p, book ) => p.waitForSelector( `${ root( book ) }.is-ready`, { 
 /** What is seen of a book: the pages a finger can really touch, where they are, and what is said. */
 const look = ( p, book ) => p.evaluate( ( sel ) => {
 	const el = document.querySelector( sel );
-	const pages = [ ...el.querySelectorAll( ':scope .rf-bk__pages > .rf-bk__page' ) ];
+	const pages = [ ...el.querySelectorAll( ':is(.rf-bk--pdf .rf-bk__sheets, .rf-bk:not(.rf-bk--pdf) .rf-bk__pages) > .rf-bk__page' ) ];
 	const box = ( n ) => {
 		const r = n.getBoundingClientRect();
 		return { x: r.left, y: r.top, w: r.width, h: r.height, right: r.right, bottom: r.bottom };
@@ -402,8 +403,8 @@ async function phone() {
 	check( 'a phone on its side keeps the page and fits the screen', v.open.includes( 5 ) && v.size.h <= 390, v );
 }
 
-async function editor() {
-	const one = page( 'editor', [ con( [ flip( 'fbedit1', 6, {}, undefined, ( n ) => ( { _title: `Sheet ${ n }` } ) ) ] ), con( [] ) ] );
+// Edit Mode on a page: the editor's window and the page in it.
+async function editing( one ) {
 	const p = await open( { viewport: { width: 1600, height: 1000 } } );
 	await p.goto( `${ BASE }/wp-login.php` );
 	await p.fill( '#user_login', 'admin' );
@@ -412,8 +413,240 @@ async function editor() {
 	await p.goto( `${ BASE }/wp-admin/post.php?post=${ one.id }&action=refraction`, { waitUntil: 'domcontentloaded', timeout: 120000 } );
 	await p.waitForFunction( () => window.refraction?.documents?.getCurrent?.()?.container?.children?.length > 1, null, { timeout: 120000 } );
 	const frame = await ( await p.waitForSelector( '#refraction-preview-iframe' ) ).contentFrame();
-	await ready( frame, 'fbedit1' );
+	// Until its first book is there.
+	await frame.waitForSelector( '.rf-bk.is-ready', { state: 'attached', timeout: 60000 } );
 	await sleep( 1500 );
+
+	/** A setting chosen in the panel, as a person does: its section opened, its dropdown changed. */
+	const choose = async ( book, section, name, value ) => {
+		await p.evaluate( ( b ) => {
+			const c = window.refraction.getContainer( b );
+			window.$e.run( 'document/elements/select', { container: c } );
+			window.$e.run( 'panel/editor/open', { model: c.model, view: c.view, container: c } );
+		}, book );
+		await p.waitForSelector( `.refraction-control-${ section }`, { state: 'attached' } );
+		const field = `.refraction-control-${ name } select[data-setting="${ name }"]`;
+		if ( ! await p.locator( field ).count() ) {
+			await p.click( `.refraction-control-${ section }` );
+		}
+		await p.selectOption( field, value );
+	};
+
+	return { p, frame, choose };
+}
+
+async function choose() {
+	const doc = page( 'choose', [
+		con( [ flip( 'fbchoo1', 4 ) ] ),
+		// An id that is all digits (one widget in 27 has one): jQuery's data( 'id' ) made a number of it.
+		con( [ flip( '1253058', 4 ) ] ),
+		con( [] ),
+		con( [ { id: 'fbchoot', elType: 'widget', widgetType: 'refraction-dynamic-tabs', settings: { items: [ { _id: 't1', item_title: 'One' } ] }, elements: [ con( [], {}, { isInner: true } ) ] } ] ),
+	] );
+	const { p, frame, choose: chosen } = await editing( doc );
+	const run = ( code, ...args ) => p.evaluate( code, args );
+	const shown = ( book ) => frame.evaluate( ( s ) => {
+		const el = document.querySelector( s );
+		return [ 'hard', 'soft', 'ring' ].filter( ( look ) => el?.classList.contains( `rf-bk--${ look }` ) ).join() + ( el && 'flex' === getComputedStyle( el.querySelector( '.rf-bk__rings' ) ).display ? ' with rings' : '' );
+	}, root( book ) );
+	const looks3 = async ( book, name ) => {
+		await ready( frame, book );
+		await sleep( 400 );
+		for ( const [ look, want ] of [ [ 'ring', 'ring with rings' ], [ 'soft', 'soft' ], [ 'hard', 'hard' ] ] ) {
+			await chosen( book, 'section_book', 'look', look );
+			let seen;
+			for ( let i = 0; i < 20 && seen !== want; i++ ) {
+				await sleep( 100 );
+				seen = await shown( book );
+			}
+			check( `${ name }: Look ${ look } shows at once`, seen === want, seen );
+		}
+	};
+	await looks3( 'fbchoo1', 'a saved book' );
+	await looks3( '1253058', 'a book whose id is a number' );
+	const copy = await run( () => window.$e.run( 'document/elements/duplicate', { container: window.refraction.getContainer( 'fbchoo1' ) } ).id );
+	await looks3( copy, 'a copied book' );
+	const paste = ( into ) => run( ( [ way ] ) => {
+		const get = window.refraction.getContainer;
+		const box = way ? get( way ).children[ 0 ] : window.refraction.documents.getCurrent().container.children[ 2 ];
+		window.$e.run( 'document/elements/copy', { containers: [ get( 'fbchoo1' ) ] } );
+		window.$e.run( 'document/ui/paste', { container: box } );
+		return box.children[ 0 ].id;
+	}, into );
+	const pasted = await paste( '' );
+	await looks3( pasted, 'a pasted book' );
+	const tabbed = await paste( 'fbchoot' );
+	await looks3( tabbed, 'a book in a tab' );
+	await run( ( [ id ] ) => {
+		window.$e.run( 'document/elements/delete', { container: window.refraction.getContainer( id ) } );
+	}, copy );
+	await sleep( 500 );
+	await run( () => window.$e.run( 'document/history/undo' ) );
+	await looks3( copy, 'a book brought back by Undo' );
+}
+
+/** A small PDF: `sizes` are its pages, page 1 links out, page 2 links to the last page. Every page has a colored foot. */
+function pdf( sizes ) {
+	const parts = [];
+	const n = sizes.length;
+	const pageId = ( i ) => 4 + ( i * 2 );
+	const last = 4 + ( n * 2 );
+	parts[ 1 ] = '<< /Type /Catalog /Pages 2 0 R >>';
+	parts[ 2 ] = `<< /Type /Pages /Count ${ n } /Kids [ ${ sizes.map( ( _, i ) => `${ pageId( i ) } 0 R` ).join( ' ' ) } ] >>`;
+	parts[ 3 ] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>';
+	sizes.forEach( ( [ w, h ], i ) => {
+		const notes = 0 === i ? `/Annots [ ${ last } 0 R ]` : ( 1 === i ? `/Annots [ ${ last + 1 } 0 R ]` : '' );
+		const text = `${ ( i % 3 ) / 3 } 0.4 0.6 rg 0 0 ${ w } ${ h / 5 } re f 0 0 0 rg BT /F1 40 Tf 40 ${ h - 90 } Td (Printed ${ i + 1 }) Tj ET`;
+		parts[ pageId( i ) ] = `<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 ${ w } ${ h } ] /Resources << /Font << /F1 3 0 R >> >> /Contents ${ pageId( i ) + 1 } 0 R ${ notes } >>`;
+		parts[ pageId( i ) + 1 ] = `<< /Length ${ text.length } >>\nstream\n${ text }\nendstream`;
+	} );
+	parts[ last ] = '<< /Type /Annot /Subtype /Link /Rect [ 40 300 240 360 ] /Border [ 0 0 0 ] /A << /S /URI /URI (https://example.com/shop) >> >>';
+	parts[ last + 1 ] = `<< /Type /Annot /Subtype /Link /Rect [ 40 300 240 360 ] /Border [ 0 0 0 ] /Dest [ ${ pageId( n - 1 ) } 0 R /Fit ] >>`;
+	let out = '%PDF-1.4\n';
+	const at2 = [];
+	parts.forEach( ( part, i ) => {
+		at2[ i ] = out.length;
+		out += `${ i } 0 obj\n${ part }\nendobj\n`;
+	} );
+	const start = out.length;
+	out += `xref\n0 ${ parts.length }\n0000000000 65535 f \n${ at2.slice( 1 ).map( ( o ) => `${ String( o ).padStart( 10, '0' ) } 00000 n \n` ).join( '' ) }trailer\n<< /Size ${ parts.length } /Root 1 0 R >>\nstartxref\n${ start }\n%%EOF`;
+	return out;
+}
+const upload = ( name, text ) => {
+	const [ fileId, url ] = php( `
+		$up = wp_upload_bits( '${ name }', null, base64_decode( '${ Buffer.from( text, 'latin1' ).toString( 'base64' ) }' ) );
+		$id = wp_insert_attachment( [ 'post_title' => '${ name }', 'post_mime_type' => 'application/pdf', 'post_status' => 'inherit' ], $up['file'] );
+		echo $id . '|' . $up['url'];` ).split( '|' );
+	made.push( fileId );
+	return { id: Number( fileId ), url };
+};
+
+async function fromPdf() {
+	const five = upload( 'fb-five.pdf', pdf( [ [ 400, 600 ], [ 400, 600 ], [ 600, 400 ], [ 400, 600 ], [ 400, 600 ] ] ) );
+	const long = upload( 'fb-long.pdf', pdf( Array.from( { length: 40 }, () => [ 400, 600 ] ) ) );
+	const broken = upload( 'fb-broken.pdf', 'This is not a PDF' );
+	// Asks for a password to be opened.
+	const locked = upload( 'fb-locked.pdf', Buffer.from( 'JVBERi0xLjMKJZOMi54gUmVwb3J0TGFiIEdlbmVyYXRlZCBQREYgZG9jdW1lbnQgKG9wZW5zb3VyY2UpCjEgMCBvYmoKPDwKL0YxIDIgMCBSCj4+CmVuZG9iagoyIDAgb2JqCjw8Ci9CYXNlRm9udCAvSGVsdmV0aWNhIC9FbmNvZGluZyAvV2luQW5zaUVuY29kaW5nIC9OYW1lIC9GMSAvU3VidHlwZSAvVHlwZTEgL1R5cGUgL0ZvbnQKPj4KZW5kb2JqCjMgMCBvYmoKPDwKL0NvbnRlbnRzIDggMCBSIC9NZWRpYUJveCBbIDAgMCA1OTUuMjc1NiA4NDEuODg5OCBdIC9QYXJlbnQgNyAwIFIgL1Jlc291cmNlcyA8PAovRm9udCAxIDAgUiAvUHJvY1NldCBbIC9QREYgL1RleHQgL0ltYWdlQiAvSW1hZ2VDIC9JbWFnZUkgXQo+PiAvUm90YXRlIDAgL1RyYW5zIDw8Cgo+PiAKICAvVHlwZSAvUGFnZQo+PgplbmRvYmoKNCAwIG9iago8PAovUGFnZU1vZGUgL1VzZU5vbmUgL1BhZ2VzIDcgMCBSIC9UeXBlIC9DYXRhbG9nCj4+CmVuZG9iago1IDAgb2JqCjw8Ci9BdXRob3IgKFwwMzFcMDIwXDAxM1wyMjJdXDMxNFwyNjVcMjQ2UCkgL0NyZWF0aW9uRGF0ZSAoPERWXDMxNFwwMjZcMjI3XDM1M1wzNDFcMDIxXDMyN1wyMzU1UFwzNTZcMzA3KlwwMTVcMDA2PFwzNzdcMDA1YFMpIC9DcmVhdG9yIChcMDMxXDAyMFwwMTNcMjIyXVwzMTRcMjY1XDI0NlApIC9LZXl3b3JkcyAoKSAvTW9kRGF0ZSAoPERWXDMxNFwwMjZcMjI3XDM1M1wzNDFcMDIxXDMyN1wyMzU1UFwzNTZcMzA3KlwwMTVcMDA2PFwzNzdcMDA1YFMpIC9Qcm9kdWNlciAoKlwwMzNcMDI0XDIyM1ZcMzI1XDIyNlwyNjJBXDMxN1wzNzVIJVwzNzJcMjcxdEREbVwyNTJMcFlpXDMzMHdcMzE0XDMwN11kXDI3NnlIXDIyMnZcMjUzKSAKICAvU3ViamVjdCAoXDAxNVwwMjBcMDI3XDIxNEFcMzAyXDI2M1wyNjVKXDIxMlwzMTEpIC9UaXRsZSAoXDAxNVwwMjBcMDIwXDIyNVBcMzE1XDI3N1wyNjcpIC9UcmFwcGVkIC9GYWxzZQo+PgplbmRvYmoKNiAwIG9iago8PAovRmlsdGVyIC9TdGFuZGFyZCAvTyA8RTVBOEQyNjg3QkQ5RDBDRkY5NDZCN0FDNTVGNTEwODFEQ0YwRDExNjU1NEM0QkZDQjBBNUU0NDZGNjlFQTQ4QT4gL1AgLTggL1IgMiAvVSA8NUU1NDAyQjRGQUUzNTk3MzU5ODI3MzFBMTNEODI4NDE5NUU4MjAyMzMyRUQxNTFFQTIxQzQ5RjNBMTlEQTdEND4gL1YgMQo+PgplbmRvYmoKNyAwIG9iago8PAovQ291bnQgMSAvS2lkcyBbIDMgMCBSIF0gL1R5cGUgL1BhZ2VzCj4+CmVuZG9iago4IDAgb2JqCjw8Ci9GaWx0ZXIgWyAvQVNDSUk4NURlY29kZSAvRmxhdGVEZWNvZGUgXSAvTGVuZ3RoIDg5Cj4+CnN0cmVhbQoA3AHvZQBaZGcuctfKUHP0/pfOM1S1yEVCy2Vb4yD3UOwJpNZy1nYpXLBhxRDGC1syk/dGu3ssRoFBbZothb3adfYhx6p4CWfLdMZKPr+hM04BkpOqSGtylWVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDkKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDYxIDAwMDAwIG4gCjAwMDAwMDAwOTIgMDAwMDAgbiAKMDAwMDAwMDE5OSAwMDAwMCBuIAowMDAwMDAwNDAyIDAwMDAwIG4gCjAwMDAwMDA0NzAgMDAwMDAgbiAKMDAwMDAwMDk1NCAwMDAwMCBuIAowMDAwMDAxMTQ5IDAwMDAwIG4gCjAwMDAwMDEyMDggMDAwMDAgbiAKdHJhaWxlcgo8PAovRW5jcnlwdCA2IDAgUgovSUQgCls8Njk0ZTZlNzhkNzNmODc0OGJjNGQ3ZDIzNWEzMDMxNTI+PDY5NGU2ZTc4ZDczZjg3NDhiYzRkN2QyMzVhMzAzMTUyPl0KJSBSZXBvcnRMYWIgZ2VuZXJhdGVkIFBERiBkb2N1bWVudCAtLSBkaWdlc3QgKG9wZW5zb3VyY2UpCgovSW5mbyA1IDAgUgovUm9vdCA0IDAgUgovU2l6ZSA5Cj4+CnN0YXJ0eHJlZgoxMzg2CiUlRU9GCg==', 'base64' ).toString( 'latin1' ) );
+	const book = ( name, file, settings = {}, count = 2 ) => flip( name, count, { source: 'pdf', pdf_file: file, ...settings } );
+	const doc = page( 'pdf', [
+		con( [ book( 'fbpdf01', five, { save: 'yes', link_name: 'five', pdf_ratio: '0.6667' } ) ] ),
+		con( [ book( 'fbpdf02', broken ) ] ),
+		con( [ book( 'fbpdf03', { id: '', url: '' } ) ] ),
+		con( [ book( 'fbpdf05', locked ) ] ),
+		con( [], { min_height: px( 3000 ) } ),
+		con( [ book( 'fbpdf04', long, { look: 'soft', link_name: 'long' } ) ] ),
+	] );
+	const p = await open();
+	const asked = [];
+	p.on( 'request', ( r ) => asked.push( r.url() ) );
+	/** The printed page n: how much of it is ink, how many dots for each of its px, and what is on it. */
+	const print = ( where, name, n ) => where.evaluate( ( [ s, k ] ) => {
+		const sheet = document.querySelectorAll( `${ s } .rf-bk__sheet` )[ k - 1 ];
+		const canvas = sheet?.querySelector( 'canvas' );
+		if ( ! canvas ) {
+			return null;
+		}
+		const box = canvas.getBoundingClientRect();
+		const paper = sheet.getBoundingClientRect();
+		const dots = canvas.getContext( '2d' ).getImageData( 0, canvas.height - 6, canvas.width, 1 ).data;
+		return { sharp: canvas.width / box.width, w: box.width / paper.width, h: box.height / paper.height, foot: dots[ ( Math.floor( canvas.width / 2 ) * 4 ) + 2 ], text: sheet.textContent.trim(), links: [ ...sheet.querySelectorAll( 'a' ) ].map( ( a ) => a.getAttribute( 'href' ) ) };
+	}, [ root( name ), n ] );
+	const printed = async ( where, name, n, title ) => {
+		let seen;
+		for ( let i = 0; i < 60 && ! ( seen?.text ); i++ ) {
+			await sleep( 100 );
+			seen = await print( where, name, n );
+		}
+		check( title, !! seen && `Printed ${ n }` === seen.text && near( seen.foot, 153, 3 ) && seen.sharp >= 0.99, seen );
+		return seen;
+	};
+
+	await p.goto( doc.link );
+	await ready( p, 'fbpdf01' );
+	let v = await at( p, 'fbpdf01', [ 1 ], 'a PDF book opens at its cover' );
+	check( 'as many pages as the PDF', 5 === v.count && 'Front cover' === v.number, v );
+	check( 'the pages have the shape of the PDF', near( v.boxes[ 0 ].w / v.boxes[ 0 ].h, 2 / 3, 0.01 ), v.boxes );
+	await printed( p, 'fbpdf01', 1, 'the first page is drawn' );
+	await sleep( 300 );
+	const cover = await print( p, 'fbpdf01', 1 );
+	check( 'a link of the PDF', same( cover.links, [ 'https://example.com/shop' ] ) && '_blank' === await p.getAttribute( `${ root( 'fbpdf01' ) } .rf-bk__link`, 'target' ), cover );
+	await p.screenshot( { path: join( SHOTS, 'pdf.png' ) } );
+	await press( p, 'fbpdf01', 'next' );
+	v = await at( p, 'fbpdf01', [ 2, 3 ], 'it turns like any book' );
+	await printed( p, 'fbpdf01', 2, 'page 2 is drawn' );
+	const wide = await printed( p, 'fbpdf01', 3, 'and page 3' );
+	check( 'a page of another shape is shown whole', near( wide.w, 1, 0.01 ) && near( wide.h, 4 / 9, 0.02 ), wide );
+	await p.screenshot( { path: join( SHOTS, 'pdf-open.png' ) } );
+	await p.click( `${ root( 'fbpdf01' ) } .rf-bk__sheet:nth-child(2) .rf-bk__link` );
+	await at( p, 'fbpdf01', [ 5 ], 'a link inside the PDF turns to its page' );
+	check( 'the download button', five.url === await p.getAttribute( `${ root( 'fbpdf01' ) } .rf-bk__save`, 'href' ) );
+	check( 'a broken file says so and links to it', await p.waitForSelector( `${ root( 'fbpdf02' ) }.is-failed` ).then( () => p.isVisible( `${ root( 'fbpdf02' ) } .rf-bk__note-link` ) ) );
+	await p.waitForSelector( `${ root( 'fbpdf05' ) }.is-failed` );
+	check( 'a PDF with a password says why', /password/.test( await p.textContent( `${ root( 'fbpdf05' ) } .rf-bk__note` ) ) );
+	check( 'no file chosen: nothing for visitors', 0 === await p.locator( root( 'fbpdf03' ) ).count() );
+	check( 'a book far down is not fetched yet', ! asked.some( ( u ) => u.includes( 'fb-long' ) ) );
+	await p.evaluate( () => {
+		window.location.hash = 'long-31';
+	} );
+	await at( p, 'fbpdf04', [ 30, 31 ], 'a link to page 31 fetches the book and opens it there' );
+	await printed( p, 'fbpdf04', 31, 'and that page is drawn' );
+	for ( let i = 0; i < 5; i++ ) {
+		await press( p, 'fbpdf04', 'prev' );
+	}
+	await at( p, 'fbpdf04', [ 20, 21 ], 'back some pages' );
+	await printed( p, 'fbpdf04', 21, 'they are drawn too' );
+	check( 'far pages are let go of', await p.locator( `${ root( 'fbpdf04' ) } canvas` ).count() <= 10, await p.locator( `${ root( 'fbpdf04' ) } canvas` ).count() );
+	// The test site's own Google Fonts aside.
+	const away = asked.filter( ( u ) => ! u.startsWith( BASE ) && ! /^(data|blob):|^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test( u ) );
+	check( 'nothing comes from another site', 0 === away.length, away.slice( 0, 4 ) );
+
+	const m = await open( PHONE );
+	await m.goto( doc.link );
+	await ready( m, 'fbpdf01' );
+	v = await at( m, 'fbpdf01', [ 1 ], 'a phone shows one page' );
+	check( 'it fits the phone', v.boxes[ 0 ].x >= 0 && v.boxes[ 0 ].right <= 390 && await m.evaluate( () => document.documentElement.scrollWidth <= 390 ), v.boxes );
+	const small = await printed( m, 'fbpdf01', 1, 'drawn on the phone' );
+	check( 'sharp on a phone screen', small.sharp >= 0.99 );
+	await m.screenshot( { path: join( SHOTS, 'pdf-phone.png' ) } );
+
+	// Edit Mode: a book of containers becomes the PDF, and back.
+	const made2 = page( 'pdf editor', [ con( [ flip( 'fbpdfe1', 4 ) ] ), con( [] ) ] );
+	const { p: ed, frame, choose: chosen } = await editing( made2 );
+	const sel = root( 'fbpdfe1' );
+	await chosen( 'fbpdfe1', 'section_pages', 'source', 'pdf' );
+	await frame.waitForSelector( `${ sel } .rf-bk__note.is-empty`, { state: 'visible' } );
+	check( 'Edit Mode: asks for a PDF', true );
+	check( 'the list of containers is hidden, the file field shows', 0 === await ed.locator( '.refraction-control-pages:visible' ).count() && 1 === await ed.locator( '.refraction-control-pdf_file:visible' ).count() );
+	await ed.screenshot( { path: join( SHOTS, 'pdf-editor-empty.png' ) } );
+	await ed.evaluate( ( file ) => {
+		window.$e.run( 'document/elements/settings', { container: window.refraction.getContainer( 'fbpdfe1' ), settings: { pdf_file: file }, options: { external: true } } );
+	}, five );
+	await printed( frame, 'fbpdfe1', 1, 'Edit Mode: the PDF shows as soon as it is chosen' );
+	const kept = () => ed.evaluate( () => window.refraction.getContainer( 'fbpdfe1' ).settings.get( 'pdf_ratio' ) );
+	check( 'its shape is kept for the site', '0.6667' === await kept(), await kept() );
+	await sleep( 500 );
+	await ed.screenshot( { path: join( SHOTS, 'pdf-editor.png' ) } );
+	const copy = await ed.evaluate( () => window.$e.run( 'document/elements/duplicate', { container: window.refraction.getContainer( 'fbpdfe1' ) } ).id );
+	await printed( frame, copy, 1, 'a copy of it shows the PDF' );
+	await chosen( copy, 'section_book', 'look', 'ring' );
+	await frame.waitForSelector( `${ root( copy ) }.rf-bk--ring` );
+	check( 'and its Look changes at once', true );
+	await chosen( 'fbpdfe1', 'section_pages', 'source', 'containers' );
+	await frame.waitForSelector( `${ sel }.is-ready:not(.rf-bk--pdf) .rf-bk__pages .is-on h2` );
+	check( 'back to containers: they are all still there', 4 === await frame.locator( `${ sel } .rf-bk__pages h2` ).count() );
+	await chosen( 'fbpdfe1', 'section_pages', 'source', 'pdf' );
+	await printed( frame, 'fbpdfe1', 1, 'and to the PDF again' );
+	await ed.evaluate( () => window.$e.run( 'document/save/publish' ) );
+	const live = await open();
+	await live.goto( made2.link );
+	await ready( live, 'fbpdfe1' );
+	await printed( live, 'fbpdfe1', 1, 'saved, the site shows it' );
+	const first = await ( await live.request.get( made2.link ) ).text();
+	check( 'the containers are not in the page a visitor gets', ! first.includes( 'Words 1' ) );
+}
+
+async function editor() {
+	const { p, frame } = await editing( page( 'editor', [ con( [ flip( 'fbedit1', 6, {}, undefined, ( n ) => ( { _title: `Sheet ${ n }` } ) ) ] ), con( [] ) ] ) );
 	const openOn = ( book ) => frame.evaluate( ( s ) => [ ...document.querySelectorAll( `${ s } .rf-bk__pages > .rf-bk__page` ) ].map( ( one, i ) => ( one.classList.contains( 'is-on' ) && 'hidden' !== getComputedStyle( one ).visibility ? i + 1 : 0 ) ).filter( Boolean ), root( book ) );
 	const shows = async ( book, n, name ) => {
 		let seen;
@@ -527,7 +760,7 @@ async function editor() {
 	await p.evaluate( () => {
 		window.$e.run( 'document/repeater/move', { container: window.refraction.getContainer( 'fbedit1' ), name: 'pages', sourceIndex: 1, targetIndex: 4 } );
 	} );
-	await soon( 'a page moved', () => frame.evaluate( ( s ) => [ ...document.querySelectorAll( `${ s } .rf-bk__pages > .rf-bk__page` ) ].findIndex( ( one ) => 'Words 2' === one.querySelector( 'h2' )?.textContent ) === 4, r ) );
+	await soon( 'a page moved', () => frame.evaluate( ( s ) => 4 === [ ...document.querySelectorAll( `${ s } .rf-bk__pages > .rf-bk__page` ) ].findIndex( ( one ) => 'Words 2' === one.querySelector( 'h2' )?.textContent ), r ) );
 	await p.evaluate( () => {
 		window.$e.run( 'document/repeater/remove', { container: window.refraction.getContainer( 'fbedit1' ), name: 'pages', index: 0 } );
 	} );
@@ -563,7 +796,7 @@ async function editor() {
 }
 
 try {
-	for ( const [ part, run ] of Object.entries( { site, look: looks, phone, editor } ) ) {
+	for ( const [ part, run ] of Object.entries( { site, look: looks, phone, editor, choose, pdf: fromPdf } ) ) {
 		if ( 'all' === PART || part === PART ) {
 			await run();
 		}
@@ -573,7 +806,7 @@ try {
 } finally {
 	await browser.close();
 	if ( made.length ) {
-		php( `foreach ( [ ${ made.join( ', ' ) } ] as $id ) { wp_delete_post( $id, true ); }` );
+		php( `foreach ( [ ${ made.join( ', ' ) } ] as $id ) { 'attachment' === get_post_type( $id ) ? wp_delete_attachment( $id, true ) : wp_delete_post( $id, true ); }` );
 	}
 }
 check( 'no script errors', 0 === errors.length, errors.slice( 0, 4 ) );

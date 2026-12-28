@@ -7,6 +7,7 @@ use Refraction\Includes\Widgets\Parts\Part_Style;
 use Refraction\Modules\NestedElements\Base\Widget_Nested_Base;
 use Refraction\Modules\NestedElements\Controls\Control_Nested_Repeater;
 use Refraction\Modules\ProWidgets\Module as ProWidgets;
+use Refraction\Modules\DynamicTags\Module as TagsModule;
 use Refraction\Repeater;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -14,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Flip Book (0.212.0): a book whose pages are containers. Drag a page by its edge, swipe, use the arrow keys or the
+ * Flip Book (0.212.0): a book whose pages are containers, or the pages of a PDF (0.213.0). Drag a page by its edge, swipe, use the arrow keys or the
  * controls. Hardcover boards and ring-bound sheets turn stiff, magazine and inner pages fold like paper.
  *
  * Every page is in the document once and is only moved with styles (no copies), so forms, videos and buttons on a page
@@ -33,6 +34,7 @@ class Flip_Book extends Widget_Nested_Base {
 		'play' => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
 		'pause' => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12m6-12v12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
 		'open' => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5V4h5.5M20 9.5V4h-5.5M4 14.5V20h5.5M20 14.5V20h-5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+		'save' => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 		'close' => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4v5.5H4M14.5 4v5.5H20M9.5 20v-5.5H4M14.5 20v-5.5H20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 	];
 
@@ -53,7 +55,7 @@ class Flip_Book extends Widget_Nested_Base {
 	}
 
 	public function get_keywords() {
-		return [ 'flip', 'book', 'page', 'magazine', 'brochure', 'catalog', 'menu', 'album', 'container', 'nested' ];
+		return [ 'flip', 'book', 'page', 'magazine', 'brochure', 'pdf', 'catalog', 'menu', 'album', 'container', 'nested' ];
 	}
 
 	public function get_style_depends(): array {
@@ -124,6 +126,29 @@ class Flip_Book extends Widget_Nested_Base {
 	private function pages_controls(): void {
 		$this->start_controls_section( 'section_pages', [ 'label' => esc_html__( 'Pages', 'refraction' ) ] );
 
+		$this->add_control( 'source', [
+			'label' => esc_html__( 'Pages From', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'containers',
+			'options' => [
+				'containers' => esc_html__( 'Containers', 'refraction' ),
+				'pdf' => esc_html__( 'A PDF file', 'refraction' ),
+			],
+		] );
+
+		$this->add_control( 'pdf_file', [
+			'label' => esc_html__( 'PDF File', 'refraction' ),
+			'type' => Controls_Manager::MEDIA,
+			'media_types' => [ 'application/pdf' ],
+			'dynamic' => [
+				'active' => true,
+				'categories' => [ TagsModule::MEDIA_CATEGORY ],
+			],
+			'ai' => [ 'active' => false ],
+			'description' => esc_html__( 'Every page of the PDF becomes a page of the book, and links in it work. The containers of this book are kept for when you switch back.', 'refraction' ),
+			'condition' => [ 'source' => 'pdf' ],
+		] );
+
 		$repeater = new Repeater();
 		$repeater->add_control( 'page_title', [
 			'label' => esc_html__( 'Name', 'refraction' ),
@@ -144,6 +169,7 @@ class Flip_Book extends Widget_Nested_Base {
 			'title_field' => '{{{ page_title }}}',
 			'button_text' => esc_html__( 'Add Page', 'refraction' ),
 			'description' => esc_html__( 'The first page is the front cover and the last one the back cover. Choose a page to open the book there. With an odd number of pages, a blank one is shown before the back cover.', 'refraction' ),
+			'condition' => [ 'source!' => 'pdf' ],
 		] );
 
 		$this->script_control( 'start_page', [
@@ -206,6 +232,41 @@ class Flip_Book extends Widget_Nested_Base {
 			'selectors' => [ $root => '--rf-bk-shown: {{VALUE}};' ],
 		] );
 
+		$this->script_control( 'pdf_shape', [
+			'label' => esc_html__( 'Page Shape From The PDF', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'default' => 'yes',
+			'render_type' => 'template',
+			'condition' => [ 'source' => 'pdf' ],
+		] );
+
+		// Written by Edit Mode once it has read the PDF, so on the site the book has its shape from the start.
+		$this->script_control( 'pdf_ratio', [
+			'type' => Controls_Manager::HIDDEN,
+			'default' => '',
+			'selectors' => [ $root => '--rf-bk-ratio: {{VALUE}};' ],
+			'condition' => [
+				'source' => 'pdf',
+				'pdf_shape' => 'yes',
+			],
+		] );
+
+		$own_shape = [
+			'relation' => 'or',
+			'terms' => [
+				[
+					'name' => 'source',
+					'operator' => '!==',
+					'value' => 'pdf',
+				],
+				[
+					'name' => 'pdf_shape',
+					'operator' => '!==',
+					'value' => 'yes',
+				],
+			],
+		];
+
 		$this->add_responsive_control( 'page_shape', [
 			'label' => esc_html__( 'Page Shape', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
@@ -218,6 +279,7 @@ class Flip_Book extends Widget_Nested_Base {
 				'1.333' => esc_html__( 'Wide (4 by 3)', 'refraction' ),
 				'var(--rf-bk-own, .8)' => esc_html__( 'Custom', 'refraction' ),
 			],
+			'conditions' => $own_shape,
 			'selectors' => [ $root => '--rf-bk-ratio: {{VALUE}};' ],
 		] );
 
@@ -229,7 +291,15 @@ class Flip_Book extends Widget_Nested_Base {
 			'step' => 0.05,
 			'default' => 0.8,
 			'description' => esc_html__( '0.5 is twice as tall as wide, 2 is twice as wide as tall.', 'refraction' ),
-			'condition' => [ 'page_shape' => 'var(--rf-bk-own, .8)' ],
+			'conditions' => [
+				'terms' => [
+					[
+						'name' => 'page_shape',
+						'value' => 'var(--rf-bk-own, .8)',
+					],
+					$own_shape,
+				],
+			],
 			'selectors' => [ $root => '--rf-bk-own: {{VALUE}};' ],
 		] );
 
@@ -437,6 +507,12 @@ class Flip_Book extends Widget_Nested_Base {
 			'type' => Controls_Manager::SWITCHER,
 		] );
 
+		$this->add_control( 'save', [
+			'label' => esc_html__( 'Download Button', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'condition' => [ 'source' => 'pdf' ],
+		] );
+
 		$this->add_responsive_control( 'tools_place', [
 			'label' => esc_html__( 'Number And Buttons Place', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
@@ -542,12 +618,14 @@ class Flip_Book extends Widget_Nested_Base {
 		] );
 		$this->color( 'page_text', esc_html__( 'Text Color', 'refraction' ), '--rf-bk-ink', [
 			'description' => esc_html__( 'For texts that have no color of their own.', 'refraction' ),
+			'condition' => [ 'source!' => 'pdf' ],
 		] );
 		// As weak as the container's own rule, so a page's own Padding (its Advanced tab) wins.
 		$this->add_responsive_control( 'page_padding', [
 			'label' => esc_html__( 'Space Inside A Page', 'refraction' ),
 			'type' => Controls_Manager::DIMENSIONS,
 			'size_units' => [ 'px', '%', 'em', 'rem' ],
+			'condition' => [ 'source!' => 'pdf' ],
 			'default' => [
 				'unit' => 'px',
 				'top' => '32',
@@ -608,7 +686,7 @@ class Flip_Book extends Widget_Nested_Base {
 		$tool = '{{WRAPPER}} .rf-bk__tool';
 
 		$this->start_controls_section( 'section_tools_style', [
-			'label' => esc_html__( 'Play And Full Screen Buttons', 'refraction' ),
+			'label' => esc_html__( 'Play, Full Screen And Download', 'refraction' ),
 			'tab' => $tab,
 			'conditions' => [
 				'relation' => 'or',
@@ -620,6 +698,18 @@ class Flip_Book extends Widget_Nested_Base {
 					[
 						'name' => 'autoplay',
 						'value' => 'yes',
+					],
+					[
+						'terms' => [
+							[
+								'name' => 'source',
+								'value' => 'pdf',
+							],
+							[
+								'name' => 'save',
+								'value' => 'yes',
+							],
+						],
 					],
 				],
 			],
@@ -646,6 +736,8 @@ class Flip_Book extends Widget_Nested_Base {
 			'pageOf' => __( 'Page {a} of {n}', 'refraction' ),
 			'pagesOf' => __( 'Pages {a} and {b} of {n}', 'refraction' ),
 			'choose' => __( 'Choose a page', 'refraction' ),
+			'failed' => __( 'This PDF could not be opened here.', 'refraction' ),
+			'locked' => __( 'This PDF asks for a password, so it cannot be shown as a book.', 'refraction' ),
 		];
 	}
 
@@ -661,6 +753,15 @@ class Flip_Book extends Widget_Nested_Base {
 
 	protected function render() {
 		$s = $this->get_settings_for_display();
+		$pdf = 'pdf' === ( $s['source'] ?? '' );
+		$file = $pdf ? esc_url_raw( (string) ( $s['pdf_file']['url'] ?? '' ) ) : '';
+
+		// No PDF chosen: nothing for a visitor. Edit Mode says what to do.
+		if ( $pdf && ! $file ) {
+			return;
+		}
+
+		$save = $file && 'yes' === ( $s['save'] ?? '' );
 		$look = in_array( $s['look'] ?? '', [ 'hard', 'soft', 'ring' ], true ) ? $s['look'] : 'hard';
 		$bar = $s['bar'] ?? 'steps';
 		$number = $s['number'] ?? 'words';
@@ -674,9 +775,16 @@ class Flip_Book extends Widget_Nested_Base {
 			'aria-label' => '' !== (string) ( $s['book_label'] ?? '' ) ? wp_strip_all_tags( $s['book_label'] ) : __( 'Flip book', 'refraction' ),
 			'data-words' => wp_json_encode( self::words() ),
 		] );
+
+		if ( $file ) {
+			$this->add_render_attribute( 'book', [
+				'class' => 'rf-bk--pdf',
+				'data-pdf' => $file,
+			] );
+		}
 		?>
 		<div <?php $this->print_render_attribute_string( 'book' ); ?>>
-			<?php $this->render_stage( fn() => $this->render_pages( $s ) ); ?>
+			<?php $this->render_stage( fn() => $file ? null : $this->render_pages( $s ), $file ? fn() => $this->render_sheets( $file ) : null ); ?>
 			<?php if ( 'yes' === ( $s['arrows'] ?? '' ) ) : ?>
 				<button type="button" class="rf-bk__arrow rf-bk__prev" aria-label="<?php esc_attr_e( 'Previous page', 'refraction' ); ?>"><?php echo $this->icon( $s, 'prev' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
 				<button type="button" class="rf-bk__arrow rf-bk__next" aria-label="<?php esc_attr_e( 'Next page', 'refraction' ); ?>"><?php echo $this->icon( $s, 'next' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
@@ -684,7 +792,7 @@ class Flip_Book extends Widget_Nested_Base {
 			<?php if ( 'none' !== $bar ) : ?>
 				<div class="rf-bk__bar"></div>
 			<?php endif; ?>
-			<?php if ( 'none' !== $number || $autoplay || $full ) : ?>
+			<?php if ( 'none' !== $number || $autoplay || $full || $save ) : ?>
 				<div class="rf-bk__tools">
 					<?php if ( 'none' !== $number ) : ?>
 						<span class="rf-bk__number" aria-hidden="true"></span>
@@ -695,6 +803,9 @@ class Flip_Book extends Widget_Nested_Base {
 					<?php if ( $full ) {
 						$this->render_full();
 					} ?>
+					<?php if ( $save ) : ?>
+						<a class="rf-bk__tool rf-bk__save" href="<?php echo esc_url( $file ); ?>" download aria-label="<?php esc_attr_e( 'Download the PDF', 'refraction' ); ?>"><?php echo self::ICONS['save']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
+					<?php endif; ?>
 				</div>
 			<?php endif; ?>
 		</div>
@@ -702,17 +813,31 @@ class Flip_Book extends Widget_Nested_Base {
 	}
 
 	/** The book itself: what lies under, over and between the pages is beside their list, never inside a page. */
-	private function render_stage( callable $pages ): void {
+	private function render_stage( callable $pages, ?callable $sheets = null ): void {
 		?>
 		<div class="rf-bk__stage" tabindex="0" role="group" aria-label="<?php esc_attr_e( 'Pages. Turn them with the left and right arrow keys.', 'refraction' ); ?>">
 			<div class="rf-bk__size">
 				<div class="rf-bk__book">
 					<div class="rf-bk__blank" aria-hidden="true"></div>
 					<div class="rf-bk__pages"><?php $pages(); ?></div>
+					<?php if ( $sheets ) {
+						$sheets();
+					} ?>
 					<div class="rf-bk__over" aria-hidden="true"></div>
 				</div>
 			</div>
 			<span class="rf-bk__say refraction-screen-only" aria-live="polite"></span>
+		</div>
+		<?php
+	}
+
+	/** Where the script puts the PDF's pages, and what is there until then or without it: a link to the file. */
+	private function render_sheets( string $file ): void {
+		?>
+		<div class="rf-bk__sheets"></div>
+		<div class="rf-bk__note">
+			<span class="rf-bk__note-words"><?php esc_html_e( 'Opening the book', 'refraction' ); ?></span>
+			<a class="rf-bk__note-link" href="<?php echo esc_url( $file ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Open the PDF', 'refraction' ); ?></a>
 		</div>
 		<?php
 	}
@@ -767,9 +892,24 @@ class Flip_Book extends Widget_Nested_Base {
 			const icon = chosen && chosen.value ? refraction.helpers.renderIcon( view, chosen, { 'aria-hidden': true }, 'i', 'object' ) : null;
 			return icon && icon.rendered ? icon.value : fallback;
 		};
+		const isPdf = 'pdf' === settings.source;
+		const pdfUrl = isPdf && settings.pdf_file && settings.pdf_file.url ? settings.pdf_file.url : '';
+		const hasSave = pdfUrl && 'yes' === settings.save;
 		#>
-		<div class="rf-bk rf-bk--{{ settings.look || 'hard' }}" role="region" aria-label="{{ settings.book_label }}" data-words="<?php echo esc_attr( wp_json_encode( self::words() ) ); ?>">
-			<?php $this->render_stage( static function () {} ); ?>
+		<div class="rf-bk rf-bk--{{ settings.look || 'hard' }}<# if ( isPdf ) { #> rf-bk--pdf<# } #>"<# if ( isPdf ) { #> data-pdf="{{ pdfUrl }}"<# } #> role="region" aria-label="{{ settings.book_label }}" data-words="<?php echo esc_attr( wp_json_encode( self::words() ) ); ?>">
+			<?php $this->render_stage( static function () {}, static function () { ?>
+				<# if ( isPdf ) { #>
+					<div class="rf-bk__sheets"></div>
+					<div class="rf-bk__note<# if ( ! pdfUrl ) { #> is-empty<# } #>">
+						<# if ( pdfUrl ) { #>
+							<span class="rf-bk__note-words"><?php esc_html_e( 'Opening the book', 'refraction' ); ?></span>
+							<a class="rf-bk__note-link" href="{{ pdfUrl }}" target="_blank" rel="noopener"><?php esc_html_e( 'Open the PDF', 'refraction' ); ?></a>
+						<# } else { #>
+							<span class="rf-bk__note-words"><?php esc_html_e( 'Choose a PDF in Content > Pages. Its pages become the pages of this book.', 'refraction' ); ?></span>
+						<# } #>
+					</div>
+				<# } #>
+			<?php } ); ?>
 			<# if ( 'yes' === settings.arrows ) { #>
 				<button type="button" class="rf-bk__arrow rf-bk__prev" aria-label="<?php esc_attr_e( 'Previous page', 'refraction' ); ?>">{{{ bookIcon( 'prev', <?php echo wp_json_encode( self::ICONS['prev'] ); ?> ) }}}</button>
 				<button type="button" class="rf-bk__arrow rf-bk__next" aria-label="<?php esc_attr_e( 'Next page', 'refraction' ); ?>">{{{ bookIcon( 'next', <?php echo wp_json_encode( self::ICONS['next'] ); ?> ) }}}</button>
@@ -777,11 +917,12 @@ class Flip_Book extends Widget_Nested_Base {
 			<# if ( 'none' !== settings.bar ) { #>
 				<div class="rf-bk__bar"></div>
 			<# } #>
-			<# if ( 'none' !== settings.number || 'yes' === settings.autoplay || 'yes' === settings.full ) { #>
+			<# if ( 'none' !== settings.number || 'yes' === settings.autoplay || 'yes' === settings.full || hasSave ) { #>
 				<div class="rf-bk__tools">
 					<# if ( 'none' !== settings.number ) { #><span class="rf-bk__number" aria-hidden="true"></span><# } #>
 					<# if ( 'yes' === settings.autoplay ) { #><?php $this->render_play(); ?><# } #>
 					<# if ( 'yes' === settings.full ) { #><?php $this->render_full(); ?><# } #>
+					<# if ( hasSave ) { #><a class="rf-bk__tool rf-bk__save" href="{{ pdfUrl }}" download aria-label="<?php esc_attr_e( 'Download the PDF', 'refraction' ); ?>"><?php echo self::ICONS['save']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a><# } #>
 				</div>
 			<# } #>
 		</div>

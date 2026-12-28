@@ -2,6 +2,7 @@ import Base from 'refraction-frontend/handlers/base';
 import { animate } from 'animejs';
 import { facesOf, stopsOf, stopOf, seenAt, isStiff, isBoard, foldOf, askedPage, dragShare } from '../book-sums';
 import { paperSound } from '../paper-sound';
+import PdfPages from '../pdf-pages';
 
 const RINGS = 13;
 // A turn longer than this many leaves starts nearer to where it ends.
@@ -38,6 +39,8 @@ export default class FlipBook extends Base {
 			size: find( 'size' ),
 			book: find( 'book' ),
 			pages: find( 'pages' ),
+			sheets: find( 'sheets' ),
+			note: find( 'note' ),
 			blank: find( 'blank' ),
 			over: find( 'over' ),
 			say: find( 'say' ),
@@ -79,6 +82,7 @@ export default class FlipBook extends Base {
 		}
 
 		this.opts = this.readOptions();
+		this.isPdf = 'pdf' in root.dataset;
 		this.calm = window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
 		this.words = JSON.parse( root.dataset.words || '{}' );
 		this.at = 0;
@@ -91,16 +95,105 @@ export default class FlipBook extends Base {
 		over.innerHTML = `<div class="rf-bk__ground"></div><div class="rf-bk__board is-left"></div><div class="rf-bk__board"></div><div class="rf-bk__edge"></div><div class="rf-bk__edge"></div><div class="rf-bk__flap" hidden></div><div class="rf-bk__rings">${ '<b></b>'.repeat( RINGS ) }</div>`;
 		[ this.ground, this.boardLeft, this.boardRight, this.edgeLeft, this.edgeRight, this.flap ] = over.children;
 
+		this.watch();
+
+		if ( ! this.isPdf ) {
+			this.begin();
+			return;
+		}
+
+		// Edit Mode, no file chosen yet: the note in the book says what to do.
+		if ( ! root.dataset.pdf ) {
+			return;
+		}
+
+		// A PDF is not fetched before the book is near, or a link asks for a page of it.
+		if ( this.isEdit || askedPage( window.location.hash, this.opts.name, false ) >= 0 ) {
+			this.openPdf( root.dataset.pdf );
+			return;
+		}
+
+		const near = new IntersectionObserver( ( [ entry ] ) => {
+			if ( entry.isIntersecting ) {
+				near.disconnect();
+				this.openPdf( root.dataset.pdf );
+			}
+		}, { rootMargin: '800px 0px' } );
+		near.observe( root );
+		this.cleanups.push( () => near.disconnect() );
+	}
+
+	async openPdf( url ) {
+		if ( this.pdf ) {
+			return;
+		}
+
+		const { root, note, sheets } = this.elements;
+		const pdf = new PdfPages( sheets, url, this.words.page );
+
+		this.pdf = pdf;
+		this.cleanups.push( () => pdf.close() );
+
+		try {
+			const shape = await pdf.open();
+
+			if ( pdf.closed ) {
+				return;
+			}
+
+			this.fitShape( shape );
+			note.hidden = true;
+			this.begin();
+			this.welcome();
+		} catch ( error ) {
+			if ( ! pdf.closed ) {
+				root.classList.add( 'is-failed' );
+				note.querySelector( '.rf-bk__note-words' ).textContent = this.words[ 'PasswordException' === error?.name ? 'locked' : 'failed' ];
+			}
+		}
+	}
+
+	/**
+	 * The book takes the shape of the PDF's first page. Edit Mode keeps it with the widget, so on the site the book has
+	 * its shape before the PDF is there and nothing moves.
+	 *
+	 * @param {number} shape
+	 */
+	fitShape( shape ) {
+		const kept = this.getElementSettings();
+
+		if ( 'yes' !== kept.pdf_shape || Math.abs( ( Number( kept.pdf_ratio ) || 0 ) - shape ) < 0.002 ) {
+			return;
+		}
+
+		const ratio = shape.toFixed( 4 );
+
+		this.elements.root.style.setProperty( '--rf-bk-ratio', ratio );
+
+		if ( ! this.isEdit ) {
+			return;
+		}
+
+		const editor = window.parent;
+		const container = editor.refraction?.getContainer?.( this.getID() );
+
+		if ( container ) {
+			editor.$e.internal( 'document/elements/set-settings', { container, settings: { pdf_ratio: ratio }, options: { external: true } } );
+			editor.$e.internal( 'document/save/set-is-modified', { status: true } );
+		}
+	}
+
+	// The pages are there: the book opens.
+	begin() {
 		this.collect();
 
 		const remembered = this.isEdit ? this.getEditSettings( 'activeItemIndex' ) : 0;
 		this.page = remembered ? remembered - 1 : this.opts.start;
 
-		this.watch();
 		this.measure();
 
 		if ( ! this.isEdit ) {
-			const asked = this.pageOf( window.location.hash, false );
+			const asked = this.asked ?? this.pageOf( window.location.hash, false );
 
 			if ( asked >= 0 && this.stops ) {
 				this.page = asked;
@@ -110,9 +203,9 @@ export default class FlipBook extends Base {
 		}
 	}
 
-	// The page containers as they are now.
+	// The page containers, or the PDF's sheets, as they are now.
 	collect() {
-		this.pages = Array.from( this.elements.pages.children ).filter( ( el ) => el.classList.contains( 'refraction-element' ) );
+		this.pages = this.isPdf ? Array.from( this.elements.sheets.children ) : Array.from( this.elements.pages.children ).filter( ( el ) => el.classList.contains( 'refraction-element' ) );
 		this.pages.forEach( ( page, i ) => {
 			page.classList.add( 'rf-bk__page' );
 			page.classList.toggle( 'is-cover', 0 === i || i === this.pages.length - 1 );
@@ -227,14 +320,18 @@ export default class FlipBook extends Base {
 		const seen = new IntersectionObserver( ( [ entry ] ) => {
 			this.inView = entry.isIntersecting;
 			this.schedule();
-
-			if ( entry.isIntersecting && this.opts.hint && ! this.hinted ) {
-				this.hinted = true;
-				this.hintTimer = setTimeout( () => this.hint(), 700 );
-			}
+			this.welcome();
 		}, { threshold: 0.45 } );
 		seen.observe( stage );
 		this.cleanups.push( () => seen.disconnect() );
+	}
+
+	// Shows once that pages turn: the first time the book is seen, with its pages in it.
+	welcome() {
+		if ( this.inView && this.stops && this.opts.hint && ! this.hinted ) {
+			this.hinted = true;
+			this.hintTimer = setTimeout( () => this.hint(), 700 );
+		}
 	}
 
 	// ---------------------------------------------------------------- sizes
@@ -248,8 +345,8 @@ export default class FlipBook extends Base {
 		const width = size.clientWidth;
 		const height = size.clientHeight;
 
-		// In a closed tab or popup: again once it has a size.
-		if ( ! width || ! height ) {
+		// In a closed tab or popup, or while a PDF is on its way: again once there is something to lay out.
+		if ( ! width || ! height || ( this.isPdf && ! this.pages?.length ) ) {
 			return;
 		}
 
@@ -556,6 +653,19 @@ export default class FlipBook extends Base {
 
 		this.remember();
 		this.schedule();
+		this.print();
+	}
+
+	// The PDF's pages in view and those next to them, where the book is and where it is going.
+	print() {
+		if ( ! this.pdf || ! this.stops ) {
+			return;
+		}
+
+		const goal = this.target ?? this.at;
+		const near = [ goal, goal + 1, goal - 1, this.at, this.at + 1, this.at - 1 ].filter( ( stop ) => stop >= 0 && stop <= this.last );
+
+		this.pdf.show( [ ...new Set( near.flatMap( ( stop ) => seenAt( this.faces, stop, this.one ) ) ) ] );
 	}
 
 	/**
@@ -705,6 +815,7 @@ export default class FlipBook extends Base {
 		}
 
 		this.target = Math.max( 0, Math.min( this.last, stop ) );
+		this.print();
 
 		if ( this.turn?.peek ) {
 			this.motion?.pause();
@@ -975,6 +1086,22 @@ export default class FlipBook extends Base {
 	openAddress( hash, link ) {
 		const { root, stage } = this.elements;
 		const inside = !! link && link.closest( '.rf-bk' ) === root;
+
+		// Its PDF is not fetched yet: now it is, and opens at that page.
+		if ( root.dataset.pdf && ! this.stops && ! root.classList.contains( 'is-failed' ) ) {
+			const asked = askedPage( hash, this.opts.name, inside );
+
+			if ( asked < 0 ) {
+				return false;
+			}
+
+			this.asked = asked;
+			this.openPdf( root.dataset.pdf );
+			stage.scrollIntoView( { behavior: this.calm ? 'auto' : 'smooth', block: 'center' } );
+
+			return true;
+		}
+
 		const page = this.pageOf( hash, inside );
 
 		if ( page < 0 || ! this.stops ) {
@@ -1097,7 +1224,7 @@ export default class FlipBook extends Base {
 	onSetting( name ) {
 		this.opts = this.readOptions();
 
-		if ( 'start_page' === name ) {
+		if ( 'start_page' === name && this.stops ) {
 			this.goTo( stopOf( this.faces, this.opts.start, this.one ) );
 			return;
 		}
@@ -1118,7 +1245,7 @@ export default class FlipBook extends Base {
 
 	// Turns a page and back, to show what was just set.
 	tryTurn() {
-		if ( this.stops < 2 || this.turn ) {
+		if ( ! this.stops || this.stops < 2 || this.turn ) {
 			return;
 		}
 

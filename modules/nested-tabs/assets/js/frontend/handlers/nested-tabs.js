@@ -402,7 +402,7 @@ export default class NestedTabs extends Base {
 	linkContainer( event ) {
 		const { container } = event.detail,
 			id = container.model.get( 'id' ),
-			currentId = this.$element.data( 'id' ),
+			currentId = this.getID(),
 			view = container.view.$el;
 
 		if ( id === currentId ) {

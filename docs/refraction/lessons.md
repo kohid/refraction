@@ -853,3 +853,11 @@ Things that went wrong once and how to get them right the first time. Read this 
 - A `ResizeObserver` answers once as soon as it is made: what was set for the start (a page from the address) must survive that first measure.
 - `page.evaluate( () => $e.run( ... ) )` returns the container to Playwright, which walks through the whole editor and can break the page. Use braces, return nothing.
 - Two boxes side by side of which one has an edge drawn over it: draw the edge as a border, so their contents start level.
+
+## Ids that are numbers, and a PDF reader (0.213.0)
+
+- **`$element.data( 'id' )` is a number when the id is all digits** (one widget in 27), and `getContainer( 1253058 )` finds nothing: the widget then ignores its settings in Edit Mode until it is drawn again. Use the handler's `getID()` (reads the attribute since 0.213.0), never `.data( 'id' )`. It looked like "the Look does not change", and only on the owner's page.
+- Reproduce with the owner's own elements first (`get_page`, saved into a test page). Copied, pasted, tabbed and slow-computer books all worked here; the live page showed the bug at once.
+- A check that opens the panel for a widget that does not exist leaves the last widget's panel open and changes that one: a false "reproduction". Compare the setting of the widget itself too.
+- The build turns `import( url )` of a script into `require()`. Load an ES module library with `<script type="module">` (PDF.js sets `window.pdfjsLib`), and name it `.js`: servers often send `.mjs` as text.
+- PDF.js 6 has no `convertToViewportRectangle()`: convert two corners with `convertToViewportPoint()`.

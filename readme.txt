@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.212.0
+Stable tag: 0.213.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.213.0 =
+* Flip Book: the pages can come from a PDF file. Content > Pages > Pages From: Containers, or A PDF file from your Media Library. Every page of the PDF becomes a page of the book, in the PDF's own shape, and its links work. The PDF is only fetched when the book comes near the screen, long PDFs stay light on phones, and there is an optional download button. Your containers are kept for when you switch back. The PDF reader (PDF.js by Mozilla, Apache License 2.0) is bundled in the plugin; nothing is loaded from another site.
+* Fixed: in Edit Mode a Flip Book could ignore a new Look until the page was loaded again. It happened to any widget whose internal id has only digits, about one in 27, so it also covers Dynamic Tabs, Dynamic Container, Image Stack, Pin Board, Before/After, Ring Diagram, Connector, Hotspot, map markers and Floating.
 
 = 0.212.0 =
 * New widget, Flip Book: a book whose pages are containers, so anything can go on a page. Three looks: Hardcover, Magazine and Ring-Bound. Pages turn by dragging a corner, swiping, tapping the edge, the arrows, the bar or the keyboard, and buttons and links on a page keep working.

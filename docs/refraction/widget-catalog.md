@@ -123,7 +123,7 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Dynamic Tabs `refraction-dynamic-tabs` | `modules/dynamic-tabs/widgets/dynamic-tabs.php` | widget-dynamic-tabs / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-dynamic-tabs.mjs, check-edit-and-site.mjs | dynamic-tabs.md, 04-refraction-own.md | content 58 / style 312 |
+| Dynamic Tabs `refraction-dynamic-tabs` | `modules/dynamic-tabs/widgets/dynamic-tabs.php` | widget-dynamic-tabs / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-dynamic-tabs.mjs, check-flip-book.mjs, check-edit-and-site.mjs | dynamic-tabs.md, 04-refraction-own.md | content 58 / style 312 |
 
 ## modules/events (21)
 
@@ -155,7 +155,7 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Flip Book `refraction-flip-book` | `modules/flip-book/widgets/flip-book.php` | widget-flip-book / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-flip-book.mjs, check-edit-and-site.mjs | 04-refraction-own.md, flip-book.md | content 31 / style 128 |
+| Flip Book `refraction-flip-book` | `modules/flip-book/widgets/flip-book.php` | widget-flip-book / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-flip-book.mjs, check-edit-and-site.mjs | 04-refraction-own.md, flip-book.md | content 36 / style 128 |
 
 ## modules/floating-buttons (2)
 

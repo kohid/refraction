@@ -41,6 +41,12 @@ Draco decoder
 assets/lib/draco holds the Draco glTF decoder as shipped with three.js, Copyright The Draco Authors, licensed under
 the Apache License, Version 2.0. It is loaded only for .glb models saved with Draco compression.
 
+PDF.js
+------
+assets/lib/pdfjs holds PDF.js 6.5.438 (pdfjs-dist, legacy build), Copyright Mozilla Foundation, licensed under the
+Apache License, Version 2.0, with the character maps, standard fonts, color profiles and decoders it ships with, under
+the licenses beside them. It is loaded only by a Flip Book that shows a PDF.
+
 Animated Button designs
 -----------------------
 The Animated Button widget's 22 designs (modules/animated-button) are rewritten after button

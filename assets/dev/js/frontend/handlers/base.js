@@ -169,7 +169,9 @@ module.exports = refractionModules.ViewModule.extend( {
 	},
 
 	getID() {
-		return this.$element.data( 'id' );
+		// Not data( 'id' ): jQuery makes a number of an id that is all digits (one widget in 27), and the editor then
+		// finds no widget by it (0.213.0).
+		return this.$element.attr( 'data-id' );
 	},
 
 	getModelCID() {
