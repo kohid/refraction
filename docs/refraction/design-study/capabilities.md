@@ -29,6 +29,14 @@ The study's map of Refraction's features that make a page memorable, with the se
 | Typographic index | Link rows (container `html_tag` a) with big light headings and a hairline under each | Lists of projects, tours, rooms, services |
 | Dashboard | `refraction-chart`, `refraction-data-table`, `refraction-stat-card` with Dynamic Tags | Reports, impact pages, members' areas |
 
+## Newer showpieces and working parts (up to 0.216.0; look their settings up first)
+
+- **Flip Book** (`refraction-flip-book`): pages that turn, from containers or a PDF. **Showcase Wheel**, **Focus Stack**, **Pin Board**, **Before and After**, **Connector** (an arrow between two elements).
+- **Device Showcase** and **Floating Container**: screens and containers that float, orbit or fly in, set per screen size.
+- **Dynamic Tabs**, **Dynamic Container** (a grid that becomes a swiped row on phones), **Content Text**, **Blog Posts**, **Tabbed Menu**, **Login And Registration**, **Animated Button**.
+- **Live Background** (`rf_live`) on a container or the whole page; **page scrolling** (`rf_page_scroll` smooth, sections, snap).
+- **Headers**: containers with a look at the top and one when scrolled (`rf_onscroll_top_*`, `rf_onscroll_scrolled_*`).
+
 ## Element motion and interaction (any widget or container, Advanced tab)
 
 - **Reveal**: `rf_reveal` (fade-up, zoom-in, blur, rise, wipes...), `rf_reveal_text` lines / words / chars with an effect (mask), `rf_reveal_children` one after another, `rf_reveal_trigger` scroll (scrubbed with the scroll).

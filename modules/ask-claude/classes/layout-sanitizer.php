@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Checks the elements Claude proposes before they reach the editor. Only element types and widgets that exist (and
  * that the user may use) are kept; only settings that are real controls of that element are kept, each cleaned for
  * its control type (choices from the control's own options, numbers, colors, links, and media that is already in the
- * library); ids are made fresh. Whatever does not pass is dropped and reported, never passed through.
+ * library); ids are made fresh (or kept, for a whole page). Whatever does not pass is dropped and reported, never passed through.
  *
  * The control definitions come in as data (see Widget_Specs), so this class is tested without WordPress:
  * scripts/test-ask-claude.php.
@@ -24,10 +24,33 @@ class Layout_Sanitizer {
 	const NO_VALUE = [ 'section', 'tab', 'tabs', 'heading', 'divider', 'raw_html', 'button', 'deprecated_notice', 'alert', 'notice', 'hidden', 'wp_widget', 'code' ];
 
 	/**
-	 * Hidden controls that hold data a layout needs (0.148.0): a nested widget's row `role` (a Pin Board's heading or
-	 * footer row: without it the row becomes one more note). Kept as a plain key.
+	 * Hidden controls that hold data a layout needs, and what each may hold. A nested widget's row `role` (a Pin Board's
+	 * heading or footer row: without it the row becomes one more note); and what the editor works out and saves for the
+	 * site (0.216.0): the point of a map address and the address it was found for, a PDF's shape, a point on a 3D model,
+	 * the elements a Connector joins. Without them a page read and saved again loses its map markers and lines.
 	 */
-	const KEEP_HIDDEN = [ 'role' ];
+	const KEEP_HIDDEN = [
+		'role' => 'key',
+		'from_element' => 'key',
+		'to_element' => 'key',
+		'address_geo' => 'numbers',
+		'geo' => 'numbers',
+		'place' => 'numbers',
+		'pdf_ratio' => 'numbers',
+		'address_geo_for' => 'text',
+		'geo_for' => 'text',
+	];
+
+	/**
+	 * Dynamic tags that may be used, by the kind of setting they fill (0.216.0: more than the business details, so a
+	 * header, footer or post template can show the site's and the post's own details, and a page keeps its links to other
+	 * pages and popups). Never tags that read the address bar, user data or custom fields, nor shortcodes.
+	 */
+	const TAGS = [
+		'text' => [ 'site-title', 'site-tagline', 'page-title', 'post-title', 'post-excerpt', 'post-date', 'post-modified-date', 'post-time', 'post-terms', 'archive-title', 'archive-description', 'author-name', 'author-bio', 'current-date-time' ],
+		'url' => [ 'internal-url', 'site-url', 'post-url', 'archive-url', 'author-url', 'popup' ],
+		'media' => [ 'site-logo', 'post-featured-image', 'author-avatar' ],
+	];
 
 	/** @var callable (string $el_type, string $widget_type) => ?array spec: [ 'controls' => [ name => control ], 'nested' => bool ] */
 	private $spec;
@@ -41,6 +64,14 @@ class Layout_Sanitizer {
 	private $count = 0;
 
 	private $ids = [];
+
+	/**
+	 * Keep the ids that are given (0.216.0), for a whole page: what points at an element (a Connector, saved styles) still
+	 * finds it. Left off when elements are added to a page that may already hold the same ids.
+	 *
+	 * @var bool
+	 */
+	public $keep_ids = false;
 
 	/** @var string[] What was dropped, for the summary shown to the user. */
 	public $dropped = [];
@@ -107,7 +138,7 @@ class Layout_Sanitizer {
 		$children = (array) ( $element['elements'] ?? [] );
 		$nested = 'container' === $el_type || ! empty( $spec['nested'] );
 		$out = [
-			'id' => $this->id(),
+			'id' => $this->id( $this->keep_ids ? ( $element['id'] ?? '' ) : '' ),
 			'elType' => $el_type,
 			'settings' => $this->settings( (array) ( $element['settings'] ?? [] ), (array) ( $spec['controls'] ?? [] ) ),
 			'elements' => $nested ? $this->elements( $children, $depth + 1, $el_type ) : [],
@@ -122,7 +153,14 @@ class Layout_Sanitizer {
 		return $out;
 	}
 
-	private function id(): string {
+	/** A new id, or the given one when it is an id not used yet. */
+	private function id( $given = '' ): string {
+		if ( is_string( $given ) && 1 === preg_match( '/^[a-z0-9]{7,8}$/', $given ) && ! isset( $this->ids[ $given ] ) ) {
+			$this->ids[ $given ] = true;
+
+			return $given;
+		}
+
 		do {
 			$id = substr( bin2hex( random_bytes( 4 ) ), 0, 7 );
 		} while ( isset( $this->ids[ $id ] ) );
@@ -159,7 +197,12 @@ class Layout_Sanitizer {
 
 			$base = $controls[ substr( $name, 0, -strlen( $suffix ) ) ] ?? null;
 
-			return is_array( $base ) && ( ! empty( $base['is_responsive'] ) || isset( $base['responsive'] ) ) ? $base : null;
+			if ( ! is_array( $base ) || ( empty( $base['is_responsive'] ) && ! isset( $base['responsive'] ) ) ) {
+				return null;
+			}
+
+			// A screen size may have its own type and options (a switch that can be off on phones only: Per_Device).
+			return array_merge( $base, (array) ( $base['device_args'][ substr( $suffix, 1 ) ] ?? [] ) );
 		}
 
 		return null;
@@ -192,20 +235,29 @@ class Layout_Sanitizer {
 				continue;
 			}
 
+			// An element's own name (Structure panel), which containers hold without having a control for it.
+			if ( '_title' === $name && is_string( $value ) ) {
+				$out[ $name ] = sanitize_text_field( substr( $value, 0, 200 ) );
+				continue;
+			}
+
 			$control = $controls[ $name ] ?? self::device_copy_of( $name, $controls );
 
-			if ( is_array( $control ) && 'hidden' === ( $control['type'] ?? '' ) && in_array( $name, self::KEEP_HIDDEN, true ) && is_string( $value ) ) {
-				$key = sanitize_key( $value );
+			if ( is_array( $control ) && 'hidden' === ( $control['type'] ?? '' ) && isset( self::KEEP_HIDDEN[ $name ] ) && is_scalar( $value ) ) {
+				$kept = self::hidden_value( (string) $value, self::KEEP_HIDDEN[ $name ] );
 
-				if ( '' !== $key ) {
-					$out[ $name ] = $key;
+				if ( '' !== $kept ) {
+					$out[ $name ] = $kept;
 				}
 
 				continue;
 			}
 
 			if ( ! is_array( $control ) || in_array( $control['type'] ?? '', self::NO_VALUE, true ) ) {
-				$this->ignore( $name );
+				if ( ! self::is_empty( $value ) && '_id' !== $name ) {
+					$this->ignore( $name );
+				}
+
 				continue;
 			}
 
@@ -213,7 +265,11 @@ class Layout_Sanitizer {
 
 			if ( null !== $clean ) {
 				$out[ $name ] = $clean;
-			} else {
+
+				if ( 'media' === ( $control['type'] ?? '' ) && ! empty( $value['id'] ) && empty( $clean['id'] ) ) {
+					$this->ignore( $name . ' (no such file in the library)' );
+				}
+			} elseif ( ! self::is_empty( $value ) ) {
 				$this->ignore( $name . ' (value)' );
 			}
 		}
@@ -221,11 +277,39 @@ class Layout_Sanitizer {
 		return $out;
 	}
 
+	/** What a hidden setting may hold: a key, numbers (a point, a ratio) or plain text; '' when it is something else. */
+	private static function hidden_value( string $value, string $kind ): string {
+		if ( 'key' === $kind ) {
+			return sanitize_key( $value );
+		}
+
+		if ( 'numbers' === $kind ) {
+			return 1 === preg_match( '/^-?[\d.]+(\s*[, ]\s*-?[\d.]+){0,5}$/', trim( $value ) ) ? trim( $value ) : '';
+		}
+
+		return sanitize_text_field( substr( $value, 0, 300 ) );
+	}
+
+	/** An unset value as the editor saves it ('', [], or a size or box with nothing in it): nothing to report. */
+	private static function is_empty( $value ): bool {
+		if ( ! is_array( $value ) ) {
+			return null === $value || '' === $value;
+		}
+
+		foreach ( $value as $key => $part ) {
+			if ( ! in_array( $key, [ 'unit', 'isLinked', 'library' ], true ) && ! self::is_empty( $part ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
 	/**
-	 * Settings shown through a dynamic tag: only the site's business details (Site Settings >
-	 * Business Details), Business Detail on a text setting and Business Link on a link, on
-	 * settings that take tags. Given as {"tag", "detail", "fallback"?, "before"?, "after"?}
-	 * or as the page builder's own [refraction-tag ...] text; stored as that text.
+	 * Settings shown through a dynamic tag, on settings that take tags: the site's business details (Site Settings >
+	 * Business Details: Business Detail on a text setting, Business Link on a link) and the tags in TAGS. Given as
+	 * {"tag", "detail", "fallback"?, "before"?, "after"?} or {"tag", <the tag's own settings>}, or as the page builder's
+	 * own [refraction-tag ...] text; stored as that text.
 	 */
 	private function dynamic_refs( array $refs, array $controls ): array {
 		$out = [];
@@ -233,7 +317,7 @@ class Layout_Sanitizer {
 		foreach ( $refs as $name => $ref ) {
 			$control = $controls[ $name ] ?? null;
 
-			if ( ! is_array( $control ) || empty( $control['dynamic']['active'] ) ) {
+			if ( ! is_array( $control ) || empty( $control['dynamic']['active'] ) || self::is_empty( $ref ) ) {
 				continue;
 			}
 
@@ -241,37 +325,52 @@ class Layout_Sanitizer {
 				$ref = self::tag_text_to_ref( $ref );
 			}
 
-			if ( ! is_array( $ref ) ) {
+			$kind = [ 'text' => 'text', 'textarea' => 'text', 'wysiwyg' => 'text', 'url' => 'url', 'media' => 'media' ][ (string) ( $control['type'] ?? '' ) ] ?? '';
+
+			if ( ! is_array( $ref ) || '' === $kind ) {
 				continue;
 			}
 
-			$type = (string) ( $control['type'] ?? '' );
-			$tag = (string) ( $ref['tag'] ?? '' );
-			$detail = (string) ( $ref['detail'] ?? '' );
+			$settings = $this->tag_settings( $ref, $kind );
 
-			if ( 'url' === $type ) {
-				$ok = 'business-link' === $tag && in_array( $detail, \Refraction\Modules\DynamicTags\Classes\Business_Details::link_fields(), true );
-			} else {
-				$ok = 'business-detail' === $tag && in_array( $type, [ 'text', 'textarea', 'wysiwyg' ], true ) && in_array( $detail, \Refraction\Modules\DynamicTags\Classes\Business_Details::FIELDS, true );
-			}
-
-			if ( ! $ok ) {
+			if ( null === $settings ) {
 				$this->ignore( '__dynamic__.' . $name );
 				continue;
 			}
 
-			$settings = [ 'detail' => $detail ];
-
-			foreach ( [ 'fallback', 'before', 'after' ] as $key ) {
-				if ( isset( $ref[ $key ] ) && is_scalar( $ref[ $key ] ) && '' !== trim( (string) $ref[ $key ] ) ) {
-					$settings[ $key ] = $this->inline( (string) $ref[ $key ] );
-				}
-			}
-
-			$out[ $name ] = sprintf( '[refraction-tag id="%s" name="%s" settings="%s"]', substr( bin2hex( random_bytes( 4 ) ), 0, 7 ), $tag, urlencode( (string) json_encode( $settings, JSON_FORCE_OBJECT ) ) );
+			$out[ $name ] = sprintf( '[refraction-tag id="%s" name="%s" settings="%s"]', substr( bin2hex( random_bytes( 4 ) ), 0, 7 ), (string) $ref['tag'], urlencode( (string) json_encode( $settings, JSON_FORCE_OBJECT ) ) );
 		}
 
 		return $out;
+	}
+
+	/** The cleaned settings of a tag, or null when the tag may not be used for this kind of setting. */
+	private function tag_settings( array $ref, string $kind ): ?array {
+		$tag = (string) ( $ref['tag'] ?? '' );
+		$detail = is_scalar( $ref['detail'] ?? '' ) ? (string) ( $ref['detail'] ?? '' ) : '';
+		$settings = [];
+
+		if ( 'business-link' === $tag || 'business-detail' === $tag ) {
+			$link = 'business-link' === $tag;
+			$fields = $link ? \Refraction\Modules\DynamicTags\Classes\Business_Details::link_fields() : \Refraction\Modules\DynamicTags\Classes\Business_Details::FIELDS;
+
+			if ( ( $link ? 'url' : 'text' ) !== $kind || ! in_array( $detail, $fields, true ) ) {
+				return null;
+			}
+
+			$settings['detail'] = $detail;
+			$ref = array_intersect_key( $ref, [ 'fallback' => 1, 'before' => 1, 'after' => 1 ] );
+		} elseif ( ! in_array( $tag, self::TAGS[ $kind ], true ) ) {
+			return null;
+		}
+
+		foreach ( $ref as $key => $value ) {
+			if ( 'tag' !== $key && 1 === preg_match( '/^[a-z][a-z0-9_]{0,40}$/', (string) $key ) && is_scalar( $value ) && '' !== trim( (string) $value ) ) {
+				$settings[ $key ] = $this->inline( (string) $value );
+			}
+		}
+
+		return $settings;
 	}
 
 	/** The page builder's [refraction-tag ...] text as {"tag", ...settings}, or null. */
@@ -290,7 +389,7 @@ class Layout_Sanitizer {
 		$out = [];
 
 		foreach ( $refs as $name => $ref ) {
-			$type = $controls[ $name ]['type'] ?? '';
+			$type = ( $controls[ $name ] ?? self::device_copy_of( (string) $name, $controls ) )['type'] ?? '';
 
 			if ( ! is_string( $ref ) || 1 !== preg_match( '#^globals/(colors|typography)\?id=([A-Za-z0-9_-]{1,40})$#', $ref, $m ) ) {
 				continue;
@@ -300,6 +399,8 @@ class Layout_Sanitizer {
 
 			if ( $fits && in_array( $m[2], (array) ( $this->globals[ $m[1] ] ?? [] ), true ) ) {
 				$out[ $name ] = $ref;
+			} elseif ( $fits ) {
+				$this->ignore( '__globals__.' . $name . ' (no such global)' );
 			}
 		}
 
@@ -332,6 +433,13 @@ class Layout_Sanitizer {
 				return $on === $value || true === $value || ( is_string( $value ) && in_array( strtolower( $value ), [ 'yes', 'true', 'on', '1' ], true ) ) ? $on : '';
 
 			case 'popover_toggle':
+				// Typography and the like turn on with "custom", others with a value of their own ("transform").
+				$on = (string) ( $control['return_value'] ?? '' );
+
+				if ( '' !== $on && 'yes' !== $on ) {
+					return in_array( $value, [ $on, 'yes', 'custom' ], true ) ? $on : ( '' === $value ? '' : null );
+				}
+
 				return in_array( $value, [ 'custom', 'yes', '' ], true ) ? $value : null;
 
 			case 'color':
@@ -367,6 +475,15 @@ class Layout_Sanitizer {
 			case 'nested-elements-repeater':
 				return $this->repeater( $value, $control );
 
+			case 'image_dimensions':
+				return $this->image_dimensions( $value );
+
+			case 'refraction_autocomplete':
+				return self::ids( $value, $control );
+
+			case 'rfb_list_items':
+				return $this->list_items( $value );
+
 			case 'font':
 			case 'animation':
 			case 'hover_animation':
@@ -377,6 +494,52 @@ class Layout_Sanitizer {
 			default:
 				return null;
 		}
+	}
+
+	/** A custom picture size: whole numbers, or empty for "as the picture is". */
+	private function image_dimensions( $value ): ?array {
+		if ( ! is_array( $value ) ) {
+			return null;
+		}
+
+		$side = static function ( $size ) {
+			return is_numeric( $size ) && $size > 0 ? min( 5000, (int) $size ) : '';
+		};
+
+		return [ 'width' => $side( $value['width'] ?? '' ), 'height' => $side( $value['height'] ?? '' ) ];
+	}
+
+	/** Chosen posts, terms or people: their ids (one id when the control takes one). @return int[]|int|null */
+	private static function ids( $value, array $control ) {
+		$ids = array_values( array_unique( array_filter( array_map( static function ( $id ) {
+			return is_numeric( $id ) ? (int) $id : 0;
+		}, (array) $value ), static function ( $id ) {
+			return $id > 0;
+		} ) ) );
+
+		if ( isset( $control['multiple'] ) && ! $control['multiple'] ) {
+			return $ids[0] ?? null;
+		}
+
+		return array_slice( $ids, 0, 100 );
+	}
+
+	/** The items inside an Icon List row (Changes with the answers): a line of text and its icon. */
+	private function list_items( $value ): ?array {
+		if ( ! is_array( $value ) ) {
+			return null;
+		}
+
+		$out = [];
+
+		foreach ( array_slice( array_values( $value ), 0, 50 ) as $item ) {
+			if ( is_array( $item ) && is_scalar( $item['text'] ?? null ) ) {
+				$icon = $this->icon( $item['icon'] ?? null );
+				$out[] = [ 'text' => $this->inline( (string) $item['text'] ), 'icon' => $icon ?: [ 'value' => '', 'library' => '' ] ];
+			}
+		}
+
+		return $out;
 	}
 
 	/** A box or text shadow: numbers for its offsets, blur and spread, and a color. */
@@ -410,7 +573,10 @@ class Layout_Sanitizer {
 
 	/** Short text: a few inline tags are allowed (bold, italics, line breaks, spans), nothing else. */
 	private function inline( string $text ): string {
-		return wp_kses( self::without_code( substr( $text, 0, self::MAX_TEXT ) ), [ 'b' => [], 'strong' => [], 'em' => [], 'i' => [], 'br' => [], 'span' => [ 'class' => [] ] ] );
+		$clean = wp_kses( self::without_code( substr( $text, 0, self::MAX_TEXT ) ), [ 'b' => [], 'strong' => [], 'em' => [], 'i' => [], 'br' => [], 'span' => [ 'class' => [] ] ] );
+
+		// WordPress writes a plain "&" as "&amp;", which would then show in the panel's text field.
+		return false === strpos( $text, '&amp;' ) ? str_replace( '&amp;', '&', $clean ) : $clean;
 	}
 
 	/** Script, style and similar blocks go with their content (the HTML filters would keep the text inside them). */
@@ -503,6 +669,11 @@ class Layout_Sanitizer {
 			return null;
 		}
 
+		// Saved as one size before the control had rows and columns (Pin Board before 0.215.0).
+		if ( is_numeric( $value['size'] ?? null ) && ! isset( $value['row'] ) && ! isset( $value['column'] ) ) {
+			$value += [ 'row' => $value['size'], 'column' => $value['size'] ];
+		}
+
 		$row = is_numeric( $value['row'] ?? null ) ? (string) ( (float) $value['row'] + 0 ) : '';
 		$column = is_numeric( $value['column'] ?? null ) ? (string) ( (float) $value['column'] + 0 ) : $row;
 
@@ -512,6 +683,10 @@ class Layout_Sanitizer {
 	private function link( $value ): ?array {
 		$url = is_array( $value ) ? (string) ( $value['url'] ?? '' ) : ( is_string( $value ) ? $value : '' );
 		$url = trim( $url );
+
+		if ( 0 === stripos( $url, 'www.' ) ) {
+			$url = 'https://' . $url;
+		}
 
 		// Links may point to a page, an anchor on it, mail or phone; nothing that runs script.
 		if ( '' !== $url && 1 !== preg_match( '#^(https?://|/|\#|mailto:|tel:)#i', $url ) ) {
@@ -526,8 +701,8 @@ class Layout_Sanitizer {
 		];
 	}
 
-	/** Media must be an image already in the library; its URL is taken from the library, never from the proposal. */
 	/**
+	 * Media must already be in the library; its URL is taken from the library, never from the proposal.
 	 * A library attachment: an image, or the file types the control asks for (a .glb model, a video).
 	 *
 	 * @param mixed    $value [ 'id' => attachment id ].
@@ -575,11 +750,18 @@ class Layout_Sanitizer {
 		}
 
 		$items = [];
+		$used = [];
 
 		foreach ( array_slice( array_values( $value ), 0, 50 ) as $item ) {
-			if ( is_array( $item ) ) {
-				$items[] = [ '_id' => $this->id() ] + $this->settings( $item, $fields );
+			if ( ! is_array( $item ) ) {
+				continue;
 			}
+
+			// A row keeps its id: styles and settings that name the row follow it.
+			$id = is_string( $item['_id'] ?? null ) && 1 === preg_match( '/^[a-z0-9]{7,8}$/', $item['_id'] ) && ! isset( $used[ $item['_id'] ] ) ? $item['_id'] : $this->id();
+			$used[ $id ] = true;
+			unset( $item['_id'] );
+			$items[] = [ '_id' => $id ] + $this->settings( $item, $fields );
 		}
 
 		return $items;

@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.215.0
+Stable tag: 0.216.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,14 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.216.0 =
+* MCP server: speaks the current protocol (2026-07-28) and still answers older clients; tools have titles and say which only read.
+* MCP server: headers, footers, single, archive, 404, popup and loop item templates can be listed, read and drafted, with a preview link. Nothing is published.
+* MCP server: copy a page to a draft (copy_page), change only some parts of a draft (edit_draft), read a page as an outline or one element, and offer a draft to its page without sending it again.
+* MCP server: the widget list shows only what works on the page being built, in groups; settings say what can be different on a tablet or phone.
+* Fixed: a page read by Claude and saved again kept losing section names, links to other pages, move, rotate and scale settings, map points and the spacing of older Pin Boards.
+* Ask Claude knows the newer widgets, and can use the site's and the post's own details, page scrolling, Live Background and floating shapes.
 
 = 0.215.0 =
 * Fixed: Typography and the other popup settings were empty on tablet and phone for headings, texts and buttons inside Refraction's widgets (Content Text and many more), and a tablet or phone value did not reach the published page.

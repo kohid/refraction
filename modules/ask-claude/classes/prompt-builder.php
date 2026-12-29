@@ -20,7 +20,7 @@ class Prompt_Builder {
 
 	const INTRO = 'You build web page content inside Refraction, a WordPress page builder, for the person editing this page. You produce elements in Refraction\'s JSON format, which the editor inserts as ordinary, editable elements.';
 
-	const FORMAT = "FORMAT\n- An element is {\"elType\": \"container\"|\"widget\", \"widgetType\": \"<widget name, widgets only>\", \"settings\": {...}, \"elements\": [...]}.\n- The top level holds containers only. Containers hold widgets and other containers (flex layout: flex_direction row or column, gaps, alignment, padding, background, min height). Widgets have \"elements\": [] unless they are marked [holds containers] in the catalog (tabs, accordions, carousels and similar), whose items are containers.\n- Setting values by control type: text/textarea/wysiwyg strings; select/choose one of the listed options; switcher \"yes\" or \"\"; color \"#rrggbb\" or rgba(); slider {\"unit\": \"px\", \"size\": 24}; dimensions {\"unit\": \"px\", \"top\": \"40\", \"right\": \"20\", \"bottom\": \"40\", \"left\": \"20\"}; gaps {\"unit\": \"px\", \"row\": \"24\", \"column\": \"24\"}; url {\"url\": \"https://...\"}; media {\"id\": <library image id>}; icons {\"value\": \"fas fa-star\", \"library\": \"fa-solid\"}; repeater: a list of objects using the repeater's own fields.\n- Group controls are flat settings with a prefix and a switch: typography needs \"typography_typography\": \"custom\" before typography_font_size and the rest; backgrounds need \"background_background\": \"classic\" before background_color or background_image.\n- Responsive controls also accept a _tablet and a _mobile copy (padding_mobile, flex_direction_mobile...). Use them so every layout works on a phone.";
+	const FORMAT = "FORMAT\n- An element is {\"elType\": \"container\"|\"widget\", \"widgetType\": \"<widget name, widgets only>\", \"settings\": {...}, \"elements\": [...]}. Leave \"id\" out for new elements; keep the ids of elements you were given. The setting \"_title\" names an element in the Structure panel (\"Hero\", \"Opening times\").\n- The top level holds containers only. Containers hold widgets and other containers (flex layout: flex_direction row or column, gaps, alignment, padding, background, min height). Widgets have \"elements\": [] unless they are marked [holds containers] in the catalog (tabs, accordions, carousels and similar), whose items are containers.\n- Setting values by control type: text/textarea/wysiwyg strings; select/choose one of the listed options; switcher \"yes\" or \"\"; color \"#rrggbb\" or rgba(); slider {\"unit\": \"px\", \"size\": 24}; dimensions {\"unit\": \"px\", \"top\": \"40\", \"right\": \"20\", \"bottom\": \"40\", \"left\": \"20\"}; gaps {\"unit\": \"px\", \"row\": \"24\", \"column\": \"24\"}; url {\"url\": \"https://...\"}; media {\"id\": <library image id>}; icons {\"value\": \"fas fa-star\", \"library\": \"fa-solid\"}; repeater: a list of objects using the repeater's own fields.\n- Group controls are flat settings with a prefix and a switch: typography needs \"typography_typography\": \"custom\" before typography_font_size and the rest; backgrounds need \"background_background\": \"classic\" before background_color or background_image.\n- Responsive controls also accept a _tablet and a _mobile copy (padding_mobile, flex_direction_mobile...). Use them so every layout works on a phone. A setting listed as name:switcher*[mobile: yes|no] takes those values in its phone copy (\"no\" turns it off there only).\n- Live content: \"__dynamic__\": {\"<setting>\": {\"tag\": \"<name>\"}} fills a setting that takes dynamic content. Text: site-title, site-tagline, page-title, post-title, post-excerpt, post-date, post-terms, archive-title, archive-description, author-name, author-bio, current-date-time. Links: internal-url {\"type\": \"post\", \"post_id\": <id>} for a page of this site (it follows the page when its address changes), site-url, post-url, archive-url, author-url, popup {\"popup_action\": \"open\", \"popup_id\": <id>}. Pictures: site-logo, post-featured-image, author-avatar. Use post, archive and author tags in templates only.";
 
 	const CONTENT = "CONTENT AND DESIGN\n- Write real, specific copy for the subject in the request, in plain sentence case. Do not invent facts about the business: no made-up prices, addresses, phone numbers, client names, testimonials, ratings, awards or statistics. Where such a fact is needed, write a short bracketed placeholder such as [Phone number] and mention it in the summary.\n- Avoid template habits: identical card grids, gradient washes, all-caps labels above every heading, emoji, and filler like \"Lorem ipsum\" or \"Welcome to our website\".\n- Use headings in order (one h1 per page), descriptive link and button text, alt text on images, and enough color contrast to read.\n- Refraction has widgets for scroll scenes: build-scene (a 3D model that assembles while scrolling; it has a built-in sample house) and scroll-sequence (a video or image frames played with the scroll). Use them only when the request calls for that kind of experience.";
 
@@ -103,7 +103,29 @@ class Prompt_Builder {
 			$out .= '{' . implode( ', ', $fields ) . '}';
 		}
 
-		return $out . ( isset( $all[ $key . '_mobile' ] ) || ! empty( $control['is_responsive'] ) ? '*' : '' );
+		return $out . ( isset( $all[ $key . '_mobile' ] ) || ! empty( $control['is_responsive'] ) ? '*' . self::on_devices( $key, $control, $all ) : '' );
+	}
+
+	/** What the tablet and phone copies may be set to when that is not what the control itself takes: "[mobile:(...)]". */
+	private static function on_devices( string $key, array $control, array $all ): string {
+		$out = [];
+
+		foreach ( [ 'tablet', 'mobile' ] as $device ) {
+			$copy = $all[ $key . '_' . $device ] ?? array_merge( $control, (array) ( $control['device_args'][ $device ] ?? [] ) );
+			$options = Layout_Sanitizer::option_keys( $copy );
+
+			if ( $options && $options !== Layout_Sanitizer::option_keys( $control ) ) {
+				$out[ implode( '|', array_slice( $options, 0, 25 ) ) ][] = $device;
+			}
+		}
+
+		$text = '';
+
+		foreach ( $out as $options => $devices ) {
+			$text .= '[' . implode( ' and ', $devices ) . ': ' . ltrim( $options, '|' ) . ']';
+		}
+
+		return $text;
 	}
 
 	/**
@@ -369,6 +391,8 @@ class Prompt_Builder {
 	 */
 	public static function clean( Widget_Specs $specs, $elements, string $mode ): array {
 		$sanitizer = new Layout_Sanitizer( [ $specs, 'spec' ], [ Widget_Specs::class, 'image_url' ], $specs->global_ids() );
+		// A whole page keeps its ids: what points at an element (a Connector, a button's target) still finds it.
+		$sanitizer->keep_ids = 'page' === $mode;
 		// A replacement for the selected element may be a widget; elsewhere the top level holds containers.
 		$clean = $sanitizer->elements( $elements, 0, 'selected' === $mode ? 'container' : 'root' );
 
@@ -404,7 +428,16 @@ class Prompt_Builder {
 		$groups = [];
 		$line = self::line( self::compact( $controls, $groups ) );
 
-		return "PAGE SETTINGS (whole page only; optional)\nAdd \"page_settings\": {...} next to \"elements\" to set the page itself, with these settings only: " . $line . "\nUse them for a page-level experience: rf_hp \"slide\" (each top-level container becomes a full-screen page that slides in from the right, with arrows, a big page number and a progress line) or \"book\" (pages turned like a book); rf_loader \"yes\" with rf_loader_style (bar, spinner, counter) and rf_loader_exit (fade, slide, split) for a loading screen; template \"refraction_canvas\" for a page without the theme's header and footer. Leave them out for an ordinary page.";
+		$own = array_filter( array_keys( $controls ), static function ( $key ) {
+			return 0 === strpos( (string) $key, 'rf_header_' ) || 0 === strpos( (string) $key, 'rp_' );
+		} );
+
+		// A header's or popup's own settings (its position, size, when it opens).
+		if ( $own ) {
+			return "TEMPLATE SETTINGS (optional)\nAdd \"page_settings\": {...} next to \"elements\" to set the template itself, with these settings only: " . $line;
+		}
+
+		return "PAGE SETTINGS (whole page only; optional)\nAdd \"page_settings\": {...} next to \"elements\" to set the page itself, with these settings only: " . $line . "\nUse them for a page-level experience: rf_hp \"slide\" (each top-level container becomes a full-screen page that slides in from the right, with arrows, a big page number and a progress line) or \"book\" (pages turned like a book); rf_loader \"yes\" with rf_loader_style (bar, spinner, counter) and rf_loader_exit (fade, slide, split) for a loading screen; rf_page_scroll \"smooth\"|\"sections\"|\"snap\" for how the page scrolls, rf_live for a moving background behind the whole page, rf_fs* and rf_ft* for floating shapes and text; template \"refraction_canvas\" for a page without the theme's header and footer. Leave them out for an ordinary page.";
 	}
 
 	/** Whether any widget is left: empty containers alone (everything in them dropped) are not a result. */

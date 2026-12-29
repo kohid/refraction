@@ -1090,6 +1090,17 @@ class Source_Local extends Source_Base {
 	 */
 	public function block_template_frontend() {
 		if ( is_singular( self::CPT ) && ! current_user_can( Editor::EDITING_CAPABILITY ) ) {
+			/**
+			 * Whether a template opened on its own may be shown to someone who can not edit (a draft made over MCP, opened
+			 * with its secret preview key).
+			 *
+			 * @param bool $show Default false.
+			 * @param int  $id   The template.
+			 */
+			if ( apply_filters( 'refraction/template_library/show_on_frontend', false, get_queried_object_id() ) ) {
+				return;
+			}
+
 			wp_safe_redirect( site_url(), 301 );
 			die;
 		}

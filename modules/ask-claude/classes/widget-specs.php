@@ -84,8 +84,12 @@ class Widget_Specs {
 		return [ 'controls' => $widget->get_controls(), 'nested' => $widget instanceof \Refraction\Modules\NestedElements\Base\Widget_Nested_Base ];
 	}
 
-	/** Page settings Ask Claude may set with a whole page: the template, pages side by side, the loading screen, the page background. */
-	const PAGE_SETTINGS = '/^(template$|rf_hp|rf_loader|background_)/';
+	/**
+	 * Page settings Ask Claude may set with a whole page: the template, pages side by side, the loading screen, the page
+	 * background; since 0.216.0 also its Live Background, page scrolling, floating shapes and text, title and spacing,
+	 * and a template's own settings (header rf_header_*, popup rp_*).
+	 */
+	const PAGE_SETTINGS = '/^(template$|hide_title$|rf_page_overflow_x$|(margin|padding)(_|$)|rf_hp|rf_loader|rf_live|rf_page_scroll|rf_fs|rf_ft|background_|rf_header_|rp_)/';
 
 	/** The page settings Claude may set on this page (empty when the page has none, or there is no page yet). */
 	public function page_controls(): array {
@@ -98,7 +102,7 @@ class Widget_Specs {
 		$out = [];
 
 		foreach ( $document->get_controls() as $key => $control ) {
-			if ( preg_match( self::PAGE_SETTINGS, (string) $key ) && ! $this->is_device_copy( (string) $key ) ) {
+			if ( preg_match( self::PAGE_SETTINGS, (string) $key ) ) {
 				$out[ $key ] = $control;
 			}
 		}
@@ -106,18 +110,41 @@ class Widget_Specs {
 		return $out;
 	}
 
-	/** One line per widget for the system prompt: name, title and keywords. */
+	/**
+	 * One line per widget: name, title and keywords, under the name of its group in the panel. Only the widgets that
+	 * work where they will be used: on the page or template of this object, or (no post) on ordinary pages. The record,
+	 * form field and user detail widgets decide it from the post open in the editor, so it is set while they are asked.
+	 */
 	public function catalog(): string {
+		$editor = Plugin::$instance->editor;
+		$before = $editor->get_post_id();
+		$groups = Plugin::$instance->elements_manager->get_categories();
 		$lines = [];
+		// A post that does not exist is an ordinary page to them; without one they answer for every place at once.
+		$editor->set_post_id( $this->post_id ?: PHP_INT_MAX );
 
-		foreach ( $this->widgets() as $name => $widget ) {
-			$keywords = array_slice( (array) $widget->get_keywords(), 0, 6 );
-			$lines[] = $name . ' - ' . wp_strip_all_tags( (string) $widget->get_title() ) . ( $keywords ? ' (' . implode( ', ', $keywords ) . ')' : '' ) . ( $this->spec( 'widget', $name )['nested'] ? ' [holds containers]' : '' );
+		try {
+			foreach ( $this->widgets() as $name => $widget ) {
+				if ( ! $widget->show_in_panel() ) {
+					continue;
+				}
+
+				$keywords = array_slice( (array) $widget->get_keywords(), 0, 6 );
+				$group = (string) ( array_values( (array) $widget->get_categories() )[0] ?? '' );
+				$group = wp_strip_all_tags( (string) ( $groups[ $group ]['title'] ?? 'Other' ) );
+				$lines[ $group ][] = $name . ' - ' . wp_strip_all_tags( (string) $widget->get_title() ) . ( $keywords ? ' (' . implode( ', ', $keywords ) . ')' : '' ) . ( $this->spec( 'widget', $name )['nested'] ? ' [holds containers]' : '' );
+			}
+		} finally {
+			$editor->set_post_id( $before );
 		}
 
-		sort( $lines );
+		ksort( $lines );
 
-		return implode( "\n", $lines );
+		return implode( "\n\n", array_map( static function ( $group, $names ) {
+			sort( $names );
+
+			return $group . "\n" . implode( "\n", $names );
+		}, array_keys( $lines ), $lines ) );
 	}
 
 	/** The controls of some widgets (or "container"), compact, for the get_widget_controls tool. */

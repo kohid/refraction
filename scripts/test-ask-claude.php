@@ -19,6 +19,8 @@ require $root . '/modules/ask-claude/classes/layout-sanitizer.php';
 require $root . '/modules/ask-claude/classes/claude-builder.php';
 require $root . '/modules/ask-claude/classes/prompt-builder.php';
 require $root . '/modules/ask-claude/classes/job-rules.php';
+require $root . '/modules/ask-claude/classes/element-tree.php';
+require $root . '/modules/ask-claude/classes/mcp-protocol.php';
 
 // Transients and the few helpers Editor_Login uses.
 $GLOBALS['rf_transients'] = [];
@@ -35,6 +37,8 @@ use Refraction\Modules\AskClaude\Classes\Layout_Sanitizer as L;
 use Refraction\Modules\AskClaude\Classes\Claude_Builder as B;
 use Refraction\Modules\AskClaude\Classes\Prompt_Builder as P;
 use Refraction\Modules\AskClaude\Classes\Job_Rules as J;
+use Refraction\Modules\AskClaude\Classes\Element_Tree as T;
+use Refraction\Modules\AskClaude\Classes\Mcp_Protocol as M;
 
 $pass = 0; $fail = 0;
 function t( $name, $ok ) { global $pass, $fail; if ( $ok ) { $pass++; } else { $fail++; echo "FAIL $name\n"; } }
@@ -244,6 +248,98 @@ t( 'nested items: titles kept, unknown fields dropped', 'Q one' === ( $nested['i
 // 0.148.0: a nested row's hidden `role` (a Pin Board's heading or footer row) is kept as a key; other hidden controls are not.
 $roles = ( new L( function () { return null; }, function () { return ''; } ) )->settings( [ 'items' => [ [ 'item_title' => 'Heading', 'role' => 'heading', 'secret' => 'x' ], [ 'item_title' => 'Note', 'role' => '<b>bad</b>' ] ] ], [ 'items' => [ 'type' => 'nested-elements-repeater', 'fields' => [ 'item_title' => [ 'type' => 'text', 'name' => 'item_title' ], 'role' => [ 'type' => 'hidden', 'name' => 'role' ], 'secret' => [ 'type' => 'hidden', 'name' => 'secret' ] ] ] ] );
 t( 'nested items: the hidden row role is kept as a key, other hidden controls are not', 'heading' === ( $roles['items'][0]['role'] ?? '' ) && ! isset( $roles['items'][0]['secret'] ) && 'bbadb' === ( $roles['items'][1]['role'] ?? '' ) );
+
+// ---- 0.216.0: a page read over MCP and saved again keeps what it had
+$one = function ( array $settings, array $controls ) use ( $new, &$last ) { $last = $new(); return $last->settings( $settings, $controls ); };
+t( 'kept: an element\'s own name in the Structure panel', 'Hero cards' === ( $one( [ '_title' => 'Hero <b>cards</b>' ], $controls['container'] )['_title'] ?? '' ) );
+$pop = [ '_transform_translate_popover' => [ 'type' => 'popover_toggle', 'return_value' => 'transform' ] ];
+t( 'kept: a popover switched on with its own value (move, rotate, scale)', 'transform' === ( $one( [ '_transform_translate_popover' => 'transform' ], $pop )['_transform_translate_popover'] ?? '' ) && 'transform' === ( $one( [ '_transform_translate_popover' => 'yes' ], $pop )['_transform_translate_popover'] ?? '' ) && ! isset( $one( [ '_transform_translate_popover' => 'other' ], $pop )['_transform_translate_popover'] ) );
+$hid = [ 'address_geo' => [ 'type' => 'hidden' ], 'address_geo_for' => [ 'type' => 'hidden' ], 'pdf_ratio' => [ 'type' => 'hidden' ], 'from_element' => [ 'type' => 'hidden' ], 'place' => [ 'type' => 'hidden' ], 'rf_assets' => [ 'type' => 'hidden' ] ];
+$h1 = $one( [ 'address_geo' => '57.479012, -4.225739', 'address_geo_for' => 'Inverness UK', 'pdf_ratio' => '0.7062', 'from_element' => 'a1b2c3d', 'place' => '0.1,-0.25,3', 'rf_assets' => 'x' ], $hid );
+t( 'kept: the points, shapes and links the editor works out itself', '57.479012, -4.225739' === ( $h1['address_geo'] ?? '' ) && 'Inverness UK' === ( $h1['address_geo_for'] ?? '' ) && '0.7062' === ( $h1['pdf_ratio'] ?? '' ) && 'a1b2c3d' === ( $h1['from_element'] ?? '' ) && '0.1,-0.25,3' === ( $h1['place'] ?? '' ) && ! isset( $h1['rf_assets'] ) );
+$h2 = $one( [ 'address_geo' => '1;} body{display:none', 'pdf_ratio' => 'url(x)' ], $hid );
+t( 'hidden values that are not what they should be are left out', [] === $h2 );
+t( 'kept: a link typed without https://', 'https://www.example.test/a' === ( $new()->value( [ 'url' => 'www.example.test/a' ], [ 'type' => 'url' ] )['url'] ?? '' ) && null === $new()->value( [ 'url' => 'data:text/html,x' ], [ 'type' => 'url' ] ) );
+$gap = $new()->value( [ 'unit' => 'px', 'size' => 60, 'sizes' => [] ], [ 'type' => 'gaps', 'size_units' => [ 'px' ] ] );
+t( 'kept: one space between items saved before it became rows and columns', '60' === $gap['row'] && '60' === $gap['column'] );
+t( 'kept: "&" in a title stays "&"', 'Crown & City' === $new()->value( 'Crown & City', [ 'type' => 'text' ] ) );
+$dim = $new()->value( [ 'width' => '640', 'height' => '' ], [ 'type' => 'image_dimensions' ] );
+t( 'kept: a custom image size', [ 'width' => 640, 'height' => '' ] === $dim && null === $new()->value( 'x', [ 'type' => 'image_dimensions' ] ) );
+t( 'kept: chosen posts, terms and authors, as ids only', [ 12, 7 ] === $new()->value( [ '12', 7, 'x', -3, 7 ], [ 'type' => 'refraction_autocomplete' ] ) && 12 === $new()->value( [ '12', 7 ], [ 'type' => 'refraction_autocomplete', 'multiple' => false ] ) );
+$li = $new()->value( [ [ 'text' => 'Oak <script>x</script>', 'icon' => [ 'value' => 'fas fa-check', 'library' => 'fa-solid' ], 'evil' => 1 ], 'junk' ], [ 'type' => 'rfb_list_items' ] );
+t( 'kept: the lists inside Icon List rows', [ [ 'text' => 'Oak ', 'icon' => [ 'value' => 'fas fa-check', 'library' => 'fa-solid' ] ] ] === $li );
+$rep = [ 'rows' => [ 'type' => 'repeater', 'fields' => [ [ 'name' => 'text', 'type' => 'text' ] ] ] ];
+$r = $one( [ 'rows' => [ [ '_id' => 'fdaada8', 'text' => 'A' ], [ '_id' => 'fdaada8', 'text' => 'B' ], [ '_id' => 'x"><i', 'text' => 'C' ] ] ], $rep )['rows'];
+t( 'kept: a row\'s own id (its styles follow it), made new when repeated or not an id', 'fdaada8' === $r[0]['_id'] && 'fdaada8' !== $r[1]['_id'] && 1 === preg_match( '/^[a-f0-9]{7}$/', $r[2]['_id'] ) && [] === $last->ignored );
+$one( [ 'padding' => [ 'unit' => 'px', 'top' => '' ], 'title' => '', 'size' => [ 'unit' => 'px', 'size' => '', 'sizes' => [] ], 'color' => '', 'gone' => '', 'wrong' => 'red;' ], [ 'padding' => [ 'type' => 'dimensions' ], 'title' => [ 'type' => 'text' ], 'size' => [ 'type' => 'slider' ], 'color' => [ 'type' => 'color' ], 'wrong' => [ 'type' => 'color' ] ] );
+t( 'empty values are not reported as mistakes', [ 'wrong (value)' ] === $last->ignored );
+$glob = $one( [ '__globals__' => [ 'title_color_mobile' => 'globals/colors?id=accent', 'title_color' => '' ] ], [ 'title_color' => [ 'type' => 'color', 'is_responsive' => true ] ] );
+t( 'kept: a global color chosen for phones only', [ 'title_color_mobile' => 'globals/colors?id=accent' ] === ( $glob['__globals__'] ?? null ) );
+$dev = [ 'dots' => [ 'type' => 'switcher', 'is_responsive' => true, 'device_args' => [ 'mobile' => [ 'type' => 'select', 'options' => [ '' => '', 'yes' => '', 'no' => '' ] ] ] ] ];
+t( 'a phone copy takes the phone\'s own choices (off there only)', 'no' === ( $one( [ 'dots_mobile' => 'no' ], $dev )['dots_mobile'] ?? null ) && '' === ( $one( [ 'dots_tablet' => 'no' ], $dev )['dots_tablet'] ?? null ) );
+
+$one( [ 'background_image' => [ 'id' => 4040 ], '__globals__' => [ 'title_color' => 'globals/colors?id=nope' ] ], [ 'background_image' => [ 'type' => 'media' ], 'title_color' => [ 'type' => 'color' ] ] );
+t( 'a file or a global color this site does not have is named, not silently emptied', [ 'background_image (no such file in the library)', '__globals__.title_color (no such global)' ] === $last->ignored );
+$keep = $new(); $keep->keep_ids = true;
+$k = $keep->elements( [ [ 'id' => 'abc1234', 'elType' => 'container', 'elements' => [ [ 'id' => 'abc1234', 'elType' => 'container' ], [ 'id' => 'nope!', 'elType' => 'container' ] ] ] ] );
+t( 'ids can be kept for a whole page (its links between elements hold), never repeated', 'abc1234' === $k[0]['id'] && 'abc1234' !== $k[0]['elements'][0]['id'] && 1 === preg_match( '/^[a-f0-9]{7}$/', $k[0]['elements'][1]['id'] ) );
+
+$dc = $dyn_controls + [ 'photo' => [ 'type' => 'media', 'dynamic' => [ 'active' => true ] ] ];
+$d5 = $sd->settings( [ '__dynamic__' => [ 'title' => [ 'tag' => 'post-title', 'before' => 'On ' ], 'link' => '[refraction-tag id="a7a871d" name="internal-url" settings="%7B%22type%22%3A%22post%22%2C%22post_id%22%3A%2216%22%7D"]', 'photo' => [ 'tag' => 'post-featured-image' ] ] ], $dc )['__dynamic__'] ?? [];
+t( 'dynamic: post and site details for templates, and links to a page of the site', [ 'post-title', [ 'before' => 'On ' ] ] === $tag_of( $d5['title'] ?? '' ) && [ 'internal-url', [ 'type' => 'post', 'post_id' => '16' ] ] === $tag_of( $d5['link'] ?? '' ) && [ 'post-featured-image', [] ] === $tag_of( $d5['photo'] ?? '' ) );
+$d6 = $sd->settings( [ '__dynamic__' => [ 'title' => [ 'tag' => 'shortcode', 'shortcode' => '[x]' ], 'link' => [ 'tag' => 'post-title' ], 'photo' => [ 'tag' => 'request-parameter' ] ] ], $dc );
+t( 'dynamic: shortcodes, the address bar and tags of the wrong kind stay out', ! isset( $d6['__dynamic__'] ) );
+$popup = $sd->settings( [ '__dynamic__' => [ 'link' => [ 'tag' => 'popup', 'popup_action' => 'open', 'popup_id' => '55', 'x y' => 1, 'arr' => [ [ 'a' ] ] ] ] ], $dc )['__dynamic__'] ?? [];
+t( 'dynamic: a link may open a popup; odd settings are left out', [ 'popup', [ 'popup_action' => 'open', 'popup_id' => '55' ] ] === $tag_of( $popup['link'] ?? '' ) );
+
+// ---- 0.216.0: changing parts of a draft
+$tree = [ [ 'id' => 'aaaaaaa', 'elType' => 'container', 'isInner' => false, 'settings' => [ '_title' => 'Hero', 'gone' => 'kept as it is' ], 'elements' => [
+	[ 'id' => 'bbbbbbb', 'elType' => 'widget', 'widgetType' => 'heading', 'settings' => [ 'title' => 'Old <b>title</b>', 'title_color' => '#111111', '__globals__' => [ 'title_color' => 'globals/colors?id=accent' ] ], 'elements' => [] ],
+	[ 'id' => 'ccccccc', 'elType' => 'container', 'isInner' => true, 'settings' => [], 'elements' => [] ],
+] ] ];
+$apply = function ( array $changes ) use ( $tree, $new, $spec ) {
+	return T::apply( $tree, $changes, [
+		'settings' => function ( array $el, array $settings ) use ( $new, $spec ) { return $new()->settings( $settings, $spec( $el['elType'], $el['widgetType'] ?? '' )['controls'] ); },
+		'elements' => function ( array $raw, bool $top ) use ( $new ) { return $new()->elements( $raw, 0, $top ? 'root' : 'container' ); },
+		'holds' => function ( array $el ) use ( $spec ) { return ! empty( $spec( $el['elType'], $el['widgetType'] ?? '' )['nested'] ); },
+	] );
+};
+$o = T::outline( $tree );
+t( 'outline: ids, kinds, names and words, without the settings', [ 'id' => 'aaaaaaa', 'type' => 'container', 'name' => 'Hero' ] === array_diff_key( $o[0], [ 'children' => 1 ] ) && [ 'id' => 'bbbbbbb', 'type' => 'heading', 'text' => 'Old title' ] === $o[0]['children'][0] );
+t( 'find: an element anywhere in the page', 'heading' === T::find( $tree, 'bbbbbbb' )['widgetType'] && null === T::find( $tree, 'zzzzzzz' ) );
+[ $x, $err ] = $apply( [ [ 'op' => 'set', 'element' => 'bbbbbbb', 'settings' => [ 'title_color' => '#222222', 'header_size' => 'h1' ] ] ] );
+$hx = T::find( $x, 'bbbbbbb' )['settings'];
+t( 'set: only the named settings change; a typed color takes over from the global one', '' === $err && 'Old <b>title</b>' === $hx['title'] && '#222222' === $hx['title_color'] && 'h1' === $hx['header_size'] && ! isset( $hx['__globals__'] ) && 'kept as it is' === $x[0]['settings']['gone'] );
+[ $x, $err ] = $apply( [ [ 'op' => 'set', 'element' => 'bbbbbbb', 'settings' => [ 'title' => 'New' ], 'unset' => [ 'title_color' ] ] ] );
+$hx = T::find( $x, 'bbbbbbb' )['settings'];
+t( 'set: a setting can be taken back to its default', '' === $err && 'New' === $hx['title'] && ! isset( $hx['title_color'] ) && ! isset( $hx['__globals__'] ) );
+[ $x, $err ] = $apply( [ [ 'op' => 'insert', 'parent' => 'ccccccc', 'elements' => [ [ 'elType' => 'widget', 'widgetType' => 'heading', 'settings' => [ 'title' => 'In' ] ] ] ], [ 'op' => 'insert', 'position' => 0, 'elements' => [ [ 'elType' => 'widget', 'widgetType' => 'heading', 'settings' => [ 'title' => 'Top' ] ] ] ] ] );
+t( 'insert: into a container, and at the top of the page (in a container of its own)', '' === $err && 'In' === T::find( $x, 'ccccccc' )['elements'][0]['settings']['title'] && 'container' === $x[0]['elType'] && 'Top' === $x[0]['elements'][0]['settings']['title'] && 'aaaaaaa' === $x[1]['id'] );
+[ $x, $err ] = $apply( [ [ 'op' => 'move', 'element' => 'bbbbbbb', 'parent' => 'ccccccc' ], [ 'op' => 'replace', 'element' => 'bbbbbbb', 'with' => [ 'elType' => 'widget', 'widgetType' => 'text-editor', 'settings' => [ 'editor' => '<p>Hi</p>' ] ] ] ] );
+t( 'move and replace: in order, the place and id stay', '' === $err && 1 === count( $x[0]['elements'] ) && 'text-editor' === T::find( $x, 'bbbbbbb' )['widgetType'] && 'bbbbbbb' === T::find( $x, 'ccccccc' )['elements'][0]['id'] );
+[ $x, $err ] = $apply( [ [ 'op' => 'remove', 'element' => 'ccccccc' ] ] );
+t( 'remove', '' === $err && null === T::find( $x, 'ccccccc' ) );
+[ $x, $err ] = $apply( [ [ 'op' => 'move', 'element' => 'ccccccc', 'parent' => '' ] ] );
+t( 'move: to the top level a container becomes a section', '' === $err && 'ccccccc' === $x[1]['id'] && false === $x[1]['isInner'] );
+foreach ( [ 'no such element' => [ 'op' => 'set', 'element' => 'zzzzzzz', 'settings' => [ 'title' => 'x' ] ], 'a widget that holds nothing' => [ 'op' => 'insert', 'parent' => 'bbbbbbb', 'elements' => [ [ 'elType' => 'container' ] ] ], 'an element into itself' => [ 'op' => 'move', 'element' => 'aaaaaaa', 'parent' => 'ccccccc' ], 'a widget to the top' => [ 'op' => 'move', 'element' => 'bbbbbbb', 'parent' => '' ], 'an unknown change' => [ 'op' => 'explode' ], 'nothing usable' => [ 'op' => 'replace', 'element' => 'bbbbbbb', 'with' => [ 'elType' => 'widget', 'widgetType' => 'html' ] ] ] as $why => $bad ) {
+	[ $x, $err ] = $apply( [ [ 'op' => 'remove', 'element' => 'ccccccc' ], $bad ] );
+	t( "refused, and nothing is changed: $why", 0 === strpos( $err, 'Change 2' ) && $tree === $x );
+}
+
+// ---- 0.216.0: the current protocol beside the older ones
+$meta = function ( array $more = [], $version = '2026-07-28' ) { return [ '_meta' => [ 'io.modelcontextprotocol/protocolVersion' => $version, 'io.modelcontextprotocol/clientCapabilities' => [] ] ] + $more; };
+$msg = function ( $method, array $params = [] ) { return [ 'jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $params ]; };
+$heads = function ( $method, $name = '', $version = '2026-07-28' ) { return [ 'version' => $version, 'method' => $method, 'name' => $name ]; };
+t( 'protocol: an older client keeps its handshake', ! M::is_modern( $msg( 'initialize', [ 'protocolVersion' => '2025-06-18' ] ), '' ) && ! M::is_modern( $msg( 'tools/list' ), '2025-11-25' ) && '2025-11-25' === M::negotiate( '2025-11-25' ) && '2025-11-25' === M::negotiate( '2026-07-28' ) );
+t( 'protocol: a current client is told apart by its requests', M::is_modern( $msg( 'tools/list', $meta() ), '' ) && M::is_modern( $msg( 'tools/list' ), '2026-07-28' ) && M::is_modern( $msg( 'server/discover' ), '' ) );
+t( 'protocol: a complete request passes', null === M::refuse( $msg( 'tools/call', $meta( [ 'name' => 'get_site' ] ) ), $heads( 'tools/call', 'get_site' ) ) && null === M::refuse( $msg( 'tools/call', $meta( [ 'name' => 'get_site' ] ) ), $heads( 'tools/call', '=?base64?Z2V0X3NpdGU=?=' ) ) );
+$codes = function ( $m, $h ) { $r = M::refuse( $m, $h ); return $r ? [ $r['status'], $r['error']['code'] ] : null; };
+t( 'protocol: headers that do not match the body are refused', [ 400, -32020 ] === $codes( $msg( 'tools/call', $meta( [ 'name' => 'get_site' ] ) ), $heads( 'tools/call', 'save_draft' ) ) && [ 400, -32020 ] === $codes( $msg( 'tools/list', $meta() ), $heads( 'tools/call' ) ) && [ 400, -32020 ] === $codes( $msg( 'tools/list', $meta() ), $heads( 'tools/list', '', '' ) ) );
+t( 'protocol: a missing version or capabilities is a malformed request', [ 400, -32602 ] === $codes( $msg( 'server/discover' ), $heads( 'server/discover' ) ) && [ 400, -32602 ] === $codes( $msg( 'tools/list', [ '_meta' => [ 'io.modelcontextprotocol/protocolVersion' => '2026-07-28' ] ] ), $heads( 'tools/list' ) ) );
+$un = M::refuse( $msg( 'tools/list', $meta( [], '2099-01-01' ) ), $heads( 'tools/list', '', '2099-01-01' ) );
+t( 'protocol: an unknown version is told which ones work', -32022 === $un['error']['code'] && '2099-01-01' === $un['error']['data']['requested'] && in_array( '2026-07-28', $un['error']['data']['supported'], true ) );
+$done = M::complete( [ 'tools' => [] ], 'tools/list', [ 'name' => 'refraction' ] );
+t( 'protocol: results say they are complete, who answers and how long they hold', 'complete' === $done['resultType'] && 'refraction' === $done['_meta']['io.modelcontextprotocol/serverInfo']['name'] && $done['ttlMs'] > 0 && 'private' === $done['cacheScope'] && ! isset( M::complete( [], 'tools/call', [] )['ttlMs'] ) );
 
 // ---- 0.91.0: Refraction's own icon sets (Solar, Phosphor) are accepted when the name exists in the set
 $I = 'Refraction\Modules\AskClaude\Classes\Icon_Sets';

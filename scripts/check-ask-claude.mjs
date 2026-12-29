@@ -156,6 +156,8 @@ async function main() {
 		wp( [ 'option', 'delete', 'refraction_ask_claude' ], { allowFail: true } );
 		for ( const [ user, role ] of [ [ 'editor1', 'editor' ], [ 'author1', 'author' ], [ 'sub1', 'subscriber' ] ] ) {
 			wp( [ 'user', 'create', user, `${ user }@example.test`, `--role=${ role }`, `--user_pass=${ user }` ], { allowFail: true } );
+			// On a used test site another check may have made this user with its own password.
+			wp( [ 'user', 'update', user, `--user_pass=${ user }`, `--role=${ role }` ] );
 		}
 		wp( [ 'user', 'update', 'admin', '--user_pass=admin' ] );
 		const dir = join( tmpdir(), `rfclaude-${ PORT }` );
@@ -361,7 +363,7 @@ async function main() {
 		await p.waitForSelector( '[data-ask-claude="chat-copied"], [data-ask-claude="error"]' );
 		const copied = await p.evaluate( () => navigator.clipboard.readText() );
 		writeFileSync( join( SHOTS, 'chat-prompt.txt' ), copied );
-		check( 'chat', 'the copied prompt holds the description, the catalog, every control, library images and the answer format', copied.includes( 'CHATBRIEF' ) && copied.includes( 'WIDGET CATALOG' ) && /\nheading: [^\n]*title:/.test( copied ) && /\ncontainer: [^\n]*flex_direction:/.test( copied ) && copied.includes( "\ntypography: " ) && copied.includes( 'shared by every widget' ) && copied.includes( '```json' ) && copied.includes( 'Oak house' ), copied.slice( 0, 300 ) );
+		check( 'chat', 'the copied prompt holds the description, the catalog, every control, library images and the answer format', copied.includes( 'CHATBRIEF' ) && copied.includes( 'WIDGET CATALOG' ) && /\nheading: [^\n]*title:/.test( copied ) && /\ncontainer: [^\n]*flex_direction:/.test( copied ) && copied.includes( "\ntypography: " ) && copied.includes( 'shared by every widget' ) && copied.includes( '```json' ) && copied.includes( 'Oak house' ), copied.slice( 0, 300 ) || await p.textContent( '[data-ask-claude="error"]' ).catch( () => 'nothing copied' ) );
 		check( 'chat', 'it offers no unsafe widget', ! /\n(html|shortcode): /.test( copied ) );
 		check( 'chat', 'its size is shown', /tokens/.test( await p.textContent( '[data-ask-claude="chat-copied"]' ) ) );
 		const contrast = await p.evaluate( () => {

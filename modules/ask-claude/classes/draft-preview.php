@@ -6,8 +6,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Draft pages built through the MCP server can be looked at without logging in, through a secret preview link
- * (?page_id=ID&rf_preview=KEY), so Claude can open them in a browser and compare them with a reference. The key is
+ * Draft pages and templates built through the MCP server can be looked at without logging in, through a secret preview link
+ * (?page_id=ID&rf_preview=KEY, or ?post_type=refraction_library&p=ID for a template), so Claude can open them in a browser and compare them with a reference. The key is
  * renewed on every save, the page stays a draft (never listed, searched or published), and the preview is noindex.
  */
 class Draft_Preview {
@@ -15,10 +15,17 @@ class Draft_Preview {
 	const FLAG = '_refraction_mcp_draft';
 	const KEY = '_refraction_preview_key';
 
+	/** @var int The draft shown through its key in this request. */
+	private static $shown = 0;
+
 	public static function register(): void {
 		add_filter( 'posts_results', [ self::class, 'show_draft' ], 10, 2 );
 		// With pretty permalinks WordPress would redirect ?page_id= away (to the home page, dropping the id).
 		add_filter( 'redirect_canonical', [ self::class, 'keep_preview_url' ] );
+		// Templates opened on their own are otherwise only for people who edit.
+		add_filter( 'refraction/template_library/show_on_frontend', static function ( $show, $id ) {
+			return $show || ( self::$shown && self::$shown === (int) $id );
+		}, 10, 2 );
 	}
 
 	/** @param string|false $redirect */
@@ -31,7 +38,10 @@ class Draft_Preview {
 		$key = wp_generate_password( 24, false );
 		update_post_meta( $post_id, self::KEY, $key );
 
-		return add_query_arg( [ 'page_id' => $post_id, 'rf_preview' => $key ], home_url( '/' ) );
+		$type = (string) get_post_type( $post_id );
+		$address = 'page' === $type ? [ 'page_id' => $post_id ] : [ 'post_type' => $type, 'p' => $post_id ];
+
+		return add_query_arg( $address + [ 'rf_preview' => $key ], home_url( '/' ) );
 	}
 
 	/**
@@ -51,6 +61,7 @@ class Draft_Preview {
 			return $posts;
 		}
 
+		self::$shown = $id;
 		$posts[0]->post_status = 'publish';
 		add_filter( 'wp_robots', 'wp_robots_no_robots' );
 

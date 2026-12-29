@@ -878,3 +878,12 @@ Things that went wrong once and how to get them right the first time. Read this 
 - On a smaller screen an empty value means "as on the larger one". "None" and a switch turned off need a value of their own there (`Per_Device`), or they can never be chosen.
 - A script must not read `settings.name` of a responsive setting: `deviceSettings()` in the Floating Container handler (over `getResponsiveControlValue()`), and start again when `getCurrentDeviceMode()` changes.
 - `isActiveControl()` with only the popover's switch set answers no when the group also waits for another setting (`conditions`): leave those out in a sweep, or it reports faults that are none.
+
+## The MCP server, read and write (0.216.0)
+
+- **A server that writes pages is tested with a round trip**: read a real page, save it unchanged, compare every setting. It found 117 lost settings on the live homepage (names in Structure, links to pages, move/rotate/scale popovers, hidden map points) that no made-up test had.
+- WordPress turns `&` into `&amp;` in what an account without `unfiltered_html` saves (the Claude Code role). It shows right; compare the page, not the stored text.
+- Over REST the tablet and phone copies are real controls with their own options; in WP-CLI they are not. Define `REST_REQUEST` before reading controls in a script that stands in for the server.
+- `Document::save( [ 'settings' => ... ] )` replaces all page settings: add the ones to keep, or save only `elements`.
+- MCP 2026-07-28 has no session and no handshake; clients of the older versions still start with `initialize`. Answer both, and let a client of ours fall back when `server/discover` is unknown.
+- A check that signs in with a user it makes must set the password: on a used test site another check may have made that user.

@@ -72,7 +72,7 @@ When asked to watch or build Ask Claude requests (or on `/ask-claude-watch`), fo
 
 ## Building pages over MCP
 
-Refraction is an MCP server (`refraction/v1/mcp`, see `docs/refraction/ask-claude.md`, "MCP server"). When asked to build or restyle a page to match a reference, work in a loop instead of one answer: study the reference (for a Pinterest pin, its video through the pin JSON), `get_format`, `list_widgets`, `get_widget_controls`, `list_media`/`upload_media`, then `save_draft`, open the preview link in Playwright at desktop and phone widths, compare with the reference frames side by side, and save again until it matches; then `propose_to_page`. Without an MCP connection use `node scripts/claude/refraction-mcp.mjs`.
+Refraction is an MCP server (`refraction/v1/mcp`, see `docs/refraction/ask-claude.md`, "MCP server"). When asked to build or restyle a page to match a reference, work in a loop instead of one answer: study the reference (for a Pinterest pin, its video through the pin JSON), `get_format`, `list_widgets`, `get_widget_controls`, `list_media`/`upload_media`, then `save_draft`, open the preview link in Playwright at desktop and phone widths, compare with the reference frames side by side, and save again until it matches; then `propose_to_page` with the draft's id. To change a page that exists, `copy_page` and then `edit_draft` (only the parts that change) instead of sending the whole page; `get_page` with `view: "outline"` first on a long page. Headers, footers and other templates: `list_templates`, `save_draft` with `type`. After changing the server run `scripts/check-mcp.mjs`. Without an MCP connection use `node scripts/claude/refraction-mcp.mjs`.
 
 ## Pitfalls seen in this repo
 

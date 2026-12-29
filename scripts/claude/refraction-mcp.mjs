@@ -22,17 +22,26 @@ if ( ! /^https:\/\//.test( base ) && ! /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)
 	fail( 'set REFRACTION_REST_URL to the site address (https://...)' );
 }
 
+const VERSION = '2026-07-28';
+const META = { 'io.modelcontextprotocol/protocolVersion': VERSION, 'io.modelcontextprotocol/clientCapabilities': {}, 'io.modelcontextprotocol/clientInfo': { name: 'refraction-mcp-cli', version: '2' } };
 let next = 1;
+// Set once a site older than 0.216.0 answers: it knows only the handshake versions.
+let older = false;
 
 async function rpc( method, params ) {
-	const headers = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', 'MCP-Protocol-Version': '2025-06-18' };
+	const headers = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...( older ? { 'MCP-Protocol-Version': '2025-06-18' } : { 'MCP-Protocol-Version': VERSION, 'Mcp-Method': method, ...( params.name ? { 'Mcp-Name': params.name } : {} ) } ) };
 
 	if ( process.env.REFRACTION_REST_USER && process.env.REFRACTION_REST_PASSWORD ) {
 		headers.Authorization = 'Basic ' + Buffer.from( `${ process.env.REFRACTION_REST_USER }:${ process.env.REFRACTION_REST_PASSWORD }` ).toString( 'base64' );
 	}
 
-	const response = await fetch( `${ base }/?rest_route=/refraction/v1/mcp`, { method: 'POST', headers, body: JSON.stringify( { jsonrpc: '2.0', id: next++, method, params } ) } );
+	const response = await fetch( `${ base }/?rest_route=/refraction/v1/mcp`, { method: 'POST', headers, body: JSON.stringify( { jsonrpc: '2.0', id: next++, method, params: older ? params : { ...params, _meta: META } } ) } );
 	const text = await response.text();
+
+	if ( ! older && 'server/discover' === method && /"code":\s*-32601/.test( text ) ) {
+		older = true;
+		return rpc( 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: META[ 'io.modelcontextprotocol/clientInfo' ] } );
+	}
 
 	if ( ! response.ok ) {
 		fail( `${ response.status } ${ text.slice( 0, 300 ) }` );
@@ -47,7 +56,7 @@ async function rpc( method, params ) {
 	return data.result;
 }
 
-await rpc( 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'refraction-mcp-cli', version: '1' } } );
+await rpc( 'server/discover', {} );
 
 if ( 'tools' === command ) {
 	const { tools } = await rpc( 'tools/list', {} );

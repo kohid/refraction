@@ -1,7 +1,11 @@
 <?php
 namespace Refraction\Modules\AskClaude\Classes;
 
+use Refraction\Core\Base\Document;
+use Refraction\Modules\ThemeBuilder\Classes\Conditions_Store;
+use Refraction\Modules\ThemeBuilder\Module as Theme_Builder;
 use Refraction\Plugin;
+use Refraction\TemplateLibrary\Source_Local;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -10,12 +14,44 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * The tools of Refraction's MCP server (Mcp_Server). They run as the user of the request (an Application Password),
  * with that user's capabilities; everything written goes through Layout_Sanitizer, like every other Ask Claude
- * result. Pages are only ever written as drafts made through this server (with a secret preview link), or proposed
- * to an existing page for its owner to insert from the Ask Claude panel.
+ * result. Pages and templates are only ever written as drafts made through this server (with a secret preview link), or
+ * proposed to an existing page for its owner to insert from the Ask Claude panel. Nothing is published.
  */
 class Mcp_Tools {
 
 	const STUDY_OF = '_refraction_study_of';
+
+	/** The page or template a draft was copied from (copy_page). */
+	const COPY_OF = '_refraction_copy_of';
+
+	/** What save_draft can make besides a page. Forms, dashboards and the like are built in their own builders. */
+	const TEMPLATES = [ 'header', 'footer', 'single', 'archive', 'search-results', 'error-404', 'popup', 'loop-item', 'section', 'container' ];
+
+	/**
+	 * What a tool does, for the client: its title and whether it reads only, takes something away, or gives the same
+	 * result when run again (r, d, i).
+	 */
+	const HINTS = [
+		'get_format' => [ 'How to write elements', 'ri' ],
+		'get_site' => [ 'About the site', 'ri' ],
+		'list_widgets' => [ 'Widgets', 'ri' ],
+		'get_widget_controls' => [ 'Widget settings', 'ri' ],
+		'list_icons' => [ 'Search icons', 'ri' ],
+		'list_media' => [ 'Media library', 'ri' ],
+		'upload_media' => [ 'Add a file to the library', '' ],
+		'list_pages' => [ 'Pages', 'ri' ],
+		'list_templates' => [ 'Templates', 'ri' ],
+		'get_page' => [ 'Read a page or template', 'ri' ],
+		'save_draft' => [ 'Save a draft', 'd' ],
+		'copy_page' => [ 'Copy a page to a draft', '' ],
+		'edit_draft' => [ 'Change parts of a draft', 'd' ],
+		'propose_to_page' => [ 'Offer a result to a page', 'd' ],
+		'open_editor' => [ 'Open in Edit Mode', '' ],
+		'list_requests' => [ 'Waiting requests', 'i' ],
+		'get_request' => [ 'Read a request', 'i' ],
+		'answer_request' => [ 'Answer a request', 'd' ],
+		'decline_request' => [ 'Decline a request', 'd' ],
+	];
 
 	/** @return array[] name => [ description, input schema, callback ]. */
 	public static function all(): array {
@@ -24,17 +60,20 @@ class Mcp_Tools {
 		$elements = [ 'type' => 'array', 'items' => [ 'type' => 'object' ], 'description' => 'Element tree in Refraction\'s format (see get_format).' ];
 
 		return [
-			'get_format' => [ 'How to write Refraction elements (containers, widgets, setting values, group controls, responsive copies) and the content rules. Read it once before building.', [], 'format' ],
+			'get_format' => [ 'How to write Refraction elements (containers, widgets, setting values, group controls, responsive copies) and the content rules. Read it once before building. With the id of a page or template: that one\'s own settings (a header\'s position and scroll behavior, a popup\'s size and when it opens).', [ 'id' => $int ], 'format' ],
 			'get_site' => [ 'The site: Refraction version, address, the global colors and fonts (use them through __globals__), the page templates, the screen sizes, the business details (Site Settings > Business Details, shown through __dynamic__ tags), and its origin (converted from the other builder or built with Refraction, with the plugins and settings it carries).', [], 'site' ],
-			'list_widgets' => [ 'Every widget that may be used: name - title (keywords) [holds containers].', [], 'widgets' ],
-			'get_widget_controls' => [ 'The settings of some widgets and/or "container", compact: name:type(allowed options), * when it has _tablet and _mobile copies; plus the fields of group controls and the settings every widget shares.', [ 'widgets' => [ 'type' => 'array', 'items' => $string ] ], 'controls', [ 'widgets' ] ],
+			'list_widgets' => [ 'The widgets that work on ordinary pages, in groups: name - title (keywords) [holds containers]. With the id of a page or template (a form, a dashboard), the ones that work there.', [ 'id' => $int ], 'widgets' ],
+			'get_widget_controls' => [ 'The settings of some widgets and/or "container", compact: name:type(allowed options), * when it has _tablet and _mobile copies ([mobile: ...] when those take other values, such as "no" to turn something off there); plus the fields of group controls and the settings every widget shares.', [ 'widgets' => [ 'type' => 'array', 'items' => $string ] ], 'controls', [ 'widgets' ] ],
 			'list_icons' => [ 'Refraction\'s own icons (Solar and Phosphor) whose names contain the words searched, with the value to use: {"value": "rf-solar rf-solar-<name>", "library": "solar-bold-duotone"} (styles bold-duotone, line-duotone, bold, linear, outline, broken) or {"value": "rf-ph rf-ph-<name>", "library": "phosphor-bold"} (weights regular, bold, fill, duotone, light, thin). Prefer them to Font Awesome.', [ 'search' => $string ], 'icons', [ 'search' ] ],
-			'list_media' => [ 'Files in the media library, newest first: id, title, alt, type, size, URL. Media settings take {"id": <id>}.', [ 'search' => $string, 'type' => [ 'type' => 'string', 'enum' => [ 'image', 'video', 'model', 'any' ] ] ], 'media' ],
-			'upload_media' => [ 'Adds a file to the media library from a public URL or base64 data (images, video, .glb). Returns its id.', [ 'url' => $string, 'data' => [ 'type' => 'string', 'description' => 'Base64 file content.' ], 'filename' => $string, 'title' => $string, 'alt' => $string ], 'upload', [ 'filename' ] ],
+			'list_media' => [ 'Files in the media library, newest first: id, title, alt, type, size, URL. Media settings take {"id": <id>}.', [ 'search' => $string, 'type' => [ 'type' => 'string', 'enum' => [ 'image', 'video', 'model', 'pdf', 'any' ] ] ], 'media' ],
+			'upload_media' => [ 'Adds a file to the media library from a public URL or base64 data (images, video, .glb, PDF). Returns its id.', [ 'url' => $string, 'data' => [ 'type' => 'string', 'description' => 'Base64 file content.' ], 'filename' => $string, 'title' => $string, 'alt' => $string ], 'upload', [ 'filename' ] ],
 			'list_pages' => [ 'Pages: id, title, status, address, whether Refraction edits them, and drafts made through this server.', [ 'search' => $string ], 'pages' ],
-			'get_page' => [ 'A page\'s Refraction elements (the full tree as saved), title, status and template.', [ 'id' => $int ], 'page', [ 'id' ] ],
-			'save_draft' => [ 'Creates (no id) or replaces (id of a draft made here) a draft page with these elements, checked like every Ask Claude result. Returns the preview link (opens without logging in) and what was left out. Never publishes.', [ 'id' => $int, 'title' => $string, 'elements' => $elements, 'template' => [ 'type' => 'string', 'enum' => [ 'canvas', 'full-width', 'default' ] ], 'page_settings' => [ 'type' => 'object', 'description' => 'Optional page settings (pages side by side rf_hp*, loading screen rf_loader*, page background background_*); the page settings get_format lists.' ] ], 'save_draft', [ 'title', 'elements' ] ],
-			'propose_to_page' => [ 'Offers these elements to an existing page: they appear as a ready request in that page\'s Ask Claude panel (Claude Code; opened from the WordPress admin bar on that page), for whoever edits the page to put on it. mode page replaces the page, section adds them. It replaces this account\'s earlier proposals for the page that were not inserted.', [ 'page_id' => $int, 'elements' => $elements, 'summary' => $string, 'mode' => [ 'type' => 'string', 'enum' => [ 'page', 'section' ] ], 'page_settings' => [ 'type' => 'object', 'description' => 'Optional page settings, with mode page only (see save_draft).' ] ], 'propose', [ 'page_id', 'elements', 'summary' ] ],
+			'list_templates' => [ 'The site\'s templates (headers, footers, single post, archive, search results, 404, popups, loop items, saved sections...): id, title, type, status, where they show (display conditions, e.g. include/general) and drafts made through this server.', [ 'type' => $string, 'search' => $string ], 'templates' ],
+			'get_page' => [ 'A page or template: title, status, template, page settings and its Refraction elements (the full tree as saved). A long page is large: view "outline" gives only each element\'s id, kind, name and first words, and element gives one element with what it holds.', [ 'id' => $int, 'view' => [ 'type' => 'string', 'enum' => [ 'full', 'outline' ] ], 'element' => [ 'type' => 'string', 'description' => 'An element id: only that element.' ] ], 'page', [ 'id' ] ],
+			'save_draft' => [ 'Creates (no id) or replaces (id of a draft made here) a draft page, or with type a draft template, with these elements, checked like every Ask Claude result. Returns the preview link (opens without logging in) and what was left out. Replacing keeps the template and page settings when they are left out. Never publishes; a template shows on the site only after its owner publishes it with display conditions.', [ 'id' => $int, 'type' => [ 'type' => 'string', 'enum' => array_merge( [ 'page' ], self::TEMPLATES ), 'description' => 'For a new draft; page when left out.' ], 'title' => $string, 'elements' => $elements, 'template' => [ 'type' => 'string', 'enum' => [ 'canvas', 'full-width', 'default' ] ], 'page_settings' => [ 'type' => 'object', 'description' => 'Optional page settings (pages side by side rf_hp*, loading screen rf_loader*, page background background_*, a header\'s rf_header_*, a popup\'s rp_*): the ones get_format lists.' ] ], 'save_draft', [ 'title', 'elements' ] ],
+			'copy_page' => [ 'Makes a draft copy of a page or template (live or not) with everything it has, to change with edit_draft; the original is not touched. Returns its id and preview link.', [ 'id' => $int, 'title' => $string ], 'copy_page', [ 'id' ] ],
+			'edit_draft' => [ 'Changes parts of a draft made through this server, in order, all or none; everything else stays as it is. Changes: {"op": "set", "element": id, "settings": {...}, "unset": ["name"]} changes only those settings (unset goes back to the default); {"op": "replace", "element": id, "with": {element}}; {"op": "insert", "parent": id, "position": 0, "elements": [...]}; {"op": "move", "element": id, "parent": id, "position": 0}; {"op": "remove", "element": id}. No parent = the top of the page, no position = at the end. Returns a new preview link and what was left out.', [ 'id' => $int, 'title' => $string, 'changes' => [ 'type' => 'array', 'items' => [ 'type' => 'object' ] ], 'page_settings' => [ 'type' => 'object', 'description' => 'Optional page settings to change; the others stay.' ] ], 'edit_draft', [ 'id' ] ],
+			'propose_to_page' => [ 'Offers these elements, or a draft made here (draft: its id, with its page settings), to an existing page: they appear as a ready request in that page\'s Ask Claude panel (Claude Code; opened from the WordPress admin bar on that page), for whoever edits the page to put on it. mode page replaces the page, section adds them. It replaces this account\'s earlier proposals for the page that were not inserted.', [ 'page_id' => $int, 'draft' => $int, 'elements' => $elements, 'summary' => $string, 'mode' => [ 'type' => 'string', 'enum' => [ 'page', 'section' ] ], 'page_settings' => [ 'type' => 'object', 'description' => 'Optional page settings, with mode page only (see save_draft).' ] ], 'propose', [ 'page_id', 'summary' ] ],
 			'open_editor' => [ 'A link that opens a page (or any post this account may edit) in the page builder\'s Edit Mode in a browser: open it once, within two minutes; it signs that browser in as this account. Use it to see how a page is built in the editor and to check a design in Edit Mode. A page this account may not edit opens as a private draft copy (study_copy_of), refreshed from the page each time; the page itself is never changed.', [ 'id' => $int ], 'open_editor', [ 'id' ] ],
 			'list_requests' => [ 'Ask Claude requests waiting for Claude Code (queued, or building for over 30 minutes).', [], 'requests' ],
 			'get_request' => [ 'One request\'s full brief (the person\'s description, the page or element, and everything about the widgets). Marks it "Claude is building".', [ 'id' => $int ], 'request', [ 'id' ] ],
@@ -47,10 +86,20 @@ class Mcp_Tools {
 		$out = [];
 
 		foreach ( self::all() as $name => $tool ) {
+			[ $title, $does ] = self::HINTS[ $name ];
 			$out[] = [
 				'name' => $name,
+				'title' => $title,
 				'description' => $tool[0],
 				'inputSchema' => [ 'type' => 'object', 'properties' => (object) $tool[1], 'required' => $tool[3] ?? [] ],
+				'annotations' => [
+					'title' => $title,
+					'readOnlyHint' => false !== strpos( $does, 'r' ),
+					'destructiveHint' => false !== strpos( $does, 'd' ),
+					'idempotentHint' => false !== strpos( $does, 'i' ),
+					// Only upload_media goes elsewhere: to the address it is given.
+					'openWorldHint' => 'upload_media' === $name,
+				],
 			];
 		}
 
@@ -90,8 +139,19 @@ class Mcp_Tools {
 		return new Widget_Specs( $post_id );
 	}
 
-	private static function format(): string {
-		return implode( "\n\n", [ Prompt_Builder::INTRO, Prompt_Builder::FORMAT, Prompt_Builder::design(), Prompt_Builder::page_settings_text( self::specs( (int) get_option( 'page_on_front' ) ?: (int) ( get_posts( [ 'post_type' => 'page', 'posts_per_page' => 1, 'fields' => 'ids' ] )[0] ?? 0 ) ) ), 'Media settings take {"id": <library id>} from list_media (upload files with upload_media first). Section ids (_element_id) make anchors for links like {"url": "#about"}. Motion: rf_reveal* (enter animations, text split, scroll-scrubbed with rf_reveal_trigger "scroll"), rf_scroll_* (parallax presets and scroll effects), rf_sticky (pin), rf_float (gentle endless floating, always or on hover, active or selected). Build the page with save_draft, open the preview link in a browser, compare it with the reference, and save again until it matches.' ] );
+	/** @return string|\WP_Error */
+	private static function format( array $args ) {
+		if ( ! empty( $args['id'] ) ) {
+			$post = self::readable( (int) $args['id'] );
+
+			if ( is_wp_error( $post ) ) {
+				return $post;
+			}
+
+			return Prompt_Builder::page_settings_text( self::specs( $post->ID ) ) ?: 'This one has no settings of its own that can be set here.';
+		}
+
+		return implode( "\n\n", [ Prompt_Builder::INTRO, Prompt_Builder::FORMAT, Prompt_Builder::design(), Prompt_Builder::page_settings_text( self::specs( (int) get_option( 'page_on_front' ) ?: (int) ( get_posts( [ 'post_type' => 'page', 'posts_per_page' => 1, 'fields' => 'ids' ] )[0] ?? 0 ) ) ), 'Media settings take {"id": <library id>} from list_media (upload files with upload_media first). Section ids (_element_id) make anchors for links like {"url": "#about"}. Motion: rf_reveal* (enter animations, text split, scroll-scrubbed with rf_reveal_trigger "scroll"), rf_scroll_* (parallax presets and scroll effects), rf_sticky (pin), rf_float (gentle endless floating, always or on hover, active or selected). Templates: a header, footer, single, archive, popup or loop-item is a draft too (save_draft with type), built from the theme-* widgets and dynamic tags; get_format with its id lists its own settings. Correct a draft with edit_draft instead of sending it whole again. Build the page with save_draft, open the preview link in a browser, compare it with the reference, and save again until it matches.' ] );
 	}
 
 	private static function site(): array {
@@ -135,8 +195,11 @@ class Mcp_Tools {
 		];
 	}
 
-	private static function widgets(): string {
-		return self::specs()->catalog();
+	/** @return string|\WP_Error */
+	private static function widgets( array $args ) {
+		$post = empty( $args['id'] ) ? null : self::readable( (int) $args['id'] );
+
+		return is_wp_error( $post ) ? $post : self::specs( $post ? $post->ID : 0 )->catalog();
 	}
 
 	private static function controls( array $args ): string {
@@ -150,7 +213,7 @@ class Mcp_Tools {
 	}
 
 	private static function media( array $args ): array {
-		$types = [ 'image' => 'image', 'video' => 'video', 'model' => 'model/gltf-binary' ];
+		$types = [ 'image' => 'image', 'video' => 'video', 'model' => 'model/gltf-binary', 'pdf' => 'application/pdf' ];
 		$type = (string) ( $args['type'] ?? 'any' );
 		$query = [ 'post_type' => 'attachment', 'post_status' => 'inherit', 'posts_per_page' => 60, 'orderby' => 'date', 'order' => 'DESC' ];
 
@@ -229,16 +292,89 @@ class Mcp_Tools {
 		}, $pages ) );
 	}
 
-	private static function page( array $args ) {
-		$post = get_post( (int) $args['id'] );
+	private static function templates( array $args ): array {
+		$query = [ 'post_type' => Source_Local::CPT, 'post_status' => [ 'publish', 'draft', 'private', 'pending' ], 'posts_per_page' => 100, 'orderby' => 'modified', 'order' => 'DESC' ];
 
-		if ( ! $post || 'page' !== $post->post_type || ! current_user_can( 'read_post', $post->ID ) ) {
-			return self::error( 'No such page.' );
+		if ( ! empty( $args['search'] ) ) {
+			$query['s'] = sanitize_text_field( (string) $args['search'] );
 		}
 
-		$data = json_decode( (string) get_post_meta( $post->ID, '_refraction_data', true ), true );
+		if ( ! empty( $args['type'] ) ) {
+			$query['meta_key'] = Document::TYPE_META_KEY;
+			$query['meta_value'] = sanitize_key( (string) $args['type'] );
+		}
 
-		return [ 'id' => $post->ID, 'title' => $post->post_title, 'status' => $post->post_status, 'template' => get_page_template_slug( $post->ID ), 'elements' => is_array( $data ) ? $data : [] ];
+		$templates = array_filter( get_posts( $query ), static function ( $post ) {
+			// The site's own settings are kept as a template of type "kit".
+			return 'kit' !== self::type_of( $post ) && ! is_wp_error( self::readable( $post->ID ) );
+		} );
+
+		return array_values( array_map( static function ( $post ) {
+			return [ 'id' => $post->ID, 'title' => $post->post_title, 'type' => self::type_of( $post ), 'status' => $post->post_status, 'conditions' => self::conditions( $post->ID ), 'mcp_draft' => (bool) get_post_meta( $post->ID, Draft_Preview::FLAG, true ) ];
+		}, $templates ) );
+	}
+
+	private static function type_of( \WP_Post $post ): string {
+		return 'page' === $post->post_type ? 'page' : (string) get_post_meta( $post->ID, Document::TYPE_META_KEY, true );
+	}
+
+	/** Where a template shows once it is published. @return string[] */
+	private static function conditions( int $id ): array {
+		return Theme_Builder::instance()->get_store()->get_rules( $id );
+	}
+
+	/** A page or template this account may read. @return \WP_Post|\WP_Error */
+	private static function readable( int $id ) {
+		$post = get_post( $id );
+
+		if ( ! $post || ! in_array( $post->post_type, [ 'page', Source_Local::CPT ], true ) || 'kit' === self::type_of( $post ) || ! current_user_can( 'read_post', $id ) ) {
+			return self::error( 'No such page or template.' );
+		}
+
+		// Templates are part of the design, shown to people who edit.
+		return 'page' === $post->post_type || current_user_can( 'edit_posts' ) ? $post : self::error( 'This account may not read templates.' );
+	}
+
+	/** A draft made through this server that this account may change. @return \WP_Post|\WP_Error */
+	private static function own_draft( int $id ) {
+		$post = get_post( $id );
+
+		return $post && 'draft' === $post->post_status && get_post_meta( $id, Draft_Preview::FLAG, true ) && current_user_can( 'edit_post', $id ) ? $post : self::error( 'Only drafts made with save_draft or copy_page can be changed. Leave id out of save_draft to make a new one, or copy the page with copy_page.' );
+	}
+
+	private static function saved_elements( int $id ): array {
+		$data = json_decode( (string) get_post_meta( $id, '_refraction_data', true ), true );
+
+		return is_array( $data ) ? $data : [];
+	}
+
+	private static function saved_settings( int $id ): array {
+		$settings = get_post_meta( $id, '_refraction_page_settings', true );
+
+		return is_array( $settings ) ? $settings : [];
+	}
+
+	private static function page( array $args ) {
+		$post = self::readable( (int) $args['id'] );
+
+		if ( is_wp_error( $post ) ) {
+			return $post;
+		}
+
+		$elements = self::saved_elements( $post->ID );
+		$out = [ 'id' => $post->ID, 'title' => $post->post_title, 'type' => self::type_of( $post ), 'status' => $post->post_status, 'template' => (string) get_page_template_slug( $post->ID ), 'page_settings' => (object) self::saved_settings( $post->ID ) ];
+
+		if ( 'page' !== $post->post_type ) {
+			$out['conditions'] = self::conditions( $post->ID );
+		}
+
+		if ( ! empty( $args['element'] ) ) {
+			$element = Element_Tree::find( $elements, (string) $args['element'] );
+
+			return $element ? [ 'id' => $post->ID, 'elements' => [ $element ] ] : self::error( 'There is no such element on this page.' );
+		}
+
+		return $out + ( 'outline' === ( $args['view'] ?? '' ) ? [ 'outline' => Element_Tree::outline( $elements ) ] : [ 'elements' => $elements ] );
 	}
 
 	private static function open_editor( array $args ) {
@@ -290,30 +426,103 @@ class Mcp_Tools {
 			return $copy;
 		}
 
-		foreach ( get_post_meta( $post->ID ) as $key => $values ) {
-			if ( ( 0 === strpos( $key, '_refraction_' ) || '_wp_page_template' === $key ) && ! in_array( $key, [ '_refraction_css', Draft_Preview::KEY, Draft_Preview::FLAG ], true ) ) {
-				update_post_meta( $copy, $key, wp_slash( maybe_unserialize( $values[0] ) ) );
-			}
-		}
-
-		delete_post_meta( $copy, '_refraction_css' );
-		update_post_meta( $copy, Draft_Preview::FLAG, 1 );
+		self::copy_onto( $post->ID, $copy );
 		update_post_meta( $copy, self::STUDY_OF, $post->ID );
 
 		return $copy;
 	}
 
+	/** Copies a post's Refraction data as saved. Not where a template shows, nor what belongs to one post only. */
+	private static function copy_onto( int $from, int $to ): void {
+		$skip = [ '_refraction_css', Document::CACHE_META_KEY, Conditions_Store::META_KEY, Draft_Preview::KEY, Draft_Preview::FLAG, self::STUDY_OF, self::COPY_OF ];
+
+		foreach ( get_post_meta( $from ) as $key => $values ) {
+			if ( ( 0 === strpos( $key, '_refraction_' ) || '_wp_page_template' === $key ) && ! in_array( $key, $skip, true ) ) {
+				update_post_meta( $to, $key, wp_slash( maybe_unserialize( $values[0] ) ) );
+			}
+		}
+
+		delete_post_meta( $to, '_refraction_css' );
+		delete_post_meta( $to, Document::CACHE_META_KEY );
+		update_post_meta( $to, Draft_Preview::FLAG, 1 );
+	}
+
+	private static function copy_page( array $args ) {
+		$post = self::readable( (int) $args['id'] );
+
+		if ( is_wp_error( $post ) ) {
+			return $post;
+		}
+
+		$type = get_post_type_object( $post->post_type );
+
+		if ( 'builder' !== get_post_meta( $post->ID, '_refraction_edit_mode', true ) ) {
+			return self::error( 'This page is not built with Refraction, so there is nothing to copy. Make a new draft with save_draft.' );
+		}
+
+		if ( ! $type || ! current_user_can( $type->cap->edit_posts ) ) {
+			return self::error( 'This account may not create drafts here.' );
+		}
+
+		$title = sanitize_text_field( (string) ( $args['title'] ?? '' ) );
+		$id = wp_insert_post( [ 'post_type' => $post->post_type, 'post_status' => 'draft', 'post_title' => wp_slash( '' !== $title ? $title : $post->post_title . ' (draft)' ) ], true );
+
+		if ( is_wp_error( $id ) ) {
+			return $id;
+		}
+
+		self::copy_onto( $post->ID, $id );
+		update_post_meta( $id, self::COPY_OF, $post->ID );
+
+		if ( Source_Local::CPT === $post->post_type ) {
+			wp_set_object_terms( $id, self::type_of( $post ), Source_Local::TAXONOMY_TYPE_SLUG );
+		}
+
+		return [ 'id' => $id, 'copy_of' => $post->ID, 'type' => self::type_of( $post ) ] + self::links( $id );
+	}
+
+	/** Where a draft can be seen and edited; the preview link is new each time. */
+	private static function links( int $id ): array {
+		return [ 'preview' => Draft_Preview::renew( $id ), 'edit' => admin_url( 'post.php?post=' . $id . '&action=refraction' ) ];
+	}
+
+	/** Page settings left out, named as such beside the elements'. */
+	private static function page_names( array $ignored ): array {
+		return array_map( static function ( $name ) {
+			return 'page: ' . $name;
+		}, $ignored );
+	}
+
+	/** Saves a draft's elements and page settings (null: leave the settings as they are). */
+	private static function write( int $id, array $elements, ?array $settings ): bool {
+		$document = Plugin::$instance->documents->get( $id, false );
+		$data = [ 'elements' => $elements ];
+
+		if ( null !== $settings ) {
+			$data['settings'] = $settings;
+		}
+
+		return $document && false !== $document->save( $data );
+	}
+
 	private static function save_draft( array $args ) {
 		$id = (int) ( $args['id'] ?? 0 );
+		$new = ! $id;
+		$type = $new ? (string) ( $args['type'] ?? 'page' ) : '';
+		$title = sanitize_text_field( (string) $args['title'] );
 
-		if ( $id ) {
-			$post = get_post( $id );
+		if ( ! $new ) {
+			$post = self::own_draft( $id );
 
-			if ( ! $post || 'draft' !== $post->post_status || ! get_post_meta( $id, Draft_Preview::FLAG, true ) || ! current_user_can( 'edit_post', $id ) ) {
-				return self::error( 'Only drafts made with save_draft can be replaced. Leave id out to make a new one.' );
+			if ( is_wp_error( $post ) ) {
+				return $post;
 			}
-		} elseif ( ! current_user_can( 'edit_pages' ) ) {
-			return self::error( 'This account may not create pages.' );
+
+			$type = self::type_of( $post );
+		} elseif ( 'page' !== $type && ! in_array( $type, self::TEMPLATES, true ) ) {
+			return self::error( 'type is page or one of: ' . implode( ', ', self::TEMPLATES ) . '.' );
+		} elseif ( ! current_user_can( 'page' === $type ? 'edit_pages' : 'edit_posts' ) ) {
+			return self::error( 'This account may not create ' . ( 'page' === $type ? 'pages.' : 'templates.' ) );
 		}
 
 		[ $elements, $dropped, $ok, $ignored ] = Prompt_Builder::clean( self::specs( $id ), $args['elements'], 'page' );
@@ -322,32 +531,102 @@ class Mcp_Tools {
 			return self::error( 'No valid element was left after checking. Use only listed widgets and settings.', [ 'dropped' => $dropped ] );
 		}
 
-		$title = sanitize_text_field( (string) $args['title'] );
-
-		if ( ! $id ) {
-			$id = wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => $title ], true );
+		if ( ! $new ) {
+			wp_update_post( [ 'ID' => $id, 'post_title' => wp_slash( $title ) ] );
+		} elseif ( 'page' === $type ) {
+			$id = wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => wp_slash( $title ) ], true );
 
 			if ( is_wp_error( $id ) ) {
 				return $id;
 			}
 
-			update_post_meta( $id, Draft_Preview::FLAG, 1 );
 			update_post_meta( $id, '_refraction_edit_mode', 'builder' );
 		} else {
-			wp_update_post( [ 'ID' => $id, 'post_title' => $title ] );
+			$document = Plugin::$instance->documents->create( $type, [ 'post_title' => wp_slash( $title ), 'post_status' => 'draft' ] );
+
+			if ( is_wp_error( $document ) ) {
+				return $document;
+			}
+
+			$id = (int) $document->get_main_id();
 		}
 
-		$template = [ 'canvas' => 'refraction_canvas', 'full-width' => 'refraction_header_footer', 'default' => 'default' ][ $args['template'] ?? 'canvas' ] ?? 'refraction_canvas';
+		update_post_meta( $id, Draft_Preview::FLAG, 1 );
+
+		// What is left out stays as it was: a draft saved again with other elements keeps its settings and template.
 		[ $page_settings, $page_ignored ] = Prompt_Builder::clean_page( self::specs( $id ), $args['page_settings'] ?? [] );
-		$document = Plugin::$instance->documents->get( $id, false );
+		$settings = isset( $args['page_settings'] ) ? $page_settings : self::saved_settings( $id );
 
-		if ( ! $document || false === $document->save( [ 'elements' => $elements, 'settings' => array_merge( $page_settings, [ 'template' => $template ] ) ] ) ) {
-			return self::error( 'The page could not be saved with this account.' );
+		if ( 'page' === $type ) {
+			$templates = [ 'canvas' => 'refraction_canvas', 'full-width' => 'refraction_header_footer', 'default' => 'default' ];
+			$settings['template'] = $templates[ $args['template'] ?? '' ] ?? $settings['template'] ?? ( $new ? '' : get_page_template_slug( $id ) ) ?: 'refraction_canvas';
 		}
 
-		return [ 'id' => $id, 'preview' => Draft_Preview::renew( $id ), 'edit' => admin_url( 'post.php?post=' . $id . '&action=refraction' ), 'dropped' => $dropped, 'ignored_settings' => array_merge( $ignored, array_map( static function ( $name ) {
-			return 'page: ' . $name;
-		}, $page_ignored ) ) ];
+		if ( ! self::write( $id, $elements, $settings ?: null ) ) {
+			return self::error( 'The draft could not be saved with this account.' );
+		}
+
+		$out = [ 'id' => $id, 'type' => $type ] + self::links( $id ) + [ 'dropped' => $dropped, 'ignored_settings' => array_merge( $ignored, self::page_names( $page_ignored ) ) ];
+
+		return 'page' === $type ? $out : $out + [ 'note' => 'A draft template: it shows on the site only after its owner publishes it, with its Display Conditions. Its own settings: get_format with this id.' ];
+	}
+
+	private static function edit_draft( array $args ) {
+		$id = (int) $args['id'];
+		$post = self::own_draft( $id );
+
+		if ( is_wp_error( $post ) ) {
+			return $post;
+		}
+
+		$specs = self::specs( $id );
+		$elements = self::saved_elements( $id );
+		$dropped = [];
+		$ignored = [];
+
+		if ( ! empty( $args['changes'] ) ) {
+			$sanitizer = new Layout_Sanitizer( [ $specs, 'spec' ], [ Widget_Specs::class, 'image_url' ], $specs->global_ids() );
+			[ $elements, $error ] = Element_Tree::apply( $elements, (array) $args['changes'], [
+				'settings' => static function ( array $element, array $settings ) use ( $specs, $sanitizer ) {
+					$spec = $specs->spec( (string) $element['elType'], (string) ( $element['widgetType'] ?? '' ) );
+
+					return $sanitizer->settings( $settings, (array) ( $spec['controls'] ?? [] ) );
+				},
+				'elements' => static function ( array $raw, bool $top ) use ( $sanitizer ) {
+					return $sanitizer->elements( $raw, 0, $top ? 'root' : 'container' );
+				},
+				'holds' => static function ( array $element ) use ( $specs ) {
+					return ! empty( $specs->spec( (string) $element['elType'], (string) ( $element['widgetType'] ?? '' ) )['nested'] );
+				},
+			] );
+
+			if ( '' !== $error ) {
+				return self::error( $error, [ 'dropped' => $sanitizer->dropped ] );
+			}
+
+			$dropped = $sanitizer->dropped;
+			$ignored = $sanitizer->ignored;
+		} elseif ( empty( $args['page_settings'] ) && empty( $args['title'] ) ) {
+			return self::error( 'Give changes, page_settings or title.' );
+		}
+
+		$settings = null;
+
+		if ( ! empty( $args['page_settings'] ) ) {
+			[ $page_settings, $page_ignored ] = Prompt_Builder::clean_page( $specs, $args['page_settings'] );
+			$settings = array_merge( self::saved_settings( $id ), $page_settings );
+			$ignored = array_merge( $ignored, self::page_names( $page_ignored ) );
+		}
+
+		if ( ! empty( $args['title'] ) ) {
+			wp_update_post( [ 'ID' => $id, 'post_title' => wp_slash( sanitize_text_field( (string) $args['title'] ) ) ] );
+		}
+
+		if ( ! self::write( $id, $elements, $settings ) ) {
+			return self::error( 'The draft could not be saved with this account.' );
+		}
+
+		return [ 'id' => $id ] + self::links( $id ) + [ 'dropped' => $dropped, 'ignored_settings' => $ignored ];
 	}
 
 	private static function propose( array $args ) {
@@ -358,7 +637,30 @@ class Mcp_Tools {
 			return self::error( 'No such page, or this account may not propose content.' );
 		}
 
-		[ $elements, $dropped, $ok ] = Prompt_Builder::clean( self::specs( $page->ID ), $args['elements'], $mode );
+		if ( Source_Local::CPT === $page->post_type ) {
+			return self::error( 'A template takes no proposals. Copy it with copy_page (or make one with save_draft and type), change the draft, and let its owner publish it.' );
+		}
+
+		$raw = $args['elements'] ?? null;
+		$raw_settings = $args['page_settings'] ?? [];
+
+		if ( ! empty( $args['draft'] ) ) {
+			$draft = self::own_draft( (int) $args['draft'] );
+
+			if ( is_wp_error( $draft ) ) {
+				return $draft;
+			}
+
+			$raw = self::saved_elements( $draft->ID );
+			// Only what may be set on a page is offered; the rest of a copied page's settings is on the page already.
+			$raw_settings = $raw_settings ?: array_intersect_key( self::saved_settings( $draft->ID ), self::specs( $page->ID )->page_controls() );
+		}
+
+		if ( ! $raw ) {
+			return self::error( 'Give elements, or draft: the id of a draft made here.' );
+		}
+
+		[ $elements, $dropped, $ok, $ignored ] = Prompt_Builder::clean( self::specs( $page->ID ), $raw, $mode );
 
 		if ( ! $ok ) {
 			return self::error( 'No valid element was left after checking.', [ 'dropped' => $dropped ] );
@@ -371,7 +673,7 @@ class Mcp_Tools {
 			return $id;
 		}
 
-		$page_settings = 'page' === $mode ? Prompt_Builder::clean_page( self::specs( $page->ID ), $args['page_settings'] ?? [] )[0] : [];
+		[ $page_settings, $page_ignored ] = 'page' === $mode ? Prompt_Builder::clean_page( self::specs( $page->ID ), $raw_settings ) : [ [], [] ];
 		Job_Queue::move( Job_Queue::get( $id ), 'result', [ 'elements' => $elements, 'summary' => sanitize_textarea_field( (string) $args['summary'] ), 'dropped' => $dropped, 'page_settings' => $page_settings ] );
 
 		// A newer proposal for the page replaces the ones this account offered before that nobody inserted yet (0.148.0),
@@ -385,7 +687,7 @@ class Mcp_Tools {
 			}
 		}
 
-		return [ 'request' => $id, 'state' => 'ready', 'dropped' => $dropped, 'replaced' => $replaced ];
+		return [ 'request' => $id, 'state' => 'ready', 'dropped' => $dropped, 'ignored_settings' => array_merge( $ignored, self::page_names( $page_ignored ) ), 'replaced' => $replaced ];
 	}
 
 	/** This account's proposals for a page that are ready and not inserted yet. @return array[] */
