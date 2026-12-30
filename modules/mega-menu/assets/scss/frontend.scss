@@ -238,6 +238,15 @@
 		transform: none;
 		translate: none;
 	}
+
+	// The dropdown's own width and place (custom, full, aligned) are for the menu in a row: stacked, it is as wide as
+	// the list. The extra attributes outweigh the rules that set them.
+	&[data-layout][data-width][data-breakpoint] .refraction-mm__panel {
+		inset: auto;
+		width: auto;
+		max-width: none;
+		translate: none;
+	}
 }
 
 @mixin mm-mobile() {
@@ -317,6 +326,29 @@
 // A menu inside an Off-Canvas panel is always the stacked list; it needs no menu button.
 .refraction-mm.is-embedded {
 	@include mm-stacked;
+}
+
+// Themes paint every button (Twenty Twenty-One with three classes and a tag): stronger than that, weaker than the
+// Style settings.
+html .refraction-mm.refraction-mm {
+
+	button.refraction-mm__link,
+	button.refraction-mm__toggle,
+	button.refraction-mm__close {
+		background: transparent;
+	}
+
+	// The cross sits on the panel's own background: a theme's button text color can vanish there.
+	button.refraction-mm__close,
+	button.refraction-mm__toggle {
+		color: inherit;
+		font: inherit;
+	}
+
+	button.refraction-mm__link:hover,
+	button.refraction-mm__link:focus-visible {
+		background: rgba(120, 120, 140, 0.12);
+	}
 }
 
 // Breakpoints.

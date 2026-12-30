@@ -143,7 +143,8 @@ abstract class Pro_Widget extends Widget_Base {
 		);
 	}
 
-	protected function align_control( string $name, string $selector, array $condition = [], string $label = '' ): void {
+	/** @param string $rows Lines drawn as flex rows (a price, a list row): text-align alone does not move those. */
+	protected function align_control( string $name, string $selector, array $condition = [], string $label = '', string $rows = '' ): void {
 		$this->add_responsive_control(
 			$name,
 			[
@@ -163,7 +164,7 @@ abstract class Pro_Widget extends Widget_Base {
 						'icon' => 'rficon-text-align-right',
 					],
 				],
-				'selectors' => [ $selector => 'text-align: {{VALUE}};' ],
+				'selectors' => [ $selector => 'text-align: {{VALUE}};' ] + ( $rows ? [ $rows => 'justify-content: {{VALUE}};' ] : [] ),
 				'condition' => $condition,
 			]
 		);

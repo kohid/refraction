@@ -282,7 +282,7 @@ class Price_Table extends Pro_Widget {
 		/* ---------------------------------------------------------------- style */
 		$this->style_section( 'style_box', esc_html__( 'Box', 'refraction' ) );
 		$this->box_style( 'box', '{{WRAPPER}} .refraction-price-table' );
-		$this->align_control( 'box_align', '{{WRAPPER}} .refraction-price-table', [] );
+		$this->align_control( 'box_align', '{{WRAPPER}} .refraction-price-table', [], '', '{{WRAPPER}} .refraction-price-table__price-wrap, {{WRAPPER}} .refraction-price-table__feature' );
 		$this->end_section();
 
 		$this->style_section( 'style_header', esc_html__( 'Header', 'refraction' ) );
