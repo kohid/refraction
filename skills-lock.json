@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "ui-audit": {
+      "commit": "eea862b35b6c472590c6c72b91e0cc2c184f5326",
+      "computedHash": "c6aea25e3f8c36cf4ec429e731a0ada49bb0af5fbf6a3933de77bbf003f15f0e",
+      "installMode": "copy",
+      "skillPath": "SKILL.md",
+      "source": "tommygeoco/ui-audit",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
