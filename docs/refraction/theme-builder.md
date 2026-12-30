@@ -194,3 +194,9 @@ Filters: `refraction/theme_builder/is_active_request`, `refraction/theme_builder
 * `node scripts/check-theme-builder.mjs --site <dir> --port <port>` real WordPress, classic and block themes, admin, the
   editor UI, endpoint security, preview, opt-in and Floating Elements. Needs a test site from
   `scripts/setup-menu-test-site.sh`.
+
+## Publishing from the list (0.218.1)
+
+A draft or pending template has **Publish** beside "Not shown until published". Types nobody places by rules (`conditions` => false: Loop Items) also have **Publish N drafts**; a type with conditions does not, because that could put several headers on the site at once. Only for accounts that may publish templates; private and scheduled ones are left alone. Code: `admin-page.php`, `handle_publish()`; check: `check-theme-builder-list.mjs`.
+
+Floating Elements use the same rules and always show, with or without Refraction Pro.

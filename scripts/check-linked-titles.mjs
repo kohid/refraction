@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * A linked title keeps the typeface set on its own widget when Site Settings > Typography > Link has a typeface
- * (0.218.0; found on a site whose links are set: the panel's choice did nothing on a Heading with a link).
+ * (0.218.0; found on a site whose links are set: the panel's choice did nothing on a Heading with a link; every widget's
+ * titles and a heading in a text since 0.218.1).
  * Desktop and phone. The Site Settings of the test site are put back at the end.
  *
  * Usage: node scripts/check-linked-titles.mjs --site /tmp/some-site --port 8777   (the site's server is running)
@@ -34,8 +35,13 @@ const widgets = [
 	[ 'Content Text', 'content-text', { blocks: [ { _id: 'aaaaaa1', type: 'heading', title: 'Linked block', tag: 'h2', link } ], ...type( 'hd_typography', 'Georgia' ) }, '.rf-ctx-heading a' ],
 	[ 'Icon Box', 'icon-box', { title_text: 'Linked box', link, ...type( 'title_typography', 'Georgia' ) }, '.refraction-icon-box-title a' ],
 	[ 'Image Box', 'image-box', { title_text: 'Linked picture', link, ...type( 'title_typography', 'Georgia' ) }, '.refraction-image-box-title a' ],
+	[ 'Blog Posts', 'blog-posts', { layout: 'cards', query_posts_per_page: 1, ...type( 'title_typography', 'Georgia' ) }, '.rf-blog--cards .rf-blog-post__title a' ],
+	[ 'Blog Posts with a div as its title tag', 'blog-posts', { layout: 'list', title_tag: 'div', query_posts_per_page: 1, ...type( 'title_typography', 'Georgia' ) }, '.rf-blog--list .rf-blog-post__title a' ],
+	[ 'Posts', 'posts', { query_posts_per_page: 1, ...type( 'title_typography', 'Georgia' ) }, '.refraction-post__title a' ],
+	[ 'Author Box', 'theme-author-box', { show_name: 'yes', name_link: 'yes', name_tag: 'div', ...type( 'name_typography', 'Georgia' ) }, '.refraction-theme-author__name a' ],
+	[ 'Text Editor', 'text-editor', { editor: '<h2 style="font:900 30px Georgia;letter-spacing:3px"><a href="#">Linked words</a></h2>' }, '.refraction-widget-text-editor h2 a' ],
 ];
-const data = [ { id: 'c000001', elType: 'container', isInner: false, settings: {}, elements: widgets.map( ( [ , widgetType, settings ], i ) => ( { id: `w00000${ i }`, elType: 'widget', widgetType, settings, elements: [] } ) ) } ];
+const data = [ { id: 'c000001', elType: 'container', isInner: false, settings: {}, elements: widgets.map( ( [ , widgetType, settings ], i ) => ( { id: `w0000${ String( i ).padStart( 2, '0' ) }`, elType: 'widget', widgetType, settings, elements: [] } ) ) } ];
 
 let browser;
 let id = 0;
@@ -45,7 +51,7 @@ try {
 		update_option( 'rf_links_kit_before', get_post_meta( $kit, '_refraction_page_settings', true ) );
 		$s = (array) get_post_meta( $kit, '_refraction_page_settings', true );
 		update_post_meta( $kit, '_refraction_page_settings', [ 'link_normal_typography_typography' => 'custom', 'link_normal_typography_font_family' => 'Courier New', 'link_normal_typography_font_weight' => '400' ] + $s );
-		$id = wp_insert_post( [ 'post_title' => 'Linked titles', 'post_type' => 'page', 'post_status' => 'publish' ] );
+		$id = wp_insert_post( [ 'post_title' => 'Linked titles', 'post_type' => 'page', 'post_status' => 'publish', 'post_author' => 1 ] );
 		foreach ( [ '_refraction_edit_mode' => 'builder', '_refraction_template_type' => 'wp-page', '_wp_page_template' => 'refraction_canvas', '_refraction_version' => REFRACTION_VERSION ] as $k => $v ) { update_post_meta( $id, $k, $v ); }
 		update_post_meta( $id, '_refraction_data', wp_slash( '${ JSON.stringify( data ) }' ) );
 		\\Refraction\\Plugin::$instance->files_manager->clear_cache();

@@ -38,7 +38,7 @@ const check = ( area, name, pass, evidence = '' ) => {
 };
 
 const LAYOUTS = [ 'cards', 'lead', 'overlay', 'mosaic', 'list', 'index', 'timeline' ];
-const PAGES = Object.fromEntries( LAYOUTS.map( ( layout ) => [ layout, [ [ `bw${ layout }`, 'blog-posts', { layout, query_posts_per_page: 'mosaic' === layout ? 7 : 8, no_image: 'panel', ...( 'cards' === layout ? { show_read_more: 'yes', meta_items: [ 'author', 'date', 'reading', 'comments' ], term_place: 'picture' } : {} ) } ] ] ] ) );
+const PAGES = Object.fromEntries( LAYOUTS.map( ( layout ) => [ layout, [ [ `bw${ layout }`, 'blog-posts', { layout, query_posts_per_page: 'mosaic' === layout ? 7 : 8, no_image: 'panel', ...( 'lead' === layout ? { column_gap: { unit: 'px', size: 44 } } : {} ), ...( 'cards' === layout ? { show_read_more: 'yes', meta_items: [ 'author', 'date', 'reading', 'comments' ], term_place: 'picture' } : {} ) } ] ] ] ) );
 PAGES.more = [ [ 'bwmore', 'blog-posts', { layout: 'lead', query_posts_per_page: 5, pagination_type: 'load_more', lm_text: 'Show older posts', lm_background_color: '#c2185b', arrive: 'rise' } ] ];
 PAGES.swipe = [ [ 'bwswipe', 'blog-posts', { layout: 'overlay', on_phones: 'swipe', query_posts_per_page: 4 } ] ];
 PAGES.labels = [ 'overlay', 'list' ].map( ( layout ) => [ `bwl${ layout }`, 'blog-posts', { layout, term_place: 'picture', list_side: 'turns', picture_radius: { unit: 'px', top: '18', right: '18', bottom: '18', left: '18', isLinked: true }, query_posts_per_page: 3 } ] );
@@ -138,6 +138,9 @@ async function siteLayouts( browser, S, errors ) {
 			}
 
 			if ( 'lead' === layout ) {
+				// 0.218.1: twelve columns with a wide gap were wider than a phone, and a container that hides what is over its edge kept the page from telling.
+				const edge = await page.evaluate( () => { const g = document.querySelector( '.rf-blog--lead > .refraction-loop-items' ).getBoundingClientRect(); return Math.max( ...[ ...document.querySelectorAll( '.rf-blog--lead .rf-blog-post' ) ].map( ( e ) => e.getBoundingClientRect().right ) ) - g.right; } );
+				check( area, 'with 44 px between columns the stories still end where their widget ends', edge < 1.5, edge );
 				const side = s.posts.filter( ( p ) => /is-side/.test( p.cls ) );
 				check( area, 'one large story, four small ones, the rest below', /is-lead/.test( a.cls ) && 4 === side.length && a.size > side[ 0 ].size, s.posts.map( ( p ) => p.cls ) );
 				check( area, { desktop: 'the small ones stand beside the large one', tablet: 'the small ones stand two by two below it', phone: 'the small ones stand below it, picture beside the title' }[ name ],

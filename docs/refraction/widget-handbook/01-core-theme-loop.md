@@ -392,6 +392,7 @@ Skeleton loading uses `.is-loading` and `.rf-sk-ghost` copies of loop cards, whi
 
 ### Blog Posts `blog-posts` — blog-posts.php
 - 0.204.0. Seven layouts (`layout`: cards, lead, overlay, mosaic, list, index, timeline), described in `loop-builder.md`. Places from `classes/blog-layout.php`; styles in `assets/scss/blog.scss` (`refraction-blog-frontend`); animejs handler `assets/js/frontend/handlers/blog.js`.
+- 0.218.1: on phones Lead Story uses as many columns as the phone has, not twelve (eleven wide gaps are wider than the screen). A linked title takes the title's typography, also when its tag is a div.
 - Wrapper prefix classes `rf-blog-side-`, `rf-blog-between-`, `rf-blog-hover-`, `rf-blog-underline-`. Layout class `rf-blog rf-blog--<layout>` (`rf-blog--swipe`, `rf-blog--picture-follow`). Items are `<article class="rf-blog-post refraction-loop-item">` with `__pic (with __open, and the __terms on it)/__terms/__term/__body/__title/__meta/__excerpt/__more/__day`; months are `.rf-blog-date` between them.
 - Sizes go through custom properties on `.rf-blog` (`--rf-blog-ratio`, `--rf-blog-tile`, `--rf-blog-pic`, `--rf-blog-gap`, `--rf-blog-line`...). Selectors for a layout's grid start `.rf-blog.rf-blog--x > .refraction-loop-items`, to win over the loop's own grid.
 - Button part: Read More `rm_`, Load More `lm_`. Box_Style prefix `post`. Own entrance `arrive` (`rf_reveal_part`). `is_filterable()` true.

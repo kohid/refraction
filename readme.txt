@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.218.0
+Stable tag: 0.218.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,12 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.218.1 =
+* Fix: Floating Elements (floating buttons and bars) show on sites that have Refraction Pro too. Before, they disappeared as soon as Pro was active.
+* Theme Builder: a draft has "Publish" in the list, and Loop Items have "Publish all drafts" in one press. Before, a draft said "Not shown until published" with no way to publish it there.
+* Fix: Blog Posts, Blog Archive, Author Box, Events List and headings inside a text: a title with a link keeps its own typeface and size when Site Settings gives links a font.
+* Fix: Blog Posts, Lead Story layout: with a wide space between columns the stories stay inside the screen on a phone.
 
 = 0.218.0 =
 * Fix: Portfolio, Masonry layout: the tiles stand one gap under each other. Before, every row of tiles was followed by a very large empty space.

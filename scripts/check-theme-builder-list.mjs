@@ -5,6 +5,7 @@
  * - Refraction > Theme Builder: each template has "Display conditions" (Set where it appears / Edit conditions): the
  *   editor's picker in a dialog; "Show on entire site", a narrower choice and Save store the rules, the row shows
  *   them, and the site uses them at once; Cancel changes nothing;
+ * - a draft has Publish, and Loop Items have "Publish N drafts" (0.218.1); only for accounts that may publish;
  * - the editor's Display Conditions control (now the shared picker) still shows the rules saved from the list.
  *
  * Usage: node scripts/check-theme-builder-list.mjs [--site /tmp/rf-tbl-site] [--port 8961] [--shots /tmp/tb-list-shots]
@@ -88,14 +89,17 @@ async function main() {
 	const logStart = logSize();
 	const browser = await chromium.launch( { executablePath: findChromium(), args: [ '--no-sandbox' ] } );
 	const errors = [];
+	const made = [];
 
 	try {
 		wp( [ 'rewrite', 'structure', '/%postname%/', '--hard' ] );
 		const about = wp( [ 'post', 'create', '--post_type=page', '--post_status=publish', '--post_title=About the glen', '--porcelain' ] );
+		made.push( about );
 
 		// ------------------------------------------------------------ a new 404 template is used at once
 		const notFound = template( 'error-404', 'Lost page', 'Lost in the Highlands' );
 		const header = template( 'header', 'Glen header', 'GLEN HEADER' );
+		made.push( notFound, header );
 		check( '404', 'a new Error 404 template starts on "Entire site"; a new header has no conditions', 'include/general' === rules( notFound ).join() && 0 === rules( header ).length, JSON.stringify( { notFound: rules( notFound ), header: rules( header ) } ) );
 
 		const visitor = await ( await browser.newContext( { viewport: { width: 1200, height: 900 } } ) ).newPage();
@@ -173,6 +177,39 @@ async function main() {
 		const onAbout = /GLEN HEADER/.test( await visitor.content() );
 		check( 'site', 'the site uses them at once: the header shows on the home page, not on the About page', onHome && ! onAbout, JSON.stringify( { onHome, onAbout } ) );
 
+		// ------------------------------------------------------------ drafts are published from the list (0.218.1)
+		const draft = ( type, title ) => { const id = template( type, title, title ); wp( [ 'post', 'update', String( id ), '--post_status=draft' ] ); return id; };
+		const status = ( id ) => wp( [ 'post', 'get', String( id ), '--field=post_status' ] );
+		const cards = [ draft( 'loop-item', 'Card one' ), draft( 'loop-item', 'Card two' ), draft( 'loop-item', 'Card three' ) ];
+		const listed = `${ BASE }/wp-admin/admin.php?page=refraction-theme-builder&tab=loop-item`;
+		await admin.goto( listed );
+		await admin.screenshot( { path: join( SHOTS, 'list-drafts.png' ) } );
+		const one = admin.locator( 'tr', { hasText: 'Card one' } ).locator( '.column-status .rtb-publish' );
+		check( 'publish', 'a draft has "Publish" beside "Not shown until published"', 1 === await one.count() );
+		if ( await one.count() ) {
+			await one.click();
+			await admin.waitForURL( /published=1/ );
+			check( 'publish', 'it publishes that template only, and says so', 'publish draft draft' === cards.map( status ).join( ' ' ) && /1 template published/.test( await admin.locator( '.notice-success' ).innerText() ), cards.map( status ).join( ' ' ) );
+			await admin.locator( '.rtb-publish-all', { hasText: 'Publish 2 drafts' } ).click();
+			await admin.waitForURL( /published=2/ );
+			check( 'publish', '"Publish 2 drafts" publishes the rest, and then it is gone', 'publish publish publish' === cards.map( status ).join( ' ' ) && 0 === await admin.locator( '.rtb-publish-all, .rtb-publish' ).count(), cards.map( status ).join( ' ' ) );
+		}
+		const wait = [ draft( 'header', 'Waiting header' ), draft( 'header', 'Other waiting header' ) ];
+		await admin.goto( `${ BASE }/wp-admin/admin.php?page=refraction-theme-builder&tab=header` );
+		check( 'publish', 'headers are published one at a time: no "Publish all" on types with conditions', 2 === await admin.locator( '.rtb-publish' ).count() && 0 === await admin.locator( '.rtb-publish-all' ).count(), await admin.locator( '.rtb-publish' ).count() );
+		const forged = await admin.request.post( `${ BASE }/wp-admin/admin-post.php`, { form: { action: 'refraction_theme_builder_publish', tab: 'header', post: String( wait[ 0 ] ), _wpnonce: 'nope' }, maxRedirects: 0 } );
+		check( 'publish', 'without a valid key nothing is published', 403 === forged.status() && 'draft' === status( wait[ 0 ] ), `${ forged.status() } ${ status( wait[ 0 ] ) }` );
+		wp( [ 'user', 'create', 'glenwriter', 'glenwriter@example.test', '--role=contributor', '--user_pass=glenwriter' ] );
+		const writer = await ( await browser.newContext() ).newPage();
+		await writer.goto( `${ BASE }/wp-login.php` );
+		await writer.fill( '#user_login', 'glenwriter' );
+		await writer.fill( '#user_pass', 'glenwriter' );
+		await Promise.all( [ writer.waitForURL( /wp-admin/, { waitUntil: 'commit' } ), writer.click( '#wp-submit' ) ] );
+		await writer.goto( `${ BASE }/wp-admin/admin.php?page=refraction-theme-builder&tab=header` );
+		check( 'publish', 'an account that may not publish does not see it', 0 === await writer.locator( '.rtb-publish' ).count() );
+		wp( [ 'user', 'delete', 'glenwriter', '--yes' ] );
+		wp( [ 'post', 'delete', ...[ ...cards, ...wait ].map( String ), '--force' ] );
+
 		// The editor's control (the shared picker) shows what the list saved.
 		await admin.goto( `${ BASE }/wp-admin/post.php?post=${ header }&action=refraction`, { timeout: 120000 } );
 		await admin.waitForFunction( () => window.refraction && window.$e && refraction.documents && refraction.documents.getCurrent() && document.querySelector( '#refraction-panel' ), null, { timeout: 120000 } );
@@ -185,6 +222,9 @@ async function main() {
 		check( 'site', 'no PHP errors', ! php.length, php.slice( 0, 3 ).join( ' | ' ) );
 	} finally {
 		await browser.close();
+		if ( made.length ) {
+			wp( [ 'post', 'delete', ...made.map( String ), '--force' ] );
+		}
 		if ( server ) {
 			server.kill();
 		}

@@ -369,7 +369,8 @@ async function main() {
 		await admin.page.locator( '.rtb-cond__row' ).nth( 1 ).locator( 'select' ).nth( 1 ).selectOption( 'page' );
 		const search = admin.page.locator( '.rtb-cond__row' ).nth( 1 ).locator( '.rtb-cond__target input' );
 		await search.fill( 'Contact' );
-		await admin.page.waitForSelector( '.rtb-cond__results button', { timeout: 10000 } );
+		// The latest pages show on focus, before the answer to the search: wait for the page itself.
+		await admin.page.locator( '.rtb-cond__results button', { hasText: 'Contact' } ).first().waitFor( { timeout: 10000 } ).catch( () => {} );
 		check( 'conditions-ui', 'target search finds the page by title', ( await admin.page.locator( '.rtb-cond__results' ).innerText() ).includes( 'Contact' ) );
 		await admin.page.screenshot( { path: join( SHOTS, 'editor-conditions-search.png' ) } );
 		await admin.page.locator( '.rtb-cond__results button', { hasText: 'Contact' } ).first().click();

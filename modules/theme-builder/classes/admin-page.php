@@ -19,6 +19,11 @@ class Admin_Page {
 	const DELETE_ACTION = 'refraction_theme_builder_delete';
 	const CONDITIONS_ACTION = 'refraction_theme_builder_save_conditions';
 
+	const PUBLISH_ACTION = 'refraction_theme_builder_publish';
+
+	/** What "Publish" is offered for. A private or scheduled template is that on purpose. */
+	const UNPUBLISHED = [ 'draft', 'pending' ];
+
 	private Conditions_Store $store;
 	private Conditions_Manager $conditions;
 
@@ -27,6 +32,7 @@ class Admin_Page {
 		$this->conditions = $conditions;
 
 		add_action( 'admin_post_' . self::DELETE_ACTION, [ $this, 'handle_delete' ] );
+		add_action( 'admin_post_' . self::PUBLISH_ACTION, [ $this, 'handle_publish' ] );
 		add_action( 'wp_ajax_' . self::CONDITIONS_ACTION, [ $this, 'handle_conditions' ] );
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_assets' ] );
 	}
@@ -174,6 +180,16 @@ class Admin_Page {
 				<div class="notice notice-success is-dismissible"><p><?php echo esc_html__( 'Template moved to the trash.', 'refraction' ); ?></p></div>
 			<?php endif; ?>
 
+			<?php $published = isset( $_GET['published'] ) ? absint( $_GET['published'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
+			<?php if ( $published ) : ?>
+				<div class="notice notice-success is-dismissible"><p>
+					<?php
+					/* translators: %d: number of templates. */
+					echo esc_html( sprintf( _n( '%d template published.', '%d templates published.', $published, 'refraction' ), $published ) );
+					?>
+				</p></div>
+			<?php endif; ?>
+
 			<p class="rtb-intro">
 				<?php echo esc_html( $tabs[ $tab ]['intro'] ?? __( 'Build the header, footer, posts, archives, search results and 404 page of your site with Refraction, then choose where each one appears. When no template matches a page, your theme shows its own.', 'refraction' ) ); ?>
 			</p>
@@ -200,6 +216,7 @@ class Admin_Page {
 					</a>
 				</div>
 			<?php else : ?>
+				<?php $this->render_publish_all( $posts, $tab, $has_conditions ); ?>
 				<table class="wp-list-table widefat fixed striped rtb-table">
 					<thead>
 						<tr>
@@ -272,11 +289,74 @@ class Admin_Page {
 				<span class="rtb-status<?php echo $is_live ? ' is-live' : ''; ?>"><?php echo esc_html( $status ? $status->label : $post->post_status ); ?></span>
 				<?php if ( ! $is_live ) : ?>
 					<span class="rtb-status-note"><?php echo esc_html__( 'Not shown until published', 'refraction' ); ?></span>
+					<?php if ( $this->can_publish( $post ) ) : ?>
+						<?php
+						/* translators: %s: template title. */
+						$this->publish_form( $tab, __( 'Publish', 'refraction' ), 'rtb-publish', $post->ID, sprintf( __( 'Publish %s', 'refraction' ), $title ) );
+						?>
+					<?php endif; ?>
 				<?php endif; ?>
 			</td>
 			<td class="column-modified"><?php echo esc_html( mysql2date( get_option( 'date_format' ), $post->post_modified ) ); ?></td>
 		</tr>
 		<?php
+	}
+
+	private function can_publish( \WP_Post $post ): bool {
+		$type = get_post_type_object( Source_Local::CPT );
+
+		return $type && in_array( $post->post_status, self::UNPUBLISHED, true ) && current_user_can( $type->cap->publish_posts ) && current_user_can( 'edit_post', $post->ID );
+	}
+
+	/**
+	 * One press for every draft of a type nobody places by rules (Loop Items). A type with conditions could put
+	 * several headers on the site at once, so those are published one by one.
+	 *
+	 * @param \WP_Post[] $posts
+	 */
+	private function render_publish_all( array $posts, string $tab, bool $has_conditions ): void {
+		$drafts = $has_conditions ? 0 : count( array_filter( $posts, [ $this, 'can_publish' ] ) );
+
+		if ( $drafts > 1 ) {
+			/* translators: %d: number of drafts. */
+			$this->publish_form( $tab, sprintf( _n( 'Publish %d draft', 'Publish %d drafts', $drafts, 'refraction' ), $drafts ), 'rtb-publish-all' );
+		}
+	}
+
+	/** @param int $post_id One template, or 0 for every draft of the tab. */
+	private function publish_form( string $tab, string $text, string $css_class, int $post_id = 0, string $label = '' ): void {
+		?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="rtb-publish-form">
+			<input type="hidden" name="action" value="<?php echo esc_attr( self::PUBLISH_ACTION ); ?>">
+			<input type="hidden" name="tab" value="<?php echo esc_attr( $tab ); ?>">
+			<input type="hidden" name="post" value="<?php echo esc_attr( (string) $post_id ); ?>">
+			<input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( self::PUBLISH_ACTION . '_' . $tab . '_' . $post_id ) ); ?>">
+			<button type="submit" class="rtb-cond-edit <?php echo esc_attr( $css_class ); ?>"<?php echo '' !== $label ? ' aria-label="' . esc_attr( $label ) . '"' : ''; ?>><?php echo esc_html( $text ); ?></button>
+		</form>
+		<?php
+	}
+
+	public function handle_publish(): void {
+		$post_id = isset( $_POST['post'] ) ? absint( $_POST['post'] ) : 0;
+		$tab = isset( $_POST['tab'] ) ? sanitize_key( wp_unslash( $_POST['tab'] ) ) : '';
+
+		check_admin_referer( self::PUBLISH_ACTION . '_' . $tab . '_' . $post_id );
+
+		$tabs = $this->get_tabs();
+		$all = ! $post_id && false === ( $tabs[ $tab ]['conditions'] ?? true );
+		$posts = isset( $tabs[ $tab ] ) && ( $post_id || $all ) ? $this->query_templates( $tab ) : [];
+		$posts = array_filter( $posts, fn( $post ) => ( $all || $post_id === $post->ID ) && $this->can_publish( $post ) );
+
+		if ( ! $posts ) {
+			wp_die( esc_html__( 'You are not allowed to publish this template, or it is published already.', 'refraction' ), 403 );
+		}
+
+		foreach ( $posts as $post ) {
+			wp_update_post( [ 'ID' => $post->ID, 'post_status' => 'publish' ] );
+		}
+
+		wp_safe_redirect( add_query_arg( 'published', count( $posts ), self::get_url( $tab ) ) );
+		exit;
 	}
 
 	/**

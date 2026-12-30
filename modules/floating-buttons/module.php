@@ -140,11 +140,10 @@ class Module extends BaseModule {
 			2
 		);
 
-		if ( ! RefractionUtils::has_pro() ) {
-			add_action( 'wp_footer', function () {
-				$this->render_floating_buttons();
-			} );
-		}
+		// Always: Refraction Pro does not draw them (has_pro() here once hid every Floating Element on sites with it).
+		add_action( 'wp_footer', function () {
+			$this->render_floating_buttons();
+		} );
 
 		add_action( 'refraction/admin-top-bar/is-active', function ( $is_top_bar_active, $current_screen ) {
 
@@ -189,9 +188,7 @@ class Module extends BaseModule {
 			unset( $posts_columns['comments'] );
 			$posts_columns['click_tracking'] = esc_html__( 'Click Tracking', 'refraction' );
 
-			if ( ! RefractionUtils::has_pro() ) {
-				$posts_columns['instances'] = esc_html__( 'Instances', 'refraction' );
-			}
+			$posts_columns['instances'] = esc_html__( 'Instances', 'refraction' );
 
 			return $source_local->admin_columns_headers( $posts_columns );
 		} );
@@ -271,9 +268,6 @@ class Module extends BaseModule {
 				echo esc_html( $click_tracking );
 				break;
 			case 'instances':
-				if ( RefractionUtils::has_pro() ) {
-					break;
-				}
 				$lines = ThemeBuilderModule::instance()->get_conditions_manager()->describe(
 					ThemeBuilderModule::instance()->get_store()->get_rules( $post_id )
 				);

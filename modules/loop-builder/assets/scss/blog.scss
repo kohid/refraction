@@ -88,6 +88,11 @@ $phone: 767px;
 
 		a {
 			color: inherit;
+			// The title's own typography, not the site's link style. Here too: the title's HTML tag can be a div.
+			font: inherit;
+			letter-spacing: inherit;
+			word-spacing: inherit;
+			text-transform: inherit;
 			text-decoration: none;
 
 			// The whole post opens it. Its category and its button stay their own links, above.
@@ -843,12 +848,25 @@ $phone: 767px;
 
 // ---- Phones ------------------------------------------------------------------------------------------------
 @media (max-width: #{$phone}) {
-	.rf-blog.rf-blog--lead > .refraction-loop-items > .is-side {
-		grid-column: 1 / -1;
-		gap: 14px;
+	// As many columns as the phone has: the eleven gaps between twelve columns can be wider than the screen.
+	.rf-blog.rf-blog--lead > .refraction-loop-items {
+		grid-template-columns: repeat(var(--refraction-loop-columns), minmax(0, 1fr));
 
-		& + .is-side::before {
-			content: "";
+		> .rf-blog-post {
+			grid-column: span 1;
+		}
+
+		> .is-lead {
+			grid-column: 1 / -1;
+		}
+
+		> .is-side {
+			grid-column: 1 / -1;
+			gap: 14px;
+
+			& + .is-side::before {
+				content: "";
+			}
 		}
 	}
 

@@ -38,6 +38,16 @@
 
 	.refraction-widget {
 
+		// A link in a title or heading has that heading's typeface and size, whichever widget prints it, not the ones
+		// Site Settings > Typography > Link gives to links in text (".refraction-kit-N a"). A link with a class of its own
+		// (a button, a tab) keeps its widget's style.
+		:is(h1, h2, h3, h4, h5, h6) a:where(:not([class])) {
+			font: inherit;
+			letter-spacing: inherit;
+			word-spacing: inherit;
+			text-transform: inherit;
+		}
+
 		// Classic Editor & Gutenberg Compatibility
 		&:not(.refraction-widget-text-editor):not(.refraction-widget-theme-post-content) {
 
