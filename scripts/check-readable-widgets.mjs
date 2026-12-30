@@ -59,7 +59,7 @@ const elements = [
 	] ),
 	box( { _element_id: 'prices', width: px( 300 ) }, [ w( 'refraction-price-table', { heading: 'Plan', price: '9', period: 'a month', features_list: [ { _id: 'pri0001', item_text: '99 widgets and 25 moving backgrounds in it', item_included: 'yes' }, { _id: 'pri0002', item_text: 'Not this', item_included: '' } ] } ) ] ),
 	box( { _element_id: 'bars' }, [ [ '#FFD23F', '' ], [ '#0A0E2B', '' ], [ '#FFD23F', '#C00000' ] ].map( ( [ bar_color, bar_inline_color ] ) => w( 'progress', { title: 'Trips', inner_text: 'Done', percent: px( 80, '%' ), bar_color, bar_inline_color, __globals__: { bar_color: '' } } ) ) ),
-	box( { _element_id: 'small' }, [ w( 'refraction-countdown', {} ), w( 'refraction-dynamic-tabs', { layout: 'tabs', layout_mobile: 'tabs', tabs: [ 1, 2 ].map( ( i ) => ( { _id: `dtb000${ i }`, tab_title: `Tab ${ i }`, tab_subtitle: 'What is behind it' } ) ) }, [ box( {}, [ w( 'heading', { title: 'One' } ) ] ), box( {}, [ w( 'heading', { title: 'Two' } ) ] ) ] ) ] ),
+	box( { _element_id: 'small' }, [ w( 'refraction-countdown', {} ), w( 'posts', { posts_per_page: 2, query_posts_per_page: 2, meta_items: [ 'date' ] } ), w( 'refraction-dynamic-tabs', { layout: 'tabs', layout_mobile: 'tabs', tabs: [ 1, 2 ].map( ( i ) => ( { _id: `dtb000${ i }`, tab_title: `Tab ${ i }`, tab_subtitle: 'What is behind it' } ) ) }, [ box( {}, [ w( 'heading', { title: 'One' } ) ] ), box( {}, [ w( 'heading', { title: 'Two' } ) ] ) ] ) ] ),
 	box( { _element_id: 'caption', padding: { unit: 'px', top: '50', right: '0', bottom: '20', left: '0', isLinked: false } }, [ w( 'heading', { title: 'Name' } ) ] ),
 	box( { _element_id: 'copied', overflow: 'hidden', rf_copy: 'yes', rf_copy_on: 'above', rf_copy_place: 'bottom-end' }, [ w( 'heading', { title: 'Copied section' } ) ] ),
 ];
@@ -71,7 +71,7 @@ const seed = ( title, list, template ) => {
 	return post;
 };
 const page = seed( 'Readable widgets', elements, 'refraction_canvas' );
-const full = seed( 'Readable full width', [ box( {}, [ w( 'heading', { title: 'Full width' } ) ] ) ], 'refraction_header_footer' );
+const full = seed( 'Readable full width', [ box( {}, [ w( 'refraction-table-of-contents', { headings: [ 'h2' ] } ), w( 'heading', { title: 'Full width' } ), w( 'blog-posts', { query_posts_per_page: 2 } ), w( 'heading', { title: 'After the posts' } ) ] ) ], 'refraction_header_footer' );
 const own = seed( 'Readable own main', [ box( { html_tag: 'header' }, [ w( 'heading', { title: 'Top' } ) ] ), box( { html_tag: 'main' }, [ w( 'heading', { title: 'Own main' } ) ] ) ], 'refraction_canvas' );
 
 const browser = await chromium.launch( { executablePath: '/opt/pw-browsers/chromium', args: [ '--no-sandbox' ] } );
@@ -187,7 +187,7 @@ try {
 		} );
 		check( `${ at }: Progress Bar: the words can be read on any bar color; a chosen text color stays`, bars.length === 3 && bars[ 0 ][ 0 ] > 7 && bars[ 1 ][ 0 ] > 7 && 'rgb(192, 0, 0)' === bars[ 2 ][ 1 ], bars );
 
-		const faint = await p.evaluate( () => [ '.refraction-countdown__label', '.refraction-price-table__period', '.refraction-tc__job', '.refraction-review__meta', '.refraction-price-table__feature--excluded', '.rf-dt__sub' ].map( ( s ) => [ s, Number( getComputedStyle( document.querySelector( s ) ).opacity ) ] ) );
+		const faint = await p.evaluate( () => [ '.refraction-countdown__label', '.refraction-price-table__period', '.refraction-tc__job', '.refraction-review__meta', '.refraction-price-table__feature--excluded', '.rf-dt__sub', '.refraction-post__meta' ].map( ( s ) => [ s, Number( getComputedStyle( document.querySelector( s ) ).opacity ) ] ) );
 		check( `${ at }: small words are not faded below what can be read`, faint.every( ( [ , o ] ) => o >= 0.85 ), faint );
 
 		const copy = await p.evaluate( () => {
@@ -230,6 +230,9 @@ try {
 	await p.goto( `${ BASE }/?page_id=${ full }`, { waitUntil: 'load' } );
 	const m3 = await mains();
 	check( 'Full Width: one main area, and the theme\'s skip link works', good( m3 ), m3 );
+	await p.waitForTimeout( 800 );
+	const toc = await p.evaluate( () => ( { cards: document.querySelectorAll( 'article' ).length, links: [ ...document.querySelectorAll( '.refraction-toc__link' ) ].map( ( a ) => a.textContent.trim() ) } ) );
+	check( 'Table of Contents lists the page, not the first post card on it', toc.cards > 0 && toc.links.some( ( x ) => /Full width/.test( x ) ) && toc.links.some( ( x ) => /After the posts/.test( x ) ), toc );
 	await p.close();
 
 	// Edit Mode: the same saved page.

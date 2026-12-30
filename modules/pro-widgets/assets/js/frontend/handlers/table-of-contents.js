@@ -75,7 +75,8 @@ export default class TableOfContents extends refractionModules.frontend.handlers
 		}
 
 		for ( const selector of AUTO_CONTAINERS ) {
-			const found = this.doc.querySelector( selector );
+			// A widget's own article is a post card in a list, not the page. The post's content is a widget itself.
+			const found = [ ...this.doc.querySelectorAll( selector ) ].find( ( el ) => el.matches( AUTO_CONTAINERS[ 0 ] ) || ! el.closest( '.refraction-widget' ) );
 
 			if ( found ) {
 				return found;

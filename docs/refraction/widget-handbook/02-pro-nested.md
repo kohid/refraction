@@ -151,6 +151,7 @@ Do not read `modules/*` as proof for a rule that is only in lessons.md. Read bot
 - What it is: a list built in the browser from the page's headings: unique ids, hierarchical numbers, collapsible, sticky, smooth scroll with offset, current-section highlight.
 - Settings: Title, Title HTML Tag, Headings To List, Look For Headings In, Skip Headings Matching, Marker, Hide When No Headings, Message When Empty; Behavior (Smooth Scroll, Scroll Offset, Highlight Current Section, Collapsible, Start Collapsed, Follows the page (sticky), Distance From Top, Maximum List Height). Style: Box, Title, List.
 - Drawn: server renders an empty shell; `table-of-contents.js` builds the list (tested by `scripts/test-pro-widgets-js.mjs`).
+- 0.219.0: "Automatic" skips an `article`, `.entry-content` or `main` inside another widget (a post card), so a page with Blog Posts on it lists its own headings. Guard: `check-readable-widgets.mjs`.
 - Limits: needs JavaScript (there is no server-side list); sticky mode needs a parent container as tall as the article.
 
 ### Media Carousel `refraction-media-carousel` — widgets/media-carousel.php

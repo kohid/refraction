@@ -936,3 +936,5 @@ Things that went wrong once and how to get them right the first time. Read this 
 - `overflow-wrap: anywhere` makes the smallest width of a box one letter, so a flex row squeezes it until words break in the middle. Use `break-word` on buttons and labels.
 - `role="main"` goes on a wrapper of the content, only when the theme has no `main`: the header and footer of Full Width stay outside it.
 - To tell an old failure from a new one, install the released zip (`gh api repos/.../releases/assets/ID`) on the **same** test site and run only that part. Sites differ: `check-pro-widgets` Call to Action fails on one site with every version and passes on another.
+- Table of Contents: "the page's content" must never be a card. A selector such as `article` also matches post cards inside widgets; skip matches inside another `.refraction-widget` (0.219.0).
+- A page builder flex child does not take `_flex_shrink` alone: `_flex_size` must be `none` (or `custom`). A one-line swipe row on phones needs `_flex_size: none` on its items, or they squeeze over each other.
