@@ -77,7 +77,7 @@ function page( title, elements, type = 'page', template = 'wp-page' ) {
 
 let uid = 0;
 const nextId = ( prefix ) => `${ prefix }${ String( ++uid ).padStart( 7 - prefix.length, '0' ) }`;
-const heading = ( title ) => ( { id: nextId( 'h' ), elType: 'widget', widgetType: 'heading', settings: { title, header_size: 'h3' }, elements: [] } );
+const heading = ( title, more = {} ) => ( { id: nextId( 'h' ), elType: 'widget', widgetType: 'heading', settings: { title, header_size: 'h3', ...more }, elements: [] } );
 const text = ( t ) => ( { id: nextId( 't' ), elType: 'widget', widgetType: 'text-editor', settings: { editor: `<p>${ t }</p>` }, elements: [] } );
 const box = ( id, elements ) => ( { id, elType: 'container', settings: { content_width: 'boxed', boxed_width: { unit: 'px', size: 1000 }, padding: { unit: 'px', top: '30', right: '0', bottom: '30', left: '0', isLinked: false } }, elements } );
 
@@ -90,7 +90,7 @@ const tabs = ( id, titles, settings = {} ) => ( {
 		tabs: titles.map( ( t, i ) => ( { _id: `${ id.slice( 0, 4 ) }t${ i }`, tab_title: t, ...( 1 === i ? { tab_subtitle: 'Second line' } : {} ), ...( 2 === i ? { tab_badge: 'New', tab_anchor: 'pricing' } : {} ) } ) ),
 		...settings,
 	},
-	elements: titles.map( ( t, i ) => ( { id: nextId( 'c' ), elType: 'container', settings: { content_width: 'full' }, elements: [ heading( `Panel ${ i + 1 } (${ id })` ), ...( 1 === i ? [ text( 'A longer panel. '.repeat( 40 ) ) ] : [] ) ] } ) ),
+	elements: titles.map( ( t, i ) => ( { id: nextId( 'c' ), elType: 'container', settings: { content_width: 'full' }, elements: [ heading( `Panel ${ i + 1 } (${ id })`, { _element_id: `inside-${ id }-${ i + 1 }` } ), ...( 1 === i ? [ text( 'A longer panel. '.repeat( 40 ) ) ] : [] ) ] } ) ),
 } );
 
 /** The panels of one widget: which show, which tab is open, where the indicator is. */
@@ -223,11 +223,25 @@ async function main() {
 		await sleep( 700 );
 		s = await st( 'dtma001', hashPage );
 		check( 'site', 'a link to #pricing opens the Pricing tab', 2 === s.active && '2' === s.shown.join(), JSON.stringify( s.active ) );
+		// Something inside a closed tab (0.217.2): a form's page comes back to #its-form, whatever the Link setting says.
+		await hashPage.goto( 'about:blank' );
+		await hashPage.goto( demo.url + '#inside-dtsi001-3', { waitUntil: 'load' } );
+		await sleep( 700 );
+		const inView = () => hashPage.locator( '#inside-dtsi001-3' ).evaluate( ( el ) => el.getBoundingClientRect().height > 0 && el.getBoundingClientRect().top > -2 && el.getBoundingClientRect().bottom <= innerHeight );
+		check( 'site', 'a link to something inside a closed tab opens that tab and goes to it', 2 === ( await st( 'dtsi001', hashPage ) ).active && await inView(), JSON.stringify( ( await st( 'dtsi001', hashPage ) ).active ) );
+		await hashPage.evaluate( () => ( location.hash = '#inside-dtsi001-2' ) );
+		await sleep( 900 );
+		check( 'site', 'also from a link on the page itself', 1 === ( await st( 'dtsi001', hashPage ) ).active && 0 === ( await st( 'dtma001', hashPage ) ).active, JSON.stringify( [ ( await st( 'dtsi001', hashPage ) ).active, ( await st( 'dtma001', hashPage ) ).active ] ) );
 		await hashPage.close();
 
 		await p.mouse.move( 5, 5 );
 		await p.locator( '.refraction-element-dtau001' ).scrollIntoViewIfNeeded();
 		await p.mouse.move( 5, 5 );
+		// From the start of a tab's turn: anywhere in it, the turn could end while this measures.
+		const was = ( await st( 'dtau001' ) ).active;
+		for ( let i = 0; i < 80 && was === ( await st( 'dtau001' ) ).active; i++ ) {
+			await sleep( 50 );
+		}
 		const t0 = ( await st( 'dtau001' ) ).active;
 		await sleep( 700 );
 		const timer = await p.locator( '.refraction-element-dtau001 .rf-dt__tab.is-active .rf-dt__timer' ).evaluate( ( el ) => {

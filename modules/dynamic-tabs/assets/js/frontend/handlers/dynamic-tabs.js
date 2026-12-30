@@ -165,6 +165,14 @@ export default class DynamicTabs extends Base {
 
 		if ( fromHash > -1 ) {
 			first = fromHash;
+			// The browser could not go to it: its tab was closed. After the pictures, which move it.
+			const go = () => this.goToHash( true );
+
+			if ( 'complete' === document.readyState ) {
+				requestAnimationFrame( go );
+			} else {
+				window.addEventListener( 'load', go, { once: true } );
+			}
 		}
 
 		if ( first < 0 && 'accordion' !== this.mode ) {
@@ -310,7 +318,7 @@ export default class DynamicTabs extends Base {
 
 			if ( i > -1 ) {
 				this.pick( i );
-				root.scrollIntoView( { behavior: this.reduced() ? 'auto' : 'smooth', block: 'start' } );
+				this.goToHash();
 			}
 		};
 
@@ -326,9 +334,7 @@ export default class DynamicTabs extends Base {
 			this.track.addEventListener( 'scroll', this.onScroll, { passive: true } );
 		}
 
-		if ( this.opts.hash ) {
-			window.addEventListener( 'hashchange', this.onHash );
-		}
+		window.addEventListener( 'hashchange', this.onHash );
 
 		this.bindSwipe();
 		this.bindPause();
@@ -388,14 +394,44 @@ export default class DynamicTabs extends Base {
 		t.classList.toggle( 'has-more-end', strip && t.scrollLeft + t.clientWidth < t.scrollWidth - 2 );
 	}
 
+	hashName() {
+		const name = window.location.hash.slice( 1 );
+
+		try {
+			return decodeURIComponent( name );
+		} catch ( e ) {
+			return name; // A stray % in an address.
+		}
+	}
+
+	/** The tab the page's address asks for: by its own anchor, or because something named so is inside it. */
 	fromHash() {
-		if ( ! this.opts.hash || ! window.location.hash ) {
+		const name = this.hashName();
+
+		if ( ! name ) {
 			return -1;
 		}
 
-		const name = decodeURIComponent( window.location.hash.slice( 1 ) ).toLowerCase();
+		const own = this.opts.hash ? this.tabs.findIndex( ( tab ) => tab.dataset.anchor && tab.dataset.anchor.toLowerCase() === name.toLowerCase() ) : -1;
 
-		return this.tabs.findIndex( ( tab ) => tab.dataset.anchor && tab.dataset.anchor.toLowerCase() === name );
+		if ( own > -1 ) {
+			return own;
+		}
+
+		// A form inside a tab sends people back to #its-form: a closed tab would hide its answer.
+		const inside = document.getElementById( name );
+
+		return inside ? this.panels.findIndex( ( panel ) => panel !== inside && panel.contains( inside ) ) : -1;
+	}
+
+	/** Goes to what the address names inside the open tab, or to the tabs for a tab's own anchor. */
+	goToHash( quiet = false ) {
+		const inside = document.getElementById( this.hashName() );
+		const target = inside && this.box.contains( inside ) && ! this.panels.includes( inside ) ? inside : null;
+
+		if ( target || ! quiet ) {
+			( target || this.box.closest( '.rf-dt' ) ).scrollIntoView( { behavior: quiet || this.reduced() ? 'auto' : 'smooth', block: 'start' } );
+		}
 	}
 
 	// ------------------------------------------------------------------ opening a tab
