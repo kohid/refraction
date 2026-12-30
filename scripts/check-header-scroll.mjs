@@ -430,6 +430,31 @@ async function containers() {
 	b = await box( p );
 	check( 'and its look at the top returns', 'rgb(0, 170, 0)' === b.bg && 'fixed' !== b.position, b );
 
+	// The Mega Menu's own words follow the text color, like the Nav Menu's; its hover color stays the widget's.
+	clear();
+	const mega = { id: 'hsmega1', elType: 'widget', widgetType: 'refraction-mega-menu', settings: { items: [ { _id: 'hsm1', item_title: 'More', item_type: 'dropdown' }, { _id: 'hsm2', item_title: 'Home', item_type: 'link', item_link: { url: '#' } } ], item_color_normal: '#ffffff', item_color_hover: '#00ffff', toggle_color: '#ffffff', _element_width: 'auto' }, elements: [ 1, 2 ].map( ( n ) => ( { id: `hsmeg${ n }p`, elType: 'container', isInner: true, settings: {}, elements: [] } ) ) };
+	make( {}, [ row( [ words, mega ], { rf_sticky: 'top', rf_sticky_effects_offset: 50, ...BOX } ) ] );
+	await visit( p );
+	const inks = ( page ) => page.evaluate( () => [ ...document.querySelectorAll( '.refraction-location-header :is(.refraction-mm__link, .refraction-mm__toggle)' ) ].map( ( n ) => getComputedStyle( n ).color ) );
+	const all = ( list, color ) => list.length > 2 && list.every( ( c ) => c === color );
+	const topInks = await inks( p );
+	await to( p, 600 );
+	const lowInks = await inks( p );
+	check( 'a Mega Menu takes the text color of both looks', all( topInks, 'rgb(17, 17, 17)' ) && all( lowInks, 'rgb(255, 238, 0)' ), [ topInks, lowInks ] );
+	await p.locator( '.refraction-mm__link' ).last().hover();
+	await p.waitForTimeout( 400 );
+	check( 'and keeps its own hover color', ( await inks( p ) ).includes( 'rgb(0, 255, 255)' ), await inks( p ) );
+	// The header's own text color, instead of a row's.
+	clear();
+	make( { rf_header_position: 'fixed', rf_header_scroll_at: 100, ...LOOK }, [ row( [ words, mega ] ) ] );
+	await visit( p );
+	await to( p, 600 );
+	const headerInks = await inks( p );
+	await p.locator( '.refraction-mm__link' ).last().hover();
+	await p.waitForTimeout( 400 );
+	check( 'the same with the header\'s own text color', all( headerInks, 'rgb(255, 238, 0)' ) && ( await inks( p ) ).includes( 'rgb(0, 255, 255)' ), [ headerInks, await inks( p ) ] );
+	await p.mouse.move( 5, 700 );
+
 	clear();
 	make( { rf_header_position: 'fixed', rf_header_scroll_at: 100 }, [ row( [ small, words ], BOX ), second, third ] );
 	await visit( p );
@@ -705,6 +730,9 @@ try {
 	for ( const [ name, run ] of Object.entries( { site, menu, editor, rows: containers, rowsedit: containersEditor, own, ownedit: ownEditor } ) ) {
 		if ( [ name, 'all' ].includes( arg( 'part', 'all' ) ) ) {
 			await run();
+
+			// An editor left open would save a template the next part has deleted.
+			await Promise.all( browser.contexts().map( ( c ) => c.close() ) );
 		}
 	}
 } catch ( error ) {

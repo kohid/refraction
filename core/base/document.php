@@ -1852,29 +1852,22 @@ abstract class Document extends Controls_Stack {
 		if ( false === $cached_data ) {
 			add_filter( 'refraction/element/should_render_shortcode', '__return_true' );
 
-			$scripts_to_queue = [];
-			$styles_to_queue = [];
-
-			global $wp_scripts, $wp_styles;
-
-			$should_store_scripts = $wp_scripts instanceof \WP_Scripts && $wp_styles instanceof \WP_Styles;
-			if ( $should_store_scripts ) {
-				$scripts_ignored = $wp_scripts->queue;
-				$styles_ignored = $wp_styles->queue;
-			}
+			// A header is drawn before anything has set these lists up: the functions create them.
+			$wp_scripts = wp_scripts();
+			$wp_styles = wp_styles();
+			$scripts_ignored = $wp_scripts->queue;
+			$styles_ignored = $wp_styles->queue;
 
 			ob_start();
 
 			$this->do_print_elements( $elements_data );
 
-			if ( $should_store_scripts ) {
-				$scripts_to_queue = $this->get_cached_asset_handles( array_diff( $wp_scripts->queue, $scripts_ignored ), 'scripts' );
-				$styles_to_queue = $this->get_cached_asset_handles( array_diff( $wp_styles->queue, $styles_ignored ), 'styles' );
-				$styles_to_queue = array_values( array_filter(
-					$styles_to_queue,
-					[ $this, 'should_enqueue_cached_style' ]
-				) );
-			}
+			$scripts_to_queue = $this->get_cached_asset_handles( array_diff( $wp_scripts->queue, $scripts_ignored ), 'scripts' );
+			$styles_to_queue = $this->get_cached_asset_handles( array_diff( $wp_styles->queue, $styles_ignored ), 'styles' );
+			$styles_to_queue = array_values( array_filter(
+				$styles_to_queue,
+				[ $this, 'should_enqueue_cached_style' ]
+			) );
 
 			$cached_data = [
 				'content' => ob_get_clean(),

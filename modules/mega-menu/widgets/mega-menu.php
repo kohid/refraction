@@ -338,22 +338,23 @@ class Mega_Menu extends Widget_Nested_Base {
 		$this->start_controls_tabs( 'tabs_item' );
 
 		foreach ( [
-			'normal' => [ esc_html__( 'Normal', 'refraction' ), '' ],
-			'hover' => [ esc_html__( 'Hover', 'refraction' ), ':hover, {{WRAPPER}} .refraction-mm__item.is-open > .refraction-mm__link' ],
-			'active' => [ esc_html__( 'Current', 'refraction' ), '[aria-current="page"]' ],
+			'normal' => [ esc_html__( 'Normal', 'refraction' ), '{{WRAPPER}} .refraction-mm__link' ],
+			// One class more: a header's own "Text, Menu And Icon Color" gives way to these.
+			'hover' => [ esc_html__( 'Hover', 'refraction' ), '{{WRAPPER}} .refraction-mm .refraction-mm__link:hover, {{WRAPPER}} .refraction-mm .refraction-mm__item.is-open > .refraction-mm__link' ],
+			'active' => [ esc_html__( 'Current', 'refraction' ), '{{WRAPPER}} .refraction-mm .refraction-mm__link[aria-current="page"]' ],
 		] as $state => $info ) {
 			$this->start_controls_tab( "tab_item_$state", [ 'label' => $info[0] ] );
 
 			$this->add_control( "item_color_$state", [
 				'label' => esc_html__( 'Text color', 'refraction' ),
 				'type' => Controls_Manager::COLOR,
-				'selectors' => [ '{{WRAPPER}} .refraction-mm__link' . $info[1] => 'color: {{VALUE}};' ],
+				'selectors' => [ $info[1] => 'color: {{VALUE}};' ],
 			] );
 
 			$this->add_control( "item_bg_$state", [
 				'label' => esc_html__( 'Background', 'refraction' ),
 				'type' => Controls_Manager::COLOR,
-				'selectors' => [ '{{WRAPPER}} .refraction-mm__link' . $info[1] => 'background-color: {{VALUE}};' ],
+				'selectors' => [ $info[1] => 'background-color: {{VALUE}};' ],
 			] );
 
 			$this->end_controls_tab();
@@ -453,6 +454,13 @@ class Mega_Menu extends Widget_Nested_Base {
 			'label' => esc_html__( 'Mobile menu background', 'refraction' ),
 			'type' => Controls_Manager::COLOR,
 			'selectors' => [ '{{WRAPPER}}' => '--refraction-mm-mobile-bg: {{VALUE}};' ],
+		] );
+
+		$this->add_control( 'close_color', [
+			'label' => esc_html__( 'Close button color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ '{{WRAPPER}} .refraction-mm .refraction-mm__close' => 'color: {{VALUE}};' ],
+			'condition' => [ 'mobile_layout' => 'offcanvas' ],
 		] );
 
 		$this->end_controls_section();

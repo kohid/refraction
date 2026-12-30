@@ -25,9 +25,13 @@
 		margin-block-end: 0;
 	}
 
-	// A heading's link wears the heading's colour (as in the Heading widget); links in text keep the site's.
+	// A heading's link wears the heading's colour and typography (as in the Heading widget); links in text keep the site's.
 	:is(.rf-ctx-heading, .rf-ctx-subheading) a {
 		color: inherit;
+		font: inherit;
+		letter-spacing: inherit;
+		word-spacing: inherit;
+		text-transform: inherit;
 	}
 
 	// Icon List (0.192.0): the core Icon List's markup and stylesheet (Part_Controls `li`); here only what the core

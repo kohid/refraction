@@ -511,7 +511,7 @@ class Documents_Manager {
 	public function ajax_save( $request ) {
 		$document = $this->get( $request['editor_post_id'] );
 
-		if ( ! $document->is_built_with_refraction() || ! $document->is_editable_by_current_user() ) {
+		if ( ! $document || ! $document->is_built_with_refraction() || ! $document->is_editable_by_current_user() ) {
 			throw new \Exception( 'Access denied.' );
 		}
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Mega Menu on a phone and a tablet (0.217.0): whatever the dropdown's Width and Align To Item, the open dropdown is as
- * wide as the menu's list, nothing is wider than the screen, and the theme does not paint the menu's buttons. Usage: node scripts/check-mega-menu-phone.mjs --site DIR --port N
+ * wide as the menu's list, nothing is wider than the screen, and the theme does not paint the menu's buttons.
+ * Beside a logo (0.218.0) the stacked list opens under the bar, as wide as the screen; the cross has its own color. Usage: node scripts/check-mega-menu-phone.mjs --site DIR --port N
  */
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -27,6 +28,10 @@ for ( const layout of [ 'accordion', 'offcanvas' ] ) {
 	}
 }
 const data = cases.map( ( c ) => ( { id: uid(), elType: 'container', settings: {}, elements: [ menu( c.id, c.width, c.position, c.layout ) ] } ) );
+// A header bar: a logo and the menu in one row.
+const bar = menu( 'mmbar00', 'full', 'start', 'accordion' );
+data.push( { id: 'mmbarc0', elType: 'container', settings: { flex_direction: 'row', flex_direction_tablet: 'row', flex_direction_mobile: 'row', flex_wrap: 'nowrap', flex_justify_content: 'space-between', flex_align_items: 'center' }, elements: [ { id: 'mmlogo0', elType: 'widget', widgetType: 'heading', settings: { title: 'Fern', _element_width: 'auto' }, elements: [] }, { ...bar, settings: { ...bar.settings, _element_width: 'auto' } } ] } );
+data[ 5 ].elements[ 0 ].settings.close_color = '#FF0000';
 const id = php( `$id = wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Mega menu phone' ] ); update_post_meta( $id, '_refraction_edit_mode', 'builder' ); update_post_meta( $id, '_refraction_template_type', 'wp-page' ); update_post_meta( $id, '_wp_page_template', 'refraction_canvas' ); update_post_meta( $id, '_refraction_data', wp_slash( base64_decode( '${ Buffer.from( JSON.stringify( data ) ).toString( 'base64' ) }' ) ) ); echo $id;` );
 const browser = await chromium.launch( existsSync( '/opt/pw-browsers/chromium' ) ? { executablePath: '/opt/pw-browsers/chromium' } : {} );
 try {
@@ -37,8 +42,26 @@ try {
 		// A theme's button colors (Twenty Twenty-One) must not paint the menu's own buttons.
 		const painted = await p.evaluate( () => [ ...document.querySelectorAll( '.refraction-mm__trigger, .refraction-mm__toggle, .refraction-mm__close' ) ].map( ( b ) => getComputedStyle( b ).backgroundColor ).filter( ( bg ) => 'rgba(0, 0, 0, 0)' !== bg ) );
 		check( `${ width }: the theme does not paint the menu's buttons`, ! painted.length, painted );
-		const colors = await p.evaluate( () => [ ...document.querySelectorAll( '.refraction-mm__toggle, .refraction-mm__close' ) ].filter( ( b ) => getComputedStyle( b ).color !== getComputedStyle( b.parentElement ).color ).length );
+		const colors = await p.evaluate( ( red ) => [ ...document.querySelectorAll( '.refraction-mm__toggle, .refraction-mm__close' ) ].filter( ( b ) => ! b.closest( `[data-id="${ red }"]` ) && getComputedStyle( b ).color !== getComputedStyle( b.parentElement ).color ).length, cases[ 5 ].id );
+		const cross = await p.locator( `[data-id="${ cases[ 5 ].id }"] .refraction-mm__close` ).evaluate( ( b ) => getComputedStyle( b ).color );
+		check( `${ width }: Close button color colors the cross`, 'rgb(255, 0, 0)' === cross, cross );
 		check( `${ width }: Menu and the cross have the menu's text color, not the theme's button color`, ! colors, colors );
+		if ( width < 1025 ) {
+			const m = p.locator( '[data-id="mmbar00"]' );
+			const logo = () => p.locator( '[data-id="mmlogo0"]' ).evaluate( ( e ) => Math.round( e.getBoundingClientRect().top + scrollY ) );
+			const before = await logo();
+			await m.locator( '.refraction-mm__toggle' ).click();
+			await m.locator( '.refraction-mm__trigger' ).click();
+			await p.waitForTimeout( 300 );
+			const at = await m.evaluate( ( el ) => {
+				const [ list, button, panel ] = [ '.refraction-mm__list', '.refraction-mm__toggle', '.refraction-mm__panel.is-open' ].map( ( s ) => el.querySelector( s )?.getBoundingClientRect() );
+				return { left: Math.round( list.left ), width: Math.round( list.width ), under: list.top >= button.bottom - 1, panel: Math.round( panel?.width || 0 ), page: document.documentElement.scrollWidth };
+			} );
+			check( `${ width }: beside a logo the list opens under the bar, as wide as the screen`, Math.abs( at.left ) < 2 && Math.abs( at.width - width ) < 2 && at.under && Math.abs( at.panel - width ) < 2 && at.page <= width, at );
+			const after = await logo();
+			check( `${ width }: the logo stays where it is`, before === after, [ before, after ] );
+			await m.locator( '.refraction-mm__toggle' ).click();
+		}
 		for ( const c of cases ) {
 			const w = p.locator( `[data-id="${ c.id }"]` );
 			const phone = width < 1025;

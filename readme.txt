@@ -51,6 +51,12 @@ Other things you may notice that are not Refraction's own services: the editor l
 
 = 0.218.0 =
 * Fix: Portfolio, Masonry layout: the tiles stand one gap under each other. Before, every row of tiles was followed by a very large empty space.
+* Fix: a header's Sticky container, and every widget in a header that needs a script, works for every visitor. Before, the first visit after saving the header worked and later ones did not, because the saved copy of the header forgot its scripts and styles.
+* Fix: headers: "Text, Menu And Icon Color" (At The Top and When Scrolled) colors the Mega Menu too, and a menu's own hover color shows in a container that has it.
+* Fix: saving a page or template that was deleted in another window says so instead of a PHP error.
+* Fix: Mega Menu on phones and tablets: with a logo beside it, the stacked list opens under the bar, as wide as the screen. Before, it was squeezed into the space beside the logo and its first items could end up above the screen.
+* Mega Menu: "Close button color" for the slide-in panel, so the cross can be seen on a dark panel.
+* Fix: Heading and Content Text: a heading with a link keeps its own typography when Site Settings gives links a font.
 * Fix: Loop Carousel: Arrow color and its Hover color reach the arrow itself.
 * Loop Item templates: Post Excerpt, Post Info and Author Box are now in the widget panel, so a card can be made with them.
 * Loop Grid, Loop Carousel and Dynamic Tabs: a card template that is not published yet can be chosen by those who may edit it. Visitors see it once it is published.

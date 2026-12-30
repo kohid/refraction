@@ -39,7 +39,10 @@ class Header_Look {
 			],
 		] );
 
-		$ink = ' :is(.refraction-nav-menu:not(.is-open) .refraction-nav-menu__list > .refraction-nav-menu__item > :is(.refraction-nav-menu__link, .refraction-nav-menu__subtoggle), .refraction-nav-menu__toggle, .refraction-heading-title, .refraction-theme-text, .refraction-theme-logo--text, .refraction-text-editor, .refraction-icon-list-text, .refraction-icon-list-icon, .refraction-icon)';
+		$ink = ' :is(.refraction-nav-menu:not(.is-open) .refraction-nav-menu__list > .refraction-nav-menu__item > :is(.refraction-nav-menu__link, .refraction-nav-menu__subtoggle), .refraction-nav-menu__toggle, .refraction-mm:not(.is-menu-open) .refraction-mm__item:not(.is-open) > .refraction-mm__link, .refraction-mm:not(.is-menu-open) .refraction-mm__toggle, .refraction-heading-title, .refraction-theme-text, .refraction-theme-logo--text, .refraction-text-editor, .refraction-icon-list-text, .refraction-icon-list-icon, .refraction-icon)';
+
+		// The same weight for the header and for one row of it: a row's own selector would beat every hover color.
+		$hover = ( $row ? ':where(' . $selector . ')' : $selector ) . ' ' . str_repeat( '.refraction-element', $row ? 4 : ( 0 === strpos( $selector, '.' ) ? 2 : 3 ) );
 
 		$stack->add_control( $name . '_ink', [
 			'label' => esc_html__( 'Text, Menu And Icon Color', 'refraction' ),
@@ -48,7 +51,7 @@ class Header_Look {
 			'selectors' => [
 				$selector . $ink . ':not(:hover)' => 'color: {{VALUE}} !important;',
 				// Pointed at: stronger than a widget's own color, weaker than its hover color.
-				$selector . ( 0 === strpos( $selector, '.' ) || false !== strpos( $selector, '.rf-row-scrolled' ) ? ' .refraction-element.refraction-element' : ' .refraction-element.refraction-element.refraction-element' ) . preg_replace( '/^ :is/', ' :where', $ink ) . ':hover' => 'color: {{VALUE}};',
+				$hover . preg_replace( '/^ :is/', ' :where', $ink ) . ':hover' => 'color: {{VALUE}};',
 				$selector . ' :is(.refraction-icon, .refraction-icon-list-icon) svg' => 'fill: {{VALUE}} !important;',
 			],
 		] );

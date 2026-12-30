@@ -168,6 +168,8 @@ export default class MegaMenu extends Base {
 		this.onResize = () => {
 			if ( ! this.isMobile && this.menuOpen ) {
 				this.setMenuOpen( false, false );
+			} else if ( this.menuOpen ) {
+				this.placeUnderBar();
 			}
 
 			if ( this.openItem && ! this.isMobile ) {
@@ -330,12 +332,54 @@ export default class MegaMenu extends Base {
 		}
 	}
 
+	/**
+	 * A stacked list beside something else (a logo) has no room of its own: it opens under the bar, over the page, as
+	 * wide as the screen. A menu with the row to itself opens in place.
+	 */
+	placeUnderBar() {
+		const root = this.root;
+
+		root.classList.remove( 'is-under-bar' );
+
+		if ( ! this.menuOpen || ! this.isMobile || this.isOffcanvas || root.classList.contains( 'is-embedded' ) ) {
+			return;
+		}
+
+		// Measured with the list closed, also when the screen turns while it is open.
+		const wasOpen = root.classList.contains( 'is-menu-open' );
+
+		root.classList.remove( 'is-menu-open' );
+
+		const box = root.getBoundingClientRect(),
+			bar = root.closest( '.e-con' )?.getBoundingClientRect(),
+			screen = document.documentElement.clientWidth;
+
+		root.classList.toggle( 'is-menu-open', wasOpen );
+
+		// It opens in place when it has its row to itself.
+		const row = this.$element[ 0 ].parentElement,
+			style = getComputedStyle( row ),
+			room = row.clientWidth - parseFloat( style.paddingLeft ) - parseFloat( style.paddingRight );
+
+		if ( box.width > screen * 0.75 && box.width > room - 8 ) {
+			return;
+		}
+
+		const below = bar ? bar.bottom - box.bottom : 0;
+
+		root.style.setProperty( '--refraction-mm-under-x', -box.left + 'px' );
+		root.style.setProperty( '--refraction-mm-under-y', box.height + ( below >= 0 && below <= 48 ? below : 8 ) + 'px' );
+		root.style.setProperty( '--refraction-mm-under-w', screen + 'px' );
+		root.classList.add( 'is-under-bar' );
+	}
+
 	setMenuOpen( open, restoreFocus = true ) {
 		if ( this.menuOpen === open ) {
 			return;
 		}
 
 		this.menuOpen = open;
+		this.placeUnderBar();
 		this.root.classList.toggle( 'is-menu-open', open );
 		this.elements.$toggle.attr( 'aria-expanded', open ? 'true' : 'false' );
 

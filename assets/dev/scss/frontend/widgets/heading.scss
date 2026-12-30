@@ -1,10 +1,13 @@
 .refraction-widget-heading .refraction-heading-title {
 	&[class*="refraction-size-"] {
 
+		// The heading's own typography, not the one Site Settings gives to links in text.
 		> a {
 			color: inherit;
-			font-size: inherit;
-			line-height: inherit;
+			font: inherit;
+			letter-spacing: inherit;
+			word-spacing: inherit;
+			text-transform: inherit;
 		}
 	}
 

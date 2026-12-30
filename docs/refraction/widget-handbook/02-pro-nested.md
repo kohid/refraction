@@ -271,6 +271,7 @@ Do not read `modules/*` as proof for a rule that is only in lessons.md. Read bot
 
 ### Mega Menu `refraction-mega-menu` — modules/mega-menu/widgets/mega-menu.php
 - On a phone or tablet (0.217.0) the dropdown's Width and Align To Item don't apply: it is as wide as the list. Theme button colors don't paint the menu. Guard: `scripts/check-mega-menu-phone.mjs`.
+- Stacked list beside a logo (0.218.0): when the closed menu shares its row (or is narrower than three quarters of the screen), the handler (`placeUnderBar()`) opens the list under the nearest container, screen wide, over the page; a menu with the row to itself still opens in place and pushes. Close button color: `close_color`. In a header the closed menu takes "Text, Menu And Icon Color" (`Header_Look`); the menu's own Hover and Current colors win.
 - What it is: menu items that are links or open a dropdown made of a container with any widgets.
 - Settings: **Menu** (Items repeater: Title, Item Type (link or dropdown), Link, Icon, CSS ID; Menu label; Layout horizontal or vertical; Items alignment); **Dropdown** (Trigger hover or click, Hover and Close delays, Dropdown Width (menu width, full, custom), Custom Width, Position, Show Indicator); **Mobile** (Breakpoint, Mobile Layout (stacked list or slide-in panel), Toggle Label). Style: Items, Dropdown, Indicator, toggle and mobile menu colours.
 - The current page (`aria-current`) comes from `Tabbed Menu\Menu_Tree::is_page()`, which knows plain links (`?page_id=5`); tested in `scripts/test-tabbed-menu.php` (0.217.0).

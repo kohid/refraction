@@ -1997,7 +1997,7 @@ None found.
 - Items `section_style_items`: Typography (group) `item_typography`; Typography (group) `item_typography`; Normal: Text color `item_color_normal`; Normal: Background `item_bg_normal`; Hover: Text color `item_color_hover`; Hover: Background `item_bg_hover`; Current: Text color `item_color_active`; Current: Background `item_bg_active`; Padding `item_padding`; Space between items `item_gap`; Border radius `item_radius`
 - Hover animation `section_rf_hover_motion`: (quick effect, moved from Items) Menu button `rfh_toggle_hover_animation`; (quick effect, moved from Items) Close button `rfh_close_hover_animation`
 - Dropdown `section_style_dropdown`: Background (group) `dropdown_background`; Border (group) `dropdown_border`; Border radius `dropdown_radius`; Box shadow (group) `dropdown_shadow`; Distance from the item `dropdown_offset`
-- Indicator and mobile button `section_style_indicator`: Indicator color `indicator_color`; Indicator size `indicator_size`; Menu button color `toggle_color`; Mobile menu background `mobile_menu_bg`
+- Indicator and mobile button `section_style_indicator`: Indicator color `indicator_color`; Indicator size `indicator_size`; Menu button color `toggle_color`; Mobile menu background `mobile_menu_bg`; Close button color `close_color`
 
 ## Member Card `refraction-profile-card`
 
