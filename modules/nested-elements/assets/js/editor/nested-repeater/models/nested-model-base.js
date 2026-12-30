@@ -7,6 +7,7 @@ export default class NestedModelBase extends refraction.modules.elements.models.
 		this.set( 'supportRepeaterChildren', true );
 
 		const isNewElementCreate = 0 === this.get( 'elements' ).length &&
+			! this.isSavedWithoutItems( options.settings ) &&
 			$e.commands.currentTrace.includes( 'document/elements/create' );
 
 		if ( isNewElementCreate ) {
@@ -18,6 +19,24 @@ export default class NestedModelBase extends refraction.modules.elements.models.
 		// Pages not made in this editor (an import, Claude over MCP) come without the lock, and isValidChild() refuses
 		// such a container when it is made again: copying an item did nothing, moving one lost its content (0.212.0).
 		this.get( 'elements' )?.models?.forEach( ( child ) => child.set( 'isLocked', true ) );
+	}
+
+	/**
+	 * A pasted, duplicated or moved widget is created again, and one whose items were all removed (a phone without cards)
+	 * must not get the default ones back. A new widget comes without its list; a saved one has the list, empty.
+	 *
+	 * @param {Object} settings
+	 */
+	isSavedWithoutItems( settings ) {
+		const list = Object.values( this.config?.controls || {} ).find( ( control ) => 'nested-elements-repeater' === control.type )?.name;
+
+		if ( ! list || ! settings ) {
+			return false;
+		}
+
+		const items = settings.get ? settings.get( list ) : settings[ list ];
+
+		return !! items && 0 === items.length;
 	}
 
 	isValidChild( childModel ) {

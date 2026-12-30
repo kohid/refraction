@@ -50,6 +50,7 @@ Other things you may notice that are not Refraction's own services: the editor l
 == Changelog ==
 
 = 0.217.1 =
+* Pasting, duplicating or moving a widget whose cards or items were all removed no longer brings its default ones back.
 * Refraction MCP and Ask Claude: a list row saved with no icon keeps no icon, instead of getting the check mark back.
 
 = 0.217.0 =

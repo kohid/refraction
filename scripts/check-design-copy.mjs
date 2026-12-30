@@ -217,6 +217,16 @@ try {
 	await sleep( 1200 );
 	const last = await e.evaluate( () => refraction.getContainer( 'dtlast1' ).children.length );
 	check( 'paste', 'what was copied in this editor pastes once, as before', 2 === last && before === ( await top() ).length, `${ last } ${ before }` );
+
+	// A widget with containers saved without any (a phone without cards) stays without them, pasted or duplicated;
+	// a new one still starts with its own.
+	const bare = await e.evaluate( async ( t ) => {
+		const made = ( await $e.run( 'document/ui/paste', { container: refraction.getPreviewContainer(), storageType: 'rawdata', data: t, options: { rebuild: true } } ) )?.flat?.()[ 0 ] || refraction.getPreviewContainer().children.slice( -1 )[ 0 ];
+		const again = await $e.run( 'document/elements/duplicate', { container: made } );
+		const fresh = $e.run( 'document/elements/create', { container: refraction.getContainer( 'dtlast1' ), model: { elType: 'widget', widgetType: 'refraction-device-showcase' } } );
+		return [ made.children[ 0 ].children.length, ( again.flat?.()[ 0 ] || again ).children[ 0 ].children.length, fresh.children.length ];
+	}, JSON.stringify( { type: 'refraction', siteurl: FROM.url, elements: [ box( 'dcphone', {}, [ w( 'dcphon1', 'refraction-device-showcase', { device_type: 'phone', items: [] } ) ] ) ] } ) );
+	check( 'paste', 'a phone without cards stays without them, pasted and duplicated; a new one has its own', '0,0' === bare.slice( 0, 2 ).join() && 0 < bare[ 2 ], bare );
 	await e.close();
 
 	// ------------------------------------------------------------ Edit Mode
