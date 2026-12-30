@@ -52,6 +52,7 @@ Other things you may notice that are not Refraction's own services: the editor l
 = 0.217.0 =
 * Copy Button: under Advanced on every widget and container. Visitors press it and paste the design, with its pictures, in the editor of any Refraction site. Only what you switch it on for can be copied; a form's addresses, webhooks and keys never go along.
 * Ctrl+V in the editor takes a design copied from another site or with a Copy Button, wherever you are on the page. Paste from other site still works.
+* Mega Menu: on sites with plain links (?page_id=5) only the page you are on is marked, not every link.
 * A pasted design that needs a widget this site does not have says which one, instead of leaving it out in silence.
 * Fixed: on a page not made in the editor (by Claude, or imported) a widget could not be pasted next to another one.
 * Fixed: Before and After left an empty strip under the picture when its Shape or Height was taller than the picture.

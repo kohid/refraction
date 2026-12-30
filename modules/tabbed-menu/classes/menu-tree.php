@@ -144,6 +144,11 @@ class Menu_Tree {
 		return [ $tabs, (int) $open ];
 	}
 
+	/** Whether a link leads to the page somebody is on. A link to a place on the page itself (#prices) does not count. */
+	public static function is_page( string $url, string $here, string $home ): bool {
+		return '' !== $url && '#' !== $url[0] && PHP_INT_MAX === self::score( self::address( $url, $home ), self::address( $here, $home ), self::address( $home, $home ) );
+	}
+
 	/** How well a link fits the page: PHP_INT_MAX is the page itself, else the length of the address above it. */
 	private static function score( ?array $link, ?array $at, ?array $root ): int {
 		if ( ! $link || ! $at || $link['host'] !== $at['host'] ) {

@@ -9,6 +9,7 @@ use Refraction\Group_Control_Box_Shadow;
 use Refraction\Group_Control_Typography;
 use Refraction\Icons_Manager;
 use Refraction\Modules\MegaMenu\Classes\Mega_Menu_Logic;
+use Refraction\Modules\TabbedMenu\Classes\Menu_Tree;
 use Refraction\Modules\NestedElements\Base\Widget_Nested_Base;
 use Refraction\Modules\NestedElements\Controls\Control_Nested_Repeater;
 use Refraction\Plugin;
@@ -458,15 +459,7 @@ class Mega_Menu extends Widget_Nested_Base {
 	}
 
 	private function is_current( array $link ): bool {
-		$url = (string) ( $link['url'] ?? '' );
-
-		if ( '' === $url || '#' === $url[0] ) {
-			return false;
-		}
-
-		$current = home_url( add_query_arg( [] ) );
-
-		return untrailingslashit( strtok( $url, '#?' ) ) === untrailingslashit( strtok( $current, '#?' ) );
+		return Menu_Tree::is_page( (string) ( $link['url'] ?? '' ), (string) set_url_scheme( home_url( add_query_arg( [] ) ) ), home_url( '/' ) );
 	}
 
 	protected function render() {

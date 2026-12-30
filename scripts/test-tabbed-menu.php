@@ -68,6 +68,14 @@ $is( 'the home page does not mark every page', Menu_Tree::mark( Menu_Tree::from_
 $plain = Menu_Tree::from_rows( [ $row( 'link', 'A', 'https://a.test/?page_id=4' ), $row( 'link', 'B', 'https://a.test/?page_id=5' ), $row( 'link', 'C', '#part' ), $row( 'link', 'D', 'mailto:x@a.test' ) ] );
 $is( 'plain addresses (?page_id=)', array_column( Menu_Tree::mark( $plain, 'https://a.test/?page_id=5&utm=1', 'https://a.test/' )[0][0]['links'], 'state' ), [ '', 'current', '', '' ] );
 $is( 'a site in a folder', Menu_Tree::mark( Menu_Tree::from_rows( [ $row( 'link', 'Home', 'https://a.test/shop/' ), $row( 'link', 'Hats', '/shop/hats/' ) ] ), 'https://a.test/shop/hats/red/', 'https://a.test/shop/' )[0][0]['links'][1]['state'], 'above' );
+// Mega Menu asks the same question for one link (0.217.0): with plain links every page has the same path.
+$h = 'https://a.test/';
+$is( 'one link: another page by number is not this page', Menu_Tree::is_page( 'https://a.test/?page_id=7', 'https://a.test/?page_id=5', $h ), false );
+$is( 'one link: this page by number, with a preview key and a place on it', Menu_Tree::is_page( 'https://a.test/?page_id=5#prices', 'https://a.test/?page_id=5&preview=1', $h ), true );
+$is( 'one link: home is not a page by number', Menu_Tree::is_page( 'https://a.test/', 'https://a.test/?page_id=5', $h ), false );
+$is( 'one link: same address, with or without the last slash', Menu_Tree::is_page( '/about', 'https://a.test/about/?x=1', $h ), true );
+$is( 'one link: a page above is not this page', Menu_Tree::is_page( '/news/', 'https://a.test/news/2025/', $h ), false );
+$is( 'one link: nothing and a place on the page', [ Menu_Tree::is_page( '', $h, $h ), Menu_Tree::is_page( '#top', $h, $h ) ], [ false, false ] );
 
 echo $bad ? "$bad failed\n" : "all passed\n";
 exit( $bad ? 1 : 0 );
