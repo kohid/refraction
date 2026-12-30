@@ -343,7 +343,7 @@ async function main() {
 		wp( [ 'theme', 'activate', themes[ 0 ] ] );
 		const lctx = await browser.newContext();
 		const lim = await lctx.newPage();
-		seed( 'limit', { ip: '127.0.0.1' } );
+		seed( 'limit', { ip: '127.0.0.1', collection: 'bookings' } );
 		const beforeLimit = seed( 'state', { collection: 'bookings' } ).count;
 		await submit( lim, { name: 'Limited', email: 'l@example.com', service: 'Consultation', date: '2027-01-02', time: '09:00' }, { wait: true } );
 		check( 'form', 'a visitor over the hourly limit is refused', ( await lim.textContent( '.rfb-front' ) ).includes( 'Too many submissions' ) && seed( 'state', { collection: 'bookings' } ).count === beforeLimit );

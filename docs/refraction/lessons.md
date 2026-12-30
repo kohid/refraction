@@ -902,3 +902,15 @@ Things that went wrong once and how to get them right the first time. Read this 
 - A rule in a phone mixin must outweigh the desktop rule it undoes: Mega Menu's `[data-layout][data-width="custom"] .panel` won from the phone's `[data-breakpoint] .panel`, so a 660 px dropdown stayed 660 px on a phone. Check every layout option at 390 px (`scripts/check-mega-menu-phone.mjs`).
 - The Ask Claude and MCP cleaner drops a value it does not accept, and a dropped value brings the control's default back. An empty value given on purpose (no picture, no icon) must be kept as empty in `Layout_Sanitizer`, with a line in `scripts/test-ask-claude.php`.
 - A nested widget that is pasted, duplicated or moved is created again, so an empty child list looks like a new widget and the default children come back. `NestedModelBase.isSavedWithoutItems()` tells them apart: a saved widget has its repeater, empty (`scripts/check-design-copy.mjs`).
+
+## Working examples for visitors (Pro 0.9.0, 0.217.2)
+
+- **Fill a widget with real entries before calling it finished.** Six made-up businesses showed thirteen faults that every check had passed: a check looks for what it was told, an example looks like what a customer would build. The list is in Refraction Pro's `docs/improvements.md`.
+- What is printed after a document's container misses its colors and does not exist in Edit Mode. Print it inside, and draw it in the editor too.
+- `display: block` on table rows for phones beats the `hidden` attribute: every page of the rows shows at once. Say `[hidden] { display: none }` after it.
+- Sample words ("+12.5%", "this half year") must go when the numbers become real. `card_open()` compares them with the control's default.
+- The preview of the editor has no `window.refraction`: the editor is `window.parent.refraction`. A listener on the wrong one hears nothing and no error is shown.
+- A page that opens on an address with `#` inside a tab must open that tab (`dynamic-tabs.js`), or a form in a tab seems to do nothing when it is sent.
+- All forms are one option: two checks that make forms on the same site at the same time lose one of them. Give each its own site.
+- A limit for each visitor needs the form in its key, or ten answers to one form close all others.
+- A public example of something private is another list (marked entries only), never a wider setting on the real one.

@@ -184,6 +184,7 @@ Facts that apply to all widgets:
   - Never use an overshooting easing for height.
   - The timer grows with `clip-path`, not `scaleX`.
   - `activeItemIndex` fires when a widget inside the open item is picked, and it must not close the tab.
+- The tab that holds what the page's address names (`#rfb-form-...` after a form is sent, or a link to something inside) opens by itself (0.217.2, `scripts/check-dynamic-tabs.mjs`).
 
 ### Floating Container `refraction-floating-container` — floating-container
 - **What it is:** a canvas of empty Containers that float gently and answer the mouse. It is a nested widget like Dynamic Container.

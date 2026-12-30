@@ -136,7 +136,10 @@ switch ( $action ) {
 
 	case 'limit': // Put a visitor over the hourly submission limit.
 		$ip = $spec['ip'];
-		set_transient( 'rfb_rate_' . substr( wp_hash( $ip ), 0, 20 ), 99, HOUR_IN_SECONDS );
+		// By connection in the copy built in here, by connection and form in Refraction Pro 0.9.0.
+		foreach ( [ $ip, $ip . '|' . ( $spec['collection'] ?? '' ) ] as $who ) {
+			set_transient( 'rfb_rate_' . substr( wp_hash( $who ), 0, 20 ), 99, HOUR_IN_SECONDS );
+		}
 		$out = [ 'ok' => true ];
 		break;
 }
