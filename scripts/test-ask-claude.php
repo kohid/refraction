@@ -132,6 +132,8 @@ t( 'a widget at the top level is wrapped in a container', 'container' === $wrapp
 $list = $new()->elements( [ [ 'elType' => 'container', 'elements' => [ [ 'elType' => 'widget', 'widgetType' => 'icon-list', 'settings' => [ 'icon_list' => [ [ 'text' => 'Oak floors', 'selected_icon' => [ 'value' => 'fas fa-check', 'library' => 'fa-solid' ] ], [ 'text' => 'Bad icon', 'selected_icon' => [ 'value' => 'fas fa-x" onload="x', 'library' => 'fa-solid' ] ], 'junk' ] ] ] ] ] ] );
 $items = $list[0]['elements'][0]['settings']['icon_list'];
 t( 'repeater items are cleaned with their own fields and get ids', 2 === count( $items ) && 'Oak floors' === $items[0]['text'] && 'fas fa-check' === $items[0]['selected_icon']['value'] && ! isset( $items[1]['selected_icon'] ) && 7 === strlen( $items[0]['_id'] ) );
+$bare = $new()->settings( [ 'icon_list' => [ [ 'text' => 'No icon', 'selected_icon' => [ 'value' => '', 'library' => '' ] ] ] ], $controls['icon-list'] );
+t( 'an icon left empty on purpose stays empty (not dropped, which would bring back the row\'s check mark)', [ 'value' => '', 'library' => '' ] === ( $bare['icon_list'][0]['selected_icon'] ?? null ) );
 
 $tabs = $new()->elements( [ [ 'elType' => 'container', 'elements' => [ [ 'elType' => 'widget', 'widgetType' => 'nested-tabs', 'settings' => [], 'elements' => [ [ 'elType' => 'container', 'elements' => [] ] ] ] ] ] ] );
 t( 'nested widgets keep their child containers, marked inner', 1 === count( $tabs[0]['elements'][0]['elements'] ) && true === $tabs[0]['elements'][0]['elements'][0]['isInner'] );

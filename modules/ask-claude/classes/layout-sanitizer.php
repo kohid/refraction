@@ -727,7 +727,12 @@ class Layout_Sanitizer {
 		}
 
 		$library = (string) ( $value['library'] ?? '' );
-		$name = (string) ( $value['value'] ?? '' );
+		$name = is_scalar( $value['value'] ?? '' ) ? (string) ( $value['value'] ?? '' ) : 'x';
+
+		// No icon, on purpose: keep it empty, since dropping it would bring back the control's default icon.
+		if ( '' === $name && isset( $value['value'] ) ) {
+			return [ 'value' => '', 'library' => '' ];
+		}
 
 		if ( in_array( $library, [ 'fa-solid', 'fa-regular', 'fa-brands', 'rficons' ], true ) && 1 === preg_match( '/^(fas|far|fab|rficon) (fa|rficon)-[a-z0-9-]{1,60}$/', $name ) ) {
 			return [ 'value' => $name, 'library' => $library ];
