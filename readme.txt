@@ -53,6 +53,7 @@ Other things you may notice that are not Refraction's own services: the editor l
 * Fix: Portfolio, Masonry layout: the tiles stand one gap under each other. Before, every row of tiles was followed by a very large empty space.
 * Fix: Loop Carousel: Arrow color and its Hover color reach the arrow itself.
 * Loop Item templates: Post Excerpt, Post Info and Author Box are now in the widget panel, so a card can be made with them.
+* Loop Grid, Loop Carousel and Dynamic Tabs: a card template that is not published yet can be chosen by those who may edit it. Visitors see it once it is published.
 * Posts and Archive Posts: "Categories From" chooses which taxonomy the Categories in the line under the title come from, for example tags.
 * Post Featured Image: no thin strip under the picture.
 * Refraction MCP and Ask Claude know a widget's own "Hide ..." settings (hide the prefix, hide the label, hide when empty).

@@ -51,11 +51,12 @@ class Loop_Renderer {
 		return '<div class="' . esc_attr( implode( ' ', get_post_class( 'refraction-loop-item', $post ) ) ) . '" data-refraction-post-id="' . esc_attr( (string) $post->ID ) . '">' . $content . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- Builder output.
 	}
 
-	/** Templates a user can choose in the widgets: published Loop Items, id => title. */
+	/** Templates a user can choose in the widgets, id => title: published Loop Items, and the ones they may edit. */
 	public static function get_template_options(): array {
 		$posts = get_posts( [
 			'post_type' => \Refraction\TemplateLibrary\Source_Local::CPT,
-			'post_status' => 'publish',
+			// A card still being made can be chosen by whoever may edit it; visitors see it once it is published.
+			'post_status' => is_user_logged_in() ? [ 'publish', 'draft', 'pending', 'private' ] : 'publish',
 			'posts_per_page' => 100,
 			'orderby' => 'title',
 			'order' => 'ASC',
@@ -67,7 +68,18 @@ class Loop_Renderer {
 		$options = [];
 
 		foreach ( $posts as $post ) {
-			$options[ $post->ID ] = '' !== $post->post_title ? $post->post_title : '#' . $post->ID;
+			$name = '' !== $post->post_title ? $post->post_title : '#' . $post->ID;
+
+			if ( 'publish' !== $post->post_status ) {
+				if ( ! current_user_can( 'edit_post', $post->ID ) ) {
+					continue;
+				}
+
+				/* translators: %s: name of a Loop Item template. */
+				$name = sprintf( __( '%s (not published yet)', 'refraction' ), $name );
+			}
+
+			$options[ $post->ID ] = $name;
 		}
 
 		return $options;

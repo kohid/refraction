@@ -144,6 +144,8 @@ try {
 	}
 	const loopWidgets = ( await call( 'list_widgets', { id: loop.id } ) ).text;
 	check( 'templates', 'a Loop Item is offered Post Excerpt, Post Info and Author Box, not Post Comments', [ 'excerpt', 'info' ].every( ( name ) => loopWidgets.includes( `theme-post-${ name } ` ) ) && loopWidgets.includes( 'theme-author-box ' ) && ! loopWidgets.includes( 'theme-post-comments ' ), loopWidgets.slice( -300 ) );
+	const withDraftCard = ( await call( 'save_draft', { title: 'MCP page with a draft card', elements: [ { elType: 'container', elements: [ { ...w( 'loop-grid' ), settings: { template_id: String( loop.id ) } } ] } ] } ) ).data;
+	check( 'templates', 'a page can use a Loop Item that is still a draft', withDraftCard?.id && ! JSON.stringify( withDraftCard.ignored_settings || '' ).includes( 'template_id' ), JSON.stringify( withDraftCard ) );
 	const described = await call( 'get_widget_controls', { widgets: [ 'theme-post-excerpt', 'theme-archive-title' ] } );
 	check( 'templates', 'their settings can be read', /\blength\b/.test( described.text ) && /\bhide_prefix\b/.test( described.text ), described.text );
 	const onPage = ( await call( 'save_draft', { title: 'MCP page without post widgets', elements: [ { elType: 'container', elements: [ w( 'theme-post-content' ), heading( 'Stays' ) ] } ] } ) ).data;
