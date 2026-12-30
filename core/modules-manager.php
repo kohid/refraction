@@ -157,6 +157,7 @@ class Modules_Manager {
 			'live-background',
 			'hover-motion',
 			'floating-motion',
+			'design-copy',
 			'map-markers',
 			'skeleton',
 			'editor-refresh',

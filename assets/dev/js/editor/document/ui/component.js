@@ -1,5 +1,6 @@
 import ComponentBase from 'refraction-api/modules/component-base';
 import * as commands from './commands/';
+import { isOutsideDesign } from './outside-design';
 
 export default class Component extends ComponentBase {
 	/**
@@ -65,6 +66,17 @@ export default class Component extends ComponentBase {
 				keys: 'ctrl+v',
 				exclude: [ 'input' ],
 				dependency: () => $e.components.get( 'document/elements' ).utils.allowAddingWidgets(),
+				// A design copied on another site, or with a website's Copy Button (0.217.0). What was copied in this
+				// editor is in its own storage, which holds the values of the defaults too (for Paste style).
+				takePaste: ( text ) => {
+					if ( ! isOutsideDesign( text ) ) {
+						return false;
+					}
+
+					$e.run( 'document/ui/paste', { storageType: 'rawdata', data: text } );
+
+					return true;
+				},
 			},
 			'paste-style': {
 				keys: 'ctrl+shift+v',

@@ -887,3 +887,13 @@ Things that went wrong once and how to get them right the first time. Read this 
 - `Document::save( [ 'settings' => ... ] )` replaces all page settings: add the ones to keep, or save only `elements`.
 - MCP 2026-07-28 has no session and no handshake; clients of the older versions still start with `initialize`. Answer both, and let a client of ours fall back when `server/discover` is unknown.
 - A check that signs in with a user it makes must set the password: on a used test site another check may have made that user.
+
+## Copying a design between sites (0.217.0)
+
+- The clipboard can only be read without a permission question inside the browser's own `paste` event, and a `preventDefault()` on the Ctrl+V key stops that event from coming.
+- `isSameElement()` compares `isInner`; elements saved over REST or MCP may have none, and then nothing can be pasted next to a selected widget. Set it on what comes in.
+- `iterate_data()` skips a `null` from its callback, which leaves the unknown widget in place instead of removing it. Take unknown widgets out before.
+- A height of 100% on an `<img>` needs `!important`: the page's `img { height: auto }` and Twenty Twenty-One's inline height both win otherwise. Test sites use that theme, so an old check can fail there for a real reason.
+- A flex item in a column takes its height from its widest content: a grid with `minmax(0, 1fr)` around something sized by `aspect-ratio` made the widget less tall than what it shows. A track with a real upper size (`100vw`) does not. Measure the widget's own box, not the box inside it.
+- WordPress does not fetch pictures from 127.0.0.1 or odd ports: a check between two local sites needs `http_request_host_is_external` and `http_allowed_safe_ports`.
+- `isPasteEnabled` (the hook before `document/elements/paste`) read only this editor's own clipboard, so a design given as `rawdata` was refused in silence next to a widget: `$e.run()` answers `false` without an error. When a command does nothing, look at its dependency hooks.

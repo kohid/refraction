@@ -41,6 +41,7 @@ export default class Shortcuts {
 	 * @param {Function} args.dependency  Optional
 	 * @param {Array}    args.exclude     Optional
 	 * @param {boolean}  args.allowAltKey Optional
+	 * @param {Function} args.takePaste   Optional. Ctrl+V only: gets the clipboard's text, answers whether it took it.
 	 */
 	register( shortcuts, args ) {
 		shortcuts.replace( ' ', '' ).split( ',' ).forEach( ( shortcut ) => {
@@ -105,9 +106,44 @@ export default class Shortcuts {
 			Console.warn( 'Multiple handlers for shortcut.', filteredHandlers, event );
 		}
 
+		if ( filteredHandlers[ 0 ].takePaste ) {
+			this.handlePaste( event, filteredHandlers[ 0 ] );
+
+			return;
+		}
+
 		event.preventDefault();
 
 		filteredHandlers[ 0 ].callback( event );
+	}
+
+	/**
+	 * Ctrl+V (0.217.0): the clipboard can only be read, without asking the person, in the browser's own paste, which
+	 * follows this key. What is on it goes to the handler's takePaste() first (a design copied from another site); when
+	 * it is not for that, or no paste comes, the shortcut runs as ever.
+	 *
+	 * @param {Event}  event
+	 * @param {Object} handler
+	 */
+	handlePaste( event, handler ) {
+		const doc = event.target?.ownerDocument || document;
+		let timer = 0;
+
+		const onPaste = ( paste ) => {
+			clearTimeout( timer );
+			paste.preventDefault();
+
+			if ( ! handler.takePaste( paste.clipboardData ? paste.clipboardData.getData( 'text/plain' ) : '' ) ) {
+				handler.callback( event );
+			}
+		};
+
+		doc.addEventListener( 'paste', onPaste, { once: true, capture: true } );
+
+		timer = setTimeout( () => {
+			doc.removeEventListener( 'paste', onPaste, { capture: true } );
+			handler.callback( event );
+		}, 120 );
 	}
 
 	/**

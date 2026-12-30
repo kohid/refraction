@@ -355,6 +355,15 @@ async function phone() {
 	check( 'a step for each page', 6 === v.steps, v.steps );
 	const y = v.boxes[ 0 ].y + ( v.boxes[ 0 ].h * 0.7 );
 	await p.screenshot( { path: join( SHOTS, 'phone.png' ) } );
+
+	// 0.217.0: with the arrows beside it the widget was less tall than the book, which ran over what follows.
+	const beside = page( 'phone-beside', [ con( [ flip( 'fbphon3', 4, { look: 'ring', arrows_place: 'beside', page_shape: '0.75', bar: 'steps', number: 'words', hint: 'yes', peek: 'yes' } ) ] ) ] );
+	const b = await open( PHONE );
+	await b.goto( beside.link );
+	const wide = ( await at( b, 'fbphon3', [ 1 ], 'arrows beside the book on a phone' ) ).boxes[ 0 ];
+	const tall = await b.evaluate( () => document.querySelector( '[data-id="fbphon3"]' ).offsetHeight );
+	check( 'the book keeps the room between the arrows, and the widget is as tall as the book', wide.w > 180 && tall >= wide.h + 40, { wide, tall } );
+	check( 'nothing is wider than the phone with the arrows beside', await b.evaluate( () => document.documentElement.scrollWidth <= 390 ) );
 	await swipe( 330, 90, y );
 	v = await at( p, 'fbphon1', [ 2 ], 'a swipe turns the page' );
 	check( 'the number', 'Page 2 of 6' === v.number, v.number );

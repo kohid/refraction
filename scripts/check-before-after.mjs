@@ -136,6 +136,8 @@ async function main() {
 			box( 'babx001', widget( 'bah0001', { start: { unit: '%', size: 30 }, hint: 'Drag to compare' } ) ),
 			box( 'babx002', widget( 'bav0001', { orientation: 'vertical', handle_shape: 'pill' } ) ),
 			box( 'babx003', widget( 'bar0001', { orientation_mobile: 'vertical', start_mobile: { unit: '%', size: 70 } } ) ),
+			box( 'babx007', widget( 'bat0001', { ratio: '1 / 2', orientation: 'vertical', start: { unit: '%', size: 5 } } ) ),
+			box( 'babx008', widget( 'bat0002', { height: { unit: 'px', size: 900 }, orientation: 'vertical', start: { unit: '%', size: 5 } } ) ),
 			box( 'babx004', widget( 'bao0001', { move: 'hover' } ) ),
 			spacer,
 			box( 'babx005', widget( 'bai0001', { intro: 'reveal', intro_duration: 1200, start: { unit: '%', size: 40 } } ) ),
@@ -208,6 +210,14 @@ async function main() {
 		await p.keyboard.press( 'ArrowDown' );
 		const down = Number( await valueOf( 'bav0001' ) );
 		check( 'vertical', 'dragging up moves it up (20%), and Arrow Down moves it down', Math.abs( up20 - 20 ) <= 1 && down === up20 + 2, `${ up20 } ${ down }` );
+
+		// ---------------------------------------------------------------- 0.217.0: a frame taller than the picture
+		for ( const [ id, what ] of [ [ 'bat0001', 'Shape 1 / 2' ], [ 'bat0002', 'Height 900px' ] ] ) {
+			await frame( id ).scrollIntoViewIfNeeded();
+			await sleep( 300 );
+			const fills = await frame( id ).evaluate( ( n ) => Math.abs( n.clientHeight - n.querySelector( '.rf-ba__after img, img.rf-ba__after' ).offsetHeight ) );
+			check( 'tall frame', `${ what }: the After picture fills it to the bottom`, fills <= 1, `${ fills }px empty` );
+		}
 
 		// ---------------------------------------------------------------- pointing
 		await frame( 'bao0001' ).scrollIntoViewIfNeeded();

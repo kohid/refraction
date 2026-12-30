@@ -50,7 +50,8 @@ export default class Component extends ComponentBase {
 					return true;
 				}
 
-				return targetContainer.model.get( 'isInner' ) === sourceModel.get( 'isInner' );
+				// Elements that were not made in the editor may have no isInner: that is not an inner one.
+				return !! targetContainer.model.get( 'isInner' ) === !! sourceModel.get( 'isInner' );
 			},
 			getPasteOptions: ( sourceModel, targetContainer ) => {
 				const result = {};
@@ -61,9 +62,7 @@ export default class Component extends ComponentBase {
 
 				return result;
 			},
-			isPasteEnabled: ( targetContainer ) => {
-				const storage = refractionCommon.storage.get( 'clipboard' );
-
+			isPasteEnabled: ( targetContainer, storage = refractionCommon.storage.get( 'clipboard' ) ) => {
 				// No storage? no paste.
 				if ( ! storage || ! storage?.elements?.length || 'refraction' !== storage?.type ) {
 					return false;

@@ -10,7 +10,7 @@
  *   (0.173.0: pasted on a slide it becomes a new slide, check-dynamic-container.mjs);
  * - a right-click on an embed (Video) opens the editor's menu, not the iframe's.
  *
- * Usage: node scripts/check-copy-paste.mjs [--site /tmp/rf-copy-site] [--port 9382] [--shots /tmp/copy-paste-shots]
+ * Usage: node scripts/check-copy-paste.mjs [--site /tmp/rf-copy-site] [--port 9382] [--slice 1/5] [--shots DIR]
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -25,6 +25,8 @@ const arg = ( n, d ) => ( process.argv.includes( `--${ n }` ) ? process.argv[ pr
 const SITE = arg( 'site', '/tmp/rf-copy-site' );
 const PORT = arg( 'port', '9382' );
 const SHOTS = arg( 'shots', '/tmp/copy-paste-shots' );
+// "2/4": the second quarter of the widgets (one page with all of them takes very long); the three the other parts need are on every page.
+const [ SLICE, SLICES ] = arg( 'slice', '1/1' ).split( '/' ).map( Number );
 const WPCLI = arg( 'wpcli', '/tmp/rsite-dl/wpcli.phar' );
 const BASE = `http://127.0.0.1:${ PORT }`;
 const WPDIR = join( SITE, 'wordpress' );
@@ -125,21 +127,22 @@ async function main() {
 
 		// ------------------------------------------------------------ every widget, each in its own container
 		await open( A );
-		const made = await e.evaluate( () => {
+		const made = await e.evaluate( ( [ slice, slices ] ) => {
 			const doc = refraction.documents.getCurrent().container;
 			const out = {};
-			Object.keys( refraction.widgetsCache ).filter( ( t ) => 'container' !== t && false !== refraction.widgetsCache[ t ].show_in_panel && ! refraction.widgetsCache[ t ].atomic_controls ).forEach( ( t ) => {
+			Object.keys( refraction.widgetsCache ).filter( ( t ) => 'container' !== t && false !== refraction.widgetsCache[ t ].show_in_panel && ! refraction.widgetsCache[ t ].atomic_controls )
+				.filter( ( t, i ) => [ 'heading', 'video', 'refraction-showcase-wheel' ].includes( t ) || i % slices === slice - 1 ).forEach( ( t ) => {
 				try {
 					const box = $e.run( 'document/elements/create', { container: doc, model: { elType: 'container' }, options: { edit: false } } );
 					out[ t ] = $e.run( 'document/elements/create', { container: box, model: { elType: 'widget', widgetType: t }, options: { edit: false } } ).id;
 				} catch ( x ) {}
 			} );
 			return out;
-		} );
+		}, [ SLICE, SLICES ] );
 		await save();
 		let frame = await open( A );
 		const types = Object.keys( made );
-		check( 'setup', `${ types.length } widgets on the page`, types.length > 60, types.length );
+		check( 'setup', `${ types.length } widgets on the page`, types.length > 60 / SLICES, types.length );
 
 		const sizes = {};
 		const samePage = [];

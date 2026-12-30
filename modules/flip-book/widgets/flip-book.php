@@ -457,7 +457,7 @@ class Flip_Book extends Widget_Nested_Base {
 			// The places of the grid .rf-bk: the arrows are cells of their own, so each screen size can move them.
 			'selectors_dictionary' => [
 				'under' => 'grid-template: "top top top top top" auto "book book book book book" auto ". prev bar next ." auto "tools tools tools tools tools" auto / minmax(0, 1fr) auto minmax(0, var(--rf-bk-bar, 620px)) auto minmax(0, 1fr)',
-				'beside' => 'grid-template: "top top top" auto "prev book next" auto "bar bar bar" auto "tools tools tools" auto / auto minmax(0, 1fr) auto',
+				'beside' => 'grid-template: "top top top" auto "prev book next" auto "bar bar bar" auto "tools tools tools" auto / auto minmax(0, 100vw) auto',
 			],
 			'selectors' => [ $root => '{{VALUE}};' ],
 			'condition' => [ 'arrows' => 'yes' ],

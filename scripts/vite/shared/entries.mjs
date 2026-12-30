@@ -104,6 +104,7 @@ export const BASE_ENTRIES = {
 	'interactions-frontend': 'modules/interactions/assets/js/interactions.js',
 	'vendors-anime': 'assets/dev/js/frontend/vendors-anime.js',
 	'hover-motion-frontend': 'modules/hover-motion/assets/js/hover-motion.js',
+	'design-copy-frontend': 'modules/design-copy/assets/js/frontend.js',
 	'floating-motion-frontend': 'modules/floating-motion/assets/js/floating-motion.js',
 	'skeleton-frontend': 'modules/skeleton/assets/js/skeleton.js',
 	'editor-refresh': 'modules/editor-refresh/assets/js/index.js',

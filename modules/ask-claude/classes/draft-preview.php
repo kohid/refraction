@@ -44,6 +44,13 @@ class Draft_Preview {
 		return add_query_arg( $address + [ 'rf_preview' => $key ], home_url( '/' ) );
 	}
 
+	/** Whether this key opens this draft (0.217.0: also asked by the Copy Button on a draft). */
+	public static function allows( int $post_id, string $key ): bool {
+		$saved = (string) get_post_meta( $post_id, self::KEY, true );
+
+		return '' !== $saved && 'draft' === get_post_status( $post_id ) && get_post_meta( $post_id, self::FLAG, true ) && hash_equals( $saved, $key );
+	}
+
 	/**
 	 * @param \WP_Post[] $posts
 	 * @param \WP_Query  $query
@@ -57,7 +64,7 @@ class Draft_Preview {
 
 		$id = (int) $posts[0]->ID;
 
-		if ( ! get_post_meta( $id, self::FLAG, true ) || ! hash_equals( (string) get_post_meta( $id, self::KEY, true ), $key ) ) {
+		if ( ! self::allows( $id, $key ) ) {
 			return $posts;
 		}
 

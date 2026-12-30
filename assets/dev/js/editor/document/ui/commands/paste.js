@@ -1,3 +1,5 @@
+import { isOutsideDesign, onlyKnownWidgets } from '../outside-design';
+
 export class Paste extends $e.modules.CommandBase {
 	getPasteData( { storageType = 'localstorage', data = '' } ) {
 		if ( 'localstorage' === storageType ) {
@@ -20,11 +22,29 @@ export class Paste extends $e.modules.CommandBase {
 			return false;
 		}
 
+		const outside = 'rawdata' === args.storageType && isOutsideDesign( args.data );
+
+		if ( outside ) {
+			this.storage = this.takeKnown( this.storage );
+
+			if ( ! this.storage.elements.length ) {
+				return false;
+			}
+
+			args = { ...args, data: JSON.stringify( this.storage ) };
+		}
+
 		this.storage.elements = this.storage.elements.map( ( model ) =>
 			new Backbone.Model( model ),
 		);
 
 		this.target = this.getTarget( containers );
+
+		if ( outside && ! this.accepted( this.target ) ) {
+			// Nothing selected, or it cannot go in or after what is: a design from elsewhere still lands on the page.
+			args = { ...args, options: { ...( args.options || {} ), ...this.placeOnPage( this.target?.[ 0 ] ) } };
+			this.target = [ refraction.getPreviewContainer() ];
+		}
 
 		if ( ! this.target || 0 === this.storage.elements.length ) {
 			return false;
@@ -74,6 +94,10 @@ export class Paste extends $e.modules.CommandBase {
 				result.push( $e.run( 'document/elements/paste', commandArgs ) );
 			}
 		} );
+
+		if ( outside && result.length ) {
+			return this.watchOutside( result );
+		}
 
 		if ( 0 === result.length ) {
 			return false;
@@ -134,6 +158,72 @@ export class Paste extends $e.modules.CommandBase {
 		} );
 
 		return created;
+	}
+
+	/**
+	 * Without the widgets this site does not have, naming them, so nothing goes missing in silence.
+	 *
+	 * @param {Object} storage
+	 */
+	takeKnown( storage ) {
+		const { elements, missing } = onlyKnownWidgets( storage );
+
+		if ( missing.length ) {
+			refraction.notifications.showToast( {
+				message: sprintf(
+					/* Translators: %s: Names of widgets. */
+					__( 'Not on this site, so left out: %s. Update Refraction, or turn the add-on on in Refraction > Add-ons.', 'refraction' ),
+					missing.join( ', ' ),
+				),
+			} );
+		}
+
+		return { ...storage, elements };
+	}
+
+	accepted( targets ) {
+		const { getPasteOptions } = $e.components.get( 'document/elements' ).utils;
+
+		return !! targets?.length && targets.every( ( target ) => target &&
+			Object.values( getPasteOptions( this.storage.elements[ 0 ], target ) ).some( ( option ) => !! option ) );
+	}
+
+	/**
+	 * After the section holding what is selected, or at the end of the page.
+	 *
+	 * @param {Container|undefined} selected
+	 */
+	placeOnPage( selected ) {
+		let top = selected;
+
+		while ( top?.parent && 'document' !== top.parent.type ) {
+			top = top.parent;
+		}
+
+		const at = top && 'document' !== top.type ? refraction.getPreviewContainer().children.indexOf( top ) : -1;
+
+		return at < 0 ? { rebuild: true } : { rebuild: true, at: at + 1 };
+	}
+
+	/**
+	 * The pictures come from the other site one by one, which takes a while: say so, and say when it did not work.
+	 *
+	 * @param {Promise[]} result
+	 */
+	async watchOutside( result ) {
+		refraction.notifications.showToast( { message: __( 'Adding the design. Its pictures go into your library.', 'refraction' ) } );
+
+		const added = await Promise.all( result );
+
+		if ( added.some( ( item ) => ! item ) ) {
+			refraction.notifications.showToast( {
+				message: __( 'The design could not be added. Make sure Refraction is up to date here, then copy and paste it again.', 'refraction' ),
+			} );
+
+			return false;
+		}
+
+		return 1 === added.length ? added[ 0 ] : added;
 	}
 
 	getTarget( containers ) {

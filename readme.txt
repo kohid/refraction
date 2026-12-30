@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.216.0
+Stable tag: 0.217.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,14 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.217.0 =
+* Copy Button: under Advanced on every widget and container. Visitors press it and paste the design, with its pictures, in the editor of any Refraction site. Only what you switch it on for can be copied; a form's addresses, webhooks and keys never go along.
+* Ctrl+V in the editor takes a design copied from another site or with a Copy Button, wherever you are on the page. Paste from other site still works.
+* A pasted design that needs a widget this site does not have says which one, instead of leaving it out in silence.
+* Fixed: on a page not made in the editor (by Claude, or imported) a widget could not be pasted next to another one.
+* Fixed: Before and After left an empty strip under the picture when its Shape or Height was taller than the picture.
+* Fixed: on a phone, a Flip Book with its arrows beside it ran over what comes after it.
 
 = 0.216.0 =
 * MCP server: speaks the current protocol (2026-07-28) and still answers older clients; tools have titles and say which only read.

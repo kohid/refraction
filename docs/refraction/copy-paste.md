@@ -28,8 +28,29 @@ from other site reads the system clipboard.
   (`.refraction-widget:not(.refraction-element-editable) iframe { pointer-events: none }`), so a right-click on a
   Video, Google Maps or Facebook widget opens the editor's menu.
 
+## Between sites, and the Copy Button (0.217.0)
+
+- **Copy Button** (`modules/design-copy`): Advanced > Copy Button on every widget and container (`rf_copy`, `_what`,
+  `_design`, `_label`, `_on`, `_place`, `_show`, `_background`, `_color`). The site's script puts the button on the element
+  or on the container around it, and asks `GET refraction/v1/design-copy/<post>/<element>` for the design when it is
+  pressed, so a page with hundreds of buttons carries none of it. The answer is what the editor's Copy puts on the clipboard,
+  plus `from: "page"` and the widgets' names.
+- **Who may read**: only an element that is switched on, on a published page (no password), for its editors, or on a draft
+  with its preview key. `Design_Source::PRIVATE_SETTING` takes out addresses, webhooks and keys; a new setting that holds
+  such a thing must match it.
+- **What It Copies: Another design** hands out a design pasted into the settings: for a picture of something that needs
+  data of its own (a calendar, an account).
+- **Ctrl+V** reads the browser's own paste (`Shortcuts.handlePaste()`), the only way to read the clipboard without asking.
+  A design from elsewhere (another site's address, or `from: "page"`) is taken from there; what was copied in this editor
+  still comes from its storage. With nothing selected, or where it cannot go, it lands after the section that holds the
+  selected element, or at the end of the page.
+- Widgets the site does not have are left out and named. Pictures are fetched into the library by `import_from_json`.
+
 ## Check
 
 `node scripts/check-copy-paste.mjs --site DIR --port N`: every widget copies (largest under 1M characters), pastes
 once on the same page and once on another page, and stays after saving; the keyboard in inline editing; the slide
 menu and Ctrl+C on a slide; the right-click on a Video.
+
+`node scripts/check-design-copy.mjs --site DIR --port N --to DIR --to-port N`: a design copied on one site and pasted in
+the editor of another (pictures, places, missing widgets, what is private), the button on the site, a phone and in Edit Mode.

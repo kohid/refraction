@@ -1,0 +1,116 @@
+// Copy Button (0.217.0). The button's box is reset by name: themes style every <button>.
+.rf-dcopy {
+	--rf-dcopy-bg: #0a0e2b;
+	--rf-dcopy-ink: #fff;
+
+	position: absolute;
+	z-index: 20;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	inline-size: auto;
+	min-block-size: 32px;
+	margin: 0;
+	padding: 6px 12px;
+	border: 0;
+	border-radius: 999px;
+	// Some themes color every button with a selector longer than anything written here.
+	background: var(--rf-dcopy-bg) !important;
+	color: var(--rf-dcopy-ink) !important;
+	box-shadow: 0 0 0 1px rgba(255, 255, 255, .35);
+	font: 500 13px/1.2 system-ui, sans-serif;
+	letter-spacing: 0;
+	text-transform: none;
+	text-decoration: none;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: opacity .16s ease, scale .16s ease;
+
+	&:hover,
+	&:focus {
+		scale: 1.04;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--rf-dcopy-bg);
+		outline-offset: 3px;
+	}
+
+	svg {
+		flex: none;
+		inline-size: 15px;
+		block-size: 15px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	&[data-place^="top"] {
+		inset-block-start: 10px;
+	}
+
+	&[data-place^="bottom"] {
+		inset-block-end: 10px;
+	}
+
+	&[data-place$="start"] {
+		inset-inline-start: 10px;
+	}
+
+	&[data-place$="end"] {
+		inset-inline-end: 10px;
+	}
+
+	&[aria-busy="true"] {
+		opacity: .7;
+		cursor: progress;
+	}
+}
+
+@media (hover: hover) {
+	.rf-dcopy[data-show="hover"]:not(:focus-visible):not(.is-done):not([aria-busy="true"]) {
+		opacity: 0;
+	}
+
+	.rf-dcopy-host:hover > .rf-dcopy[data-show="hover"]:not(.is-done) {
+		opacity: 1;
+	}
+}
+
+// A finger needs more room than a pointer.
+@media (pointer: coarse) {
+	.rf-dcopy {
+		min-block-size: 40px;
+		padding-inline: 14px;
+	}
+}
+
+.rf-dcopy-says {
+	position: fixed;
+	z-index: 100000;
+	inset-block-end: 24px;
+	inset-inline: 16px;
+	inline-size: fit-content;
+	max-inline-size: min(520px, calc(100vw - 32px));
+	margin-inline: auto;
+	padding: 14px 20px;
+	border-radius: 14px;
+	background: #0a0e2b;
+	color: #fff;
+	box-shadow: 0 0 0 1px rgba(255, 255, 255, .25), 0 12px 32px rgba(10, 14, 43, .3);
+	font: 500 15px/1.45 system-ui, sans-serif;
+	text-align: center;
+	pointer-events: none;
+
+	&:empty {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rf-dcopy {
+		transition: none;
+	}
+}

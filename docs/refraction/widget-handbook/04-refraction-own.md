@@ -608,6 +608,7 @@ Facts that apply to all widgets:
 - **Phone/tablet:** side by side on a computer and top and bottom on a phone from one widget (Direction is responsive). `--rf-ba-touch` leaves the scroll direction to the page on touch screens.
 - **Check:** `scripts/check-before-after.mjs` covers horizontal and vertical splits (red and blue pictures), dragging, keyboard, pointing, covered labels fading, the hint, per-size direction, the entrance and reduced motion, and Edit Mode previews of Starting position, Direction and handle shape.
 - **Pitfalls:** none written in the docs beyond the general rules (a Pro_Widget; no wrapper-class dependence).
+- **0.217.0:** the pictures fill the frame whatever its shape (`height: 100% !important`: the page's `img { height: auto }` and some themes' inline height won before, and a tall frame stayed empty below).
 
 ### 3D Product Viewer `product-viewer` — build-scene
 - **What it is:** one product in 3D that visitors turn, zoom and explore through points on it. Details: `docs/refraction/product-viewer.md`.
@@ -761,6 +762,7 @@ Facts that apply to all widgets:
 - Phone: one page, swipe with a finger, scrolling up and down stays the browser's.
 - Pitfall: put nothing of the book inside a page and never clone one. What must lie over a page is a twin in `.rf-bk__over`, moved the same way. A PDF's sheets are in `.rf-bk__sheets`; `collect()` decides which are the pages.
 - Checks: `check-flip-book.mjs`, `test-flip-book.mjs`, preset `books` of `check-edit-and-site.mjs`, `check-slide-order.mjs`.
+- **0.217.0:** with the arrows beside the book, its column is `minmax(0, 100vw)`, so the widget is as tall as the book it shows (it was shorter on a phone, and the book ran over what follows).
 
 ### User Profile widgets `refraction-profile-*` — user-profile
 
