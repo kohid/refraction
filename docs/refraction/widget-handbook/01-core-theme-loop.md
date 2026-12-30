@@ -222,6 +222,7 @@ All of this is read from the code and docs, not from a running editor.
 - Progress bar with title and percent.
 - Additions: Highlight Words (title and description lists). Handler `progress.js`. Style `widget-progress`. `content_template()` at line 508.
 - Wrapper prefix_class: none known.
+- 0.219.0: the words inside the bar turn dark or light by the bar's color (`--rf-progress-bar`, CSS relative color); a Text Color of your own wins.
 
 ### Rating `rating` — includes/widgets/rating.php
 - The newer rating widget with schema.org markup (`e-rating`, `e-icon-marked`).

@@ -311,7 +311,7 @@ class Reviews extends Pro_Widget {
 				<div <?php $this->print_render_attribute_string( 'carousel' ); ?>>
 					<div class="refraction-pc__track swiper-wrapper">
 						<?php foreach ( $reviews as $index => $review ) : ?>
-							<?php $this->render_review( $settings, $review, 'article', 'review_' . $index, $index, $total, true ); ?>
+							<?php $this->render_review( $settings, $review, 'div', 'review_' . $index, $index, $total, true ); ?>
 						<?php endforeach; ?>
 					</div>
 					<?php $this->render_carousel_nav( $settings, $total ); ?>

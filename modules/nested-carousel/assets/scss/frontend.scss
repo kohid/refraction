@@ -146,12 +146,20 @@
 
 	.swiper-pagination-bullet {
 		width: var(--refraction-nc-dot-size);
+		position: relative;
 		height: var(--refraction-nc-dot-size);
 		margin: 0;
 		border-radius: 50%;
 		background: var(--refraction-nc-dot);
 		opacity: 1;
 		cursor: pointer;
+
+		// Room for a finger around a small dot.
+		&::after {
+			content: "";
+			position: absolute;
+			inset: min(0px, (var(--refraction-nc-dot-size) - 24px) / 2) -4px;
+		}
 
 		&:focus-visible {
 			outline: 2px solid currentcolor;

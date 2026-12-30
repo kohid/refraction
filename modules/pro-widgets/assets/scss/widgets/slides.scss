@@ -131,13 +131,20 @@
 
 .refraction-slides-wrapper .swiper-pagination-bullet {
 	display: inline-block;
+	position: relative;
 	width: 10px;
 	height: 10px;
-	margin: 0 5px;
+	margin: 0 7px;
 	border-radius: 50%;
 	background: #fff;
 	opacity: 0.55;
 	cursor: pointer;
+
+	&::after {
+		content: "";
+		position: absolute;
+		inset: -7px;
+	}
 
 	&:focus-visible {
 		outline: 2px solid #fff;

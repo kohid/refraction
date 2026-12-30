@@ -47,6 +47,8 @@ widget's element).
 | Main containers: Texture; Keep Inside This Container (Edge, Limit On per screen size) | Style > Texture, Style > Floating | `texture.md`, `floating-motion.md` |
 | Every container and the whole page: Live Background (31 moving looks between the background and the content) | Style > Live Background; Page Settings > Style | `modules/live-background`, `live-background.md` |
 | Copy / paste of a nested item (Ctrl+C on an item) | editor | `copy-paste.md` |
+| Page templates Refraction Canvas and Full Width (0.219.0): the content is a `main` landmark, with a skip link when the theme has none | - | `modules/page-templates` |
+| Icon: Link Name for screen readers (0.219.0); left empty, the name comes from the phone number, address or site of the link | Content > Icon | `includes/widgets/icon.php` |
 | Copy Button for visitors (`rf_copy`: Advanced > Copy Button), and Ctrl+V of a design from another site | `design-copy`, editor | `copy-paste.md` |
 | Nested widgets start with empty containers | - | `nested.md` |
 

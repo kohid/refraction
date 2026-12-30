@@ -168,7 +168,8 @@
 			return;
 		}
 
-		const host = ( 'parent' === s.rf_copy_on && el.parentElement?.closest( '.e-con' ) ) || el;
+		const above = 'above' === s.rf_copy_on && el.previousElementSibling;
+		const host = ( 'parent' === s.rf_copy_on && el.parentElement?.closest( '.e-con' ) ) || ( above && above.matches( '.refraction-element' ) && above ) || el;
 
 		if ( ! button ) {
 			button = document.createElement( 'button' );

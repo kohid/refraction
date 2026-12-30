@@ -91,7 +91,15 @@
 				width: 100%;
 
 				.swiper-pagination-bullet {
+					position: relative;
 					margin: 0 var(--swiper-pagination-bullet-horizontal-gap, 4px);
+
+					// Room for a finger around a small dot.
+					&::after {
+						content: "";
+						position: absolute;
+						inset: -9px calc(-1 * var(--swiper-pagination-bullet-horizontal-gap, 4px));
+					}
 				}
 			}
 

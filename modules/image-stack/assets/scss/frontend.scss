@@ -136,6 +136,7 @@
 }
 
 .rf-is__dot {
+	position: relative;
 	width: var(--rf-is-dot, 8px);
 	height: var(--rf-is-dot, 8px);
 	min-height: 0;
@@ -146,6 +147,13 @@
 	background: var(--rf-is-dot-color, rgba(0, 0, 0, 0.22));
 	cursor: pointer;
 	transition: width 0.3s ease, background-color 0.3s ease;
+
+	// Room for a finger around a small dot.
+	&::before {
+		content: "";
+		position: absolute;
+		inset: min(0px, (var(--rf-is-dot, 8px) - 24px) / 2) -4px;
+	}
 
 	&.is-active {
 		width: calc(var(--rf-is-dot, 8px) * 3);

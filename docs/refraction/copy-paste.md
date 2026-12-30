@@ -32,7 +32,7 @@ from other site reads the system clipboard.
 
 - **Copy Button** (`modules/design-copy`): Advanced > Copy Button on every widget and container (`rf_copy`, `_what`,
   `_design`, `_label`, `_on`, `_place`, `_show`, `_background`, `_color`). The site's script puts the button on the element
-  or on the container around it, and asks `GET refraction/v1/design-copy/<post>/<element>` for the design when it is
+  on the container around it, or on the element above it (`rf_copy_on`: `above`, 0.219.0), and asks `GET refraction/v1/design-copy/<post>/<element>` for the design when it is
   pressed, so a page with hundreds of buttons carries none of it. The answer is what the editor's Copy puts on the clipboard,
   plus `from: "page"` and the widgets' names.
 - **Who may read**: only an element that is switched on, on a published page (no password), for its editors, or on a draft

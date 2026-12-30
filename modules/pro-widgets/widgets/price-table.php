@@ -506,7 +506,7 @@ class Price_Table extends Pro_Widget {
 						<?php $included = 'yes' === ( $item['item_included'] ?? '' ); ?>
 						<li class="refraction-price-table__feature refraction-repeater-item-<?php echo esc_attr( $item['_id'] ); ?><?php echo $included ? '' : ' refraction-price-table__feature--excluded'; ?>">
 							<span class="refraction-price-table__mark" aria-hidden="true"><?php echo $included ? '&#10003;' : '&#10005;'; ?></span>
-							<?php echo esc_html( $item['item_text'] ); ?>
+							<span class="refraction-price-table__words"><?php echo esc_html( $item['item_text'] ); ?></span>
 							<?php if ( ! $included ) : ?>
 								<span class="refraction-visually-hidden"><?php esc_html_e( '(not included)', 'refraction' ); ?></span>
 							<?php endif; ?>

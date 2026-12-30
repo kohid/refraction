@@ -25,6 +25,15 @@
 	transition: width 1s ease-in-out;
 }
 
+// The words in the bar are black or white, whichever can be read on the bar's color (0.219.0); Inner Text > Color wins.
+// `:where()`: no heavier than a class, so the setting always does.
+@supports (color: lch(from red l c h)) {
+
+	:where(.refraction-widget-progress) .refraction-progress-bar {
+		color: lch(from var(--rf-progress-bar, #{$gray}) calc((49.44 - l) * infinity) 0 0);
+	}
+}
+
 .refraction-progress-text {
 	flex-grow: 1;
 	@include ellipsis;

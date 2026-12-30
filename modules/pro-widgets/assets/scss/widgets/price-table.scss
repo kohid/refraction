@@ -35,7 +35,7 @@
 
 .refraction-price-table__subheading {
 	margin: 6px 0 0;
-	opacity: 0.8;
+	opacity: 0.88;
 }
 
 .refraction-price-table__price-wrap {
@@ -64,14 +64,14 @@
 .refraction-price-table__original {
 	width: auto;
 	font-size: 1.3rem;
-	opacity: 0.6;
+	opacity: 0.85;
 }
 
 .refraction-price-table__period {
 	flex: 1 0 100%;
 	margin-top: 6px;
 	font-size: 0.9rem;
-	opacity: 0.75;
+	opacity: 0.88;
 }
 
 .refraction-price-table--period-beside .refraction-price-table__period {
@@ -100,10 +100,16 @@
 
 .refraction-price-table__feature--excluded {
 	text-decoration: line-through;
-	opacity: 0.7;
+	opacity: 0.85;
+}
+
+// Beside its words, also when they wrap.
+.refraction-price-table__words {
+	text-align: start;
 }
 
 .refraction-price-table__mark {
+	flex: none;
 	font-weight: 700;
 }
 
@@ -114,7 +120,7 @@
 .refraction-price-table__additional {
 	margin: 12px 0 0;
 	font-size: 0.85rem;
-	opacity: 0.75;
+	opacity: 0.88;
 }
 
 // Ribbon: a corner band.

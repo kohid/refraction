@@ -256,7 +256,16 @@ export default class DynamicContainer extends Base {
 		const list = this.elements.$list[ 0 ];
 
 		if ( list ) {
-			list.classList.toggle( 'is-draggable', this.dragOn() && this.scrolls() );
+			const scrolls = this.scrolls();
+
+			list.classList.toggle( 'is-draggable', this.dragOn() && scrolls );
+
+			// A row without a link or button in it can only be scrolled with a keyboard when it takes the focus itself.
+			if ( scrolls && ! this.isEdit && ! list.querySelector( 'a[href], button, input, select, textarea' ) ) {
+				list.tabIndex = 0;
+			} else {
+				list.removeAttribute( 'tabindex' );
+			}
 		}
 	}
 

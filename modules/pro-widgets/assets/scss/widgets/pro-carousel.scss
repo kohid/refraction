@@ -52,10 +52,20 @@
 		box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.6);
 	}
 
+	// Every slide is in view: nothing to go to.
+	&.swiper-button-lock {
+		display: none;
+	}
+
 	&.swiper-button-disabled {
 		opacity: 0.4;
 		cursor: default;
 	}
+}
+
+// The core carousels' stylesheet moves every arrow by half its height too: on a page with both, these stood too high.
+.refraction-element .refraction-pc.swiper:not(.swiper-cube) .refraction-swiper-button {
+	translate: none;
 }
 
 .refraction-pc .refraction-swiper-button-prev {
@@ -71,6 +81,8 @@
 }
 
 .refraction-pc .swiper-pagination {
+	--swiper-pagination-bullet-horizontal-gap: 7px;
+
 	position: relative;
 	z-index: 2;
 	padding: 12px 0 2px;
@@ -79,13 +91,21 @@
 
 .refraction-pc .swiper-pagination-bullet {
 	display: inline-block;
+	position: relative;
 	width: 10px;
 	height: 10px;
-	margin: 0 5px;
+	margin: 0 var(--swiper-pagination-bullet-horizontal-gap);
 	border-radius: 50%;
 	background: currentColor;
 	opacity: 0.3;
 	cursor: pointer;
+
+	// Room for a finger around a small dot (24 px).
+	&::after {
+		content: "";
+		position: absolute;
+		inset: -7px;
+	}
 
 	&:focus-visible {
 		outline: 2px solid currentColor;
@@ -95,6 +115,51 @@
 
 .refraction-pc .swiper-pagination-bullet-active {
 	opacity: 1;
+}
+
+// Words in every slide: arrows at the sides of a narrow slide stand on them, so they stand under it (0.219.0), beside
+// the dots when there are any. Reviews have no room at their sides at any width.
+@mixin arrows-under {
+
+	&:has(> .refraction-swiper-button:not(.swiper-button-lock)) {
+		padding-bottom: 52px;
+	}
+
+	.refraction-swiper-button {
+		top: auto;
+		bottom: 2px;
+		margin: 0;
+	}
+
+	&:not(:has(> .swiper-pagination)) {
+
+		.refraction-swiper-button-prev {
+			inset-inline-start: calc(50% - 50px);
+		}
+
+		.refraction-swiper-button-next {
+			inset-inline-end: calc(50% - 50px);
+		}
+	}
+
+	&:has(> .refraction-swiper-button:not(.swiper-button-lock)) > .swiper-pagination {
+		position: absolute;
+		inset-inline: 60px;
+		bottom: 14px;
+		width: auto;
+		padding: 0;
+	}
+}
+
+.refraction-element .refraction-pc.refraction-reviews {
+	@include arrows-under;
+}
+
+@media (max-width: $screen-mobile-max) {
+
+	.refraction-element .refraction-pc.refraction-tc-carousel {
+		@include arrows-under;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

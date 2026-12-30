@@ -59,7 +59,8 @@ $own: ".rf-ab__btn.rf-ab__btn.rf-ab__btn";
 	max-width: 100%;
 	// Never wider than the screen, whatever the setting says.
 	min-width: min(var(--ab-min-w, 0px), 100vw - 3rem);
-	overflow-wrap: anywhere;
+	// Lines break between words. `anywhere` let the button get as narrow as one letter, so words were cut (0.219.0).
+	overflow-wrap: break-word;
 	margin: 0;
 	padding: var(--ab-pad, 0.8em 1.6em);
 	border: 0;
@@ -1975,7 +1976,7 @@ $ab-attention: pulse, wobble, bounce, shake;
 // ------------------------------------------------------------------ phones: nothing wider than the screen.
 @media (max-width: 767px) {
 	.rf-ab .rf-ab--outline-wipe#{$own} {
-		font-size: min(32px, 7.5vw);
+		font-size: min(32px, 6.6vw);
 	}
 
 	.rf-ab .rf-ab--underline-wipe#{$own} {

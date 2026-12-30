@@ -102,6 +102,7 @@ Do not read `modules/*` as proof for a rule that is only in lessons.md. Read bot
 - Shared parts: `btn` (Content and Style); the default text is "Choose Plan". Old styles migrated.
 - Drawn: server render, `render_button_part( $settings, 'btn', [ 'refraction-price-table__button' ] )`. No JS.
 - Pitfall: the `Highlight Words` module adds itself to widgets with title and description fields.
+- 0.219.0: a feature's words sit in `.refraction-price-table__words`, so a long line stays beside its mark.
 
 ### Flip Box `refraction-flip-box` — widgets/flip-box.php
 - What it is: two sides with flip, slide, push, zoom or fade effects in four directions.
@@ -163,11 +164,13 @@ Do not read `modules/*` as proof for a rule that is only in lessons.md. Read bot
 - Settings: Items (Quote, Photo, Name, Title or Company, Name Link); Layout (photo below, above or beside; a beside layout chosen for a larger screen still stacks on phones, 0.1xx); Quote Mark and its colour. Style: Slide, Text, Photo, Navigation.
 - Shared parts: none. Uses `Carousel_Kit`; handler `pro-carousel.js`.
 - Not a testimonial schema widget: it prints no structured data on purpose.
+- 0.219.0: on a phone the arrows stand under the quote, with the dots between them. Dots have a 24px press area.
 
 ### Reviews `refraction-reviews` — widgets/reviews.php
 - What it is: review cards with a star rating (0-5 in half steps; 3, 4, 5 or 10 stars), name, date, source label, avatar and optional rating number. Grid or carousel.
 - Settings: Reviews repeater (Name, Rating, Review, Date, Source Label, Avatar); Layout, Columns, Gap; Stars (Show Rating Number, colours, size); Carousel Options when Layout is carousel. Style: Card, Text, Stars, Navigation.
 - Each rating is `role="img"` with "Rated x out of y". All data is typed in; no review service is contacted. Same `Carousel_Kit` and handler as above. Logic in `classes/review-logic.php`.
+- 0.219.0: the carousel's arrows stand under the cards at every width (they lay over the words); arrows with nothing to slide hide. Guard: `check-readable-widgets.mjs`.
 
 ### Hotspot `refraction-hotspot` — widgets/hotspot.php (nested)
 - What it is: an image with markers at percentage positions. It is the one pro widget that is a **nested widget** (since 0.182.0, class extends `Widget_Nested_Base`, not `Pro_Widget`; the section helpers are private copies).

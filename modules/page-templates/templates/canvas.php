@@ -38,7 +38,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	$module = apply_filters( 'refraction/render_mode/module', 'page-templates' );
 
-	\Refraction\Plugin::$instance->modules_manager->get_modules( $module )->print_content();
+	$printer = \Refraction\Plugin::$instance->modules_manager->get_modules( $module );
+
+	if ( method_exists( $printer, 'print_main' ) ) {
+		$printer->print_main();
+	} else {
+		$printer->print_content();
+	}
 
 	/**
 	 * After canvas page template content.

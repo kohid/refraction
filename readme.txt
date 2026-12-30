@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.218.1
+Stable tag: 0.219.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,19 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.219.0 =
+* New: Copy Button can stand on the element above ("Put it on"), so it never covers a menu or a button in a section's corner.
+* New: Icon has a Link Name, read aloud for people who cannot see the icon. Without one the address is read.
+* New: pages with the Canvas or Full Width layout have one main area and a "Skip to content" link where the theme has none.
+* Fix: Animated Button never cuts a word in two on a narrow screen.
+* Fix: Testimonial Carousel and Reviews: the arrows no longer stand on the words (under the slide on phones, and always for Reviews).
+* Fix: the dots of every carousel and of Image Stack have room for a finger; they look the same.
+* Fix: Focus Stack: a waiting slide is a button for a keyboard and a screen reader, no longer hidden from one while the other could reach it.
+* Fix: Dynamic Container: a row without links in it can be scrolled with the keyboard.
+* Fix: Price Table: the mark stays beside its words when they take two lines.
+* Fix: Progress Bar: the words in the bar are black or white, whichever can be read on the bar's color. A chosen color stays.
+* Fix: small words in Price Table, Countdown, Testimonial Carousel, Reviews, Blockquote and Blog Posts are less faint.
 
 = 0.218.1 =
 * Fix: Floating Elements (floating buttons and bars) show on sites that have Refraction Pro too. Before, they disappeared as soon as Pro was active.

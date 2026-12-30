@@ -309,7 +309,7 @@ class Widget_Progress extends Widget_Base {
 					'default' => Global_Colors::COLOR_PRIMARY,
 				],
 				'selectors' => [
-					'{{WRAPPER}} .refraction-progress-wrapper .refraction-progress-bar' => 'background-color: {{VALUE}};',
+					'{{WRAPPER}} .refraction-progress-wrapper .refraction-progress-bar' => 'background-color: {{VALUE}}; --rf-progress-bar: {{VALUE}};',
 				],
 			]
 		);

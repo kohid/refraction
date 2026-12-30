@@ -163,6 +163,22 @@
 	writing-mode: vertical-rl;
 	align-items: center;
 	justify-content: center;
+
+	// A slim card has room for one line: longer words end in dots instead of a second line cut in half (0.219.0).
+	:is(h1, h2, h3, h4, h5, h6, p, .refraction-heading-title) {
+		max-height: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.e-con,
+	.e-con-inner,
+	.refraction-element,
+	.refraction-widget-container {
+		min-height: 0;
+		max-height: 100%;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

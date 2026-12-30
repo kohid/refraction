@@ -206,6 +206,85 @@ class Module extends BaseModule {
 	}
 
 	/**
+	 * Print the page's content as its main area, with a link that skips to it (0.219.0).
+	 *
+	 * A page has one main area. Nothing is added where the page or the theme has one already: a container with the HTML
+	 * Tag "main", or a theme that opens it in its header. The main area is a `div` with the role, so that a theme's
+	 * styles for `main` or `#content` never reach the page's own design.
+	 *
+	 * @param string $header What the theme prints above the content, printed here too (with the link when it has none).
+	 */
+	public function print_main( string $header = '' ) {
+		if ( Plugin::$instance->preview->is_preview_mode() ) {
+			echo $header; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The theme's own header.
+			$this->print_content();
+
+			return;
+		}
+
+		ob_start();
+		$this->print_content();
+		$content = ob_get_clean();
+
+		$target = $this->skip_target( $header );
+		$has_link = '' !== $target;
+		$target = $has_link ? $target : 'refraction-content';
+		$anchor = '';
+
+		if ( ! preg_match( '/\sid=(["\'])' . preg_quote( $target, '/' ) . '\1/', $header . $content ) ) {
+			$anchor = sprintf( '<span id="%s" tabindex="-1" style="position:absolute;width:0;height:0;margin:0;padding:0;overflow:hidden;outline:0"></span>', esc_attr( $target ) );
+		}
+
+		if ( ! $has_link ) {
+			$link = sprintf( '<a class="refraction-skip-link" href="#%s">%s</a>', esc_attr( $target ), esc_html__( 'Skip to content', 'refraction' ) );
+			$with = preg_replace_callback( '/<body\b[^>]*>/i', static fn( $body ) => $body[0] . $link, $header, 1, $found );
+			$header = $found ? $with : $link . $header;
+		}
+
+		$has_main = '/<main\b|\srole=(["\'])main\1/i';
+		$own_main = '/<main\b[^>]*>|<[a-z]+\b[^>]*\srole=(["\'])main\1[^>]*>/i';
+
+		if ( preg_match( $own_main, $content ) ) {
+			$content = preg_replace_callback( $own_main, static fn( $main ) => $main[0] . $anchor, $content, 1 );
+		} else {
+			$content = $this->after_first_header( $content, $anchor );
+
+			if ( ! preg_match( $has_main, $header ) ) {
+				$content = '<div class="refraction-main" role="main">' . $content . '</div>';
+			}
+		}
+
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The theme's header and the page's rendered content.
+		echo $header . $content;
+	}
+
+	/** The id a theme's own skip link points to, '' when it has no such link. */
+	private function skip_target( string $header ): string {
+		if ( ! preg_match_all( '/<a\b[^>]*>/i', $header, $links ) ) {
+			return '';
+		}
+
+		foreach ( $links[0] as $link ) {
+			if ( preg_match( '/\sclass=(["\'])[^"\']*skip[^"\']*\1/i', $link ) && preg_match( '/\shref=(["\'])#([^"\']+)\1/i', $link, $found ) ) {
+				return $found[2];
+			}
+		}
+
+		return '';
+	}
+
+	/** The place to skip to: after the page's header when the content starts with one (a container with the tag "header"). */
+	private function after_first_header( string $content, string $anchor ): string {
+		if ( '' === $anchor ) {
+			return $content;
+		}
+
+		$end = preg_match( '/^\s*(?:<div\b[^>]*>\s*)*<header\b/i', $content ) ? stripos( $content, '</header>' ) : false;
+
+		return false === $end ? $anchor . $content : substr_replace( $content, $anchor, $end + strlen( '</header>' ), 0 );
+	}
+
+	/**
 	 * Get page template path.
 	 *
 	 * Retrieve the path for any given page template.

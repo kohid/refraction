@@ -118,6 +118,7 @@ Facts that apply to all widgets:
   - Drag in Edit Mode: the editor's own HTML5 drag wins on a widget.
   - A tapped button keeps `:hover` on touch.
   - Pasting containers on an item must go through `document/repeater/insert`.
+- 0.219.0: a scrolling row without links or buttons takes keyboard focus, so arrow keys can scroll it.
 
 ### Dynamic Tabs `refraction-dynamic-tabs` — dynamic-tabs
 - **What it is:** tabs with hand-made container content, or content from the site (a tab per post, or a tab per category with its posts). It has many transitions, a moving indicator, autoplay, and a layout per screen size.
@@ -305,6 +306,7 @@ Facts that apply to all widgets:
   - Conic gradients turn via a registered `@property` angle.
   - Never write into shared control definitions. Call `refraction.forgetMergedControl` after changing a control definition.
   - A drawn-again widget loses classes another script gave it, so it announces itself with an event.
+- 0.219.0: words no longer break inside a word on a phone (`overflow-wrap: break-word`); the designs with a plane and with space keep their own minimum width.
 
 ### Arrow Link `refraction-connector` (the Connector module) — connector
 - **What it is:** draws an arrow from one element to another, as an SVG inside a zero-size widget.
@@ -586,6 +588,7 @@ Facts that apply to all widgets:
   - A handler's `onElementChange` hears only panel changes. Also listen to the settings model for scripts, undo and redo (lessons 182, 202). The old check had passed only because jQuery UI resize handles were triggering a rebuild by accident.
   - `activeItemIndex` and selection in a waiting card: `keepsItemInPlace( index )`.
   - Reveal in a waiting card is clipped (see above).
+- 0.219.0: waiting slides open with the keyboard (`role="button"`, unless the part shown has links). Turned words stay on one line and end in an ellipsis instead of being cut.
 
 ### Before and After `refraction-before-after` — before-after
 - **What it is:** the After picture underneath, the Before picture over it cut at the divider (`clip-path`), and a handle on the divider.

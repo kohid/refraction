@@ -170,6 +170,23 @@ class Widget_Icon extends Widget_Base {
 			]
 		);
 
+		$this->add_control(
+			'link_name',
+			[
+				'label' => esc_html__( 'Link Name', 'refraction' ),
+				'type' => Controls_Manager::TEXT,
+				'dynamic' => [
+					'active' => true,
+				],
+				'label_block' => true,
+				'placeholder' => esc_html__( 'For example: Our Instagram', 'refraction' ),
+				'description' => esc_html__( 'Read aloud to people who cannot see the icon. Empty: the address is read.', 'refraction' ),
+				'condition' => [
+					'link[url]!' => '',
+				],
+			]
+		);
+
 		$this->end_controls_section();
 
 		$this->start_controls_section(
@@ -461,6 +478,7 @@ class Widget_Icon extends Widget_Base {
 
 		if ( ! empty( $settings['link']['url'] ) ) {
 			$this->add_link_attributes( 'icon-wrapper', $settings['link'] );
+			$this->add_render_attribute( 'icon-wrapper', 'aria-label', $this->link_name( $settings ) );
 
 			$icon_tag = 'a';
 		}
@@ -492,6 +510,27 @@ class Widget_Icon extends Widget_Base {
 	}
 
 	/**
+	 * What a screen reader says for the link: its name, else its address without the technical part.
+	 */
+	private function link_name( array $settings ): string {
+		$name = trim( wp_strip_all_tags( (string) ( $settings['link_name'] ?? '' ) ) );
+
+		if ( '' !== $name ) {
+			return $name;
+		}
+
+		$url = trim( (string) $settings['link']['url'] );
+
+		if ( preg_match( '/^(?:tel|sms|mailto):([^?]+)/i', $url, $found ) ) {
+			return rawurldecode( $found[1] );
+		}
+
+		$host = (string) wp_parse_url( $url, PHP_URL_HOST );
+
+		return '' !== $host && 0 !== strcasecmp( $host, (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) ? preg_replace( '/^www\./i', '', $host ) : trim( $url, '#/' );
+	}
+
+	/**
 	 * Render icon widget output in the editor.
 	 *
 	 * Written as a Backbone JavaScript template and used to generate the live preview.
@@ -510,6 +549,7 @@ class Widget_Icon extends Widget_Base {
 
 		if ( settings.link?.url ) {
 			view.addRenderAttribute( 'link_url', 'href', refraction.helpers.sanitizeUrl( settings.link?.url ) );
+			view.addRenderAttribute( 'link_url', 'aria-label', settings.link_name || settings.link.url );
 			iconTag = 'a';
 		}
 

@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'JUST_REFRACTION_VERSION', '1.2.2' );
+define( 'JUST_REFRACTION_VERSION', '1.2.3' );
 
 /** Theme features. */
 function just_refraction_setup() {
@@ -73,6 +73,11 @@ function just_refraction_styles() {
 	wp_register_style( 'just-refraction-a11y', false, [], JUST_REFRACTION_VERSION );
 	wp_enqueue_style( 'just-refraction-a11y' );
 	wp_add_inline_style( 'just-refraction-a11y', '.screen-reader-text{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(1px,1px,1px,1px);clip-path:inset(50%);white-space:nowrap}.skip-link.screen-reader-text:focus{z-index:100000;top:8px;left:8px;width:auto;height:auto;padding:12px 16px;clip:auto!important;clip-path:none;background:#fff;color:#111;font-size:15px;text-decoration:none}' );
+
+	// A page built with Refraction that keeps the theme's own header and footer: only those two are laid out.
+	if ( just_refraction_option( 'basic_styles' ) && just_refraction_shows_header_footer() && just_refraction_is_refraction_page() ) {
+		wp_add_inline_style( 'just-refraction-a11y', '.jr-header,.jr-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 32px;max-width:1200px;margin:0 auto;padding:20px 24px;box-sizing:border-box}.jr-site-title{color:inherit;font-size:1.25rem;text-decoration:none}.jr-nav ul{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0;padding:0;list-style:none}.jr-nav a{color:inherit}.jr-copyright{margin:0;font-size:.9rem}' );
+	}
 
 	// Always: the site's global fonts (Refraction > Site Settings > Global Fonts), on every page.
 	wp_enqueue_style( 'just-refraction-fonts', get_template_directory_uri() . '/assets/fonts.css', [], JUST_REFRACTION_VERSION );

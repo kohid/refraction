@@ -170,9 +170,6 @@ export default class FocusStack extends Base {
 			// Visual place: what waits before the current slide comes first.
 			slide.style.order = null === d ? '' : String( 10 + ( waiting ? side * Math.abs( d ) : 0 ) );
 			slide.dataset.keep = waiting ? keep : '';
-			slide.setAttribute( 'aria-hidden', 0 === d ? 'false' : 'true' );
-			slide.tabIndex = waiting && o.click && ! this.isEdit ? 0 : -1;
-
 			const { parts } = this.parts( slide );
 			const shown = 'footer' === keep ? parts[ parts.length - 1 ] : parts[ 0 ];
 
@@ -188,6 +185,20 @@ export default class FocusStack extends Base {
 				// In focus: the parts left out (Focus shows).
 				part.classList.toggle( 'is-off', off.includes( role ) );
 			} );
+
+			// A waiting slide is a button that opens it, unless what it shows has links of its own (they stay reachable,
+			// and the arrow keys move the stack). Slides out of reach are display: none, which hides them from everyone.
+			const opens = waiting && o.click && ! this.isEdit && !! shown && ! shown.querySelector( 'a[href], button, input, select, textarea, [tabindex="0"]' );
+
+			slide.removeAttribute( 'aria-hidden' );
+			slide.tabIndex = opens ? 0 : -1;
+			slide.setAttribute( 'role', opens ? 'button' : 'group' );
+
+			if ( opens ) {
+				slide.removeAttribute( 'aria-roledescription' );
+			} else {
+				slide.setAttribute( 'aria-roledescription', 'slide' );
+			}
 		} );
 	}
 

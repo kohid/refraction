@@ -11,6 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 // header or footer takes their place (as on the theme's own pages).
 $refraction_block_theme = function_exists( 'wp_is_block_theme' ) && wp_is_block_theme();
 
+// Held back until the content is known: whether the theme has a main area and a skip link of its own.
+ob_start();
+
 if ( $refraction_block_theme ) {
 	$refraction_header = do_blocks( '<!-- wp:template-part {"slug":"header","tagName":"header","area":"header"} /-->' );
 	$refraction_footer = do_blocks( '<!-- wp:template-part {"slug":"footer","tagName":"footer","area":"footer"} /-->' );
@@ -29,6 +32,7 @@ if ( $refraction_block_theme ) {
 } else {
 	get_header();
 }
+
 /**
  * Before Header-Footer page template content.
  *
@@ -38,7 +42,9 @@ if ( $refraction_block_theme ) {
  */
 do_action( 'refraction/page_templates/header-footer/before_content' );
 
-\Refraction\Plugin::$instance->modules_manager->get_modules( 'page-templates' )->print_content();
+$refraction_top = ob_get_clean();
+
+\Refraction\Plugin::$instance->modules_manager->get_modules( 'page-templates' )->print_main( (string) $refraction_top );
 
 /**
  * After Header-Footer page template content.

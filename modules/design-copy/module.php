@@ -93,8 +93,9 @@ class Module extends BaseModule {
 			'options' => [
 				'self' => esc_html__( 'This element', 'refraction' ),
 				'parent' => esc_html__( 'The container around it', 'refraction' ),
+				'above' => esc_html__( 'The element above it', 'refraction' ),
 			],
-			'description' => esc_html__( 'For something small, like a button: the container around it has room.', 'refraction' ),
+			'description' => esc_html__( 'For something small, like a button: the container around it has room. For a section with a menu or a button in its corner: the element above it, like its name.', 'refraction' ),
 			'condition' => $on,
 		] );
 		$element->add_control( 'rf_copy_place', $js + [
