@@ -2,6 +2,7 @@
 namespace Refraction\Modules\AskClaude\Classes;
 
 use Refraction\Modules\FormBuilder\Documents\Form_Document;
+use Refraction\Modules\ThemeBuilder\Widgets\Theme_Widget_Base;
 use Refraction\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -21,12 +22,34 @@ class Widget_Specs {
 	/** Responsive copies of a control (padding_tablet...) are not listed for Claude; it is told they exist. */
 	const DEVICES = [ '_widescreen', '_laptop', '_tablet_extra', '_tablet', '_mobile_extra', '_mobile', '_phone_lg', '_phone_md', '_phone_sm', '_phone_xs' ];
 
+	/** For a widget's settings to be read without saying where it will be used. */
+	const ANYWHERE = '*';
+
 	private $post_id;
+
+	private $type;
 
 	private $widgets = null;
 
-	public function __construct( int $post_id ) {
+	/** @param string $type The document type of a draft that is not saved yet (no post id), or ANYWHERE. */
+	public function __construct( int $post_id, string $type = '' ) {
 		$this->post_id = $post_id;
+		$this->type = $type;
+	}
+
+	/**
+	 * Whether a widget of the theme group belongs where these specs are for. It cannot be asked with show_in_panel():
+	 * that looks at the post open in the editor, and here there is none (0.218.0).
+	 */
+	private function fits( Theme_Widget_Base $widget ): bool {
+		if ( self::ANYWHERE === $this->type ) {
+			return true;
+		}
+
+		$documents = Plugin::$instance->documents;
+		$document = $this->post_id > 0 ? $documents->get( $this->post_id ) : null;
+
+		return $widget->fits_document( $document ? get_class( $document ) : ( '' !== $this->type ? (string) $documents->get_document_type( $this->type ) : '' ) );
 	}
 
 	/** @return \Refraction\Widget_Base[] by name */
@@ -57,7 +80,9 @@ class Widget_Specs {
 				$form_field = false;
 			}
 
-			if ( ( $form_field && ! $is_form ) || ( ! $form_field && ! $widget->show_in_panel() ) ) {
+			$fits = $widget instanceof Theme_Widget_Base ? $this->fits( $widget ) : $widget->show_in_panel();
+
+			if ( $form_field ? ! $is_form : ! $fits ) {
 				continue;
 			}
 

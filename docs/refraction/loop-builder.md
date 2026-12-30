@@ -54,7 +54,7 @@ New widgets beside Posts and Archive Posts, which stay as they are: pages that u
 ## Loop Item template
 
 Refraction > Theme Builder > **Loop Items** (or Saved Templates > Add New > Loop Item). Build one card with any widgets and
-dynamic tags. In the document settings, **Preview > Preview with this post** chooses the post the tags describe while you
+dynamic tags; Post Title, Post Excerpt, Post Info, Post Featured Image and Author Box are in the panel (0.218.0). In the document settings, **Preview > Preview with this post** chooses the post the tags describe while you
 design (default: the latest post). The Loop Grid and Loop Carousel have **Edit the template** and **Create a template**
 buttons; Create makes an empty published Loop Item, opens it in a new tab and selects it.
 

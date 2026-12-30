@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.217.2
+Stable tag: 0.218.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,15 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.218.0 =
+* Fix: Portfolio, Masonry layout: the tiles stand one gap under each other. Before, every row of tiles was followed by a very large empty space.
+* Fix: Loop Carousel: Arrow color and its Hover color reach the arrow itself.
+* Loop Item templates: Post Excerpt, Post Info and Author Box are now in the widget panel, so a card can be made with them.
+* Posts and Archive Posts: "Categories From" chooses which taxonomy the Categories in the line under the title come from, for example tags.
+* Post Featured Image: no thin strip under the picture.
+* Refraction MCP and Ask Claude know a widget's own "Hide ..." settings (hide the prefix, hide the label, hide when empty).
+* Refraction MCP: templates keep the widgets that only templates have (Post Content, Post Excerpt, Post Info, Post Navigation, Post Comments, Author Box, Archive Title). They were left out before.
 
 = 0.217.2 =
 * Fix: Dynamic Tabs open the tab that holds what the page's address names. After sending a form inside a tab, the visitor came back to the first tab and did not see that it worked.

@@ -128,6 +128,26 @@ try {
 	const popupRead = ( await call( 'get_page', { id: popup.id } ) ).data;
 	const loop = ( await call( 'save_draft', { type: 'loop-item', title: 'MCP loop item', elements: [ { elType: 'container', elements: [ { elType: 'widget', widgetType: 'theme-post-title', settings: {} } ] } ] } ) ).data;
 	check( 'templates', 'popups (with their own settings) and loop items too', 'popup' === popupRead.type && 420 === Number( popupRead.page_settings?.rp_width?.size ) && /Hello from a popup/.test( await html( popup.preview ) ) && loop.id && /theme-post-title/.test( await html( loop.preview ) ), [ popup, popupRead.page_settings, loop ] );
+	// The widgets that only templates have (Post Content, Post Excerpt, Archive Title...) stay in the template they are for.
+	const w = ( widgetType, settings = {} ) => ( { elType: 'widget', widgetType, settings } );
+	const own = {
+		'loop-item': [ 'theme-post-title', 'theme-post-excerpt', 'theme-post-info' ],
+		single: [ 'theme-post-content', 'theme-post-navigation', 'theme-author-box', 'theme-post-comments' ],
+		archive: [ 'theme-archive-title', 'blog-archive' ],
+	};
+	for ( const [ type, names ] of Object.entries( own ) ) {
+		const saved = ( await call( 'save_draft', { type, title: `MCP ${ type } widgets`, elements: [ { elType: 'container', elements: names.map( ( name ) => w( name ) ) } ] } ) ).data;
+		const kept = JSON.stringify( ( await call( 'get_page', { id: saved.id } ) ).data?.elements || '' );
+		check( 'templates', `a ${ type } template keeps the widgets made for it`, saved.id && 0 === saved.dropped.length && names.every( ( name ) => kept.includes( name ) ), JSON.stringify( saved ) );
+		const added = await call( 'edit_draft', { id: saved.id, changes: [ { op: 'insert', elements: [ { elType: 'container', elements: [ w( names[ 1 ] ) ] } ] } ] } );
+		check( 'templates', `and takes one more in edit_draft (${ type })`, ! added.error && ! added.data?.dropped?.length, added.text );
+	}
+	const loopWidgets = ( await call( 'list_widgets', { id: loop.id } ) ).text;
+	check( 'templates', 'a Loop Item is offered Post Excerpt, Post Info and Author Box, not Post Comments', [ 'excerpt', 'info' ].every( ( name ) => loopWidgets.includes( `theme-post-${ name } ` ) ) && loopWidgets.includes( 'theme-author-box ' ) && ! loopWidgets.includes( 'theme-post-comments ' ), loopWidgets.slice( -300 ) );
+	const described = await call( 'get_widget_controls', { widgets: [ 'theme-post-excerpt', 'theme-archive-title' ] } );
+	check( 'templates', 'their settings can be read', /\blength\b/.test( described.text ) && /\bhide_prefix\b/.test( described.text ), described.text );
+	const onPage = ( await call( 'save_draft', { title: 'MCP page without post widgets', elements: [ { elType: 'container', elements: [ w( 'theme-post-content' ), heading( 'Stays' ) ] } ] } ) ).data;
+	check( 'templates', 'an ordinary page still refuses them', /theme-post-content/.test( JSON.stringify( onPage.dropped ) ), JSON.stringify( onPage ) );
 	const noOffer = await call( 'propose_to_page', { page_id: header.id, elements: [ heading( 'x' ) ], summary: 'x' } );
 	check( 'templates', 'proposing to a template is refused with what to do instead', noOffer.error && /template/i.test( noOffer.text ), noOffer.text );
 

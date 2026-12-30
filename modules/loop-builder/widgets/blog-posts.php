@@ -390,16 +390,6 @@ class Blog_Posts extends Base_Loop_Widget {
 		return [ 'show_read_more' => 'yes', 'layout!' => [ 'index', 'mosaic', 'timeline' ] ];
 	}
 
-	protected function taxonomy_options(): array {
-		$options = [];
-
-		foreach ( get_taxonomies( [ 'public' => true ], 'objects' ) as $taxonomy ) {
-			$options[ $taxonomy->name ] = $taxonomy->label;
-		}
-
-		return $options;
-	}
-
 	protected function register_pagination_controls( string $default = 'none', array $types = [] ): void {
 		parent::register_pagination_controls( $default, $types );
 		// Load more is the Button widget here, with its own words.

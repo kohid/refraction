@@ -59,9 +59,14 @@
 			return;
 		}
 
+		items.style.rowGap = '';
+
 		const rowGap = parseFloat( getComputedStyle( items ).rowGap ) || 0;
 
+		// Rows of one pixel: the space between two tiles is part of a tile's span. A gap left on the grid as well would
+		// come back between every one of those rows and pull the tiles apart (0.218.0).
 		items.style.gridAutoRows = '1px';
+		items.style.rowGap = '0px';
 
 		items.querySelectorAll( '.refraction-portfolio-item' ).forEach( ( item ) => {
 			item.style.gridRowEnd = '';

@@ -35,6 +35,10 @@ class Post_Info extends Theme_Widget_Base {
 		return true;
 	}
 
+	protected function fits_loop_item(): bool {
+		return true;
+	}
+
 	private function get_taxonomy_options(): array {
 		$options = [];
 

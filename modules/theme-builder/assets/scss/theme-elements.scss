@@ -14,6 +14,7 @@
 		display: inline-block;
 		max-width: 100%;
 		height: auto;
+		vertical-align: middle; // no strip of the line under the picture
 		// `When Scrolled`: also from a size that was not set, in browsers that can.
 		interpolate-size: allow-keywords;
 		transition: opacity 0.2s, width var(--rf-logo-speed, 0.3s) ease, height var(--rf-logo-speed, 0.3s) ease;

@@ -35,6 +35,10 @@ class Author_Box extends Theme_Widget_Base {
 		return true;
 	}
 
+	protected function fits_loop_item(): bool {
+		return true;
+	}
+
 	private function get_user_options(): array {
 		$options = [];
 

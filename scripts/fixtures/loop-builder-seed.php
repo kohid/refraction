@@ -178,8 +178,13 @@ if ( 'cleanup' === $action ) {
 	$out['grid_excl'] = lb_page( $docs, 'lb-grid-query', 'LB Grid Query', [ lb_container( [
 		$grid( [ 'query_include_term_ids' => [ $content['news'] ], 'query_exclude_ids' => [ $content['posts'][0] ], 'query_orderby' => 'title', 'query_order' => 'ASC', 'query_posts_per_page' => 20, 'pagination_type' => 'none', 'query_offset' => 1 ] ),
 	] ) ] );
+	// A tag on every post: Posts can name another taxonomy than categories in its meta line (0.218.0).
+	foreach ( get_posts( [ 'post_type' => 'post', 'posts_per_page' => -1, 'fields' => 'ids' ] ) as $tagged ) {
+		wp_set_post_tags( $tagged, 'LB Topic', true );
+	}
+
 	$out['posts_cards'] = lb_page( $docs, 'lb-posts', 'LB Posts', [ lb_container( [
-		lb_widget( 'posts', [ 'skin' => 'cards', 'query_posts_per_page' => 4, 'query_ignore_sticky_posts' => 'yes', 'query_exclude_current' => '', 'pagination_type' => 'numbers_prev_next', 'meta_items' => [ 'author', 'date', 'comments', 'terms' ] ] ),
+		lb_widget( 'posts', [ 'skin' => 'cards', 'query_posts_per_page' => 4, 'query_ignore_sticky_posts' => 'yes', 'query_exclude_current' => '', 'pagination_type' => 'numbers_prev_next', 'meta_items' => [ 'author', 'date', 'comments', 'terms' ], 'meta_taxonomy' => 'post_tag' ] ),
 	] ) ] );
 	$out['posts_full'] = lb_page( $docs, 'lb-posts-full', 'LB Posts Full', [ lb_container( [
 		lb_widget( 'posts', [ 'skin' => 'full_content', 'query_posts_per_page' => 2, 'query_exclude_current' => '', 'pagination_type' => 'prev_next' ] ),
@@ -194,7 +199,7 @@ if ( 'cleanup' === $action ) {
 		lb_widget( 'portfolio', [ 'layout' => 'grid', 'query_posts_per_page' => 6, 'query_exclude_current' => '', 'pagination_type' => 'load_more' ] ),
 	] ) ] );
 	$out['carousel'] = lb_page( $docs, 'lb-carousel', 'LB Carousel', [ lb_container( [
-		lb_widget( 'loop-carousel', [ 'template_id' => $tpl, 'query_posts_per_page' => 6, 'query_exclude_current' => '', 'slides_to_show' => '3', 'slides_to_show_tablet' => '2', 'slides_to_show_mobile' => '1', 'navigation' => 'both', 'autoplay' => '' ] ),
+		lb_widget( 'loop-carousel', [ 'template_id' => $tpl, 'query_posts_per_page' => 6, 'query_exclude_current' => '', 'slides_to_show' => '3', 'slides_to_show_tablet' => '2', 'slides_to_show_mobile' => '1', 'navigation' => 'both', 'autoplay' => '', 'arrows_color' => '#0A141E' ] ),
 	] ) ] );
 	$out['archive'] = lb_page( $docs, 'lb-archive-block', 'LB Archive Block', [ lb_container( [
 		lb_widget( 'archive-posts', [ 'skin' => 'classic', 'archive_posts_per_page' => 4, 'pagination_type' => 'numbers' ] ),

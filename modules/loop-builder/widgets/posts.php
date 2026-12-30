@@ -148,6 +148,17 @@ class Posts extends Base_Loop_Widget {
 		);
 
 		$this->add_control(
+			'meta_taxonomy',
+			[
+				'label' => esc_html__( 'Categories From', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => 'category',
+				'options' => $this->taxonomy_options(),
+				'condition' => [ 'meta_items' => 'terms' ],
+			]
+		);
+
+		$this->add_control(
 			'meta_separator',
 			[
 				'label' => esc_html__( 'Meta separator', 'refraction' ),
@@ -398,7 +409,7 @@ class Posts extends Base_Loop_Widget {
 					$parts[] = '<span class="refraction-post__meta-comments">' . esc_html( sprintf( _n( '%s comment', '%s comments', (int) get_comments_number( $post ), 'refraction' ), number_format_i18n( (int) get_comments_number( $post ) ) ) ) . '</span>';
 					break;
 				case 'terms':
-					$terms = get_the_terms( $post, 'category' );
+					$terms = get_the_terms( $post, sanitize_key( (string) ( $settings['meta_taxonomy'] ?? '' ) ) ?: 'category' );
 
 					if ( is_array( $terms ) && $terms ) {
 						$parts[] = '<span class="refraction-post__meta-terms">' . esc_html( implode( ', ', wp_list_pluck( $terms, 'name' ) ) ) . '</span>';

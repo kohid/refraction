@@ -32,6 +32,10 @@ class Post_Excerpt extends Theme_Widget_Base {
 		return true;
 	}
 
+	protected function fits_loop_item(): bool {
+		return true;
+	}
+
 	protected function register_controls() {
 		$this->start_controls_section(
 			'section_content',

@@ -214,6 +214,7 @@ async function main() {
 			page = await html( url( 'posts_cards' ) );
 			check( A, 'Posts cards skin: 4 articles', count( page, /<article class="[^"]*refraction-post--cards/g ) === 4 && same( postTitles( page ), nums( 1, 4 ) ), postTitles( page ).join( ',' ) );
 			check( A, 'Posts shows image, meta, excerpt and read more', count( page, /refraction-post__image/g ) === 4 && page.includes( 'refraction-post__meta' ) && page.includes( 'Ada Author' ) && page.includes( '0 comments' ) && page.includes( 'refraction-post__excerpt' ) && page.includes( 'refraction-post__read-more' ), '' );
+			check( A, 'Posts names the terms of the chosen taxonomy, not only categories', 4 === count( page, /refraction-post__meta-terms">LB Topic</g ), ( page.match( /refraction-post__meta-terms[^<]*<?/g ) || [] ).join( ',' ) );
 			check( A, 'Previous / Next + numbers pagination (previous disabled on page 1)', /page-numbers prev disabled/.test( page ) && /rel="next"/.test( page ), '' );
 			page = await html( url( 'posts_full' ) );
 			check( A, 'Posts full content skin prints the post body', page.includes( 'Body of loop post 01.' ) && count( page, /refraction-post--full_content/g ) >= 2, '' );
@@ -399,6 +400,12 @@ async function main() {
 			await vp.waitForTimeout( 600 );
 			const spans = await vp.$$eval( '.refraction-portfolio-item', ( e ) => e.map( ( x ) => x.style.gridRowEnd ) );
 			check( A, 'browser: masonry gives every tile a row span', spans.length === 8 && spans.every( ( s ) => /^span \d+$/.test( s ) ), spans.join( ',' ) );
+			const gaps = await vp.$$eval( '.refraction-portfolio-item', ( e ) => {
+				const columns = {};
+				e.forEach( ( x ) => { const r = x.getBoundingClientRect(); ( columns[ Math.round( r.left ) ] = columns[ Math.round( r.left ) ] || [] ).push( r ); } );
+				return Object.values( columns ).flatMap( ( list ) => list.sort( ( m, n ) => m.top - n.top ).slice( 1 ).map( ( r, i ) => Math.round( r.top - list[ i ].bottom ) ) );
+			} );
+			check( A, 'browser: masonry tiles stand one gap under each other', gaps.length > 0 && gaps.every( ( g ) => g >= 0 && g <= 32 ), gaps.join( ',' ) );
 			await vp.click( '.refraction-portfolio-filter__item:has-text("Other")' );
 			const visibleTiles = await vp.$$eval( '.refraction-portfolio-item:not([hidden])', ( e ) => e.length );
 			check( A, 'browser: portfolio filter hides the tiles of other terms', visibleTiles === 1, String( visibleTiles ) );
@@ -413,6 +420,8 @@ async function main() {
 
 			await vp.goto( BASE + url( 'carousel' ) );
 			await vp.waitForSelector( '.refraction-loop-carousel-wrapper.swiper-initialized', { timeout: 15000 } );
+			const arrow = await vp.$eval( '.refraction-swiper-button-next svg', ( e ) => getComputedStyle( e ).fill );
+			check( A, 'browser: the carousel arrow is drawn in the chosen Arrow color', 'rgb(10, 20, 30)' === arrow, arrow );
 			const before = await vp.$eval( '.refraction-loop-carousel-wrapper .swiper-wrapper', ( e ) => e.style.transform );
 			await vp.click( '.refraction-swiper-button-next' );
 			await vp.waitForTimeout( 900 );

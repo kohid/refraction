@@ -914,3 +914,12 @@ Things that went wrong once and how to get them right the first time. Read this 
 - All forms are one option: two checks that make forms on the same site at the same time lose one of them. Give each its own site.
 - A limit for each visitor needs the form in its key, or ten answers to one form close all others.
 - A public example of something private is another list (marked entries only), never a wider setting on the real one.
+
+## 26 real posts through every post widget (0.218.0)
+
+- **A check that counts spans does not see a gap.** The Portfolio masonry check only asked that every tile had a `grid-row-end`; the tiles stood 3,500 px apart from the first version on. With one-pixel rows the grid's `row-gap` comes back between every row: put the gap in the span and set `row-gap: 0`. Measure the distance between two elements, not the style that should make it.
+- A color for an icon goes on its `svg` (`fill`), not only on the button around it: the shared swiper styles color the `svg` themselves.
+- `show_in_panel()` looks at the post open in the editor. Outside the editor (MCP, Ask Claude, a queue) it says no for every template-only widget. Ask `Theme_Widget_Base::fits_document( $class )`, as `Widget_Specs::fits()` does. A Loop Item is a Library_Document, not a Theme_Document: a widget that belongs on a card says so with `fits_loop_item()`.
+- WordPress gives a **draft** today's date when it is published with Bulk edit. A post that is **pending** keeps the date it was given. Save sample posts that need their own dates as pending.
+- A background picture from a dynamic tag inside a Loop Item is the same for every card (the CSS is made once for the template). Use the Post Featured Image widget with a height and Object Fit, and lay the words over it.
+- The Loop Builder check needs a site without posts of other checks: its counts are exact.

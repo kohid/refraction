@@ -135,8 +135,8 @@ class Mcp_Tools {
 		return new \WP_Error( 'refraction_mcp', $message, $data );
 	}
 
-	private static function specs( int $post_id = 0 ): Widget_Specs {
-		return new Widget_Specs( $post_id );
+	private static function specs( int $post_id = 0, string $type = '' ): Widget_Specs {
+		return new Widget_Specs( $post_id, $type );
 	}
 
 	/** @return string|\WP_Error */
@@ -205,7 +205,7 @@ class Mcp_Tools {
 	private static function controls( array $args ): string {
 		$names = array_values( array_filter( array_map( 'strval', (array) $args['widgets'] ) ) );
 
-		return Prompt_Builder::controls( self::specs(), $names ?: [ 'container' ] );
+		return Prompt_Builder::controls( self::specs( 0, Widget_Specs::ANYWHERE ), $names ?: [ 'container' ] );
 	}
 
 	private static function icons( array $args ): array {
@@ -525,7 +525,7 @@ class Mcp_Tools {
 			return self::error( 'This account may not create ' . ( 'page' === $type ? 'pages.' : 'templates.' ) );
 		}
 
-		[ $elements, $dropped, $ok, $ignored ] = Prompt_Builder::clean( self::specs( $id ), $args['elements'], 'page' );
+		[ $elements, $dropped, $ok, $ignored ] = Prompt_Builder::clean( self::specs( $id, $type ), $args['elements'], 'page' );
 
 		if ( ! $ok ) {
 			return self::error( 'No valid element was left after checking. Use only listed widgets and settings.', [ 'dropped' => $dropped ] );

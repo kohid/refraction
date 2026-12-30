@@ -4,6 +4,7 @@ namespace Refraction\Modules\ThemeBuilder\Widgets;
 use Refraction\Controls_Manager;
 use Refraction\Group_Control_Text_Shadow;
 use Refraction\Group_Control_Typography;
+use Refraction\Modules\LoopBuilder\Documents\Loop_Item;
 use Refraction\Modules\ThemeBuilder\Documents\Theme_Document;
 use Refraction\Plugin;
 use Refraction\Utils;
@@ -29,6 +30,18 @@ abstract class Theme_Widget_Base extends Widget_Base {
 		return false;
 	}
 
+	/** Whether a template-only widget also belongs on a post card, the Loop Item template (0.218.0). */
+	protected function fits_loop_item(): bool {
+		return false;
+	}
+
+	/** Whether the widget can be used in documents of this class. */
+	public function fits_document( string $class ): bool {
+		return ! $this->is_template_only()
+			|| is_a( $class, Theme_Document::class, true )
+			|| ( $this->fits_loop_item() && is_a( $class, Loop_Item::class, true ) );
+	}
+
 	public function get_categories() {
 		return [ self::CATEGORY ];
 	}
@@ -46,13 +59,9 @@ abstract class Theme_Widget_Base extends Widget_Base {
 	}
 
 	public function show_in_panel() {
-		if ( ! $this->is_template_only() ) {
-			return true;
-		}
+		$document = Plugin::$instance->documents->get( (int) Plugin::$instance->editor->get_post_id() );
 
-		$post_id = (int) Plugin::$instance->editor->get_post_id();
-
-		return $post_id && Plugin::$instance->documents->get( $post_id ) instanceof Theme_Document;
+		return $this->fits_document( $document ? get_class( $document ) : '' );
 	}
 
 	/** The HTML tag control. Values are validated again in tag(). */

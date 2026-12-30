@@ -587,4 +587,14 @@ abstract class Base_Loop_Widget extends Widget_Base {
 
 	/** Makes Widget_Base print a placeholder JS template: the editor renders these widgets on the server. */
 	protected function content_template() {}
+
+	protected function taxonomy_options(): array {
+		$options = [];
+
+		foreach ( get_taxonomies( [ 'public' => true ], 'objects' ) as $taxonomy ) {
+			$options[ $taxonomy->name ] = $taxonomy->label;
+		}
+
+		return $options;
+	}
 }

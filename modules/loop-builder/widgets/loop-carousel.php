@@ -194,14 +194,15 @@ class Loop_Carousel extends Template_Loop_Widget {
 				'label' => esc_html__( 'Arrow color', 'refraction' ),
 				'type' => Controls_Manager::COLOR,
 				'selectors' => [
-					$arrow => 'color: {{VALUE}}; fill: {{VALUE}};',
+					$arrow => 'color: {{VALUE}};',
+					$arrow . ' svg' => 'fill: {{VALUE}};',
 				],
 				'condition' => $arrows_on,
 			]
 		);
 
 		$this->add_control( 'arrows_bg', [ 'label' => esc_html__( 'Arrow background', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $arrow => 'background-color: {{VALUE}};' ], 'condition' => $arrows_on ] );
-		$this->add_control( 'arrows_color_hover', [ 'label' => esc_html__( 'Hover color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $arrow . ':hover, ' . $arrow . ':focus-visible' => 'color: {{VALUE}}; fill: {{VALUE}};' ], 'condition' => $arrows_on ] );
+		$this->add_control( 'arrows_color_hover', [ 'label' => esc_html__( 'Hover color', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $arrow . ':hover, ' . $arrow . ':focus-visible' => 'color: {{VALUE}};', $arrow . ':hover svg, ' . $arrow . ':focus-visible svg' => 'fill: {{VALUE}};' ], 'condition' => $arrows_on ] );
 		$this->add_control( 'arrows_bg_hover', [ 'label' => esc_html__( 'Hover background', 'refraction' ), 'type' => Controls_Manager::COLOR, 'selectors' => [ $arrow . ':hover, ' . $arrow . ':focus-visible' => 'background-color: {{VALUE}};' ], 'condition' => $arrows_on ] );
 
 		$this->add_responsive_control( 'arrows_size', [

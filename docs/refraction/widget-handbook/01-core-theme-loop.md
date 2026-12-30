@@ -379,6 +379,7 @@ Items sit in `.refraction-loop-items`, with `--refraction-loop-columns`, `--refr
 Skeleton loading uses `.is-loading` and `.rf-sk-ghost` copies of loop cards, which keep `.refraction-loop-item` (lessons.md:238).
 
 ### Posts `posts` — posts.php
+- Categories in the meta line come from **Categories From** (`meta_taxonomy`, 0.218.0; default category).
 - Grid of posts. Skin (`skin`: classic, cards, full_content), columns, image toggle, size and ratio, title and tag, meta items, excerpt length, read more.
 - Item Style section: align, background, content padding, border, shadow, title, meta and excerpt typography.
 - Pagination plus its style section.
@@ -400,6 +401,7 @@ Skeleton loading uses `.is-loading` and `.rf-sk-ghost` copies of loop cards, whi
 - Heading's `render_part()` prints the title through `refraction/widget/render_content`, so Highlight Words works in the part.
 
 ### Portfolio `portfolio` — portfolio.php
+- Masonry: one-pixel rows; the script puts the row gap in each tile's span and sets the grid's own `row-gap` to 0 (0.218.0).
 - Image tiles in a grid or masonry layout. Controls: `layout`, columns, image size and ratio, Title on hover, filter bar (`show_filter`, `filter_taxonomy`, `filter_all_label`). The filter acts client-side on the tiles already on the page.
 - Layout class `refraction-loop--portfolio refraction-portfolio--<layout>`. The filter bar is built in `get_before_items_html()` as `.refraction-portfolio-filter` buttons with `data-filter-term`. Items are `.refraction-portfolio-item` with `data-terms`.
 - Not filterable by Taxonomy Filter.
@@ -413,6 +415,7 @@ Skeleton loading uses `.is-loading` and `.rf-sk-ghost` copies of loop cards, whi
 - Pitfall: a template that is not published, or is the one being printed, prints nothing.
 
 ### Loop Carousel `loop-carousel` — loop-carousel.php
+- Arrow colors are set on the button and on its `svg` (0.218.0).
 - Same template mechanism inside Swiper: slides to show, to scroll, space between, navigation, autoplay, Arrows and Dots style (0.62.0 audit).
 - Markup: `.refraction-loop--carousel` > `.swiper` > `.refraction-loop-items.swiper-wrapper` > `.swiper-slide` > `.refraction-loop-item`; arrows `.refraction-swiper-button-prev/next`; `.swiper-pagination`.
 - Styles `e-swiper` and `refraction-loop-frontend`, scripts `swiper` and `refraction-loop-frontend`.
