@@ -59,7 +59,7 @@ const elements = [
 	] ),
 	box( { _element_id: 'prices', width: px( 300 ) }, [ w( 'refraction-price-table', { heading: 'Plan', price: '9', period: 'a month', features_list: [ { _id: 'pri0001', item_text: '99 widgets and 25 moving backgrounds in it', item_included: 'yes' }, { _id: 'pri0002', item_text: 'Not this', item_included: '' } ] } ) ] ),
 	box( { _element_id: 'bars' }, [ [ '#FFD23F', '' ], [ '#0A0E2B', '' ], [ '#FFD23F', '#C00000' ] ].map( ( [ bar_color, bar_inline_color ] ) => w( 'progress', { title: 'Trips', inner_text: 'Done', percent: px( 80, '%' ), bar_color, bar_inline_color, __globals__: { bar_color: '' } } ) ) ),
-	box( { _element_id: 'small' }, [ w( 'refraction-countdown', {} ) ] ),
+	box( { _element_id: 'small' }, [ w( 'refraction-countdown', {} ), w( 'refraction-dynamic-tabs', { layout: 'tabs', layout_mobile: 'tabs', tabs: [ 1, 2 ].map( ( i ) => ( { _id: `dtb000${ i }`, tab_title: `Tab ${ i }`, tab_subtitle: 'What is behind it' } ) ) }, [ box( {}, [ w( 'heading', { title: 'One' } ) ] ), box( {}, [ w( 'heading', { title: 'Two' } ) ] ) ] ) ] ),
 	box( { _element_id: 'caption', padding: { unit: 'px', top: '50', right: '0', bottom: '20', left: '0', isLinked: false } }, [ w( 'heading', { title: 'Name' } ) ] ),
 	box( { _element_id: 'copied', overflow: 'hidden', rf_copy: 'yes', rf_copy_on: 'above', rf_copy_place: 'bottom-end' }, [ w( 'heading', { title: 'Copied section' } ) ] ),
 ];
@@ -187,7 +187,7 @@ try {
 		} );
 		check( `${ at }: Progress Bar: the words can be read on any bar color; a chosen text color stays`, bars.length === 3 && bars[ 0 ][ 0 ] > 7 && bars[ 1 ][ 0 ] > 7 && 'rgb(192, 0, 0)' === bars[ 2 ][ 1 ], bars );
 
-		const faint = await p.evaluate( () => [ '.refraction-countdown__label', '.refraction-price-table__period', '.refraction-tc__job', '.refraction-review__meta', '.refraction-price-table__feature--excluded' ].map( ( s ) => [ s, Number( getComputedStyle( document.querySelector( s ) ).opacity ) ] ) );
+		const faint = await p.evaluate( () => [ '.refraction-countdown__label', '.refraction-price-table__period', '.refraction-tc__job', '.refraction-review__meta', '.refraction-price-table__feature--excluded', '.rf-dt__sub' ].map( ( s ) => [ s, Number( getComputedStyle( document.querySelector( s ) ).opacity ) ] ) );
 		check( `${ at }: small words are not faded below what can be read`, faint.every( ( [ , o ] ) => o >= 0.85 ), faint );
 
 		const copy = await p.evaluate( () => {

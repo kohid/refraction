@@ -60,7 +60,7 @@ Other things you may notice that are not Refraction's own services: the editor l
 * Fix: Dynamic Container: a row without links in it can be scrolled with the keyboard.
 * Fix: Price Table: the mark stays beside its words when they take two lines.
 * Fix: Progress Bar: the words in the bar are black or white, whichever can be read on the bar's color. A chosen color stays.
-* Fix: small words in Price Table, Countdown, Testimonial Carousel, Reviews, Blockquote and Blog Posts are less faint.
+* Fix: small words in Price Table, Countdown, Testimonial Carousel, Reviews, Blockquote, Blog Posts and Dynamic Tabs (the line under a title) are less faint.
 
 = 0.218.1 =
 * Fix: Floating Elements (floating buttons and bars) show on sites that have Refraction Pro too. Before, they disappeared as soon as Pro was active.
