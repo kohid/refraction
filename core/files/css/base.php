@@ -490,6 +490,10 @@ abstract class Base extends Base_File {
 				$device_suffix = Controls_Manager::get_responsive_control_device_suffix( $control );
 
 				$control = $controls_stack[ $parser_control_name . $device_suffix ] ?? $controls_stack[ $parser_control_name ];
+
+				if ( $device_suffix && Controls_Manager::COLOR === $control['type'] ) {
+					$control = $this->get_nearest_color_control( $parser_control_name, $control, $controls_stack, $value_callback );
+				}
 			} else {
 				$control = $controls_stack[ $parser_control_name ];
 			}
@@ -510,6 +514,33 @@ abstract class Base extends Base_File {
 		$control_obj = Plugin::$instance->controls_manager->get_control( $control['type'] );
 
 		return (string) $control_obj->get_style_value( $placeholder, $value, $control );
+	}
+
+	/**
+	 * The color a screen size uses when it has none of its own (0.221.0): the next larger screen's, up to the desktop's.
+	 * Without it a gradient with another angle or other places on a phone wrote nothing at all.
+	 */
+	private function get_nearest_color_control( string $name, array $control, array $controls_stack, callable $value_callback ): array {
+		$larger = [];
+
+		// Smallest first; widescreen is larger than the desktop and never lends its color.
+		foreach ( array_keys( Plugin::$instance->breakpoints->get_active_breakpoints() ) as $device ) {
+			if ( Breakpoints_Manager::BREAKPOINT_KEY_WIDESCREEN !== $device ) {
+				$larger[] = $name . '_' . $device;
+			}
+		}
+
+		$from = array_search( $control['name'], $larger, true );
+		$larger = false === $from ? [] : array_slice( $larger, $from );
+		$larger[] = $name;
+
+		foreach ( $larger as $candidate ) {
+			if ( isset( $controls_stack[ $candidate ] ) && ! in_array( call_user_func( $value_callback, $controls_stack[ $candidate ] ), [ null, '' ], true ) ) {
+				return $controls_stack[ $candidate ];
+			}
+		}
+
+		return $controls_stack[ $name ];
 	}
 
 	/**

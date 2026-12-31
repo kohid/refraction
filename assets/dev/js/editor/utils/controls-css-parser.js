@@ -280,6 +280,10 @@ ControlsCSSParser = refractionModules.ViewModule.extend( {
 
 				control = _.findWhere( controls, { name: parserControlName + deviceSuffix } ) ??
 					_.findWhere( controls, { name: parserControlName } );
+
+				if ( deviceSuffix && 'color' === control.type ) {
+					control = this.getNearestColorControl( parserControlName, control, controls, values );
+				}
 			} else {
 				control = _.findWhere( controls, { name: parserControlName } );
 			}
@@ -288,6 +292,27 @@ ControlsCSSParser = refractionModules.ViewModule.extend( {
 		}
 
 		return refraction.getControlView( control.type ).getStyleValue( placeholder, value, control );
+	},
+
+	/**
+	 * The color a screen size uses when it has none of its own: the next larger screen's, up to the desktop's
+	 * (the same as Files\CSS\Base::get_nearest_color_control()).
+	 * @param {string} name
+	 * @param {Object} control
+	 * @param {Object} controls
+	 * @param {Object} values
+	 * @return {Object} The control whose color is used.
+	 */
+	getNearestColorControl( name, control, controls, values ) {
+		const larger = refraction.breakpoints.getActiveBreakpointsList( { largeToSmall: false, withDesktop: false } )
+				.filter( ( device ) => 'widescreen' !== device )
+				.map( ( device ) => `${ name }_${ device }` ),
+			from = larger.indexOf( control.name ),
+			candidates = [ ...( -1 === from ? [] : larger.slice( from ) ), name ]
+				.map( ( candidate ) => _.findWhere( controls, { name: candidate } ) )
+				.filter( Boolean );
+
+		return candidates.find( ( candidate ) => this.getStyleControlValue( candidate, values ) ) ?? candidates[ candidates.length - 1 ];
 	},
 
 	getStyleControlValue( control, values ) {
