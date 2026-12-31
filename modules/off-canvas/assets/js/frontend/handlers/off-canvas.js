@@ -151,6 +151,7 @@ export default class OffCanvas extends Base {
 				this.close();
 			}
 		} );
+		this.elements.$panel.on( 'click', ( event ) => this.onPanelClick( event ) );
 		document.addEventListener( 'keydown', this.onKeydown );
 		document.addEventListener( 'focusin', this.onFocusIn );
 		document.addEventListener( 'click', this.onDocumentClick );
@@ -167,6 +168,39 @@ export default class OffCanvas extends Base {
 		document.removeEventListener( 'click', this.onDocumentClick );
 
 		super.onDestroy();
+	}
+
+	/**
+	 * A panel over the page would cover the place its link leads to, so it closes. One that pushes the page aside stays.
+	 *
+	 * @param {Event} event
+	 */
+	onPanelClick( event ) {
+		const link = event.target.closest( 'a[href*="#"]' );
+
+		if ( ! link || ! this.isOpen || 'push' === this.data.mode || event.isDefaultPrevented() ) {
+			return;
+		}
+
+		const url = new URL( link.href, window.location.href ),
+			here = window.location;
+
+		if ( url.pathname !== here.pathname || url.search !== here.search || url.hash.length < 2 ) {
+			return;
+		}
+
+		let place = null;
+
+		try {
+			place = document.getElementById( decodeURIComponent( url.hash.slice( 1 ) ) );
+		} catch ( error ) {
+			return; // Not a readable address.
+		}
+
+		// The browser moves on to the place itself, the Tab key too.
+		if ( place && ! this.elements.$panel[ 0 ].contains( place ) ) {
+			this.close( false );
+		}
 	}
 
 	focusables() {

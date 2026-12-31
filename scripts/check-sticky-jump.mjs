@@ -4,6 +4,7 @@
  * - a link to a place on the page stops below the bar, from the top of the page and from the middle;
  * - Tab and Shift + Tab never leave the focused link hidden under the bar;
  * - a narrow sticky box (a side menu) and one that stays in its column take no room;
+ * - an Off-Canvas panel over the page closes when a link in it leads to a place on the same page (one that pushes the page stays);
  * - the same on a phone; the page's own "Space for a fixed header" is not added twice.
  *
  * Usage: node scripts/check-sticky-jump.mjs --site DIR --port N [--shots DIR]
@@ -108,6 +109,10 @@ run( async ( browser, errors ) => {
 	const smooth = page( 'Sticky jump, smooth', [ bar(), ...rows ], { rf_page_scroll: 'smooth' } );
 	const own = page( 'Sticky in its column', [ box( 'stjcol0', { min_height: px( 300 ) }, [ bar( { rf_sticky_parent: 'yes' } ) ] ), ...rows ] );
 
+	const panel = ( mode ) => page( `Off-Canvas ${ mode }`, [ bar(), box( 'stjocw0', {}, [ { id: 'stjoc00', elType: 'widget', widgetType: 'refraction-off-canvas', settings: { mode, position: 'right', button_text: 'Contents' }, elements: [ box( 'stjoc01', {}, [ text( 'stjoc02', '<p><a class="oc-c" href="#place-c">Go to C</a></p>' ) ] ) ] } ] ), ...rows ] );
+	const over = panel( 'overlay' );
+	const push = panel( 'push' );
+
 	await Promise.all( [ 1360, 390 ].map( async ( width ) => {
 		const where = width > 600 ? 'desktop' : 'phone';
 		const p = await ( await browser.newContext( { viewport: { width, height: 800 } } ) ).newPage();
@@ -149,6 +154,17 @@ run( async ( browser, errors ) => {
 		await sleep( 1500 );
 		r = await at( 'place-c' );
 		check( where, 'a bar that stays in its column takes no room', near( r, 0 ), JSON.stringify( r ) );
+
+		for ( const [ which, doc, stays ] of [ [ 'over the page closes', over, false ], [ 'that pushes the page stays open', push, true ] ] ) {
+			await p.goto( doc.url );
+			await sleep( 1200 );
+			await p.click( '.refraction-offcanvas__trigger' );
+			await sleep( 700 );
+			await p.click( '.oc-c' );
+			await sleep( 1500 );
+			r = { ...await at( 'place-c' ), open: await p.evaluate( () => document.querySelector( '.refraction-offcanvas__layer' ).classList.contains( 'is-open' ) ) };
+			check( where, `an Off-Canvas ${ which } when its link leads to a place on it`, stays === r.open && ( stays || near( r, r.bar ) ), JSON.stringify( r ) );
+		}
 
 		if ( width > 600 ) {
 			await p.goto( smooth.url );
