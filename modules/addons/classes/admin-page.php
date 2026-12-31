@@ -193,6 +193,11 @@ class Admin_Page {
 			foreach ( [ 14, 26, 20, 34, 24, 40 ] as $i => $height ) {
 				$shapes .= $rect( 16 + $i * 22, 92 - $height, 16, $height, 5 === $i ? 'is-mark' : 'is-soft' );
 			}
+		} elseif ( 'store' === $id ) {
+			// Three products with their prices, one of them with its button pressed.
+			foreach ( [ 16, 61, 106 ] as $i => $x ) {
+				$shapes .= $rect( $x, 14, 38, 42, 'is-soft', 3 ) . $rect( $x, 62, 30, 5, 'is-ink' ) . $rect( $x, 71, 18, 4, 'is-soft' ) . $rect( $x, 81, 38, 10, 1 === $i ? 'is-mark' : 'is-soft' );
+			}
 		} else {
 			$shapes .= $rect( 16, 14, 40, 5, 'is-ink' ) . $rect( 16, 23, 128, 13, 'is-soft' );
 			$shapes .= $rect( 16, 44, 28, 5, 'is-ink' ) . $rect( 16, 53, 39, 15, 'is-soft' ) . $rect( 60.5, 53, 39, 15, 'is-mark' ) . $rect( 105, 53, 39, 15, 'is-soft' );
