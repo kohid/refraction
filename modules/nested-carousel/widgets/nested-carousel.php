@@ -303,13 +303,13 @@ class Nested_Carousel extends Widget_Nested_Base {
 		$this->add_control( 'dots_color', [
 			'label' => esc_html__( 'Color', 'refraction' ),
 			'type' => Controls_Manager::COLOR,
-			'selectors' => [ '{{WRAPPER}}' => '--refraction-nc-dot: {{VALUE}};' ],
+			'selectors' => [ '{{WRAPPER}}' => '--refraction-nc-dot: {{VALUE}}; --refraction-nc-count: {{VALUE}};' ],
 		] );
 
 		$this->add_control( 'dots_active_color', [
 			'label' => esc_html__( 'Active color', 'refraction' ),
 			'type' => Controls_Manager::COLOR,
-			'selectors' => [ '{{WRAPPER}}' => '--refraction-nc-dot-active: {{VALUE}};' ],
+			'selectors' => [ '{{WRAPPER}}' => '--refraction-nc-dot-active: {{VALUE}}; --refraction-nc-count-active: {{VALUE}};' ],
 		] );
 
 		$this->add_responsive_control( 'dots_size', [

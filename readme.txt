@@ -55,6 +55,7 @@ Other things you may notice that are not Refraction's own services: the editor l
 * Fix: The page no longer moves by the height of a Sticky container at the moment it sticks.
 * Fix: An Off-Canvas panel over the page closes when you choose a link in it that leads to a place on the same page.
 * Fix: A gradient whose Angle or Location is changed for tablets or phones now changes there. It was left out unless both colors were chosen again for that screen.
+* Fix: Nested Carousel with Pagination "Fraction" (1 / 4) takes its Color and Active color. They changed only dots and the progress line.
 
 = 0.220.0 =
 * New: Accordion has Item Box in Style. "Card" puts each title and its answer in one box, "Panel" puts all items in one box with lines between them, each with its own background, border, corners, shadow and padding for Normal, Hover and Active.

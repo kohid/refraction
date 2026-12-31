@@ -404,6 +404,8 @@ SECTIONS.carousel = async ( { browser, pages, theme } ) => {
 	check( k, 'autoplay advances on its own', a1 !== a0, `${ a0 } -> ${ a1 }` );
 	check( k, 'autoplay: live region is off while it runs; a pause button exists', ( await p.locator( '[data-id="ca00002"] .refraction-nc__track' ).getAttribute( 'aria-live' ) ) === 'off' && await p.locator( '[data-id="ca00002"] .refraction-nc__autoplay' ).count() === 1 );
 	check( k, 'fraction pagination shows "n / total"', /\d+\s*\/\s*4/.test( await p.locator( '[data-id="ca00002"] .swiper-pagination-fraction' ).innerText() ) );
+	const count = await p.evaluate( () => { const q = ( s ) => getComputedStyle( document.querySelector( `[data-id="ca00002"] ${ s }` ) ).color; return [ q( '.swiper-pagination-fraction' ), q( '.swiper-pagination-current' ) ].join( ' ' ); } );
+	check( k, 'fraction pagination takes Color and Active color', 'rgb(1, 2, 3) rgb(4, 5, 6)' === count, count );
 	await p.click( '[data-id="ca00002"] .refraction-nc__autoplay' ); await sleep( 300 );
 	const b0 = ( await swiperState( p, 'ca00002' ) ).index;
 	await sleep( 2600 );
@@ -613,6 +615,10 @@ SECTIONS.editor = async ( { admin, pages } ) => {
 	await admin.page.evaluate( () => { $e.run( 'document/elements/settings', { container: refraction.getContainer( 'ca00001' ), settings: { slides_to_show: '2' } } ); } );
 	await sleep( 2000 );
 	check( k, 'carousel: slides to show updates the live Swiper', await h.evaluate( () => document.querySelector( '[data-id="ca00001"] .refraction-nc__viewport' ).swiper.params.slidesPerView === 2 ) );
+	await admin.page.evaluate( () => { $e.run( 'document/elements/settings', { container: refraction.getContainer( 'ca00002' ), settings: { dots_color: '#070809' } } ); } );
+	await sleep( 1500 );
+	const cnt = await h.evaluate( () => getComputedStyle( document.querySelector( '[data-id="ca00002"] .swiper-pagination-fraction' ) ).color );
+	check( k, 'carousel: Pagination > Color recolors the count in Edit Mode', 'rgb(7, 8, 9)' === cnt, cnt );
 	await admin.page.evaluate( () => { $e.run( 'document/repeater/select', { container: refraction.getContainer( 'ca00001' ), index: 3 } ); } );
 	await sleep( 1500 );
 	const act = await h.evaluate( () => document.querySelector( '[data-id="ca00001"] .refraction-nc__viewport' ).swiper.activeIndex );

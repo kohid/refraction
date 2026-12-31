@@ -147,7 +147,7 @@ list( $i4, $c4 ) = $slides( 4, 'D' );
 list( $i5, $c5 ) = $slides( 1, 'E' );
 $pages['carousel'] = rfn_page( 'RFN Carousel', [
 	rfn_nested( 'refraction-nested-carousel', 'ca00001', [ 'slides' => $i1, 'slides_to_show' => '3', 'slides_to_show_tablet' => '2', 'slides_to_show_mobile' => '1', 'spacing' => [ 'size' => 20, 'unit' => 'px' ], 'pagination' => 'bullets', 'carousel_label' => 'Features', 'speed' => 300 ], $c1 ),
-	rfn_nested( 'refraction-nested-carousel', 'ca00002', [ 'slides' => $i2, 'slides_to_show' => '1', 'autoplay' => 'yes', 'autoplay_speed' => 1500, 'pause_on_hover' => 'yes', 'loop' => 'yes', 'pagination' => 'fraction', 'speed' => 200 ], $c2 ),
+	rfn_nested( 'refraction-nested-carousel', 'ca00002', [ 'slides' => $i2, 'slides_to_show' => '1', 'autoplay' => 'yes', 'autoplay_speed' => 1500, 'pause_on_hover' => 'yes', 'loop' => 'yes', 'pagination' => 'fraction', 'dots_color' => '#010203', 'dots_active_color' => '#040506', 'speed' => 200 ], $c2 ),
 	rfn_nested( 'refraction-nested-carousel', 'ca00003', [ 'slides' => $i3, 'effect' => 'fade', 'pagination' => 'progress', 'arrows' => '', 'speed' => 200 ], $c3 ),
 	rfn_nested( 'refraction-nested-carousel', 'ca00004', [ 'slides' => $i4, 'direction' => 'vertical', 'vertical_height' => [ 'size' => 220, 'unit' => 'px' ], 'pagination' => 'none', 'speed' => 200 ], $c4 ),
 	rfn_nested( 'refraction-nested-carousel', 'ca00005', [ 'slides' => $i5 ], $c5 ),

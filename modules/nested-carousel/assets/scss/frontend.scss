@@ -173,6 +173,11 @@
 
 	&.swiper-pagination-fraction {
 		font-variant-numeric: tabular-nums;
+		color: var(--refraction-nc-count, inherit);
+
+		.swiper-pagination-current {
+			color: var(--refraction-nc-count-active, inherit);
+		}
 	}
 
 	&.swiper-pagination-progressbar {
