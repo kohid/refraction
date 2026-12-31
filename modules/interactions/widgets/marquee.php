@@ -401,26 +401,26 @@ class Marquee extends Widget_Base {
 				'center' => [ 'title' => esc_html__( 'Center', 'refraction' ), 'icon' => 'rficon-h-align-center' ],
 				'flex-end' => [ 'title' => esc_html__( 'End', 'refraction' ), 'icon' => 'rficon-h-align-right' ],
 			],
-			'selectors' => [ '{{WRAPPER}} .rf-marquee__toggle' => 'align-self: {{VALUE}};' ],
+			'selectors' => [ '{{WRAPPER}} .rf-marquee[data-rf-marquee] > button.rf-marquee__toggle' => 'align-self: {{VALUE}};' ],
 		] );
 
 		$this->add_control( 'pause_color', [
 			'label' => esc_html__( 'Icon Color', 'refraction' ),
 			'type' => Controls_Manager::COLOR,
-			'selectors' => [ '{{WRAPPER}} .rf-marquee__toggle' => 'color: {{VALUE}};' ],
+			'selectors' => [ '{{WRAPPER}} .rf-marquee[data-rf-marquee] > button.rf-marquee__toggle' => 'color: {{VALUE}};' ],
 		] );
 
 		$this->add_control( 'pause_background', [
 			'label' => esc_html__( 'Background Color', 'refraction' ),
 			'type' => Controls_Manager::COLOR,
-			'selectors' => [ '{{WRAPPER}} .rf-marquee__toggle' => 'background-color: {{VALUE}};' ],
+			'selectors' => [ '{{WRAPPER}} .rf-marquee[data-rf-marquee] > button.rf-marquee__toggle' => 'background-color: {{VALUE}};' ],
 		] );
 
 		$this->add_responsive_control( 'pause_space', [
 			'label' => esc_html__( 'Space Above', 'refraction' ),
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'max' => 80 ] ],
-			'selectors' => [ '{{WRAPPER}} .rf-marquee__toggle' => 'margin-top: {{SIZE}}px;' ],
+			'selectors' => [ '{{WRAPPER}} .rf-marquee[data-rf-marquee] > button.rf-marquee__toggle' => 'margin-top: {{SIZE}}px;' ],
 		] );
 
 		$this->end_controls_section();

@@ -173,8 +173,8 @@ a.rf-marquee__item:focus-visible {
 	line-height: 1.35;
 }
 
-// Only there while the band can move.
-.rf-marquee__toggle {
+// Only there while the band can move. The names in front are for Site Settings > Buttons, which styles every button.
+.rf-marquee[data-rf-marquee] > button.rf-marquee__toggle {
 	display: none;
 	align-items: center;
 	justify-content: center;
@@ -205,7 +205,7 @@ a.rf-marquee__item:focus-visible {
 	}
 }
 
-.rf-marquee.is-running .rf-marquee__toggle {
+.rf-marquee.is-running[data-rf-marquee] > button.rf-marquee__toggle {
 	display: inline-flex;
 }
 

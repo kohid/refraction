@@ -180,6 +180,10 @@ run( async ( browser, errors ) => {
 	check( 'keyboard', 'a link that gets the focus is inside the screen', 8 === focus.length && focus.every( ( [ l, r ] ) => l >= 0 && r <= 1200 ), JSON.stringify( focus ) );
 
 	const btn = p.locator( '.refraction-element-mqa0001 .rf-marquee__toggle' );
+	// The buttons' style of Site Settings must not take it over (it once hid the icon: dark on dark).
+	await p.addStyleTag( { content: 'body.refraction-kit-1 button, body button, .refraction-page button[type="button"] { background-color: rgb(1, 2, 3); color: rgb(1, 2, 3); padding: 30px; border-radius: 3px }' } );
+	const own = await btn.evaluate( ( b ) => [ getComputedStyle( b ).backgroundColor, getComputedStyle( b ).width ] );
+	check( 'pause button', 'keeps its own look when Site Settings style all buttons', ! own[ 0 ].includes( '1, 2, 3' ) && '44px' === own[ 1 ], own.join( ' ' ) );
 	const play = () => p.evaluate( () => document.querySelector( '.refraction-element-mqa0001 .rf-marquee__track' ).getAnimations()[ 0 ].playState );
 	const states = [];
 	if ( await btn.count() ) {
