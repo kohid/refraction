@@ -7,10 +7,12 @@
 	z-index: 99;
 	margin: 0 !important;
 	box-sizing: border-box;
+	overflow-anchor: none;
 }
 
 .rf-sticky-placeholder {
 	display: block;
+	overflow-anchor: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

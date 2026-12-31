@@ -947,3 +947,6 @@ Things that went wrong once and how to get them right the first time. Read this 
 - In a shell, `tail --pid=$!` on a job started in the same `( … )` never ends: the finished job stays a zombie until it is waited for. Use `wait $PID`.
 - Glass belongs on a layer of its own (`::after`, `z-index: -1`, `isolation: isolate` on the box). On the box itself `backdrop-filter` makes it the frame of every `position: fixed` child: a phone menu opens inside the bar. Test it by adding a fixed child and measuring it.
 - `prefers-reduced-transparency` cannot be set through Playwright options; use CDP `Emulation.setEmulatedMedia`.
+- Swapping an element for a placeholder of the same height (Sticky): take the element out of the flow and put the placeholder in without measuring in between, with `overflow-anchor: none` on both. Otherwise the browser's scroll anchoring adds the placeholder's height to the scroll position.
+- A bar fixed at the top must tell the browser its height (`scroll-padding-top` on `<html>`): that serves links to a place, an address with `#place`, and the Tab key at once. Scripts that scroll on their own (`page-scroll.js`) have to read it. `scripts/check-sticky-jump.mjs` guards it.
+- Playwright's `keyboard.press( 'Tab' )` only shows a focused link hidden by a bar when the link is already on the screen behind it; scroll it there first, then press the key.

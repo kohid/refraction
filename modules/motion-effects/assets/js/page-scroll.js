@@ -419,7 +419,7 @@
 				const inside = section ? flowTop( section ) + place.getBoundingClientRect().top - section.getBoundingClientRect().top : place.getBoundingClientRect().top + window.scrollY;
 
 				e.preventDefault();
-				glideTo( Math.round( inside - Math.max( cfg.offset, parseFloat( window.getComputedStyle( place ).scrollMarginTop ) || 0 ) ) );
+				glideTo( Math.round( inside - Math.max( cfg.offset, parseFloat( window.getComputedStyle( place ).scrollMarginTop ) || 0, parseFloat( window.getComputedStyle( root ).scrollPaddingTop ) || 0 ) ) );
 				window.history.pushState( null, '', link.hash );
 
 				// The keyboard goes on from there, as after a usual jump.

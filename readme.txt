@@ -51,6 +51,8 @@ Other things you may notice that are not Refraction's own services: the editor l
 
 = 0.221.0 =
 * New: Glass on every container (Style > Glass). What is behind it shows through, blurred, under a tint you choose. Visitors who ask for less transparency get a solid color.
+* Fix: With a Sticky container at the top, links to a place on the page stop below it instead of under it, and the Tab key never leaves a link hidden behind it.
+* Fix: The page no longer moves by the height of a Sticky container at the moment it sticks.
 
 = 0.220.0 =
 * New: Accordion has Item Box in Style. "Card" puts each title and its answer in one box, "Panel" puts all items in one box with lines between them, each with its own background, border, corners, shadow and padding for Normal, Hover and Active.

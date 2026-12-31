@@ -20,6 +20,7 @@
 	const entries = new Set();
 	let frame = 0;
 	let bound = false;
+	let reserved = 0;
 
 	const clamp = ( v, lo, hi ) => Math.max( lo, Math.min( hi, v ) );
 	const num = ( v, def, lo, hi ) => {
@@ -143,6 +144,8 @@
 		ph.className = 'rf-sticky-placeholder';
 		ph.setAttribute( 'aria-hidden', 'true' );
 		ph.style.cssText = 'width:' + rect.width + 'px;height:' + rect.height + 'px;margin:' + cs.margin + ';flex:' + cs.flex + ';align-self:' + cs.alignSelf + ';visibility:hidden;pointer-events:none;';
+		// Out of the flow in the same step as the placeholder comes in, or the browser scrolls to make up for its height.
+		el.style.position = 'fixed';
 		el.parentNode.insertBefore( ph, el );
 
 		entry.placeholder = ph;
@@ -215,6 +218,45 @@
 		headerRows( el, past );
 	}
 
+	/**
+	 * How much of the top of the screen the sticky bars cover, told to the browser: links to a place on the page and
+	 * the Tab key then stop below them. Narrow boxes (a side menu) and those that stay in their column do not count,
+	 * nor does a bar further down the page until it is stuck.
+	 *
+	 * @param {string} device
+	 * @param {number} bar    Height of the fixed admin bar.
+	 */
+	function reserve( device, bar ) {
+		const root = document.documentElement;
+		let room = 0;
+
+		entries.forEach( ( { el, cfg, stuck } ) => {
+			if ( 'top' !== cfg.side || cfg.inParent || cfg.devices.indexOf( device ) < 0 || el.classList.contains( 'rf-sticky--led' ) ) {
+				return;
+			}
+
+			const rect = el.getBoundingClientRect();
+
+			if ( rect.width < window.innerWidth * 0.6 || rect.height > window.innerHeight * 0.5 || ( ! stuck && rect.top + window.pageYOffset > window.innerHeight ) ) {
+				return;
+			}
+
+			room = Math.max( room, Math.ceil( cfg.offset + bar + rect.height ) );
+		} );
+
+		if ( room === reserved ) {
+			return;
+		}
+
+		// Space set in Page Settings > Scrolling, or by the theme, is the person's own choice.
+		if ( ! reserved && parseFloat( window.getComputedStyle( root ).scrollPaddingTop ) > 0 ) {
+			return;
+		}
+
+		reserved = room;
+		root.style.scrollPaddingTop = room ? room + 'px' : '';
+	}
+
 	function tick() {
 		frame = 0;
 		const device = currentDevice();
@@ -222,6 +264,7 @@
 		const bar = adminBarHeight();
 
 		entries.forEach( ( entry ) => update( entry, device, vh, bar ) );
+		reserve( device, bar );
 	}
 
 	function request() {
