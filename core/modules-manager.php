@@ -154,6 +154,7 @@ class Modules_Manager {
 			'animated-button',
 			'ring-diagram',
 			'texture',
+			'glass',
 			'live-background',
 			'hover-motion',
 			'floating-motion',

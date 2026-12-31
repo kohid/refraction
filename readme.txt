@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.220.0
+Stable tag: 0.221.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,9 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.221.0 =
+* New: Glass on every container (Style > Glass). What is behind it shows through, blurred, under a tint you choose. Visitors who ask for less transparency get a solid color.
 
 = 0.220.0 =
 * New: Accordion has Item Box in Style. "Card" puts each title and its answer in one box, "Panel" puts all items in one box with lines between them, each with its own background, border, corners, shadow and padding for Normal, Hover and Active.

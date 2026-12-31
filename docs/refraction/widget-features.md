@@ -45,6 +45,7 @@ widget's element).
 | Background: an image over a gradient | any Background group | `backgrounds.md` |
 | Skeleton loading (widgets that fetch, pictures, videos, embeds) | Site Settings > Skeleton Loading | `modules/skeleton`, `skeleton.md` |
 | Main containers: Texture; Keep Inside This Container (Edge, Limit On per screen size) | Style > Texture, Style > Floating | `texture.md`, `floating-motion.md` |
+| Every container: Glass (what is behind shows through, blurred, under a tint; solid for visitors who ask for less transparency) | Style > Glass | `modules/glass` |
 | Every container and the whole page: Live Background (31 moving looks between the background and the content) | Style > Live Background; Page Settings > Style | `modules/live-background`, `live-background.md` |
 | Copy / paste of a nested item (Ctrl+C on an item) | editor | `copy-paste.md` |
 | Page templates Refraction Canvas and Full Width (0.219.0): the content is a `main` landmark, with a skip link when the theme has none | - | `modules/page-templates` |

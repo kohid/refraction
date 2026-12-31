@@ -311,3 +311,33 @@
 		}
 	}
 }
+
+// Style > Glass (modules/glass). On a layer under the content: a `backdrop-filter` on the container itself would
+// trap a fixed phone menu inside it. The container's own color would hide what is behind, so the tint replaces it.
+.e-con.rf-glass-yes {
+	isolation: isolate;
+	background-color: transparent !important;
+
+	&::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		border-radius: inherit;
+		background-color: var(--rf-glass-solid, #fff);
+		box-shadow: inset 0 0 0 1px var(--rf-glass-edge, transparent);
+		pointer-events: none;
+	}
+
+	@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+
+		@media not (prefers-reduced-transparency: reduce) {
+
+			&::after {
+				background-color: var(--rf-glass-tint, rgba(255, 255, 255, 0.72));
+				-webkit-backdrop-filter: blur(var(--rf-glass-blur, 18px)) saturate(var(--rf-glass-vivid, 150%));
+				backdrop-filter: blur(var(--rf-glass-blur, 18px)) saturate(var(--rf-glass-vivid, 150%));
+			}
+		}
+	}
+}

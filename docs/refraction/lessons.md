@@ -945,3 +945,5 @@ Things that went wrong once and how to get them right the first time. Read this 
 - `inert` on the repeated copies of a loop also stops the mouse. Copies that hold links get `aria-hidden` and `tabindex="-1"` on the links.
 - A widget's default for an inner Container goes in `:where(…) > .e-con` (one class). Two or more classes beat the widget's own low-specificity settings such as Content Padding.
 - In a shell, `tail --pid=$!` on a job started in the same `( … )` never ends: the finished job stays a zombie until it is waited for. Use `wait $PID`.
+- Glass belongs on a layer of its own (`::after`, `z-index: -1`, `isolation: isolate` on the box). On the box itself `backdrop-filter` makes it the frame of every `position: fixed` child: a phone menu opens inside the bar. Test it by adding a fixed child and measuring it.
+- `prefers-reduced-transparency` cannot be set through Playwright options; use CDP `Emulation.setEmulatedMedia`.
