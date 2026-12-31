@@ -168,9 +168,20 @@ export default class NestedAccordion extends Base {
 		accordionItem.querySelector( 'summary' )?.setAttribute( 'aria-expanded', isOpen );
 	}
 
+	/**
+	 * What the item adds around its title and content: its own padding and border (Item Box).
+	 * @param {HTMLElement} accordionItem
+	 */
+	getItemFrame( accordionItem ) {
+		const style = getComputedStyle( accordionItem );
+
+		return [ 'paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth' ]
+			.reduce( ( sum, key ) => sum + ( parseFloat( style[ key ] ) || 0 ), 0 );
+	}
+
 	closeAccordionItem( accordionItem, accordionItemTitle ) {
 		const startHeight = `${ accordionItem.offsetHeight }px`,
-			endHeight = `${ accordionItemTitle.offsetHeight }px`;
+			endHeight = `${ accordionItemTitle.offsetHeight + this.getItemFrame( accordionItem ) }px`;
 
 		this.animateItem( accordionItem, startHeight, endHeight, false );
 	}
@@ -190,7 +201,10 @@ export default class NestedAccordion extends Base {
 			return;
 		}
 
-		this.animateItem( accordionItem, `${ accordionItemHeight }px`, `${ accordionItemTitleHeight + accordionItemContentHeight }px`, true );
+		const titleSpace = parseFloat( getComputedStyle( accordionItemTitle ).marginBlockEnd ) || 0,
+			endHeight = accordionItemTitleHeight + titleSpace + accordionItemContentHeight + this.getItemFrame( accordionItem );
+
+		this.animateItem( accordionItem, `${ accordionItemHeight }px`, `${ endHeight }px`, true );
 	}
 
 	onAnimationFinish( accordionItem, isOpen ) {
@@ -201,11 +215,18 @@ export default class NestedAccordion extends Base {
 
 	closeAllItems( items, titles ) {
 		titles.forEach( ( title, index ) => {
-			this.closeAccordionItem( items[ index ], title );
+			// A closed one has nothing to close, and closing the item that is about to open would shut it again.
+			if ( items[ index ].open ) {
+				this.closeAccordionItem( items[ index ], title );
+			}
 		} );
 	}
 
 	getAnimationDuration() {
+		if ( window.matchMedia?.( '(prefers-reduced-motion: reduce)' ).matches ) {
+			return 0;
+		}
+
 		const { size, unit } = this.getElementSettings( 'n_accordion_animation_duration' );
 		return size * ( 'ms' === unit ? 1 : 1000 );
 	}

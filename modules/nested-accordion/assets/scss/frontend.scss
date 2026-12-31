@@ -182,3 +182,73 @@
 		}
 	}
 }
+
+// Item Box: the title and its content in one box (a card for each item, or one panel for all).
+.refraction-widget-n-accordion.rf-acc-look-card,
+.refraction-widget-n-accordion.rf-acc-look-panel {
+	--n-accordion-border-width: 0px;
+	--n-accordion-padding: 18px 20px;
+
+	> .e-n-accordion > .e-n-accordion-item,
+	> .refraction-widget-container > .e-n-accordion > .e-n-accordion-item {
+		transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+	}
+}
+
+// Defaults kept as light as one class, so every setting of the widget and of the item's container wins.
+:where(.rf-acc-look-card > .e-n-accordion > .e-n-accordion-item) > .e-con,
+:where(.rf-acc-look-card > .refraction-widget-container > .e-n-accordion > .e-n-accordion-item) > .e-con,
+:where(.rf-acc-look-panel > .e-n-accordion > .e-n-accordion-item) > .e-con,
+:where(.rf-acc-look-panel > .refraction-widget-container > .e-n-accordion > .e-n-accordion-item) > .e-con {
+	--padding-top: var(--rf-acc-answer-top, 0px);
+	--padding-right: 20px;
+	--padding-bottom: 20px;
+	--padding-left: 20px;
+}
+
+:where(.rf-acc-look-card) > .e-n-accordion > :where(.e-n-accordion-item),
+:where(.rf-acc-look-card) > .refraction-widget-container > .e-n-accordion > :where(.e-n-accordion-item) {
+	background-color: #fff;
+	border-radius: 12px;
+}
+
+:where(.rf-acc-look-panel) > .e-n-accordion,
+:where(.rf-acc-look-panel) > .refraction-widget-container > .e-n-accordion {
+	background-color: #fff;
+	border-radius: 16px;
+
+	> .e-n-accordion-item:not(:first-child) {
+		border-block-start: var(--rf-acc-line-width, 1px) solid var(--rf-acc-line-color, #{$gray-light});
+	}
+
+	// The first and last item follow the panel's corners.
+	> .e-n-accordion-item:first-child {
+		border-start-start-radius: inherit;
+		border-start-end-radius: inherit;
+	}
+
+	> .e-n-accordion-item:last-child {
+		border-end-start-radius: inherit;
+		border-end-end-radius: inherit;
+	}
+}
+
+.rf-acc-numbers-yes > .e-n-accordion,
+.rf-acc-numbers-yes > .refraction-widget-container > .e-n-accordion {
+	counter-reset: rf-acc;
+
+	> .e-n-accordion-item {
+		counter-increment: rf-acc;
+
+		> .e-n-accordion-item-title > .e-n-accordion-item-title-header {
+			align-items: center;
+
+			&::before {
+				content: counter(rf-acc, decimal-leading-zero);
+				flex: none;
+				min-width: 2.5em;
+				font-variant-numeric: tabular-nums;
+			}
+		}
+	}
+}

@@ -142,7 +142,7 @@ async function main() {
 				groups: track.querySelectorAll( '.rf-marquee__group' ).length,
 				filled: track.getBoundingClientRect().width >= rows[ 0 ].getBoundingClientRect().width * 2,
 				shift: parseFloat( track.style.getPropertyValue( '--rf-mq-shift' ) ) + group.getBoundingClientRect().width,
-				copiesHidden: [ ...track.querySelectorAll( '.rf-marquee__group[data-copy]' ) ].every( ( g ) => 'true' === g.getAttribute( 'aria-hidden' ) && g.hasAttribute( 'inert' ) ),
+				copiesHidden: [ ...track.querySelectorAll( '.rf-marquee__group[data-copy]' ) ].every( ( g ) => 'true' === g.getAttribute( 'aria-hidden' ) && [ ...g.querySelectorAll( 'a' ) ].every( ( l ) => -1 === l.tabIndex ) ),
 				row2Hidden: 'true' === rows[ 1 ].getAttribute( 'aria-hidden' ),
 				dirs: anims.map( ( a ) => a && a.effect.getComputedTiming().direction ),
 				playing: anims.every( ( a ) => a && 'running' === a.playState ),
@@ -153,7 +153,7 @@ async function main() {
 		} );
 		check( 'marquee', 'runs: the row is filled with copies (twice its width) and loops over exactly one group', mq.running && mq.groups > 1 && mq.filled && Math.abs( mq.shift ) < 1 && mq.playing, JSON.stringify( mq ) );
 		check( 'marquee', 'two rows going opposite ways', 'normal' === mq.dirs[ 0 ] && 'reverse' === mq.dirs[ 1 ], JSON.stringify( mq.dirs ) );
-		check( 'marquee', 'screen readers get the items once (copies and the second row are hidden and inert)', mq.copiesHidden && mq.row2Hidden && 4 === mq.readable, JSON.stringify( mq ) );
+		check( 'marquee', 'screen readers get the items once (copies and the second row are hidden and out of the tab order)', mq.copiesHidden && mq.row2Hidden && 4 === mq.readable, JSON.stringify( mq ) );
 		check( 'marquee', 'outlined words are hollow', 'rgba(0, 0, 0, 0)' === mq.outline?.[ 0 ] && '1px' === mq.outline?.[ 1 ], JSON.stringify( mq.outline ) );
 		check( 'marquee', 'tilted, yet the page does not scroll sideways', ! mq.sideways );
 		const x1 = await b.evaluate( () => new DOMMatrix( getComputedStyle( document.querySelector( '[data-id="mq01"] .rf-marquee__track' ) ).transform ).m41 );

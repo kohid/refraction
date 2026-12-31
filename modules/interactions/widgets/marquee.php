@@ -119,6 +119,12 @@ class Marquee extends Widget_Base {
 			'title_field' => '{{{ "text" === type ? text : ( label || type ) }}}',
 		] );
 
+		$this->add_control( 'image_names', [
+			'label' => esc_html__( 'Names Under The Pictures', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'description' => esc_html__( 'Shows the Name of each Image item below it.', 'refraction' ),
+		] );
+
 		$this->add_control( 'separator', [
 			'label' => esc_html__( 'Between Items', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
@@ -196,6 +202,12 @@ class Marquee extends Widget_Base {
 			'type' => Controls_Manager::SWITCHER,
 			'default' => 'yes',
 			'description' => esc_html__( 'Also stops while a link in it has the keyboard focus.', 'refraction' ),
+		] );
+
+		$this->add_control( 'pause_button', [
+			'label' => esc_html__( 'Pause Button', 'refraction' ),
+			'type' => Controls_Manager::SWITCHER,
+			'description' => esc_html__( 'A button under the band that stops it and starts it again, for phones and for people who read slowly.', 'refraction' ),
 		] );
 
 		$this->add_responsive_control( 'tilt', [
@@ -344,11 +356,71 @@ class Marquee extends Widget_Base {
 			'selectors' => [ '{{WRAPPER}} .rf-marquee__img' => 'border-radius: {{SIZE}}{{UNIT}};' ],
 		] );
 
+		$this->add_group_control( Group_Control_Typography::get_type(), [
+			'name' => 'name_typography',
+			'label' => esc_html__( 'Name Typography', 'refraction' ),
+			'selector' => '{{WRAPPER}} .rf-marquee__name',
+			'condition' => [ 'image_names' => 'yes' ],
+		] );
+
+		$this->add_control( 'name_color', [
+			'label' => esc_html__( 'Name Color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ '{{WRAPPER}} .rf-marquee__name' => 'color: {{VALUE}};' ],
+			'condition' => [ 'image_names' => 'yes' ],
+		] );
+
+		$this->add_responsive_control( 'name_space', [
+			'label' => esc_html__( 'Space Above The Name', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'max' => 60 ] ],
+			'selectors' => [ '{{WRAPPER}} .rf-marquee__item--named' => 'gap: {{SIZE}}px;' ],
+			'condition' => [ 'image_names' => 'yes' ],
+		] );
+
 		$this->add_control( 'image_gray', [
 			'label' => esc_html__( 'Gray Until Hovered', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
 			'description' => esc_html__( 'Logos in one quiet tone; each takes its colors back under the pointer.', 'refraction' ),
 			'prefix_class' => 'rf-marquee-gray-',
+		] );
+
+		$this->end_controls_section();
+
+		$this->start_controls_section( 'section_style_pause', [
+			'label' => esc_html__( 'Pause Button', 'refraction' ),
+			'tab' => Controls_Manager::TAB_STYLE,
+			'condition' => [ 'pause_button' => 'yes' ],
+		] );
+
+		$this->add_responsive_control( 'pause_align', [
+			'label' => esc_html__( 'Position', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'options' => [
+				'flex-start' => [ 'title' => esc_html__( 'Start', 'refraction' ), 'icon' => 'rficon-h-align-left' ],
+				'center' => [ 'title' => esc_html__( 'Center', 'refraction' ), 'icon' => 'rficon-h-align-center' ],
+				'flex-end' => [ 'title' => esc_html__( 'End', 'refraction' ), 'icon' => 'rficon-h-align-right' ],
+			],
+			'selectors' => [ '{{WRAPPER}} .rf-marquee__toggle' => 'align-self: {{VALUE}};' ],
+		] );
+
+		$this->add_control( 'pause_color', [
+			'label' => esc_html__( 'Icon Color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ '{{WRAPPER}} .rf-marquee__toggle' => 'color: {{VALUE}};' ],
+		] );
+
+		$this->add_control( 'pause_background', [
+			'label' => esc_html__( 'Background Color', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'selectors' => [ '{{WRAPPER}} .rf-marquee__toggle' => 'background-color: {{VALUE}};' ],
+		] );
+
+		$this->add_responsive_control( 'pause_space', [
+			'label' => esc_html__( 'Space Above', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'max' => 80 ] ],
+			'selectors' => [ '{{WRAPPER}} .rf-marquee__toggle' => 'margin-top: {{SIZE}}px;' ],
 		] );
 
 		$this->end_controls_section();
@@ -364,7 +436,8 @@ class Marquee extends Widget_Base {
 		];
 	}
 
-	private function item_html( array $item, int $index ): string {
+	private function item_html( array $item, int $index, bool $names = false ): string {
+		$named = false;
 		$type = in_array( $item['type'] ?? '', [ 'icon', 'image' ], true ) ? $item['type'] : 'text';
 		$label = trim( (string) ( $item['label'] ?? '' ) );
 		$inner = '';
@@ -390,11 +463,13 @@ class Marquee extends Widget_Base {
 				return '';
 			}
 
-			$inner = '<img class="rf-marquee__img" src="' . esc_url( $url ) . '" alt="' . esc_attr( $label ) . '" loading="lazy" decoding="async" />';
+			// A name in sight is read as text, so the picture itself stays quiet.
+			$named = $names && '' !== $label;
+			$inner = '<img class="rf-marquee__img" src="' . esc_url( $url ) . '" alt="' . esc_attr( $named ? '' : $label ) . '" loading="lazy" decoding="async" />' . ( $named ? '<span class="rf-marquee__name">' . esc_html( $label ) . '</span>' : '' );
 			$label = '';
 		}
 
-		$classes = 'rf-marquee__item rf-marquee__item--' . $type . ( 'yes' === ( $item['outline'] ?? '' ) && 'text' === $type ? ' rf-marquee__item--outline' : '' );
+		$classes = 'rf-marquee__item rf-marquee__item--' . $type . ( 'yes' === ( $item['outline'] ?? '' ) && 'text' === $type ? ' rf-marquee__item--outline' : '' ) . ( $named ? ' rf-marquee__item--named' : '' );
 		$key = 'mq_item_' . $index;
 
 		$this->add_render_attribute( $key, 'class', $classes );
@@ -436,7 +511,7 @@ class Marquee extends Widget_Base {
 		$parts = [];
 
 		foreach ( array_values( (array) ( $s['items'] ?? [] ) ) as $i => $item ) {
-			$html = $this->item_html( (array) $item, $i );
+			$html = $this->item_html( (array) $item, $i, 'yes' === ( $s['image_names'] ?? '' ) );
 
 			if ( '' !== $html ) {
 				$parts[] = $html . $sep;
@@ -454,12 +529,20 @@ class Marquee extends Widget_Base {
 		echo '<div class="rf-marquee' . ( $config['pause'] ? ' rf-marquee--pause' : '' ) . '" data-rf-marquee="' . esc_attr( wp_json_encode( $config ) ) . '">';
 
 		foreach ( $rows as $n => $dir ) {
-			// The second row repeats the first for the eye only: screen readers get the items once.
+			// The second row repeats the first for the eye and the mouse: screen readers and the Tab key get the items once.
 			printf(
 				'<div class="rf-marquee__row" data-dir="%1$s"%2$s><div class="rf-marquee__track">%3$s</div></div>',
 				esc_attr( $dir ),
-				$n ? ' aria-hidden="true" inert' : '',
-				$group // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
+				$n ? ' aria-hidden="true"' : '',
+				$n ? str_replace( '<a ', '<a tabindex="-1" ', $group ) : $group // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
+			);
+		}
+
+		if ( 'yes' === ( $s['pause_button'] ?? '' ) ) {
+			printf(
+				'<button type="button" class="rf-marquee__toggle" aria-label="%1$s" data-pause="%1$s" data-play="%2$s"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="rf-marquee__pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="rf-marquee__play" d="M8 5v14l11-7z"/></svg></button>',
+				esc_attr__( 'Pause the movement', 'refraction' ),
+				esc_attr__( 'Play the movement', 'refraction' )
 			);
 		}
 

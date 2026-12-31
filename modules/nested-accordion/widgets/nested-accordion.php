@@ -4,6 +4,7 @@ namespace Refraction\Modules\NestedAccordion\Widgets;
 use Refraction\Controls_Manager;
 use Refraction\Group_Control_Background;
 use Refraction\Group_Control_Border;
+use Refraction\Group_Control_Box_Shadow;
 use Refraction\Group_Control_Text_Shadow;
 use Refraction\Group_Control_Typography;
 use Refraction\Icons_Manager;
@@ -274,6 +275,16 @@ class Nested_Accordion extends Widget_Nested_Base {
 		);
 
 		$this->add_control(
+			'item_numbers',
+			[
+				'label' => esc_html__( 'Numbers (01, 02, 03)', 'refraction' ),
+				'type' => Controls_Manager::SWITCHER,
+				'prefix_class' => 'rf-acc-numbers-',
+				'separator' => 'before',
+			]
+		);
+
+		$this->add_control(
 			'title_tag',
 			[
 				'label' => esc_html__( 'Title HTML Tag', 'refraction' ),
@@ -390,9 +401,292 @@ class Nested_Accordion extends Widget_Nested_Base {
 	}
 
 	private function add_style_tab() {
+		$this->add_item_style_section();
 		$this->add_accordion_style_section();
 		$this->add_header_style_section();
 		$this->add_content_style_section();
+		$this->add_number_style_section();
+	}
+
+	/** The <details> elements of this accordion only, not of one inside it. */
+	private function item_selector(): string {
+		return "{{WRAPPER}}{$this->widget_container_selector} > .e-n-accordion > .e-n-accordion-item";
+	}
+
+	/** The box around a title and its answer (the whole <details>), or one panel around all items. */
+	private function add_item_style_section() {
+		$item = $this->item_selector();
+		$panel = "{{WRAPPER}}{$this->widget_container_selector} > .e-n-accordion";
+		$size_units = [ 'px', '%', 'em', 'rem', 'custom' ];
+
+		$this->start_controls_section(
+			'section_item_style',
+			[
+				'label' => esc_html__( 'Item Box', 'refraction' ),
+				'tab' => Controls_Manager::TAB_STYLE,
+			]
+		);
+
+		$this->add_control(
+			'item_look',
+			[
+				'label' => esc_html__( 'Look', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'label_block' => true,
+				'options' => [
+					'' => esc_html__( 'Title and content apart', 'refraction' ),
+					'card' => esc_html__( 'Card: one box for each item', 'refraction' ),
+					'panel' => esc_html__( 'Panel: one box for all, with lines', 'refraction' ),
+				],
+				'default' => '',
+				'prefix_class' => 'rf-acc-look-',
+				'description' => esc_html__( 'Card and Panel put the title and its content in the same box.', 'refraction' ),
+			]
+		);
+
+		$this->add_responsive_control(
+			'item_gap',
+			[
+				'label' => esc_html__( 'Space Between Cards', 'refraction' ),
+				'type' => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem', 'custom' ],
+				'range' => [ 'px' => [ 'max' => 100 ] ],
+				'default' => [
+					'unit' => 'px',
+					'size' => 12,
+				],
+				'selectors' => [
+					'{{WRAPPER}}' => '--n-accordion-item-title-space-between: {{SIZE}}{{UNIT}};',
+				],
+				'condition' => [ 'item_look' => 'card' ],
+			]
+		);
+
+		$this->add_control(
+			'panel_heading',
+			[
+				'type' => Controls_Manager::HEADING,
+				'label' => esc_html__( 'Panel', 'refraction' ),
+				'separator' => 'before',
+				'condition' => [ 'item_look' => 'panel' ],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Background::get_type(),
+			[
+				'name' => 'panel_background',
+				'types' => [ 'classic', 'gradient' ],
+				'exclude' => [ 'image' ],
+				'selector' => $panel,
+				'condition' => [ 'item_look' => 'panel' ],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Border::get_type(),
+			[
+				'name' => 'panel_border',
+				'selector' => $panel,
+				'condition' => [ 'item_look' => 'panel' ],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Box_Shadow::get_type(),
+			[
+				'name' => 'panel_shadow',
+				'selector' => $panel,
+				'condition' => [ 'item_look' => 'panel' ],
+			]
+		);
+
+		$this->add_responsive_control(
+			'panel_radius',
+			[
+				'label' => esc_html__( 'Border Radius', 'refraction' ),
+				'type' => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', '%', 'em', 'rem', 'vw', 'custom' ],
+				'selectors' => [
+					$panel => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+				'condition' => [ 'item_look' => 'panel' ],
+			]
+		);
+
+		$this->add_responsive_control(
+			'panel_padding',
+			[
+				'label' => esc_html__( 'Padding', 'refraction' ),
+				'type' => Controls_Manager::DIMENSIONS,
+				'size_units' => $size_units,
+				'selectors' => [
+					$panel => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+				'condition' => [ 'item_look' => 'panel' ],
+			]
+		);
+
+		$this->add_control(
+			'line_color',
+			[
+				'label' => esc_html__( 'Line Between Items', 'refraction' ),
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [
+					'{{WRAPPER}}' => '--rf-acc-line-color: {{VALUE}};',
+				],
+				'condition' => [ 'item_look' => 'panel' ],
+			]
+		);
+
+		$this->add_control(
+			'line_width',
+			[
+				'label' => esc_html__( 'Line Width', 'refraction' ),
+				'type' => Controls_Manager::SLIDER,
+				'size_units' => [ 'px' ],
+				'range' => [ 'px' => [ 'max' => 10 ] ],
+				'selectors' => [
+					'{{WRAPPER}}' => '--rf-acc-line-width: {{SIZE}}{{UNIT}};',
+				],
+				'condition' => [ 'item_look' => 'panel' ],
+			]
+		);
+
+		$this->add_control(
+			'item_heading',
+			[
+				'type' => Controls_Manager::HEADING,
+				'label' => esc_html__( 'Each Item', 'refraction' ),
+				'separator' => 'before',
+				'condition' => [ 'item_look!' => '' ],
+			]
+		);
+
+		$this->start_controls_tabs( 'item_states', [ 'condition' => [ 'item_look!' => '' ] ] );
+
+		foreach ( [
+			'normal' => [ esc_html__( 'Normal', 'refraction' ), $item ],
+			'hover' => [ esc_html__( 'Hover', 'refraction' ), $item . ':not([open]):hover' ],
+			'active' => [ esc_html__( 'Active', 'refraction' ), $item . '[open]' ],
+		] as $state => list( $label, $selector ) ) {
+			$this->start_controls_tab( 'item_state_' . $state, [ 'label' => $label ] );
+
+			$this->add_group_control(
+				Group_Control_Background::get_type(),
+				[
+					'name' => 'item_background_' . $state,
+					'types' => [ 'classic', 'gradient' ],
+					'exclude' => [ 'image' ],
+					'selector' => $selector,
+				]
+			);
+
+			$this->add_group_control(
+				Group_Control_Border::get_type(),
+				[
+					'name' => 'item_border_' . $state,
+					'selector' => $selector,
+					'condition' => [ 'item_look' => 'card' ],
+				]
+			);
+
+			$this->add_group_control(
+				Group_Control_Box_Shadow::get_type(),
+				[
+					'name' => 'item_shadow_' . $state,
+					'selector' => $selector,
+					'condition' => [ 'item_look' => 'card' ],
+				]
+			);
+
+			$this->end_controls_tab();
+		}
+
+		$this->end_controls_tabs();
+
+		$this->add_responsive_control(
+			'item_radius',
+			[
+				'label' => esc_html__( 'Border Radius', 'refraction' ),
+				'type' => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', '%', 'em', 'rem', 'vw', 'custom' ],
+				'selectors' => [
+					$item => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+				'separator' => 'before',
+				'condition' => [ 'item_look' => 'card' ],
+			]
+		);
+
+		$this->add_responsive_control(
+			'item_padding',
+			[
+				'label' => esc_html__( 'Padding', 'refraction' ),
+				'type' => Controls_Manager::DIMENSIONS,
+				'size_units' => $size_units,
+				'selectors' => [
+					$item => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+				'description' => esc_html__( 'Room around the title and its content. With a Background under Content, the answer becomes a box inside the card.', 'refraction' ),
+				'condition' => [ 'item_look!' => '' ],
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	private function add_number_style_section() {
+		$number = $this->item_selector() . ' > .e-n-accordion-item-title > .e-n-accordion-item-title-header::before';
+
+		$this->start_controls_section(
+			'section_number_style',
+			[
+				'label' => esc_html__( 'Numbers', 'refraction' ),
+				'tab' => Controls_Manager::TAB_STYLE,
+				'condition' => [ 'item_numbers' => 'yes' ],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name' => 'number_typography',
+				'selector' => $number,
+			]
+		);
+
+		$this->add_control(
+			'number_color',
+			[
+				'label' => esc_html__( 'Color', 'refraction' ),
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [ $number => 'color: {{VALUE}};' ],
+			]
+		);
+
+		$this->add_control(
+			'number_active_color',
+			[
+				'label' => esc_html__( 'Active Color', 'refraction' ),
+				'type' => Controls_Manager::COLOR,
+				'selectors' => [ str_replace( '.e-n-accordion-item >', '.e-n-accordion-item[open] >', $number ) => 'color: {{VALUE}};' ],
+			]
+		);
+
+		$this->add_responsive_control(
+			'number_width',
+			[
+				'label' => esc_html__( 'Room For The Number', 'refraction' ),
+				'type' => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem', 'custom' ],
+				'range' => [ 'px' => [ 'max' => 200 ] ],
+				'selectors' => [ $number => 'min-width: {{SIZE}}{{UNIT}};' ],
+				'description' => esc_html__( 'To line the answer up with the title, give Content the same room as Padding on that side.', 'refraction' ),
+			]
+		);
+
+		$this->end_controls_section();
 	}
 
 	private function add_accordion_style_section() {
@@ -427,6 +721,7 @@ class Nested_Accordion extends Widget_Nested_Base {
 				'selectors' => [
 					'{{WRAPPER}}' => '--n-accordion-item-title-space-between: {{SIZE}}{{UNIT}}',
 				],
+				'condition' => [ 'item_look' => '' ],
 			]
 		);
 
@@ -510,6 +805,15 @@ class Nested_Accordion extends Widget_Nested_Base {
 				'types' => [ 'classic', 'gradient' ],
 				'exclude' => [ 'image' ],
 				'selector' => $low_specificity_accordion_item_selector,
+				'fields_options' => [
+					'color' => [
+						'selectors' => [
+							'{{SELECTOR}}' => 'background-color: {{VALUE}};',
+							// In a card or panel the answer is then a box of its own, with room above its text.
+							'{{WRAPPER}}' => '--rf-acc-answer-top: 16px;',
+						],
+					],
+				],
 			]
 		);
 
@@ -661,6 +965,34 @@ class Nested_Accordion extends Widget_Nested_Base {
 		}
 
 		$this->end_controls_tabs();
+
+		$icon_box = $this->item_selector() . ' > .e-n-accordion-item-title > .e-n-accordion-item-title-icon';
+
+		$this->add_responsive_control(
+			'icon_box_padding',
+			[
+				'label' => esc_html__( 'Room Around The Icon', 'refraction' ),
+				'type' => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem', 'custom' ],
+				'range' => [ 'px' => [ 'max' => 40 ] ],
+				'selectors' => [
+					$icon_box => 'min-width: calc(var(--n-accordion-icon-size) + 2 * {{SIZE}}{{UNIT}}); min-height: calc(var(--n-accordion-icon-size) + 2 * {{SIZE}}{{UNIT}}); justify-content: center; flex-shrink: 0;',
+				],
+				'description' => esc_html__( 'Makes a square behind the icon; its background is under Normal, Hover and Active.', 'refraction' ),
+				'separator' => 'before',
+			]
+		);
+
+		$this->add_control(
+			'icon_box_radius',
+			[
+				'label' => esc_html__( 'Icon Box Radius', 'refraction' ),
+				'type' => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', '%' ],
+				'range' => [ 'px' => [ 'max' => 40 ], '%' => [ 'max' => 50 ] ],
+				'selectors' => [ $icon_box => 'border-radius: {{SIZE}}{{UNIT}};' ],
+			]
+		);
 		$this->end_controls_section();
 	}
 
@@ -699,6 +1031,24 @@ class Nested_Accordion extends Widget_Nested_Base {
 				],
 			]
 		);
+
+		if ( 'icon' === $context ) {
+			$item_state = [
+				'hover' => ':not([open]):hover',
+				'active' => '[open]',
+			][ $state ] ?? '';
+
+			$this->add_control(
+				'icon_' . $state . '_background',
+				[
+					'label' => esc_html__( 'Background Color', 'refraction' ),
+					'type' => Controls_Manager::COLOR,
+					'selectors' => [
+						$this->item_selector() . $item_state . ' > .e-n-accordion-item-title > .e-n-accordion-item-title-icon' => 'background-color: {{VALUE}};',
+					],
+				]
+			);
+		}
 
 		if ( 'title' === $context ) {
 			$this->add_group_control(

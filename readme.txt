@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.219.0
+Stable tag: 0.220.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,15 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.220.0 =
+* New: Accordion has Item Box in Style. "Card" puts each title and its answer in one box, "Panel" puts all items in one box with lines between them, each with its own background, border, corners, shadow and padding for Normal, Hover and Active.
+* New: Accordion can show numbers (01, 02, 03) before the titles and a square or round background behind the icon.
+* New: Marquee can show the names under its pictures, and has a pause button for phones and slow readers.
+* Fix: Image Stack with a card width in % no longer covers what is below it on a phone.
+* Fix: Marquee pictures and words with a link stay links when they come round again, and a link reached with the Tab key is brought into view.
+* Fix: Marquee no longer jumps in the middle of its loop when its pictures load late.
+* Fix: Accordion items open and close without a small jump at the end, and at once for people who ask for less movement.
 
 = 0.219.0 =
 * New: Copy Button can stand on the element above ("Put it on"), so it never covers a menu or a button in a section's corner.

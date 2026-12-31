@@ -25,6 +25,8 @@ body:has(.rf-marquee) {
 // the tilt).
 .rf-marquee__row {
 	overflow: hidden;
+	// clip: the browser may not scroll the row when a link in it gets the focus (marquee.js brings it into view).
+	overflow: clip;
 	margin-inline: calc(-1 * var(--rf-mq-bleed, 0%));
 	padding-block: 0.6em;
 }
@@ -70,6 +72,7 @@ body:has(.rf-marquee) {
 
 	&.is-offscreen .rf-marquee__track,
 	&.rf-marquee--pause:hover .rf-marquee__track,
+	&.is-stopped .rf-marquee__track,
 	&.rf-marquee--pause:focus-within .rf-marquee__track {
 		animation-play-state: paused;
 	}
@@ -156,6 +159,65 @@ a.rf-marquee__item:focus-visible {
 	height: 48px;
 	object-fit: contain;
 	transition: filter 0.3s ease, opacity 0.3s ease;
+}
+
+.rf-marquee__item--named {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 10px;
+}
+
+.rf-marquee__name {
+	font-size: 1rem;
+	font-weight: 500;
+	line-height: 1.35;
+}
+
+// Only there while the band can move.
+.rf-marquee__toggle {
+	display: none;
+	align-items: center;
+	justify-content: center;
+	align-self: center;
+	width: 44px;
+	height: 44px;
+	margin-top: 12px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background-color: rgba(127, 127, 127, 0.18);
+	color: inherit;
+	cursor: pointer;
+
+	&:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 3px;
+	}
+
+	svg {
+		width: 22px;
+		height: 22px;
+		fill: currentColor;
+	}
+
+	.rf-marquee__play {
+		display: none;
+	}
+}
+
+.rf-marquee.is-running .rf-marquee__toggle {
+	display: inline-flex;
+}
+
+.rf-marquee.is-stopped {
+
+	.rf-marquee__pause {
+		display: none;
+	}
+
+	.rf-marquee__play {
+		display: block;
+	}
 }
 
 .rf-marquee-gray-yes .rf-marquee__img {

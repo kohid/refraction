@@ -688,6 +688,7 @@ Facts that apply to all widgets:
 - **Introduced:** 0.47.0.
 - **Content tab:**
   - **Items:** Items (row: text, icon or image, each with a link; text can be Outlined; icons and images get a name for screen readers), Between Items (an icon, a character or word, or nothing), Icon, Character or Word.
+  - Names Under The Pictures `image_names` and Pause Button `pause_button` (44 px, class `is-stopped`, hidden when nothing moves), both 0.220.0, each with its style.
   - **Motion:** Runs Towards (left or right), Speed (px/s), Rows (one or two), With The Scroll (steady, speeds up, or speeds up and turns with the scroll direction), Pause On Hover (also on keyboard focus), Tilt (r), Fade The Edges, Fade Width.
 - **Style tab:**
   - **Band:** background (and the second row's), Padding, Space Between Items and Rows.
@@ -696,14 +697,14 @@ Facts that apply to all widgets:
 - **Children:** none.
 - **Drawing:**
   - PHP `render()` only.
-  - Markup is `.rf-marquee[data-rf-marquee]` > `.rf-marquee__row[data-dir]` > `.rf-marquee__track` > `.rf-marquee__group`. The second row is `aria-hidden` and `inert`.
+  - Markup is `.rf-marquee[data-rf-marquee]` > `.rf-marquee__row[data-dir]` > `.rf-marquee__track` > `.rf-marquee__group`. The second row and every copy are `aria-hidden` with their links out of the tab order, **not inert** (0.220.0): inert made a linked picture dead as soon as it came round again. A link that gets the focus is brought into view by moving the animation's time (`reveal()`); the rows clip instead of scrolling.
   - Script `modules/interactions/assets/js/marquee.js` (`marquee-frontend` in `entries.mjs`; registered as `refraction-marquee` in the Interactions module, shared stylesheet `refraction-interactions`). It copies the group until the track is twice the row's width, sets `--rf-mq-shift` and `--rf-mq-time`, and adds `is-running`. The CSS animation then loops with no seam. The scroll response uses the animation's `playbackRate` (up to 7x, negative for "follow"), eased back each frame. It pauses off screen and on hover, and lays out again on resize and when web fonts arrive.
   - It does not use animejs (CSS animation plus `playbackRate`).
   - Reduced motion: no copies, no animation, and the items wrap.
   - A page with a marquee gets `body { overflow-x: clip }`, so a tilted band never scrolls the page sideways.
   - The module enqueues the Marquee in the editor preview (`enqueue_for_preview`).
 - **Phone/tablet:** Tilt is per screen size, and the band is full width with edge fade.
-- **Check:** `scripts/check-interactions.mjs` and `php scripts/test-interactions.php`. The docs name these for the module. I did not open the script, so I cannot say exactly which Marquee assertions it makes.
+- **Check:** `scripts/check-marquee.mjs` (names, links of copies, keyboard, pause button, phone, Edit Mode), `scripts/check-interactions.mjs` and `php scripts/test-interactions.php`.
 - **Pitfalls:** Reveal text splitting must leave a marquee's repeated copies alone (0.40-ish fix recorded in the changelog), and Highlight Words is on Marquee too.
 
 ### Phone Showcase `refraction-phone-showcase` — interactions

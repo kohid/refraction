@@ -565,6 +565,22 @@ const PRESETS = {
 			widget( 'icon-list', { icon_list: [ { _id: id(), text: 'Core list item', selected_icon: { value: 'fas fa-check', library: 'fa-solid' } } ] }, '.refraction-icon-list-icon svg', [], [ 'Core list item' ] ),
 		],
 	},
+	// 0.220.0: Accordion's Item Box, Marquee with names and a pause button, Image Stack sized in %.
+	boxes: {
+		type: 'page',
+		elements: () => {
+			const kid = ( text ) => ( { id: id(), elType: 'container', isInner: true, settings: { content_width: 'full' }, elements: text ? [ { id: id(), elType: 'widget', widgetType: 'text-editor', settings: { editor: `<p>${ text }</p>` }, elements: [] } ] : [] } );
+			const rows = ( ...names ) => names.map( ( name ) => ( { _id: id(), item_title: name } ) );
+			const pic = `${ BASE }/wp-includes/images/w-logo-blue.png`;
+
+			return [
+				widget( 'nested-accordion', { items: rows( 'Card question', 'Second card' ), item_look: 'card', item_numbers: 'yes' }, '.e-n-accordion-item', [ kid( 'Card answer' ), kid( 'Hidden answer' ) ], [ 'Card question', 'Card answer', 'Second card' ] ),
+				widget( 'nested-accordion', { items: rows( 'Panel question', 'Second line' ), item_look: 'panel' }, '.e-n-accordion-item', [ kid( 'Panel answer' ), kid( 'Hidden answer' ) ], [ 'Panel question', 'Panel answer' ] ),
+				widget( 'refraction-marquee', { items: [ 1, 2, 3 ].map( ( n ) => ( { _id: id(), type: 'image', image: { url: pic }, label: `Moving ${ n }`, link: { url: `#m${ n }` } } ) ), image_names: 'yes', pause_button: 'yes', separator: 'none' }, '.rf-marquee__toggle', [], [ 'Moving 1' ] ),
+				widget( 'refraction-image-stack', { items: rows( 'One', 'Two', 'Three' ).map( ( item ) => ( { ...item, image: { url: pic } } ) ), card_width: { unit: '%', size: 50 } }, '.rf-is__stage', [ kid(), kid(), kid() ], [] ),
+			];
+		},
+	},
 };
 
 /* ------------------------------------------------------------------ run */

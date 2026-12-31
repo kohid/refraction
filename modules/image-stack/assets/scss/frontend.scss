@@ -12,6 +12,17 @@
 	width: 100%;
 }
 
+// A definite width in a column of containers: without it the browser measures the widget at the width of its content,
+// a card width in % comes out smaller, and the cards cover what is below the widget.
+.e-con,
+.e-con-inner {
+
+	> .refraction-widget-image-stack {
+		width: var(--container-widget-width);
+		--flex-grow: var(--container-widget-flex-grow);
+	}
+}
+
 .rf-is__stage {
 	position: relative;
 	flex: 1 1 0;
@@ -39,8 +50,7 @@
 	margin: 0 auto;
 	// Each card is turned in its own 3D space, then laid flat in z-index order: the front card always stays on top
 	// (with preserve-3d the turned cards would cut through it).
-	perspective: 1600px;
-}
+	perspective: 1600px;}
 
 .rf-is__card {
 	position: absolute;

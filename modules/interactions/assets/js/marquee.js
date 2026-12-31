@@ -47,7 +47,8 @@
 
 			copy.setAttribute( 'data-copy', '' );
 			copy.setAttribute( 'aria-hidden', 'true' );
-			copy.setAttribute( 'inert', '' );
+			// Not inert: a picture that comes round again must still be a link under the mouse or finger.
+			copy.querySelectorAll( 'a' ).forEach( ( link ) => link.setAttribute( 'tabindex', '-1' ) );
 			copy.querySelectorAll( '[id]' ).forEach( ( node ) => node.removeAttribute( 'id' ) );
 			track.appendChild( copy );
 		}
@@ -141,6 +142,45 @@
 		} );
 	} ) : null;
 
+	/**
+	 * A link that gets the keyboard focus may be off the screen: the band jumps to where that link is in view.
+	 * @param {HTMLElement} el   The marquee.
+	 * @param {HTMLElement} link The link.
+	 */
+	function reveal( el, link ) {
+		const track = link.closest( '.rf-marquee__track' );
+		const row = link.closest( '.rf-marquee__row' );
+		const anim = track && el.classList.contains( 'is-running' ) ? animationOf( track ) : null;
+		const box = link.getBoundingClientRect();
+		const view = row.getBoundingClientRect();
+
+		if ( ! anim || ( box.left >= view.left && box.right <= view.right ) ) {
+			return;
+		}
+
+		const width = -parseFloat( track.style.getPropertyValue( '--rf-mq-shift' ) );
+		const place = box.left - track.getBoundingClientRect().left;
+		const part = Math.max( 0.0001, Math.min( 0.999, ( place - ( ( view.width - box.width ) / 2 ) ) / width ) );
+		const time = Number( anim.effect.getComputedTiming().duration );
+
+		anim.currentTime = time * ( 'right' === row.getAttribute( 'data-dir' ) ? 1 - part : part );
+	}
+
+	function bindOnce( el ) {
+		if ( el.rfMarqueeBound ) {
+			return;
+		}
+
+		el.rfMarqueeBound = true;
+		el.addEventListener( 'focusin', ( event ) => event.target.closest( 'a' ) && reveal( el, event.target.closest( 'a' ) ) );
+		el.querySelector( '.rf-marquee__toggle' )?.addEventListener( 'click', ( event ) => {
+			const button = event.currentTarget;
+			const stopped = el.classList.toggle( 'is-stopped' );
+
+			button.setAttribute( 'aria-label', button.getAttribute( stopped ? 'data-play' : 'data-pause' ) );
+		} );
+	}
+
 	function init( el ) {
 		if ( ! el || ! el.matches || ! el.matches( '[data-rf-marquee]' ) ) {
 			return;
@@ -149,6 +189,7 @@
 		bands.forEach( ( band ) => {
 			if ( band.el === el || ! band.el.isConnected ) {
 				band.resize?.disconnect();
+				band.el.removeEventListener( 'load', band.onPicture, true );
 				seen?.unobserve( band.el );
 				bands.delete( band );
 			}
@@ -164,6 +205,7 @@
 
 		bands.add( band );
 		layout( band );
+		bindOnce( el );
 		seen?.observe( el );
 
 		if ( 'ResizeObserver' in window ) {
@@ -177,6 +219,25 @@
 			} );
 			band.resize.observe( el );
 		}
+
+		// So do pictures that load late (load does not bubble: capture). A loop of the old length would jump.
+		let waiting = false;
+
+		band.onPicture = ( event ) => {
+			if ( waiting || event.target.closest( '[data-copy]' ) ) {
+				return;
+			}
+
+			waiting = true;
+			window.requestAnimationFrame( () => {
+				waiting = false;
+
+				if ( bands.has( band ) ) {
+					layout( band );
+				}
+			} );
+		};
+		el.addEventListener( 'load', band.onPicture, true );
 
 		// Web fonts change the widths once they arrive.
 		document.fonts?.ready.then( () => el.isConnected && layout( band ) );

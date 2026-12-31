@@ -8,6 +8,7 @@
  * - Deck: the front card goes to the back;
  * - entrance: the cards are piled until the stack comes into view, then spread out;
  * - phone: the content goes below the pictures, nothing is wider than the screen;
+ * - a Card Width in % keeps its room: the cards never cover the widget below (phone and computer);
  * - Image: no Card stack for a new Image; an Image that already had one still shows it;
  * - Edit Mode: the picture picked in the panel comes to the front, a new stack, layout or card width shows at once, a
  *   widget dropped into a picture's container shows, and the panel's Style > Reveal animation starts with its entrance.
@@ -132,6 +133,7 @@ async function main() {
 			box( 'isbx003', [ stack( 'isde001', { stack: 'deck', intro: 'none' } ) ] ),
 			{ id: 'isspace', elType: 'container', settings: { min_height: { unit: 'px', size: 1500 } }, elements: [] },
 			box( 'isbx004', [ stack( 'isin001', { intro: 'spread' } ) ] ),
+			box( 'isbx005', [ stack( 'ispc001', { layout: 'cover', intro: 'none', ratio: '2/3', card_width: { unit: '%', size: 66 }, card_width_mobile: { unit: '%', size: 56 } } ), { ...heading( 'Below the stack' ), id: 'isbelow' } ] ),
 		] );
 
 		// ---------------------------------------------------------------- site, desktop
@@ -221,6 +223,12 @@ async function main() {
 
 		const vendors = await p.evaluate( () => [ ...document.querySelectorAll( 'script[src]' ) ].filter( ( x ) => /vendors-anime/.test( x.src ) ).length );
 		check( 'site', 'the stack runs on the one shared animejs file', 1 === vendors, String( vendors ) );
+		const percent = ( pg ) => pg.evaluate( () => {
+			const r = ( q ) => document.querySelector( q ).getBoundingClientRect();
+			return { wrap: r( '.refraction-element-ispc001' ).height, stack: r( '.refraction-element-ispc001 .rf-is' ).height, cards: r( '.refraction-element-ispc001 .rf-is__cards' ).toJSON(), below: r( '.refraction-element-isbelow' ).top };
+		} );
+		let pct = await percent( p );
+		check( 'percent', 'a card width in % keeps its room on a computer', pct.wrap >= pct.stack - 1 && pct.below >= pct.cards.bottom && Math.abs( ( pct.cards.height / pct.cards.width ) - 1.5 ) < 0.02, JSON.stringify( pct ) );
 		await ctx.close();
 
 		// ---------------------------------------------------------------- phone
@@ -240,6 +248,9 @@ async function main() {
 		check( 'phone', 'the content goes below the pictures', ph.content.top >= ph.stage.bottom - 2, `${ ph.content.top } ${ ph.stage.bottom }` );
 		check( 'phone', 'nothing is wider than a phone screen', ph.overflow <= 1, String( ph.overflow ) );
 		await m.locator( '.refraction-element-isfa001' ).screenshot( { path: join( SHOTS, 'phone-fan.png' ) } );
+		pct = await percent( m );
+		check( 'percent', 'and on a phone: the cards do not cover the widget below', pct.wrap >= pct.stack - 1 && pct.below >= pct.cards.bottom && Math.abs( ( pct.cards.height / pct.cards.width ) - 1.5 ) < 0.02, JSON.stringify( pct ) );
+		await m.locator( '.refraction-element-isbx005' ).screenshot( { path: join( SHOTS, 'phone-percent.png' ) } );
 		await phone.close();
 
 		// ---------------------------------------------------------------- Image: Card stack moved
