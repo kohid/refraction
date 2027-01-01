@@ -289,6 +289,32 @@ async function main() {
 		const arrived = await p.evaluate( ( sel ) => [ ...document.querySelectorAll( `${ sel } img` ) ].some( ( i ) => i.classList.contains( 'rf-sk-wait' ) ), NUM );
 		check( 'pictures', 'the shimmer goes once the picture has arrived', ! arrived );
 
+		// An Image with a link and a width in percent keeps its room while it is on its way: nothing below it jumps.
+		const image = { url: wp( [ 'eval', `echo wp_get_attachment_url( ${ img } );` ] ), id: Number( img ) };
+		const linked = page( 'Skeleton linked pictures', [ box( 'skb0009', [ 100, 50 ].map( ( size ) => w( `skimg${ size }`, 'image', { image, image_size: 'full', width: { unit: '%', size }, link_to: 'custom', link: { url: '#' }, caption_source: 'custom', caption: 'Words' } ) ) ) ] );
+		made.push( linked.id );
+		await p.unroute( ( u ) => /\/uploads\//.test( u.pathname ) ).catch( () => {} );
+		for ( const width of [ 1280, 390 ] ) {
+			const lp = await p.context().newPage();
+			await lp.setViewportSize( { width, height: 844 } );
+			let go;
+			const wait = new Promise( ( r ) => ( go = r ) );
+			await lp.route( ( u ) => /\/uploads\/.*\/pic[^/]*$/.test( u.pathname ), async ( route ) => {
+				await wait;
+				await route.continue().catch( () => {} );
+			} );
+			await lp.goto( linked.url, { waitUntil: 'domcontentloaded' } );
+			await lp.waitForSelector( '.refraction-widget-image img.rf-sk-wait', { state: 'attached' } );
+			await sleep( 400 );
+			const room = () => lp.evaluate( () => [ ...document.querySelectorAll( '.refraction-widget-image' ) ].map( ( e ) => [ Math.round( e.offsetHeight ), Math.round( e.querySelector( 'img' ).offsetWidth ), Math.round( e.querySelector( 'img' ).getBoundingClientRect().left ) ] ) );
+			const held1 = await room();
+			go();
+			await lp.waitForFunction( () => [ ...document.querySelectorAll( '.refraction-widget-image img' ) ].every( ( i ) => i.complete && i.naturalWidth && ! i.classList.contains( 'rf-sk-wait' ) ), null, { timeout: 10000 } );
+			const held2 = await room();
+			check( 'pictures', `a linked picture with a width in percent keeps its room while it arrives (${ width })`, held1.every( ( r, i ) => r.every( ( v, k ) => Math.abs( v - held2[ i ][ k ] ) <= 2 ) ), `${ JSON.stringify( held1 ) } -> ${ JSON.stringify( held2 ) }` );
+			await lp.close();
+		}
+
 		// Videos, embeds and Lottie animations: a shimmer in their space until they have arrived.
 		const media = page( 'Skeleton media', [
 			box( 'skb0003', [

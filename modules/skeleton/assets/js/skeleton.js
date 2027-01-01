@@ -120,7 +120,10 @@
 	};
 
 	// Pictures, videos and embeds (Video, Google Maps, iframes) that have not arrived yet shimmer in their space.
-	const settle = ( event ) => event.target.classList.remove( 'rf-sk-wait' );
+	const settle = ( event ) => {
+		event.target.classList.remove( 'rf-sk-wait' );
+		event.target.parentElement?.classList.remove( 'rf-sk-room' );
+	};
 	const MEDIA = '.refraction img, img.refraction-image, .refraction iframe, .refraction video';
 
 	const waiting = ( el ) => {
@@ -151,6 +154,14 @@
 
 			el.dataset.rfSk = '1';
 			el.classList.add( 'rf-sk-wait' );
+
+			// A link is as wide as its picture, and a picture in percent as wide as its link: without the file, both are
+			// nothing. Until it is here, the link takes the width the file says it has.
+			if ( 'IMG' === el.tagName && Number( el.getAttribute( 'width' ) ) && el.parentElement.matches( '.refraction-widget-image a' ) ) {
+				el.parentElement.style.setProperty( '--rf-sk-room', `${ el.getAttribute( 'width' ) }px` );
+				el.parentElement.classList.add( 'rf-sk-room' );
+			}
+
 			el.addEventListener( 'VIDEO' === el.tagName ? 'loadeddata' : 'load', settle, { once: true } );
 			el.addEventListener( 'error', settle, { once: true } );
 		} );

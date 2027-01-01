@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.221.0
+Stable tag: 0.221.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,9 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.221.1 =
+* Fix: an Image with a link and a width in percent had no room of its own until the picture arrived, so what stood below it jumped. The room is there from the start now.
 
 = 0.221.0 =
 * New: Glass on every container (Style > Glass). What is behind it shows through, blurred, under a tint you choose. Visitors who ask for less transparency get a solid color.

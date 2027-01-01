@@ -145,6 +145,12 @@ body.rf-sk-preview .refraction img {
 	border-radius: var(--rf-sk-radius);
 }
 
+// The link around a picture still arriving, as wide as it will be (the script says how wide that is).
+.refraction-widget-image a.rf-sk-room {
+	width: var(--rf-sk-room);
+	max-width: 100%;
+}
+
 // A Lottie animation not ready yet: a shimmering square where it will play.
 body.rf-sk-media .refraction-lottie[data-src]:not([data-state]) {
 	@include sk-fill;
