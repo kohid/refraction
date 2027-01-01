@@ -550,13 +550,25 @@ EditorView = ControlsStack.extend( {
 	 */
 	insertControl( model, ordered ) {
 		const at = ordered.indexOf( model ),
-			view = this.addChild( model, this.getChildView( model ), at ),
-			// A tab's own button ("Normal", "Hover") sits inside its tabs row, not among the controls: never place next to
-			// it, or the control lands in that row (0.118.0: Background > Color and Image after choosing Classic).
-			viewOf = ( m ) => m && m !== model && 'tab' !== m.get( 'type' ) && this.children.findByModelCid( m.cid ),
+			view = this.addChild( model, this.getChildView( model ), at );
+
+		if ( 'tab' === model.get( 'type' ) ) {
+			this.insertTabButton( view, ordered );
+
+			return;
+		}
+
+		// A tab's own button ("Normal", "Hover") sits inside its tabs row, not among the controls: never place next to
+		// it, or the control lands in that row (0.118.0: Background > Color and Image after choosing Classic).
+		const viewOf = ( m ) => m && m !== model && 'tab' !== m.get( 'type' ) && this.children.findByModelCid( m.cid ),
 			next = ordered.slice( at + 1 ).map( viewOf ).find( Boolean ),
 			prev = ordered.slice( 0, at ).reverse().map( viewOf ).find( Boolean ),
 			inPopover = this.isInPopoverRange( model );
+
+		if ( 'tabs' === model.get( 'type' ) ) {
+			// As when a section is opened (the inner-tabs behavior): the row holds only its tabs.
+			view.$el.find( '.refraction-control-content' ).remove();
+		}
 
 		if ( next && ( inPopover || ! next.$el.parent().hasClass( this.classes.popover ) ) ) {
 			next.$el.before( view.$el );
@@ -573,6 +585,34 @@ EditorView = ControlsStack.extend( {
 			const tabView = this.getControlViewByName( tab );
 
 			view.$el.toggleClass( 'e-tab-close', ! tabView || ! tabView.$el.hasClass( 'e-tab-active' ) );
+		}
+	},
+
+	/**
+	 * Puts a tab's button ("Normal", "Hover") in its tabs row, in its turn; the first one there is the open tab
+	 * (0.223.1: tabs that appeared after a choice stood among the settings as full-width rows, none of them open).
+	 *
+	 * @param {Marionette.View}  view    The button.
+	 * @param {Backbone.Model[]} ordered The controls of the section, in order.
+	 */
+	insertTabButton( view, ordered ) {
+		const row = this.getControlViewByName( view.model.get( 'tabs_wrapper' ) );
+
+		if ( ! row ) {
+			return;
+		}
+
+		const inRow = ( m ) => row.el === this.children.findByModelCid( m.cid )?.el.parentElement,
+			next = ordered.slice( ordered.indexOf( view.model ) + 1 ).find( inRow );
+
+		if ( next ) {
+			this.children.findByModelCid( next.cid ).$el.before( view.$el );
+		} else {
+			row.$el.append( view.$el );
+		}
+
+		if ( ! row.$el.children( '.e-tab-active' ).length ) {
+			view.$el.addClass( 'e-tab-active' );
 		}
 	},
 

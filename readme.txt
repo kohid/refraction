@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.223.0
+Stable tag: 0.223.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,9 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.223.1 =
+* Fix: Accordion > Item Box: after choosing Card or Panel, Normal, Hover and Active are one row of tabs again, with the settings of the open one under them. Before, they were three rows with no settings until the panel was opened again. The same for every widget whose tabs appear after a choice.
 
 = 0.223.0 =
 * Content Text: an Image or an Icon with the text, from Add Content or the new Image Or Icon section, with the Image's or Icon's own settings.

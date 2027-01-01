@@ -7,6 +7,8 @@
  * - no setting sits inside a tabs row (only the tab buttons do);
  * - the settings follow "Background Type" in order, under the open tab;
  * - switching to Hover shows the hover settings and hides the normal ones.
+ * A whole set of tabs that appears after a choice (0.223.1: the Accordion's Item Box > Look) is one row of tabs, the
+ * first open with its settings under it, as when the panel is opened again.
  * And the Showcase Wheel's Motion section shows no label twice.
  *
  * Usage: node scripts/check-panel-tabs.mjs [--site /tmp/rf-tabs-site] [--port 8962] [--shots /tmp/panel-tabs-shots]
@@ -49,6 +51,7 @@ async function main() {
 		{ id: 'pt00002', elType: 'widget', widgetType: 'heading', settings: { title: 'Hello' }, elements: [] },
 		{ id: 'pt00003', elType: 'widget', widgetType: 'button', settings: { text: 'Go' }, elements: [] },
 		{ id: 'pt00004', elType: 'widget', widgetType: 'refraction-showcase-wheel', settings: {}, elements: [] },
+		{ id: 'pt00005', elType: 'widget', widgetType: 'nested-accordion', settings: { items: [ { _id: 'i1', item_title: 'One' } ] }, elements: [ { id: 'pt00006', elType: 'container', isInner: true, settings: {}, elements: [] } ] },
 	] } ] ) ] );
 
 	const browser = await chromium.launch( existsSync( '/opt/pw-browsers/chromium' ) ? { executablePath: '/opt/pw-browsers/chromium', args: [ '--no-sandbox' ] } : {} );
@@ -141,6 +144,39 @@ async function main() {
 		} );
 		const twice = labels.filter( ( x, i ) => labels.indexOf( x ) !== i );
 		check( 'showcase wheel', 'its Motion section shows each label once (slide change and content duration and easing named apart)', labels.length > 8 && 0 === twice.length, JSON.stringify( { twice, labels } ) );
+
+		// The Accordion's Each Item tabs, which are there only once a Look is chosen.
+		await open( 'pt00005', 'style', 'section_item_style' );
+		const states = () => p.evaluate( () => {
+			const tabs = [ 'normal', 'hover', 'active' ].map( ( n ) => document.querySelector( `.refraction-control-item_state_${ n }` ) );
+			const shown = ( n ) => {
+				const el = document.querySelector( `.refraction-control-item_background_${ n }_background` ); return !! el && el.offsetHeight > 0;
+			};
+			const at = tabs.map( ( t ) => t?.getBoundingClientRect() );
+			return {
+				inRow: tabs.every( ( t ) => t?.parentElement.classList.contains( 'refraction-control-item_states' ) ),
+				level: at.every( ( r ) => r && r.top === at[ 0 ].top && r.width > 0 ) && at[ 0 ].left < at[ 1 ].left && at[ 1 ].left < at[ 2 ].left,
+				open: tabs.filter( ( t ) => t?.classList.contains( 'e-tab-active' ) ).map( ( t ) => t.textContent.trim() ).join(),
+				settings: [ 'normal', 'hover', 'active' ].filter( shown ).join(),
+			};
+		} );
+		for ( const look of [ 'panel', 'card' ] ) {
+			await p.locator( 'select[data-setting="item_look"]' ).selectOption( look );
+			await p.waitForTimeout( 800 );
+			const head = p.locator( '.rf-section-groups__tab', { hasText: 'Each Item' } );
+			if ( await head.count() && 'false' === await head.getAttribute( 'aria-expanded' ) ) {
+				await head.click();
+				await p.waitForTimeout( 300 );
+			}
+			const first = await states();
+			check( 'accordion', `Look: ${ look } chosen: Normal, Hover and Active are one row, Normal open with its settings`, first.inRow && first.level && 'Normal' === first.open && 'normal' === first.settings, JSON.stringify( first ) );
+			await p.screenshot( { path: join( SHOTS, `accordion-${ look }.png` ) } );
+			await p.locator( '.refraction-control-item_state_active' ).click();
+			await p.waitForTimeout( 200 );
+			const last = await states();
+			check( 'accordion', `Look: ${ look }: a click on Active shows its settings only`, 'Active' === last.open && 'active' === last.settings, JSON.stringify( last ) );
+			await p.locator( '.refraction-control-item_state_normal' ).click();
+		}
 
 		check( 'errors', 'no script errors', 0 === errors.length, errors.slice( 0, 3 ).join( ' | ' ) );
 	} finally {
