@@ -144,6 +144,7 @@ class Modules_Manager {
 			'floating-container',
 			'content-text',
 			'text-effects',
+			'accordion-panels',
 			'timeline',
 			'connector',
 			'connector-steps',

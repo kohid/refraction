@@ -527,6 +527,15 @@ Facts that apply to all widgets:
   - In Playwright, an `evaluate` that returns `$e.run( 'document/elements/create' )` breaks, so wrap it in braces (lesson 208).
   - Use `.rf-pb` prefixes. A repeater's per-row controls use `{{CURRENT_ITEM}}`.
 
+### Accordion Panels `refraction-accordion-panels` — accordion-panels
+
+- **What it is:** an accordion in five designs (`look`): Pictures, Cards (`features`), Chapters, Quotes, Rows. Nested: every panel has a container (plain, empty at first).
+- **Introduced:** 0.225.0, from a video the owner sent ("5 accordions"); written from scratch.
+- **Content tab:** Panels (title, second line, text, picture, video, icon, logo, colors, CSS ID; picture size, title tag, FAQ Schema), Design (design, one below the other, picture, closed titles, numbers, mark), Opening (first open, press or pointer, closing, several, duration, how the text comes in, pointed at, by itself).
+- **Style tab:** Panels, Title (with the second line), Text And Content, Number Icon And Mark, Picture. Panels, titles and marks have Normal, Hover and Open, like the core Accordion.
+- **Drawn:** server render and the same markup in `content_template()`; `handlers/accordion-panels.js` opens and closes (animejs). What a design brings is in the PHP const `DESIGNS`; a setting left at "As the design has it" follows it.
+- **Checks:** `check-accordion-panels.mjs`, `check-edit-and-site.mjs --preset boxes`. Details: `accordion-panels.md`.
+
 ### Text Effects `refraction-text-effects` — text-effects
 - **What it is:** the core Heading (part `hd`) whose title goes on with moving words: Text Before + Moving Text + Text After. 36 effects in five groups.
 - **Introduced:** 0.224.0, from a video the owner sent ("36 text effects for the web"); written from scratch.
@@ -848,7 +857,7 @@ Log Out Button. The details extend `Base\User_Info`, which has all their setting
 - Items copy and paste through the repeater insert hook.
 
 **Drawing and "what you set shows in Edit Mode"**
-- The nested widgets (Dynamic Container, Dynamic Tabs, Floating Container, Device Showcase, Connector Steps, Timeline, Timed Slides, Showcase Wheel, Ring Carousel, Pin Board, Image Stack, Focus Stack) have both `render()` and `content_template()` printing the same markup.
+- The nested widgets (Dynamic Container, Dynamic Tabs, Floating Container, Device Showcase, Connector Steps, Timeline, Timed Slides, Showcase Wheel, Ring Carousel, Pin Board, Image Stack, Accordion Panels, Focus Stack) have both `render()` and `content_template()` printing the same markup.
 - Widgets built on the server only (Content Text, Animated Button, Before and After, Build Scene, Scroll Sequence, Marquee, Phone Showcase) have no `content_template`, so the editor draws them from the server.
 - A layout that must change per screen size is a responsive control whose `selectors_dictionary` writes CSS custom properties, with the other value set to `initial`. The panel writes them per device, so there are no media queries of our own (lesson 49).
 

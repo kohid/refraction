@@ -41,6 +41,7 @@ export const BASE_ENTRIES = {
 	'flip-book': 'modules/flip-book/assets/js/editor/index.js',
 	'timed-slides': 'modules/timed-slides/assets/js/editor/index.js',
 	'image-stack': 'modules/image-stack/assets/js/editor/index.js',
+	'accordion-panels': 'modules/accordion-panels/assets/js/editor/index.js',
 	'dynamic-tabs': 'modules/dynamic-tabs/assets/js/editor/index.js',
 	'ring-diagram': 'modules/ring-diagram/assets/js/editor/index.js',
 	'focus-stack': 'modules/focus-stack/assets/js/editor/index.js',

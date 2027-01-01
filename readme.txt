@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.224.0
+Stable tag: 0.225.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.225.0 =
+* New widget: Accordion Panels. An accordion in five designs: Pictures (the open one grows wide), Cards (a summary that opens up), Chapters (as tall as the screen), Quotes (customers side by side) and Rows (one below the other). Every panel has a title, a second line, a text, a picture or video, an icon or logo, its own colors, and a container for any widgets.
+* Accordion Panels: opens with a press or the pointer, one or several together, by itself if wanted, and from a link to a panel. The words can rise, come out of a blur or be uncovered, and closed panels can answer the pointer. On phones the panels go one below the other. With FAQ Schema, and Normal, Hover and Open styles like the Accordion.
 
 = 0.224.0 =
 * New widget: Text Effects. A heading with moving words in it, and 36 effects to choose from: circled by hand, underlined, typed by a dot, turned over like a wheel, struck out and written again, pulled to the pointer, filled by the scroll, and more. Each plays again and again, once, or when pointed at; on phones the pointer effects move by themselves.

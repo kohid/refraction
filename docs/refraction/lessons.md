@@ -990,4 +990,8 @@ Things that went wrong once and how to get them right the first time. Read this 
 - **A custom property set by a control on `{{WRAPPER}}` loses to a rule that sets the same name further in.** Let the control set `--x-set` and the stylesheet `--x: var(--x-set, default)` wherever a default changes.
 - **Style controls change no markup in Edit Mode**, so what a script worked out from a color or a line is old until the next render: `onElementChange` sees only changes made in the panel, not undo or a changed global. Compare the computed values now and then while editing.
 - **A word that is too wide for its column** hides in an inline-block with `max-width: 100%` (its `offsetWidth` is the column's): measure `scrollWidth` of what is inside, and count padding and margins in em, since they shrink with the letters.
-
+- **An absolutely placed child of a grid** with a `grid-column` counts its `inset` from that grid area, inside the padding (0.225.0, Accordion Panels: pictures stopped short of the sides on phones). Give it `grid-area: auto`.
+- **Logical places on standing text** (`writing-mode: vertical-rl`) follow the text's own direction: `inset-block-end` became the left side. Use `bottom`, `left`.
+- **Child widgets inside JSON** (FAQ Schema): while a page is drawn for the element cache, a widget that changes by visitor prints a shortcode, which breaks inside JSON and comes out empty. Draw it with `refraction/element/should_render_shortcode` off (`child_words()` in Accordion Panels). Only for widgets with `is_dynamic_content()` false: the core Accordion is true, so it is not touched.
+- **A full-page screenshot changes the window's size for a moment**, so media queries switch and transitions play again: what a state hides should go at once, and only what it shows fade in.
+- **`container-type: inline-size` gives a widget no width of its own** in a row of widgets: it ends 0 px wide. Give it `flex: 1 1` there.
