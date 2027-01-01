@@ -363,7 +363,9 @@ class Dynamic_Tabs extends Widget_Nested_Base {
 				'dropdown' => esc_html__( 'A dropdown', 'refraction' ),
 			],
 			'description' => esc_html__( 'Per screen size (the device icon). The strip keeps the open tab in view and the content can be swiped; the accordion opens each tab under its title; the dropdown shows the open tab\'s name.', 'refraction' ),
-			'selectors' => [ '{{WRAPPER}} .rf-dt' => '--rf-dt-mode: {{VALUE}};' ],
+			// On the widget, not on .rf-dt: the stylesheet asks for it from there (the layout before the script), and tabs
+			// inside a panel keep their own.
+			'selectors' => [ '{{WRAPPER}}' => '--rf-dt-mode: {{VALUE}};' ],
 		] );
 
 		$this->add_responsive_control( 'position', [
@@ -385,7 +387,7 @@ class Dynamic_Tabs extends Widget_Nested_Base {
 				'left' => '--rf-dt-dir: row; --rf-dt-nav-dir: column; --rf-dt-side: 1;',
 				'right' => '--rf-dt-dir: row-reverse; --rf-dt-nav-dir: column; --rf-dt-side: 1;',
 			],
-			'selectors' => [ '{{WRAPPER}} .rf-dt' => '{{VALUE}}' ],
+			'selectors' => [ '{{WRAPPER}}' => '{{VALUE}}' ],
 			'condition' => [ 'layout' => 'tabs' ],
 		] );
 

@@ -165,6 +165,7 @@ Facts that apply to all widgets:
   - Handler `assets/js/frontend/handlers/dynamic-tabs.js` with animejs.
   - Reduced motion: short fade, no autoplay, no indicator motion, no entrance. Without the script the first panel shows.
   - Editor script entry `dynamic-tabs`: the tab picked in the panel opens, and changed transitions and indicator replay.
+  - Before the script (0.221.2) the stylesheet already draws the chosen layout: `--rf-dt-mode` and `--rf-dt-side` are on the widget, and `@container style()` uses the same mixins for `.rf-dt:not(.is-ready)`. Change a layout in its mixin, never in one of the two places.
   - Panel `--rf-dt-mode` is written per size and the script sets `.rf-dt--tabs|--strip|--accordion|--dropdown`.
   - The accordion uses one markup with `display: contents` and `order` (tab 2i, panel 2i+1) so the editor's containers do not move.
 - **Phone/tablet:**
@@ -172,6 +173,7 @@ Facts that apply to all widgets:
   - Tablet keeps tabs. Touch and pen swipe on the content.
   - Keyboard: arrows, Home, End, roving tabindex.
 - **Check:** `scripts/check-dynamic-tabs.mjs` covers:
+  - loading: nothing jumps at 390, 820 and 1280; `scripts/check-phone-fit.mjs`: room for a grid of pictures in every layout, on the site and in Edit Mode;
   - desktop: first tab, change playing with both panels on screen, indicator, keys, hash, autoplay, posts and categories, left column, accordion, dropdown, one shared animejs file;
   - phone 390: strip, swipe, accordion, dropdown, no overflow, screenshots;
   - tablet;

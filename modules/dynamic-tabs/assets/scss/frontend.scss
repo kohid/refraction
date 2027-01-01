@@ -378,7 +378,7 @@
 
 // ------------------------------------------------------------------ tabs in a column beside the content
 
-.rf-dt.is-side {
+@mixin side {
 	> .rf-dt__nav {
 		flex: 0 0 var(--rf-dt-nav-w, 240px);
 		width: var(--rf-dt-nav-w, 240px);
@@ -401,6 +401,10 @@
 	}
 }
 
+.rf-dt.is-side {
+	@include side;
+}
+
 // ------------------------------------------------------------------ the strip (phones by default)
 
 .rf-dt.rf-dt--strip,
@@ -409,7 +413,7 @@
 	flex-direction: column;
 }
 
-.rf-dt--strip {
+@mixin strip {
 	.rf-dt__track {
 		flex-direction: row;
 		justify-content: flex-start;
@@ -423,13 +427,17 @@
 	}
 }
 
+.rf-dt--strip {
+	@include strip;
+}
+
 // ------------------------------------------------------------------ the dropdown
 
 .rf-dt__select {
 	display: none;
 }
 
-.rf-dt--dropdown {
+@mixin dropdown {
 	.rf-dt__track {
 		display: none;
 	}
@@ -458,9 +466,13 @@
 	}
 }
 
+.rf-dt--dropdown {
+	@include dropdown;
+}
+
 // ------------------------------------------------------------------ the accordion
 
-.rf-dt--accordion {
+@mixin accordion {
 	gap: var(--rf-dt-acc-gap, 0px);
 
 	> .rf-dt__nav,
@@ -503,6 +515,53 @@
 
 	> .rf-dt__panels > .rf-dt__panel.is-active {
 		box-shadow: inset 0 -1px 0 var(--rf-dt-acc-line, #E3E6EA);
+	}
+}
+
+.rf-dt--accordion {
+	@include accordion;
+}
+
+// ------------------------------------------------------------------ before the script
+// Each layout stands in its place from the first paint, so the page does not jump when the script takes over. The
+// settings are on the widget, which is what a style query can ask. (An old browser shows plain tabs until the script.)
+
+@container style(--rf-dt-mode: tabs) and style(--rf-dt-side: 1) {
+	.rf-dt:not(.is-ready) {
+		@include side;
+	}
+}
+
+@container style(--rf-dt-mode: strip) {
+	.rf-dt:not(.is-ready) {
+		flex-direction: column;
+
+		@include strip;
+	}
+}
+
+@container style(--rf-dt-mode: dropdown) {
+	.rf-dt:not(.is-ready) {
+		flex-direction: column;
+
+		@include dropdown;
+	}
+}
+
+@container style(--rf-dt-mode: accordion) {
+	.rf-dt:not(.is-ready) {
+		flex-direction: column;
+
+		@include accordion;
+
+		// The first panel shows, under the first tab.
+		> .rf-dt__panels > .rf-dt__panel {
+			order: 1;
+		}
+
+		.rf-dt__tab:not([data-index="0"]) {
+			order: 2;
+		}
 	}
 }
 

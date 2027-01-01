@@ -381,6 +381,21 @@ async function main() {
 		check( 'tablet', 'tablets keep the tabs, nothing wider than the screen', 'rf-dt--tabs' === s.mode && tbOverflow <= 1, `${ s.mode } ${ tbOverflow }` );
 		await tablet.close();
 
+		// The page does not jump when the script takes over: every layout is in its place before it (0.221.2).
+		for ( const width of [ 390, 820, 1280 ] ) {
+			const calm = await browser.newPage( { viewport: { width, height: 844 } } );
+			await calm.addInitScript( () => {
+				window.rfShift = [];
+				new PerformanceObserver( ( list ) => list.getEntries().forEach( ( e ) => window.rfShift.push( { v: e.value, what: e.sources.map( ( x ) => `${ x.node?.className } ${ Math.round( x.previousRect.y ) }>${ Math.round( x.currentRect.y ) }` ).slice( 0, 2 ) } ) ) ).observe( { type: 'layout-shift', buffered: true } );
+			} );
+			await calm.goto( demo.url, { waitUntil: 'load' } );
+			await sleep( 900 );
+			const jumps = await calm.evaluate( () => window.rfShift );
+			const total = jumps.reduce( ( n, j ) => n + j.v, 0 );
+			check( 'loading', `nothing jumps while the page loads, at ${ width } px`, total < 0.02, `${ total.toFixed( 3 ) } ${ JSON.stringify( jumps ) }` );
+			await calm.close();
+		}
+
 		// ---------------------------------------------------------------- Edit Mode
 		const ed = await ( await browser.newContext( { viewport: { width: 1600, height: 1000 } } ) ).newPage();
 		ed.on( 'crash', () => console.log( 'editor page crashed' ) );

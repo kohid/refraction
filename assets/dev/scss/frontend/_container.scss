@@ -48,7 +48,9 @@
 	border-radius: var(--border-radius);
 	z-index: var(--z-index);
 	overflow: var(--overflow);
-	--flex-wrap-mobile: wrap;
+	// On phones a row wraps and a column does not (the Direction setting writes the same). A column that wraps asks its
+	// widgets for their height before it knows their width, and cuts off what has shaped pictures (Dynamic Tabs, Accordion…).
+	--flex-wrap-mobile: nowrap;
 
 	&:where(:not(.e-div-block-base)) {
 		transition: background var(--background-transition, 0.3s), border var(--border-transition, 0.3s), box-shadow var(--border-transition, 0.3s), transform var(--e-con-transform-transition-duration, 0.4s);
