@@ -109,6 +109,23 @@ const measure = ( [ phone, scope, width ] ) => {
 	list( notes, 'placeholders to fill', [ ...new Set( content.match( /\[[A-Z][^\]\n]{1,60}\]/g ) ?? [] ) ] );
 	list( notes, 'sample text left', [ ...new Set( content.match( /lorem ipsum|add your heading here|click here/gi ) ?? [] ) ] );
 
+	// Size. Lighthouse warns from about 800 elements and calls more than 1,400, or 32 levels, too much.
+	if ( width > 1024 ) {
+		const own = ( c ) => [ ...( c.querySelector( ':scope > .e-con-inner' ) ?? c ).children ].filter( ( e ) => e.matches( '.refraction-element' ) );
+		const plain = ( c ) => { const s = getComputedStyle( c ); return 'none' === s.backgroundImage && 'rgba(0, 0, 0, 0)' === s.backgroundColor && [ 'borderTopWidth', 'paddingTop', 'paddingLeft' ].every( ( k ) => '0px' === s[ k ] ); };
+		const all = host.querySelectorAll( '*' ).length, heavy = {};
+		let deep = 0;
+		host.querySelectorAll( '*' ).forEach( ( e ) => { let n = 0; for ( let p = e; p; p = p.parentElement ) { n++; } deep = Math.max( deep, n ); } );
+		// What a widget holds inside another (a tab's own widgets) counts for the inner one.
+		host.querySelectorAll( '.refraction-widget *' ).forEach( ( e ) => { const type = e.closest( '.refraction-widget' ).dataset.widget_type?.split( '.' )[ 0 ]; if ( type && ! e.matches( '.e-con, .e-con-inner' ) ) { heavy[ type ] = ( heavy[ type ] ?? 0 ) + 1; } } );
+		const top = Object.entries( heavy ).sort( ( a, b ) => b[ 1 ] - a[ 1 ] ).slice( 0, 4 ).map( ( [ type, n ] ) => `${ type } ${ n }` ).join( ', ' );
+		const wraps = [ ...host.querySelectorAll( '.e-con .e-con' ) ].filter( ( c ) => 1 === own( c ).length && plain( c ) ).map( ( c ) => c.dataset.id );
+		const size = `${ all } elements, ${ host.querySelectorAll( '.e-con' ).length } containers, ${ host.querySelectorAll( '.refraction-widget' ).length } widgets, ${ deep } levels deep; most in ${ top }`;
+		( all > 1400 || deep > 32 ) && notes.push( `heavy page (aim under 1,400 elements and 32 levels; see "Light pages" in craft.md)` );
+		wraps.length && notes.push( `containers around one thing, maybe not needed (${ wraps.length }): ${ wraps.slice( 0, 8 ).join( ', ' ) }` );
+		return { faults, notes, size };
+	}
+
 	return { faults, notes };
 };
 
@@ -167,10 +184,10 @@ await Promise.all( option( 'widths', '1440,1024,768,390' ).split( ',' ).map( Num
 			if ( await page.evaluate( () => scrollY + innerHeight >= document.documentElement.scrollHeight - 2 ) ) { whole = true; break; }
 		}
 
-		const { faults, notes } = await page.evaluate( measure, [ phone, root, width ] );
+		const { faults, notes, size } = await page.evaluate( measure, [ phone, root, width ] );
 		errors.length && faults.push( `script errors (${ errors.length }): ${ errors.slice( 0, 2 ).join( '; ' ) }` );
 		failed += faults.length;
-		console.log( [ `\n${ width } wide, ${ shot } screens${ whole ? '' : ' (the page goes on: not all of it was seen)' }`, ...faults.map( ( f ) => `  FAULT ${ f }` ), ...notes.map( ( n ) => `  look  ${ n }` ), ...( faults.length || notes.length ? [] : [ '  nothing measured is wrong' ] ) ].join( '\n' ) );
+		console.log( [ `\n${ width } wide, ${ shot } screens${ whole ? '' : ' (the page goes on: not all of it was seen)' }`, ...( size ? [ `  size  ${ size }` ] : [] ), ...faults.map( ( f ) => `  FAULT ${ f }` ), ...notes.map( ( n ) => `  look  ${ n }` ), ...( faults.length || notes.length ? [] : [ '  nothing measured is wrong' ] ) ].join( '\n' ) );
 	} catch ( e ) {
 		failed++;
 		console.log( `\n${ width } wide\n  FAULT could not be opened: ${ e.message.split( '\n' )[ 0 ] }` );

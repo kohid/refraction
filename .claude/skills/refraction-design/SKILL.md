@@ -63,6 +63,8 @@ Refraction repository use `node scripts/claude/refraction-mcp.mjs tools`. Elsewh
 - **Use the site's own system**, so that a change in Site Settings changes the page: every repeated color through
   `__globals__`, no `font_family` unless the person asked for another font, business details through
   `__dynamic__`, products and posts through their widgets.
+- **Light.** The fewest elements that give the design: one widget that holds the whole group before several (see
+  "Light pages" in craft.md), no container around one thing. Aim under 1,400 elements on a page; look.mjs counts.
 - **Plain words.** Sentence case, no label above every heading, no arrows typed in buttons, a button says what it does.
 
 ## Common mistakes

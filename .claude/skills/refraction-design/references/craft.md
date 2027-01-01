@@ -22,6 +22,20 @@ grid with one large tile, a column that stays while the other scrolls (`rf_stick
 compares, a timeline (only for things in time), one full-width statement, a working widget on its own.
 Numbers 01, 02, 03 only for real steps.
 
+## Light pages
+
+Every element costs on a phone. Never cut content or a working part for the number: change how it is built.
+
+- **One widget for a group**: `content-text` for a heading, text and list together; `icon-list` for rows of icon and
+  text; `text-editor` for several paragraphs. Not a container with five small widgets.
+- **No wrapper without a job.** A container around one widget is needed only for its own background, padding or width;
+  most of those can sit on the widget or its parent. Equal cards: a grid container, not rows inside rows.
+- **Hidden is not free.** Everything inside tabs, accordions, popups and slides is in the page from the start. Six tabs with
+  a full design each are six sections: show two or three, and link to the rest.
+- **Lists have an end**: 4 to 8 products or posts and a "load more" or a link, not all of them.
+- **One version for every screen.** Change it with `_tablet` and `_mobile`; a second copy hidden on the phone is paid twice.
+- A page that stays over 1,400 is usually two pages.
+
 ## Motion
 
 - One orchestrated moment per page. Around it: a short reveal where it helps reading order, hover on things that can be
