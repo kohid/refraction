@@ -33,7 +33,9 @@ Refraction repository use `node scripts/claude/refraction-mcp.mjs tools`. Elsewh
    kind first, and take structure from them, never their words or pictures.
 3. **Write the plan before any JSON**, and show it to the person in this shape:
    - Idea: one sentence that fits only this subject.
-   - Palette: ink, paper, accent, tint (hex, or the site's global colors). Type: families and sizes.
+   - Palette: ink, paper, accent, tint, **each with the global color it is** (`primary`, `e5e9c34`...). Type: the site's
+     fonts and the sizes. A color or font the site does not have yet: list it for the person to add in Site Settings
+     (no tool can), and use its plain value until then.
    - Sections in order, each with its job **and its layout**. Two neighbours never share a layout.
    - Signature moment: one, and why it belongs to this subject.
    - Real widgets used: for each thing a visitor can do, the widget that does it.
@@ -56,8 +58,10 @@ Refraction repository use `node scripts/claude/refraction-mcp.mjs tools`. Elsewh
   Anything else is `[Price]`. Samples say they are samples.
 - **Rich, and nothing lost.** A redesign keeps every fact, item and link of the old page.
 - **One signature moment.** The rest stays quiet. No element carries two effects.
-- **The phone is designed, not shrunk**: `_tablet` and `_mobile` values for every row, size and padding.
-- **Use the site's own system**: global colors and fonts through `__globals__`, business details through
+- **The phone is designed, not shrunk**: `_tablet` and `_mobile` values for every row, size and padding. The site's own
+  screen sizes are in `get_site` > `breakpoints`; each name there is a suffix (`padding_phone_lg`).
+- **Use the site's own system**, so that a change in Site Settings changes the page: every repeated color through
+  `__globals__`, no `font_family` unless the person asked for another font, business details through
   `__dynamic__`, products and posts through their widgets.
 - **Plain words.** Sentence case, no label above every heading, no arrows typed in buttons, a button says what it does.
 

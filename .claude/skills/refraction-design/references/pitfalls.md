@@ -4,6 +4,15 @@
   `border_border: "solid"`. Without it the values are saved and nothing shows.
 - **The phone values hold up to the site's `mobile` width** (`get_site` > `breakpoints`, often 768) and the tablet ones up to
   `tablet` (often 1024). A picture height that suits 390 crops the picture at 768: look at both.
+- **Global colors**: `"__globals__": { "title_color": "globals/colors?id=primary" }` in the element's settings, with an id from
+  `get_site`. A plain hex never follows Site Settings. Check that the site's colors can be read where you put them: the
+  Text color is used by default, and a site nobody has set up can have a pale one.
+- **Fonts**: a heading or text without `typography_font_family` already has the site's font, also when you set its size with
+  `typography_typography: "custom"`. Naming a family cuts it off from Site Settings. A whole global font is
+  `"typography_typography": "globals/typography?id=primary"` inside `__globals__`; then give no size of your own.
+- **Screen sizes go down**: a size without its own value takes the next larger one's. Usually `tablet` 1024, `mobile_extra`
+  820, `mobile` 768, `phone_lg` 480, `phone_md` 430, `phone_sm` 393, `phone_xs` 375. Most rows need `_tablet` and
+  `_mobile`; add `_phone_lg` where 768 and a phone want different things (picture heights, big headings, columns).
 - **Ids.** A choice listed as `12=Summer card` takes `12`. Names of things: `list_content`.
 - **A grid container has two rows by default.** One row of cards: `grid_rows_grid` 1 fr (also `_mobile`), or an empty
   band stays under it.
