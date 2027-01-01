@@ -31,3 +31,7 @@
 - **Preview links change with every save** and open without signing in: use the newest, do not post them in public.
 - **A busy host** answers 500: one request at a time.
 - **A converted site** (`get_site` > `origin`) carries older settings: `copy_page` and change, do not rebuild blind.
+- **Scroll Sequence inside a container with Overflow Hidden** does not pin and leaves a blank screen: set the container's `overflow` to `''`.
+- **Price Table `currency_symbol`** is a name (`dollar`, `peso`, `euro`), not the sign. `$` is ignored.
+- **A picture of a section goes stale**: after changing a section, capture its thumbnail again on every page that shows it, and search the pictures too, not only the text, for `[Price]`.
+- **Device Showcase cards on a tablet** overlap when `card_motion_tablet` is `none` and both keep the default place: `layout_tablet: "stack"`. On a desktop leave room above and below the device for cards that go round it.
