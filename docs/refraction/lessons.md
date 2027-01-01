@@ -720,7 +720,7 @@ Things that went wrong once and how to get them right the first time. Read this 
 
 ## Login And Registration (0.204.0-foundation.18)
 
-- `Part_Render::as_button()` makes a real `<button>`, which has the browser's own 2px border: give its class `border: 0 solid`.
+- `Part_Render::as_button()` makes a real `<button>`, which has the browser's own 2px border and Arial when the theme has no style for buttons. The shared button style resets both since 0.221.5 with `:where(button.refraction-button)`, which weighs nothing, so a theme's `button {}` and the widget's own settings still win (`scripts/check-part-button.mjs`). Each widget's own `border: 0 solid` is no longer needed for a new one.
 - Moving between two screens: end the running change **before** reading which screen shows, or a quick third press sees both.
 - End a transition by the clock (`setTimeout`), not by the animation's promise: animations stop in a hidden tab.
 - `position: sticky` does not work inside `overflow: hidden`; `overflow: clip` cuts the corners and keeps it working.

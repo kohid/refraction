@@ -1,3 +1,10 @@
+// A widget's button drawn as a real <button> (Part_Render::as_button()) has the browser's own border and font.
+// :where() weighs nothing: a theme's or a widget's own style for buttons still wins.
+:where(button.refraction-button) {
+	border: 0 solid;
+	font-family: inherit;
+}
+
 // Shared button style.
 .refraction-button {
 	display: inline-block;
