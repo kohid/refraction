@@ -68,9 +68,34 @@ class Part_Render {
 			return '';
 		}
 
-		$wrapper = array_merge( [ 'rf-part', 'rf-part--' . $source, Part_Controls::scope( $prefix ) ], Part_Controls::classes( $own, $source ), $classes );
+		// The effects other modules add to the core widget (`rf_...`: a picture's Shape Mask) only count while their own
+		// conditions hold, as on the core widget: a shape left behind by another choice gives no class.
+		$shown = $own;
+		$active = $instance->get_active_settings();
 
-		return '<div class="' . esc_attr( implode( ' ', array_unique( array_filter( $wrapper ) ) ) ) . '">' . $inner . '</div>';
+		foreach ( array_keys( $shown ) as $id ) {
+			if ( 0 === strpos( (string) $id, 'rf_' ) && ! isset( $active[ $id ] ) ) {
+				unset( $shown[ $id ] );
+			}
+		}
+
+		$wrapper = array_merge( [ 'rf-part', 'rf-part--' . $source, Part_Controls::scope( $prefix ) ], Part_Controls::classes( $shown, $source ), $classes );
+
+		/**
+		 * More attributes for a part's wrapper (0.223.0): what a module's script reads on the core widget's own wrapper.
+		 *
+		 * @param array  $attrs  [ name => value ].
+		 * @param string $source The core widget.
+		 * @param array  $shown  The part's settings, without the prefix.
+		 */
+		$attrs = (array) apply_filters( 'refraction/widgets/part_attributes', [], $source, $shown );
+		$extra = '';
+
+		foreach ( $attrs as $name => $value ) {
+			$extra .= ' ' . esc_attr( $name ) . '="' . esc_attr( $value ) . '"';
+		}
+
+		return '<div class="' . esc_attr( implode( ' ', array_unique( array_filter( $wrapper ) ) ) ) . '"' . $extra . '>' . $inner . '</div>';
 	}
 
 	public static function print( Widget_Base $host, string $source, string $prefix, array $settings = [], array $override = [], array $classes = [] ): void {

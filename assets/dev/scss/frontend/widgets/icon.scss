@@ -5,4 +5,4 @@
 // Icon Animation (Style > Icon), shared with Icon Box and Icon List.
 @import "../partials/icons-motion";
 @include rf-icons-motion-keyframes;
-@include rf-icons-motion( '.refraction-widget-icon', '.refraction-icon-wrapper .refraction-icon', 'self' );
+@include rf-icons-motion( ':is(.refraction-widget-icon, .rf-part--icon)', '.refraction-icon-wrapper .refraction-icon', 'self' );

@@ -101,6 +101,7 @@ class Module extends BaseModule {
 		add_action( 'refraction/documents/register_controls', [ $this, 'page_controls' ] );
 		add_action( 'refraction/element/image/section_style_image/after_section_end', [ $this, 'image_controls' ] );
 		add_action( 'refraction/frontend/before_render', [ $this, 'global_colours_attribute' ] );
+		add_filter( 'refraction/widgets/part_attributes', [ $this, 'part_attributes' ], 10, 3 );
 		add_action( 'refraction/frontend/after_register_scripts', [ $this, 'register_assets' ] );
 		add_action( 'refraction/frontend/after_register_styles', [ $this, 'register_assets' ] );
 		add_action( 'refraction/frontend/after_enqueue_scripts', [ $this, 'enqueue' ] );
@@ -617,6 +618,24 @@ class Module extends BaseModule {
 		$element->add_control( 'rf_grain_blend', [ 'label' => esc_html__( 'Blend', 'refraction' ), 'type' => Controls_Manager::SELECT, 'default' => 'multiply', 'options' => [ 'multiply' => esc_html__( 'Darken (multiply)', 'refraction' ), 'overlay' => esc_html__( 'Overlay', 'refraction' ), 'soft-light' => esc_html__( 'Soft light', 'refraction' ), 'screen' => esc_html__( 'Lighten (screen)', 'refraction' ), 'normal' => esc_html__( 'Normal', 'refraction' ) ], 'selectors' => [ $layer => 'mix-blend-mode: {{VALUE}};' ] ] + $on );
 		$element->add_control( 'rf_grain_over', [ 'label' => esc_html__( 'Also Over The Content', 'refraction' ), 'type' => Controls_Manager::SWITCHER, 'prefix_class' => 'rf-grain-over-', 'condition' => $fill ] );
 		$element->end_controls_section();
+	}
+
+	/**
+	 * Shape Mask and Deco Blob of a picture that is a part of another widget (0.223.0): the script reads the part's own
+	 * settings from its wrapper, as it reads the Image widget's.
+	 *
+	 * @param array  $attrs  The wrapper's attributes.
+	 * @param string $source The core widget.
+	 * @param array  $shown  The part's settings in use, without the prefix.
+	 */
+	public function part_attributes( array $attrs, string $source, array $shown ): array {
+		if ( 'image' !== $source || ( 'yes' !== ( $shown['rf_blob'] ?? '' ) && empty( $shown['rf_mask'] ) && empty( $shown['rf_mask_mine'] ) ) ) {
+			return $attrs;
+		}
+
+		$own = array_filter( $shown, static fn( $value, $id ) => preg_match( '/^rf_(mask|blob)/', (string) $id ) && '' !== $value && null !== $value, ARRAY_FILTER_USE_BOTH );
+
+		return $attrs + [ 'data-settings' => (string) wp_json_encode( $own ) ];
 	}
 
 	/**

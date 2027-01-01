@@ -43,6 +43,8 @@ $rf-ib-hover-stays: (
 		$end: ':is(:hover, :has(:focus-visible)) #{$icon}';
 	} @else if $hovered == 'self' {
 		$end: ' #{$icon}:is(:hover, :focus-visible)';
+	} @else if $hovered == 'host' {
+		$end: ' #{$icon}'; // $widget already says what is hovered.
 	}
 
 	:where(#{$widget}[class*="refraction-icons-hover-"]) #{$icon} {

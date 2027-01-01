@@ -263,7 +263,7 @@ async function main() {
 		await a.click( '.rf-ctx-blocks .refraction-repeater-add' );
 		await a.waitForTimeout( 400 );
 		const menu = await a.evaluate( () => [ ...document.querySelectorAll( '.rf-ctx-add__item' ) ].map( ( b ) => b.textContent.trim() ).join( '|' ) );
-		check( 'panel', 'Add Content opens the choice: Heading, Sub Heading, Paragraph, Text Editor, Icon List (and adds nothing yet)', 'Heading|Sub Heading|Paragraph|Text Editor|Icon List' === menu && 2 === ( await count() ), menu );
+		check( 'panel', 'Add Content opens the choice: Heading, Sub Heading, Paragraph, Text Editor, Icon List, Image, Icon (and adds nothing yet)', 'Heading|Sub Heading|Paragraph|Text Editor|Icon List|Image|Icon' === menu && 2 === ( await count() ), menu );
 		await a.locator( '.refraction-control-blocks' ).screenshot( { path: join( SHOTS, 'panel-add-menu.png' ) } ).catch( () => {} );
 		await a.keyboard.press( 'Escape' );
 		await a.waitForTimeout( 300 );

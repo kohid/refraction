@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.222.0
+Stable tag: 0.223.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,13 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.223.0 =
+* Content Text: an Image or an Icon with the text, from Add Content or the new Image Or Icon section, with the Image's or Icon's own settings.
+* Content Text: Style > Box: Position (start, end, top, bottom) for each screen size, Vertical Alignment, Alignment, spacing, and a background, border, corners, shadow and padding for the whole widget, Normal and Hover, with a Hover Animation. Alignment, spacing and Text Width moved here from Content > Layout; what was set stays.
+* Content Text: Width and Height of the image or the icon, its hover settings started by the whole box or by itself, Image Animation and Icon Animation, Shape Mask and Deco Blob.
+* Refraction MCP: the guide says how to use the site's global colors and fonts, its screen sizes, and how to keep a page light. list_content no longer lists Floating Buttons templates and post formats.
+* Fix: In the panel, the numbers in Padding, Margin and Rounded Corners fields are shown in full. Before, 26 could show as 2.
 
 = 0.222.0 =
 * Refraction MCP: a new tool, list_content, finds posts, products, events, categories and menus by name, for the widgets that show them by id. Answers to forms, bookings and orders are never listed.

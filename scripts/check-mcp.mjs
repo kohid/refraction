@@ -160,6 +160,7 @@ try {
 	const kindNames = ( kinds.data?.kinds || [] ).map( ( k ) => k.kind );
 	check( 'content', 'list_content says what the site holds: posts, categories, menus', [ 'post', 'category', 'menu' ].every( ( k ) => kindNames.includes( k ) ), kinds.text );
 	check( 'content', 'nothing private is among the kinds (answers, bookings, orders, attachments, templates)', kindNames.length && ! kindNames.some( ( k ) => /fb_record|booking|waiting|shop_order|shop_coupon|attachment|refraction_library|revision|nav_menu_item/.test( k ) ), kindNames );
+	check( 'content', 'and only what a widget can show (no Floating Buttons templates, no post formats)', ! kindNames.some( ( k ) => [ 'e-floating-buttons', 'post_format' ].includes( k ) ), kindNames );
 	const stories = await call( 'list_content', { kind: 'post', search: 'MCP check' } );
 	check( 'content', 'posts are found by name, with the id a widget takes', stories.data?.items?.some( ( i ) => i.id === seeded.post && 'MCP check story' === i.title && i.url ), stories.text );
 	check( 'content', 'another person\'s draft is not shown', ! stories.error && ! /MCP check secret/.test( stories.text ), stories.text );
@@ -188,6 +189,7 @@ try {
 
 	// The newest features are in the guide, and what it says is accepted.
 	const guide = ( await call( 'get_format' ) ).text;
+	check( 'guide', 'the guide says how to follow the site: global colors and fonts, its screen sizes, a light page', [ '__globals__', 'breakpoints', '_phone_lg', 'text in one Content Text' ].every( ( w ) => guide.includes( w ) ), [ '__globals__', 'breakpoints', '_phone_lg', 'text in one Content Text' ].filter( ( w ) => ! guide.includes( w ) ) );
 	check( 'guide', 'the guide knows the newest features', [ 'rf_glass', 'item_look', 'image_names', 'pause_button', 'rf_copy', 'list_content' ].every( ( w ) => guide.includes( w ) ), [ 'rf_glass', 'item_look', 'image_names', 'pause_button', 'rf_copy', 'list_content' ].filter( ( w ) => ! guide.includes( w ) ) );
 	const newest = await call( 'save_draft', { title: 'MCP newest features', elements: [
 		{ elType: 'container', settings: { rf_glass: 'yes', rf_glass_tint: 'rgba(255,255,255,0.7)', rf_glass_blur: { unit: 'px', size: 20 }, rf_glass_solid: '#FFFFFF', rf_copy: 'yes', rf_copy_label: 'Copy this', background_background: 'gradient', background_color: '#FFEEDD', background_color_b: '#DDEEFF', background_gradient_angle: { unit: 'deg', size: 120 }, background_gradient_angle_mobile: { unit: 'deg', size: 180 } }, elements: [

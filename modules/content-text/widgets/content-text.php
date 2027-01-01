@@ -5,6 +5,9 @@ use Refraction\Controls_Manager;
 use Refraction\Group_Control_Typography;
 use Refraction\Icons_Manager;
 use Refraction\Includes\Widgets\Parts\Part_Controls;
+use Refraction\Includes\Widgets\Parts\Part_Render;
+use Refraction\Includes\Widgets\Traits\Box_Style;
+use Refraction\Includes\Widgets\Traits\Icons_Motion_Trait;
 use Refraction\Includes\Widgets\Traits\Text_Display_Trait;
 use Refraction\Modules\ContentText\Module;
 use Refraction\Repeater;
@@ -27,9 +30,14 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Shared parts: the Heading, Sub Heading, Paragraph and Text Editor styles are the core Heading and Text Editor
  * widgets' Style settings (Part_Controls), so a change to those widgets reaches this one. Each block carries the
  * part's class itself (`root` for the heading: no wrapper), so the core selectors aim at the block.
+ *
+ * Image Or Icon (0.223.0): one picture or icon beside, above or below the text, with the core Image's or Icon's settings
+ * (parts `im`, `ic`) and the Icon Box's Box settings (position, spacing, Normal / Hover look of the whole widget). Only
+ * then the text gets a box of its own (`.rf-ctx-body`).
  */
 class Content_Text extends Widget_Base {
 
+	use Icons_Motion_Trait;
 	use Text_Display_Trait;
 
 	/** Block types, in the order Add Content offers them. */
@@ -62,12 +70,20 @@ class Content_Text extends Widget_Base {
 	}
 
 	public function get_keywords() {
-		return [ 'content', 'text', 'heading', 'title', 'description', 'paragraph', 'sub heading', 'list', 'icon list', 'editor', 'copy' ];
+		return [ 'content', 'text', 'heading', 'title', 'description', 'paragraph', 'sub heading', 'list', 'icon list', 'editor', 'copy', 'image', 'icon', 'box' ];
 	}
 
 	public function get_style_depends(): array {
 		// The core Icon List's stylesheet: the Icon List rows are its markup, styled by its settings (0.192.0).
-		return array_merge( [ Module::STYLE ], Part_Controls::style_depends( 'icon-list' ) );
+		$styles = array_merge( [ Module::STYLE ], Part_Controls::style_depends( 'icon-list' ) );
+		// The core Image's or Icon's, when this one shows it (0.223.0); both for the widget in general (the editor).
+		$media = $this->get_id() ? [ $this->get_settings( 'media' ) ] : [ 'image', 'icon' ];
+
+		foreach ( array_intersect( [ 'image', 'icon' ], $media ) as $source ) {
+			$styles = array_merge( $styles, Part_Controls::style_depends( $source ) );
+		}
+
+		return array_values( array_unique( $styles ) );
 	}
 
 	/**
@@ -134,8 +150,10 @@ class Content_Text extends Widget_Base {
 
 	protected function register_controls() {
 		$this->register_content_controls();
+		$this->register_media_controls();
 		$this->register_read_more_controls();
-		$this->register_layout_controls();
+		$this->register_box_controls();
+		$this->register_media_style_controls();
 		$this->register_style_controls();
 	}
 
@@ -299,9 +317,96 @@ class Content_Text extends Widget_Base {
 		$this->add_read_more_button_content();
 	}
 
-	private function register_layout_controls(): void {
-		$this->start_controls_section( 'section_layout', [
-			'label' => esc_html__( 'Layout', 'refraction' ),
+	/**
+	 * Image Or Icon (0.223.0): a picture or an icon with the text, as the Image Box and Icon Box have. Its settings are
+	 * the core Image's (part `im`) and Icon's (part `ic`).
+	 */
+	private function register_media_controls(): void {
+		$this->start_controls_section( 'section_media', [
+			'label' => esc_html__( 'Image Or Icon', 'refraction' ),
+		] );
+
+		$this->add_control( 'media', [
+			'label' => esc_html__( 'Show With The Text', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'options' => [
+				'none' => [ 'title' => esc_html__( 'None', 'refraction' ), 'icon' => 'rficon-ban' ],
+				'image' => [ 'title' => esc_html__( 'Image', 'refraction' ), 'icon' => 'rficon-image-bold' ],
+				'icon' => [ 'title' => esc_html__( 'Icon', 'refraction' ), 'icon' => 'rficon-star' ],
+			],
+			'default' => 'none',
+			'toggle' => false,
+			'prefix_class' => 'rf-ctx-media-',
+			'render_type' => 'template',
+			'description' => esc_html__( 'Its place beside or above the text is in Style > Box.', 'refraction' ),
+		] );
+
+		$this->add_control( 'media_hover_on', [
+			'label' => esc_html__( 'Its Hover Settings Start When', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => 'box',
+			'options' => [
+				'box' => esc_html__( 'The box is pointed at', 'refraction' ),
+				'media' => esc_html__( 'It is pointed at itself', 'refraction' ),
+			],
+			'prefix_class' => 'rf-ctx-hover-',
+			'condition' => [ 'media!' => 'none' ],
+		] );
+
+		$this->end_controls_section();
+
+		Part_Controls::add( $this, 'image', 'im', [ 'section_image' => [ 'label' => esc_html__( 'Image', 'refraction' ), 'id' => 'section_im_content' ] ], [ 'condition' => [ 'media' => 'image' ] ] );
+		Part_Controls::add( $this, 'icon', 'ic', [ 'section_icon' => [ 'label' => esc_html__( 'Icon', 'refraction' ), 'id' => 'section_ic_content' ] ], [ 'condition' => [ 'media' => 'icon' ] ] );
+	}
+
+	/** Style > Box: where the image or icon goes, the spacing, and the look of the whole widget, as on the Icon Box. */
+	private function register_box_controls(): void {
+		$this->start_controls_section( 'section_box', [
+			'label' => esc_html__( 'Box', 'refraction' ),
+			'tab' => Controls_Manager::TAB_STYLE,
+		] );
+
+		$with_media = [ 'media!' => 'none' ];
+
+		// Above or below, the image or icon follows Alignment; beside, it follows Vertical Alignment, and a picture with
+		// no Width of its own takes two fifths of the box.
+		$beside = '--rf-ctx-items: var(--rf-ctx-valign, flex-start); --rf-ctx-self: auto; --rf-ctx-im-w: 40%';
+		$stacked = '--rf-ctx-items: stretch; --rf-ctx-self: var(--rf-ctx-justify, flex-start); --rf-ctx-im-w: auto';
+
+		$this->add_responsive_control( 'position', [
+			'label' => esc_html__( 'Position', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'default' => 'block-start',
+			'mobile_default' => 'block-start',
+			'toggle' => false,
+			'options' => [
+				'inline-start' => [ 'title' => esc_html__( 'Start', 'refraction' ), 'icon' => 'rficon-h-align-left' ],
+				'inline-end' => [ 'title' => esc_html__( 'End', 'refraction' ), 'icon' => 'rficon-h-align-right' ],
+				'block-start' => [ 'title' => esc_html__( 'Top', 'refraction' ), 'icon' => 'rficon-v-align-top' ],
+				'block-end' => [ 'title' => esc_html__( 'Bottom', 'refraction' ), 'icon' => 'rficon-v-align-bottom' ],
+			],
+			'classes' => 'refraction-control-start-end',
+			'selectors_dictionary' => [
+				'inline-start' => 'row; ' . $beside,
+				'inline-end' => 'row-reverse; ' . $beside,
+				'block-start' => 'column; ' . $stacked,
+				'block-end' => 'column-reverse; ' . $stacked,
+			],
+			'selectors' => [ '{{WRAPPER}}' => '--rf-ctx-dir: {{VALUE}};' ],
+			'condition' => $with_media,
+		] );
+
+		$this->add_responsive_control( 'vertical_align', [
+			'label' => esc_html__( 'Vertical Alignment', 'refraction' ),
+			'type' => Controls_Manager::CHOOSE,
+			'options' => [
+				'top' => [ 'title' => esc_html__( 'Top', 'refraction' ), 'icon' => 'rficon-v-align-top' ],
+				'middle' => [ 'title' => esc_html__( 'Middle', 'refraction' ), 'icon' => 'rficon-v-align-middle' ],
+				'bottom' => [ 'title' => esc_html__( 'Bottom', 'refraction' ), 'icon' => 'rficon-v-align-bottom' ],
+			],
+			'selectors_dictionary' => [ 'top' => 'flex-start', 'middle' => 'center', 'bottom' => 'flex-end' ],
+			'selectors' => [ '{{WRAPPER}}' => '--rf-ctx-valign: {{VALUE}};' ],
+			'condition' => $with_media + [ 'position' => [ 'inline-start', 'inline-end' ] ],
 		] );
 
 		$this->add_responsive_control( 'align', [
@@ -322,8 +427,19 @@ class Content_Text extends Widget_Base {
 			'selectors' => [ '{{WRAPPER}}' => 'text-align: {{VALUE}};' ],
 		] );
 
+		$this->add_responsive_control( 'media_space', [
+			'label' => esc_html__( 'Image Or Icon Spacing', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px', '%', 'em', 'rem', 'vw', 'custom' ],
+			'range' => [ 'px' => [ 'max' => 100 ], 'em' => [ 'max' => 10 ], 'rem' => [ 'max' => 10 ] ],
+			'default' => [ 'size' => 15, 'unit' => 'px' ],
+			'selectors' => [ '{{WRAPPER}}' => '--rf-ctx-media-gap: {{SIZE}}{{UNIT}};' ],
+			'condition' => $with_media,
+		] );
+
 		$this->add_responsive_control( 'gap', [
-			'label' => esc_html__( 'Space between elements', 'refraction' ),
+			'label' => esc_html__( 'Content Spacing', 'refraction' ),
+			'description' => esc_html__( 'Between the heading, the paragraph and the other elements.', 'refraction' ),
 			'type' => Controls_Manager::SLIDER,
 			'size_units' => [ 'px', 'em', 'rem' ],
 			'range' => [ 'px' => [ 'min' => 0, 'max' => 80 ] ],
@@ -339,10 +455,74 @@ class Content_Text extends Widget_Base {
 			'type' => Controls_Manager::SLIDER,
 			'size_units' => [ 'px', 'ch', '%' ],
 			'range' => [ 'px' => [ 'min' => 200, 'max' => 1400 ], 'ch' => [ 'min' => 20, 'max' => 120 ] ],
-			'selectors' => [ '{{WRAPPER}} > .rf-ctx-b, {{WRAPPER}} > .rf-ctx-more > .rf-ctx-b' => 'max-width: {{SIZE}}{{UNIT}};' ],
+			'selectors' => [ '{{WRAPPER}} > .rf-ctx-b, {{WRAPPER}} > .rf-ctx-more > .rf-ctx-b, {{WRAPPER}} > .rf-ctx-body > .rf-ctx-b, {{WRAPPER}} > .rf-ctx-body > .rf-ctx-more > .rf-ctx-b' => 'max-width: {{SIZE}}{{UNIT}};' ],
 		] );
 
+		// On the widget itself: no element more for it. The Advanced tab's own background, border and padding win over it.
+		Box_Style::controls( $this, 'ctx_box', '{{WRAPPER}}', [ 'animation' => true ] );
+		$this->update_control( 'ctx_box_transition', [ 'default' => [ 'size' => '', 'unit' => 'px' ], 'placeholder' => [ 'size' => 300 ] ] );
+		$this->update_control( 'ctx_box_hover_animation', [ 'prefix_class' => 'refraction-animation-' ] );
+
 		$this->end_controls_section();
+	}
+
+	/** Style > Image, Shape Mask, Deco Blob, Caption and Image Animation; Style > Icon. */
+	private function register_media_style_controls(): void {
+		$image = [ 'media' => 'image' ];
+
+		Part_Controls::add( $this, 'image', 'im', [
+			'section_style_image' => [ 'label' => esc_html__( 'Image', 'refraction' ), 'id' => 'section_im_style' ],
+			'section_rf_mask' => [],
+			'section_rf_blob' => [],
+			'section_style_caption' => [ 'label' => esc_html__( 'Image Caption', 'refraction' ) ],
+		], [
+			'condition' => $image,
+			'exclude' => [ 'align' ],
+			'hover_with' => 'rf-ctx-hover-box',
+			// The picture's own box in the row takes the width, so 40% is 40% of the widget.
+			'selectors' => [
+				'width' => [ '{{WRAPPER}}' => 'width: {{SIZE}}{{UNIT}};', '{{WRAPPER}} img, {{WRAPPER}} a' => 'width: 100%;' ],
+				'space' => [ '{{WRAPPER}}' => 'max-width: {{SIZE}}{{UNIT}};' ],
+			],
+		] );
+
+		// The Icon's own animations, for the picture.
+		$this->start_controls_section( 'section_im_motion', [
+			'label' => esc_html__( 'Image Animation', 'refraction' ),
+			'tab' => Controls_Manager::TAB_STYLE,
+			'condition' => $image,
+		] );
+		$this->add_icons_motion_controls( esc_html__( 'While the box is hovered', 'refraction' ) );
+		$this->update_control( 'icons_animation', [ 'label' => esc_html__( 'Image Animation', 'refraction' ) ] );
+		$this->update_control( 'icons_hover_anim', [ 'label' => esc_html__( 'Image Animation On Hover', 'refraction' ) ] );
+		$this->remove_control( 'icons_animation_stagger' );
+		$this->end_controls_section();
+
+		Part_Controls::add( $this, 'icon', 'ic', [ 'section_style_icon' => [ 'label' => esc_html__( 'Icon', 'refraction' ), 'id' => 'section_ic_style' ] ], [
+			'condition' => [ 'media' => 'icon' ],
+			'exclude' => [ 'align' ],
+			'hover_with' => 'rf-ctx-hover-box',
+		] );
+
+		// Size is the symbol's; these are its frame's (stacked, framed), or a symbol that is not square.
+		$this->start_injection( [ 'of' => 'ic_fit_to_size', 'at' => 'after' ] );
+
+		foreach ( [ 'width' => esc_html__( 'Width', 'refraction' ), 'height' => esc_html__( 'Height', 'refraction' ) ] as $side => $label ) {
+			$this->add_responsive_control( 'media_icon_' . $side, [
+				'label' => $label,
+				'type' => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem', 'vw' ],
+				'range' => [ 'px' => [ 'min' => 10, 'max' => 400 ] ],
+				'description' => 'height' === $side ? esc_html__( 'Stacked and Framed: the frame, with the symbol in its middle at its own Size. Default: the symbol, which keeps its proportions.', 'refraction' ) : '',
+				'selectors' => [
+					'{{WRAPPER}} .rf-part-ic:is(.refraction-view-stacked, .refraction-view-framed) .refraction-icon' => $side . ': {{SIZE}}{{UNIT}}; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;',
+					'{{WRAPPER}} .rf-part-ic.refraction-view-default .refraction-icon :is(i, svg)' => $side . ': {{SIZE}}{{UNIT}};',
+				],
+				'condition' => [ 'media' => 'icon' ],
+			] );
+		}
+
+		$this->end_injection();
 	}
 
 	protected function register_style_controls(): void {
@@ -397,7 +577,7 @@ class Content_Text extends Widget_Base {
 	 * the Stacked/Framed colours, padding, frame width and radius, Size, Gap, alignment, Icon Animation with Play,
 	 * Duration and Delay Between Icons) and Text (Typography, Shadow, Color with Normal and Hover). The core classes
 	 * (view, shape, animation) go on the `<ul>`, which the core styles and the core handler accept as the list's host.
-	 * Left out only Alignment (the widget's own Layout > Alignment) and the core repeater (rows are the items).
+	 * Left out only Alignment (the widget's own Box > Alignment) and the core repeater (rows are the items).
 	 * Never leave out a core feature: see docs/refraction/widget-features.md.
 	 */
 	protected function register_list_style(): void {
@@ -410,6 +590,7 @@ class Content_Text extends Widget_Base {
 			// The `<ul>` is the part's own element (no wrapper): the core selectors' list class aims at it.
 			'root' => 'refraction-icon-list-items',
 			'exclude' => [ 'icon_list', 'icon_align' ],
+			'labels' => [ 'icons_animation' => esc_html__( 'List Icon Animation', 'refraction' ), 'icons_hover_anim' => esc_html__( 'List Icon Animation On Hover', 'refraction' ) ],
 		] );
 	}
 
@@ -443,7 +624,20 @@ class Content_Text extends Widget_Base {
 			$out = $this->cut_html( $out, $settings );
 		}
 
-		echo implode( '', array_column( $out, 1 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts below.
+		echo $this->with_media( implode( '', array_column( $out, 1 ) ), $settings ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts below.
+	}
+
+	/** The image or icon, then the text in one box beside it (0.223.0). None: the text as it is, with no box. */
+	private function with_media( string $text, array $settings ): string {
+		$media = $settings['media'] ?? 'none';
+
+		if ( ! in_array( $media, [ 'image', 'icon' ], true ) ) {
+			return $text;
+		}
+
+		$html = Part_Render::html( $this, $media, 'image' === $media ? 'im' : 'ic', $settings, [], [ 'rf-ctx-media' ] );
+
+		return $html . ( '' !== $text ? '<div class="rf-ctx-body">' . $text . '</div>' : '' );
 	}
 
 	/**

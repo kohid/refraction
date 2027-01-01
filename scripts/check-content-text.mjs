@@ -179,7 +179,7 @@ async function main() {
 		await a.locator( '.refraction-control-blocks .refraction-repeater-add' ).click();
 		await a.waitForTimeout( 300 );
 		const choices = await a.evaluate( () => [ ...document.querySelectorAll( '.rf-ctx-add__item' ) ].map( ( b ) => b.textContent.trim() ) );
-		check( 'panel', 'Add Content offers Heading, Sub Heading, Paragraph, Text Editor and Icon List (no row added yet)', 'Heading|Sub Heading|Paragraph|Text Editor|Icon List' === choices.join( '|' ) && 2 === ( await a.locator( '.refraction-control-blocks .refraction-repeater-fields-wrapper > .refraction-repeater-fields' ).count() ), JSON.stringify( choices ) );
+		check( 'panel', 'Add Content offers Heading, Sub Heading, Paragraph, Text Editor, Icon List, Image and Icon (no row added yet)', 'Heading|Sub Heading|Paragraph|Text Editor|Icon List|Image|Icon' === choices.join( '|' ) && 2 === ( await a.locator( '.refraction-control-blocks .refraction-repeater-fields-wrapper > .refraction-repeater-fields' ).count() ), JSON.stringify( choices ) );
 		await a.locator( '.refraction-control-blocks' ).screenshot( { path: join( SHOTS, 'panel-add.png' ) } );
 		await a.locator( '.rf-ctx-add__item[data-type="list"]' ).click();
 		await a.waitForTimeout( 2500 );

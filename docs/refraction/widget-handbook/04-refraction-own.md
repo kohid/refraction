@@ -26,23 +26,24 @@ Facts that apply to all widgets:
 - **Content tab:**
   - **Content:** Elements (repeater). Row fields: Element (type), Text, HTML Tag (Auto: Heading H2, Sub Heading H4), Link (headings and Icon List items), Icon (Icon List), Space above (r, not on Icon List items).
   - **Read More** and **Read More Button** (0.203.0): cut by lines, height or elements; faded or colored edge; button words, look, place, opening, icon turn. The button is the core Button (part `rm`).
-  - **Layout:** Alignment, Space between elements (14/12/10 px), Text width.
+  - **Image Or Icon** (0.223.0): None, Image or Icon; what starts its hover settings (the box or itself); then the core Image's (part `im`) or Icon's (part `ic`) content settings.
   - **Paragraph:** Columns and Columns Gap (Text Editor part `ds`, 0.192.0).
   - **Icon List:** Layout, Apply Link On, and since 0.192.1 Icon View and Shape (part `li`).
-- **Style tab:** Heading and Sub Heading (core Heading style, parts `hd` and `sh`); Paragraph and Text Editor (parts `ds` and `tx`); Icon List (Space Between, Divider); Icon List Icon (colors Normal and Hover, stacked and framed colors, Size, Space Around The Icon, Frame Width, Border Radius, Gap, alignment, Icon Animation with Play, Duration and Delay Between Icons, duotone second color); Icon List Text (Typography, Shadow, Color Normal and Hover).
-- **Children:** none, no nested containers. A new widget starts with a Heading and a Description row. Add Content is an editor menu (Heading, Sub Heading, Paragraph, Text Editor, Icon List). It inserts the chosen row with starting words in one undo step through `document/repeater/insert`.
+- **Style tab:** Box first (0.223.0, as on the Icon Box): Position, Vertical Alignment, Alignment, Image Or Icon Spacing, Content Spacing (14/12/10 px), Text width, and the box of the whole widget (`Box_Style`, `ctx_box`, on the widget's own element, with Hover Animation). `align`, `gap` and `max_width` were in Content > Layout before; same ids. With an image: Image (Width is a share of the widget), Shape Mask, Deco Blob, Image Caption, Image Animation. With an icon: Icon, with Width and Height (`media_icon_*`: the frame when stacked or framed, else the symbol). Heading and Sub Heading (core Heading style, parts `hd` and `sh`); Paragraph and Text Editor (parts `ds` and `tx`); Icon List (Space Between, Divider); Icon List Icon (colors Normal and Hover, stacked and framed colors, Size, Space Around The Icon, Frame Width, Border Radius, Gap, alignment, Icon Animation with Play, Duration and Delay Between Icons, duotone second color); Icon List Text (Typography, Shadow, Color Normal and Hover).
+- **Children:** none, no nested containers. A new widget starts with a Heading and a Description row. Add Content is an editor menu (Heading, Sub Heading, Paragraph, Text Editor, Icon List; Image and Icon set `media` and open its settings, they are not rows). It inserts the chosen row with starting words in one undo step through `document/repeater/insert`.
 - **Drawing:**
   - PHP `render()` only, no `content_template`, so Edit Mode shows the exact site markup.
   - Adjacent Icon List rows are gathered by `render()` into one `<ul class="refraction-icon-list-items rf-part-li">`. They use the core Icon List markup and the `widget-icon-list` stylesheet.
   - Old multi-line `lines` still render one item per line.
   - Cut text: `cut_html()` keeps the first headings outside and puts the rest in `.rf-ctx-more`; `read-more.js` (global) opens it with animejs.
+  - With an image or icon (0.223.0): the part's wrapper (`.rf-ctx-media`), then the text in `.rf-ctx-body`; the widget is a flex box driven by `--rf-ctx-*` variables that Position writes per screen size. None: no wrapper, the markup of before.
   - No front-end script of its own. The core `icon-box` handler is registered for `content-text.default` so Icon Animation "once in view" works.
   - The editor script `modules/content-text/assets/js/editor.js` (entry `content-text`) builds the Add Content menu. It listens for `.refraction-repeater-add` in the capture phase.
   - Shared parts come from `Part_Controls::add( ..., 'root' )` and `Part_Render`.
   - `migrate_settings()` renames the old `list_*` keys to `li_*` (`Content_Text::RENAMES`).
   - Icon Animation is the core CSS system; on hover it can be another one (0.203.0).
 - **Phone/tablet:** every element is a wrapping block, the gap shrinks on tablet and phone, and list lines wrap beside their icon. Checked at 390 px for no horizontal overflow.
-- **Checks:** `scripts/check-read-more.mjs` (0.203.0), `scripts/check-content-text.mjs` and `scripts/check-content-text-parts.mjs`. Together they verify:
+- **Checks:** `scripts/check-content-text-media.mjs` (0.223.0: image or icon), `scripts/check-read-more.mjs` (0.203.0), `scripts/check-content-text.mjs` and `scripts/check-content-text-parts.mjs`. Together they verify:
   - the Add Content menu and rows;
   - an Icon List row's Text, Icon and Link, and that rows make one list;
   - a `tel:` link on the site and in the preview;

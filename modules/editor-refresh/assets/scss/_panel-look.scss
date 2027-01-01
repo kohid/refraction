@@ -721,6 +721,14 @@ body.rf-er .dialog-widget {
 				border: 1px solid var(--rf-p-field-line) !important;
 				border-radius: 7px !important;
 				text-align: start;
+				// The browser keeps 15px for its arrows: "26" showed as "2". The arrow keys still count up and down.
+				appearance: textfield;
+
+				&::-webkit-inner-spin-button,
+				&::-webkit-outer-spin-button {
+					margin: 0;
+					appearance: none;
+				}
 
 				&:focus {
 					width: 100%;

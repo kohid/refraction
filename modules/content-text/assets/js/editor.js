@@ -12,6 +12,8 @@ const TYPES = [
 	[ 'description', __( 'Paragraph', 'refraction' ), 'rficon-text-area' ],
 	[ 'text', __( 'Text Editor', 'refraction' ), 'rficon-text' ],
 	[ 'list', __( 'Icon List', 'refraction' ), 'rficon-bullet-list' ],
+	[ 'image', __( 'Image', 'refraction' ), 'rficon-image-bold' ],
+	[ 'icon', __( 'Icon', 'refraction' ), 'rficon-star' ],
 ];
 
 // What each new element starts with.
@@ -47,6 +49,9 @@ function onKey( e ) {
 	}
 }
 
+// Not rows: the one image or icon with the text (0.223.0), and where its settings are.
+const MEDIA = { image: 'section_im_content', icon: 'section_ic_content' };
+
 /** The Content Text widget open in the panel. */
 function editedContainer() {
 	const page = refraction.getPanelView()?.getCurrentPageView?.();
@@ -60,7 +65,13 @@ function add( type ) {
 
 	close();
 
-	if ( container ) {
+	if ( container && MEDIA[ type ] ) {
+		$e.run( 'document/elements/settings', { container, settings: { media: type }, options: { external: true } } );
+
+		const page = refraction.getPanelView().getCurrentPageView();
+		page.activateSection( MEDIA[ type ] );
+		page._renderChildren();
+	} else if ( container ) {
 		$e.run( 'document/repeater/insert', { container, name: 'blocks', model: { ...START[ type ] } } );
 	}
 }

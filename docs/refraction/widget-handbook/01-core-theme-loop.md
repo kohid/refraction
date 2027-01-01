@@ -490,7 +490,7 @@ Pitfalls (loop-builder.md "Limits"):
   - Pitfalls: excluding a Button setting also drops conditions on it; the shared Hover animation target `self` was already taken (:27); set `root` to every core class the host prints (Icon List's `ul.refraction-icon-list-items`, :270); put core wrapper classes on the host element yourself with `Part_Controls::classes( Part_Controls::unprefixed( ... ) )`; the core stylesheet's host selector must accept the part's element (:278).
 - **`Part_Render`** (`part-render.php`)
   - `html()` / `print()` take a host widget; `markup( $source, $prefix, $own, $id, $classes )` needs no widget (for markup redrawn from a script). Both build a hidden core widget with the part's unprefixed settings and call its public `render_part()`, then wrap the result in `<div class="rf-part rf-part--<core> rf-part-<prefix> …">`.
-  - Only **Button** has `render_part()` among the core widgets (Heading and Text Editor do not, which is why Content Text prints them without a wrapper using `root`).
+  - **Button**, **Heading**, **Icon** and **Image** have `render_part()` among the core widgets (Icon and Image since 0.223.0; Text Editor does not. Content Text prints its headings and texts without a wrapper, using `root`).
   - Needs a core widget with `render_part()`; Part_Render returns `''` if it is missing.
 
 ### Where each pattern lives in the CSS and JS

@@ -19,7 +19,7 @@ class Site_Content {
 	const MENU = 'menu';
 
 	/** Kinds with a tool of their own, or that are no content. */
-	const ELSEWHERE = [ 'page', 'attachment', Source_Local::CPT ];
+	const ELSEWHERE = [ 'page', 'attachment', Source_Local::CPT, 'e-floating-buttons' ];
 
 	/** @return \WP_Post_Type[] by name */
 	private static function types(): array {
@@ -33,7 +33,7 @@ class Site_Content {
 		$types = array_merge( array_keys( self::types() ), [ 'page' ] );
 
 		return array_filter( get_taxonomies( [], 'objects' ), static function ( $taxonomy ) use ( $types ) {
-			return is_taxonomy_viewable( $taxonomy ) && array_intersect( $types, (array) $taxonomy->object_type );
+			return is_taxonomy_viewable( $taxonomy ) && 'post_format' !== $taxonomy->name && array_intersect( $types, (array) $taxonomy->object_type );
 		} );
 	}
 

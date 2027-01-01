@@ -43,7 +43,7 @@
 	}
 }
 
-.refraction-widget-image[class*="rf-mask--"] img {
+:is(.refraction-widget-image, .rf-part--image)[class*="rf-mask--"] img {
 	@include rf-mask;
 }
 
@@ -58,13 +58,13 @@
 // Zoom the inside on hover: the content (or picture) grows a little inside the shape.
 .e-con.rf-mask-zoom-yes > .e-con-inner,
 .e-con.rf-mask-zoom-yes:not(:has(> .e-con-inner)) > *,
-.refraction-widget-image.rf-mask-zoom-yes img {
+:is(.refraction-widget-image, .rf-part--image).rf-mask-zoom-yes img {
 	transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .e-con.rf-mask-zoom-yes:hover > .e-con-inner,
 .e-con.rf-mask-zoom-yes:not(:has(> .e-con-inner)):hover > *,
-.refraction-widget-image.rf-mask-zoom-yes:hover img {
+:is(.refraction-widget-image, .rf-part--image).rf-mask-zoom-yes:hover img {
 	transform: scale(1.06);
 }
 
@@ -150,12 +150,13 @@
 }
 
 // A blob behind an image follows the picture's box (--rf-frame-*, measured by the script), not the whole widget.
-.refraction-widget-image > .refraction-widget-container {
+.refraction-widget-image > .refraction-widget-container,
+.rf-part--image.rf-ofx-host {
 	position: relative;
 	isolation: isolate;
 }
 
-.refraction-widget-image .rf-ofx-blob {
+:is(.refraction-widget-image, .rf-part--image) .rf-ofx-blob {
 	left: calc(var(--rf-frame-l, 0px) + (var(--rf-frame-w, 100%) - var(--rf-frame-w, 100%) * var(--rf-blob-s) / 100) * var(--rf-blob-ax));
 	top: calc(var(--rf-frame-t, 0px) + (var(--rf-frame-h, 100%) - var(--rf-frame-h, 100%) * var(--rf-blob-hh, var(--rf-blob-s)) / 100) * var(--rf-blob-ay));
 	width: calc(var(--rf-frame-w, 100%) * var(--rf-blob-s) / 100);

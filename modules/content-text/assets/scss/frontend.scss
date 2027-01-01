@@ -3,26 +3,35 @@
 .refraction-widget-content-text {
 	--rf-ctx-gap: 14px;
 
-	> .rf-ctx-b,
-	> .rf-ctx-more > .rf-ctx-b {
-		margin: 0;
+	// The text is straight in the widget, or in its own box beside an image or icon (0.223.0).
+	&,
+	> .rf-ctx-body {
+
+		> .rf-ctx-b,
+		> .rf-ctx-more > .rf-ctx-b {
+			margin: 0;
+		}
+
+		// Read More (0.203.0): the text that is cut is in one box after the headings it starts with; its first element
+		// keeps its own space, inside the box.
+		> .rf-ctx-b + .rf-ctx-b,
+		> .rf-ctx-b + .rf-ctx-more > .rf-ctx-b:first-child,
+		> .rf-ctx-more > .rf-ctx-b + .rf-ctx-b {
+			margin-block-start: var(--rf-ctx-above, var(--rf-ctx-gap));
+		}
+
+		> .rf-ctx-text > :last-child,
+		> .rf-ctx-more > .rf-ctx-text > :last-child {
+			margin-block-end: 0;
+		}
 	}
 
-	// Read More (0.203.0): the text that is cut is in one box after the headings it starts with; its first element keeps
-	// its own space, inside the box.
-	> .rf-ctx-b + .rf-ctx-b,
-	> .rf-ctx-b + .rf-ctx-more > .rf-ctx-b:first-child,
-	> .rf-ctx-more > .rf-ctx-b + .rf-ctx-b {
-		margin-block-start: var(--rf-ctx-above, var(--rf-ctx-gap));
-	}
+	&.refraction-more-by-elements:not(.is-text-expanded, .is-text-moving) {
 
-	&.refraction-more-by-elements:not(.is-text-expanded, .is-text-moving) > .rf-ctx-more > .rf-ctx-rest {
-		display: none;
-	}
-
-	> .rf-ctx-text > :last-child,
-	> .rf-ctx-more > .rf-ctx-text > :last-child {
-		margin-block-end: 0;
+		> .rf-ctx-more > .rf-ctx-rest,
+		> .rf-ctx-body > .rf-ctx-more > .rf-ctx-rest {
+			display: none;
+		}
 	}
 
 	// A heading's link wears the heading's colour and typography (as in the Heading widget); links in text keep the site's.
@@ -64,4 +73,52 @@
 			overflow-wrap: anywhere;
 		}
 	}
+}
+
+// Image Or Icon (0.223.0). Style > Box > Position writes these per screen size: the direction, how the two line up, and
+// the width of a picture that has none of its own. display weighs nothing, so a widget hidden on a screen size stays
+// hidden; the rest wins over the defaults every element has.
+:where(.refraction-widget-content-text:is(.rf-ctx-media-image, .rf-ctx-media-icon)) {
+	display: flex;
+}
+
+.refraction-widget-content-text:where(.rf-ctx-media-image, .rf-ctx-media-icon) {
+	flex-direction: var(--rf-ctx-dir, column);
+	align-items: var(--rf-ctx-items, stretch);
+	gap: var(--rf-ctx-media-gap, 15px);
+}
+
+.refraction-widget-content-text {
+
+	> .rf-ctx-media {
+		flex: 0 0 auto;
+		align-self: var(--rf-ctx-self, flex-start);
+		min-width: 0;
+		max-width: 100%;
+	}
+
+	> .rf-part-im {
+		width: var(--rf-ctx-im-w, auto);
+	}
+
+	> .rf-ctx-body {
+		flex: 1 1 auto;
+		width: 100%;
+		min-width: 0;
+	}
+}
+
+// Image Animation, and the icon's animations that wait for the pointer when the whole box starts them.
+@import "../../../../assets/dev/scss/frontend/partials/icons-motion";
+@include rf-icons-motion-keyframes;
+@include rf-icons-motion( '.refraction-widget-content-text', '.rf-part-im img' );
+
+$rf-ctx-hovered: '.refraction-widget-content-text.rf-ctx-hover-box:is(:hover, :has(:focus-visible))';
+@include rf-icons-hover( '#{$rf-ctx-hovered} > .rf-part-ic', '.refraction-icon', 'host' );
+
+#{$rf-ctx-hovered} > .rf-part-ic.refraction-icons-anim-on-hover .refraction-icon {
+	--rf-ib-now: var(--rf-ib-box-anim, none);
+	--rf-ib-times: var(--rf-ib-box-count, 1);
+	animation-name: var(--rf-ib-now);
+	animation-iteration-count: var(--rf-ib-times);
 }

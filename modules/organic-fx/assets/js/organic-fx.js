@@ -47,6 +47,10 @@ import { PAGE_BACK, pageBack } from '../../../live-background/assets/js/page-bac
 
 	const frontend = () => window.refractionFrontend;
 
+	// The Image widget, and the picture of a widget that has the Image as a part (its settings are in data-settings).
+	const PICTURES = '.refraction-widget-image, .rf-part--image';
+	const isPicture = ( el ) => el.matches( PICTURES );
+
 	function model( el ) {
 		const fe = frontend();
 		const cid = el.getAttribute( 'data-model-cid' );
@@ -400,7 +404,7 @@ import { PAGE_BACK, pageBack } from '../../../live-background/assets/js/page-bac
 		}
 
 		// Flat edge (containers): held in a layer the container's size that cuts it straight at that side.
-		if ( s.rf_blob_edge && host === el && ! el.matches( '.refraction-widget-image' ) ) {
+		if ( s.rf_blob_edge && host === el && ! isPicture( el ) ) {
 			const clip = layer( 'rf-ofx-bclip', false );
 			clip.appendChild( b );
 			host.insertBefore( clip, host.firstChild );
@@ -523,7 +527,7 @@ import { PAGE_BACK, pageBack } from '../../../live-background/assets/js/page-bac
 			return;
 		}
 
-		const isImage = el.matches( '.refraction-widget-image' );
+		const isImage = isPicture( el );
 		const bgOnly = ! isImage && 'bg' === s.rf_mask_mode;
 		const vb = shape[ 1 ].split( ' ' ).map( Number );
 		const o = { keep: 'keep' === s.rf_mask_fit, aspect: vb[ 2 ] / vb[ 3 ], edge: s.rf_mask_edge || '' };
@@ -1174,7 +1178,7 @@ import { PAGE_BACK, pageBack } from '../../../live-background/assets/js/page-bac
 			return;
 		}
 
-		const isImage = 'image.default' === el.getAttribute( 'data-widget_type' );
+		const isImage = isPicture( el );
 		const host = isImage ? ( el.querySelector( ':scope > .refraction-widget-container' ) || el ) : el;
 		const state = { stopped: false, timers: [], visible: true, observer: null, resize: null, width: el.clientWidth };
 
@@ -1600,7 +1604,7 @@ import { PAGE_BACK, pageBack } from '../../../live-background/assets/js/page-bac
 
 	window.refractionWidgetFx = widgetFx;
 
-	const SELECTOR = '.e-con, .refraction-widget-image';
+	const SELECTOR = '.e-con, ' + PICTURES;
 
 	function wanted( el ) {
 		const s = settings( el );
@@ -1640,9 +1644,10 @@ import { PAGE_BACK, pageBack } from '../../../live-background/assets/js/page-bac
 	 * Editor: Placement, background and overlay settings change only CSS (no redraw), so the mask is placed again,
 	 * and the background copied again, a moment after the new CSS is in.
 	 *
-	 * @param {Element} el The element.
+	 * @param {Element} el    The element.
+	 * @param {string}  parts Its parts that hold the mask, when it is not the element's own (their settings have a prefix).
 	 */
-	function watchModel( el ) {
+	function watchModel( el, parts = '' ) {
 		const m = model( el );
 
 		if ( ! m || ! m.on || m.__rfOfxWatch ) {
@@ -1654,7 +1659,7 @@ import { PAGE_BACK, pageBack } from '../../../live-background/assets/js/page-bac
 		m.on( 'change', () => {
 			const keys = Object.keys( m.changed || {} );
 
-			if ( ! keys.some( ( k ) => 0 === k.indexOf( 'rf_mask' ) || 0 === k.indexOf( 'background' ) ) ) {
+			if ( ! keys.some( ( k ) => ( parts ? k.includes( '_rf_mask' ) : 0 === k.indexOf( 'rf_mask' ) || 0 === k.indexOf( 'background' ) ) ) ) {
 				return;
 			}
 
@@ -1662,9 +1667,11 @@ import { PAGE_BACK, pageBack } from '../../../live-background/assets/js/page-bac
 			timer = window.setTimeout( () => {
 				const now = document.querySelector( `[data-model-cid="${ el.getAttribute( 'data-model-cid' ) }"]` );
 
-				if ( now && now.__rfOfx && now.__rfOfx.mask ) {
-					now.__rfOfx.mask.refill();
-				}
+				( now && parts ? [ ...now.querySelectorAll( parts ) ] : [ now ] ).forEach( ( at ) => {
+					if ( at && at.__rfOfx && at.__rfOfx.mask ) {
+						at.__rfOfx.mask.refill();
+					}
+				} );
 			}, 150 );
 		} );
 	}
@@ -1683,7 +1690,22 @@ import { PAGE_BACK, pageBack } from '../../../live-background/assets/js/page-bac
 			fe.hooks.addAction( 'frontend/element_ready/container', ready );
 			fe.hooks.addAction( 'frontend/element_ready/image.default', ready );
 			// Our widgets' blobs and grain, drawn again with the widget.
-			fe.hooks.addAction( 'frontend/element_ready/global', ( $scope ) => widgetFx( $scope && $scope[ 0 ] ) );
+			fe.hooks.addAction( 'frontend/element_ready/global', ( $scope ) => {
+				const el = $scope && $scope[ 0 ];
+
+				widgetFx( el );
+
+				// A picture that is a part of this widget (not of one inside it).
+				if ( el && el.classList.contains( 'refraction-widget' ) ) {
+					const parts = [ ...el.querySelectorAll( '.rf-part--image' ) ].filter( ( part ) => part.closest( '.refraction-element' ) === el && wanted( part ) );
+
+					parts.forEach( build );
+
+					if ( parts.length ) {
+						watchModel( el, '.rf-part--image' );
+					}
+				}
+			} );
 			buildAll();
 			return;
 		}

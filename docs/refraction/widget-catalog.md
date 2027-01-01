@@ -11,7 +11,7 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Accordion `accordion` | `includes/widgets/accordion.php` | widget-accordion | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-step-layouts.mjs, test-nested.php, test-form-builder.php, check-dynamic-tabs.mjs, check-a11y-widgets.mjs, check-form-steps-fields.mjs … | 01-core-theme-loop.md | content 9 / style 110 |
+| Accordion `accordion` | `includes/widgets/accordion.php` | widget-accordion | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-step-layouts.mjs, test-nested.php, check-mega-menu-phone.mjs, test-form-builder.php, check-dynamic-tabs.mjs, check-a11y-widgets.mjs … | 01-core-theme-loop.md | content 9 / style 110 |
 | Alert `alert` | `includes/widgets/alert.php` | widget-alert | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-panel-groups.mjs, check-part-styles.mjs, check-highlight-words.mjs, check-text-display.mjs | 01-core-theme-loop.md | content 33 / style 156 |
 | Archives `wp-widget-archives` | `includes/widgets/wordpress.php` | e-swiper / swiper | JS template | - | - | check-dom-size.mjs | - | content 1 / style 40 |
 | Audio `wp-widget-media_audio` | `includes/widgets/wordpress.php` | e-swiper / swiper | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | **none** | 01-core-theme-loop.md | content 1 / style 40 |
@@ -27,26 +27,26 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 | Google Maps `google_maps` | `includes/widgets/google-maps.php` | widget-google_maps, widget-hotspot | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-edit-and-site.mjs, check-hotspot-map.mjs | 01-core-theme-loop.md | content 11 / style 80 |
 | HTML `html` | `includes/widgets/html.php` | - | JS template | - | - | check-animated-button-more.mjs, check-ask-claude.mjs, test-pro-widgets-2.php, check-site-settings.mjs, test-form-builder.php, test-migration.php … | 00-rules-shared-features-checks.md, 01-core-theme-loop.md, lessons.md | content 1 / style 40 |
 | Heading `heading` | `includes/widgets/heading.php` | widget-heading | JS template | - | - | check-editor-speed.mjs, check-connector-steps.mjs, check-image-stack.mjs, test-section-size.mjs, check-texture.mjs, check-panel-tabs.mjs … | 00-rules-shared-features-checks.md, 01-core-theme-loop.md, highlight-words.md | content 13 / style 110 |
-| Icon `icon` | `includes/widgets/icon.php` | widget-icon | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-connector-steps.mjs, test-ui-theme.php, check-showcase-wheel.mjs, check-tabbed-menu.mjs, check-interactions.mjs, check-dom-size.mjs … | 01-core-theme-loop.md, form-builder.md | content 8 / style 86 |
-| Icon Box `icon-box` | `includes/widgets/icon-box.php` | widget-icon-box | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-panel-groups.mjs, check-iconbox-navpanel.mjs, check-box-fixes.mjs, check-box-hover.mjs, check-icon-widgets.mjs, check-highlight-words.mjs … | icon-box.md, content-text.md, 01-core-theme-loop.md, 04-refraction-own.md | content 42 / style 351 |
+| Icon `icon` | `includes/widgets/icon.php` | widget-icon | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-connector-steps.mjs, test-ui-theme.php, check-showcase-wheel.mjs, check-tabbed-menu.mjs, check-interactions.mjs, check-dom-size.mjs … | 01-core-theme-loop.md, form-builder.md | content 9 / style 86 |
+| Icon Box `icon-box` | `includes/widgets/icon-box.php` | widget-icon-box | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-panel-groups.mjs, check-linked-titles.mjs, check-iconbox-navpanel.mjs, check-box-fixes.mjs, check-box-hover.mjs, check-icon-widgets.mjs … | icon-box.md, content-text.md, 01-core-theme-loop.md, 04-refraction-own.md | content 42 / style 353 |
 | Icon List `icon-list` | `includes/widgets/icon-list.php` | widget-icon-list | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-part-coverage.php, test-ask-claude.php, check-hover-motion.mjs, check-icon-widgets.mjs, check-read-more.mjs, check-edit-and-site.mjs … | 01-core-theme-loop.md | content 9 / style 122 |
 | Image `image` | `includes/widgets/image.php` | widget-image | JS template | - | modules/organic-fx/assets/js/organic-fx.js | check-image-stack.mjs, check-nav-brand.mjs, test-page-loader.php, check-showcase-wheel.mjs, check-ask-claude.mjs, check-interactions.mjs … | 01-core-theme-loop.md | content 28 / style 157 |
 | Image `wp-widget-media_image` | `includes/widgets/wordpress.php` | e-swiper / swiper | JS template | - | - | **none** | - | content 1 / style 40 |
-| Image Box `image-box` | `includes/widgets/image-box.php` | widget-image-box | JS template | - | - | check-panel-accordion.mjs, check-iconbox-navpanel.mjs, check-box-fixes.mjs, check-box-hover.mjs, check-card-motion.mjs, check-text-display.mjs … | 01-core-theme-loop.md | content 55 / style 321 |
-| Image Carousel `image-carousel` | `includes/widgets/image-carousel.php` | e-swiper, widget-image-carousel / swiper | server | - | assets/dev/js/frontend/elements-handlers-manager.js | **none** | 01-core-theme-loop.md | content 37 / style 77 |
+| Image Box `image-box` | `includes/widgets/image-box.php` | widget-image-box | JS template | - | - | check-panel-accordion.mjs, check-linked-titles.mjs, check-iconbox-navpanel.mjs, check-box-fixes.mjs, check-box-hover.mjs, check-card-motion.mjs … | 01-core-theme-loop.md | content 55 / style 323 |
+| Image Carousel `image-carousel` | `includes/widgets/image-carousel.php` | e-swiper, widget-image-carousel / swiper | server | - | assets/dev/js/frontend/elements-handlers-manager.js | **none** | 01-core-theme-loop.md | content 37 / style 78 |
 | Inner Section `inner-section` | `includes/widgets/inner-section.php` | - | server | - | - | check-dom-size.mjs | 01-core-theme-loop.md | style 40 |
 | Menu Anchor `menu-anchor` | `includes/widgets/menu-anchor.php` | widget-menu-anchor | JS template | - | - | **none** | 01-core-theme-loop.md | content 2 / style 40 |
 | Meta `wp-widget-meta` | `includes/widgets/wordpress.php` | e-swiper / swiper | JS template | - | - | check-dom-size.mjs | - | content 1 / style 40 |
 | Navigation Menu `wp-widget-nav_menu` | `includes/widgets/wordpress.php` | e-swiper / swiper | JS template | - | - | **none** | - | content 1 / style 40 |
 | Pages `wp-widget-pages` | `includes/widgets/wordpress.php` | e-swiper / swiper | JS template | - | - | check-dom-size.mjs | - | content 1 / style 40 |
-| Progress Bar `progress` | `includes/widgets/progress.php` | widget-progress | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | test-nested.php, test-form-builder.php, test-interactions.php, check-timed-slides.mjs, check-steps-editor-preview.mjs | 01-core-theme-loop.md | content 10 / style 94 |
+| Progress Bar `progress` | `includes/widgets/progress.php` | widget-progress | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | test-nested.php, test-form-builder.php, test-interactions.php, check-timed-slides.mjs, check-steps-editor-preview.mjs, check-readable-widgets.mjs | 01-core-theme-loop.md | content 10 / style 94 |
 | RSS `wp-widget-rss` | `includes/widgets/wordpress.php` | e-swiper / swiper | JS template | - | - | **none** | - | content 1 / style 40 |
 | Rating `rating` | `includes/widgets/rating.php` | widget-rating | server | - | - | test-form-builder.php, check-dashboard-pages.mjs, check-woocommerce.mjs, check-form-steps-fields.mjs | 01-core-theme-loop.md | content 6 / style 69 |
 | Read More `read-more` | `includes/widgets/read-more.php` | - | JS template | - | - | **none** | 01-core-theme-loop.md | content 2 / style 40 |
 | Recent Comments `wp-widget-recent-comments` | `includes/widgets/wordpress.php` | e-swiper / swiper | JS template | - | - | check-dom-size.mjs | - | content 1 / style 40 |
 | Recent Posts `wp-widget-recent-posts` | `includes/widgets/wordpress.php` | e-swiper / swiper | JS template | - | - | check-dom-size.mjs | - | content 1 / style 40 |
 | Search `wp-widget-search` | `includes/widgets/wordpress.php` | e-swiper / swiper | JS template | - | - | **none** | - | content 1 / style 40 |
-| Shortcode `shortcode` | `includes/widgets/shortcode.php` | - | JS template | - | - | check-migration.mjs, check-form-canvas.mjs, test-migration.php | 00-rules-shared-features-checks.md, 01-core-theme-loop.md | content 2 / style 40 |
+| Shortcode `shortcode` | `includes/widgets/shortcode.php` | - | JS template | - | - | check-migration.mjs, check-form-canvas.mjs, test-migration.php, test-ask-claude.php | 00-rules-shared-features-checks.md, 01-core-theme-loop.md | content 2 / style 40 |
 | Sidebar `sidebar` | `includes/widgets/sidebar.php` | - | JS template | - | - | check-step-layouts.mjs, check-records-dashboard.mjs, check-form-fixes.mjs, check-form-steps-fields.mjs, check-steps-editor-preview.mjs | 01-core-theme-loop.md | content 1 / style 40 |
 | Social Icons `social-icons` | `includes/widgets/social-icons.php` | widget-social-icons, e-apple-webkit | JS template | - | - | **none** | 01-core-theme-loop.md | content 18 / style 57 |
 | SoundCloud `audio` | `includes/widgets/audio.php` | - | JS template | - | - | **none** | 01-core-theme-loop.md | content 12 / style 40 |
@@ -56,9 +56,9 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 | Tag Cloud `wp-widget-tag_cloud` | `includes/widgets/wordpress.php` | e-swiper / swiper | JS template | - | - | **none** | - | content 1 / style 40 |
 | Testimonial `testimonial` | `includes/widgets/testimonial.php` | widget-testimonial | JS template | - | - | check-panel-groups.mjs, check-text-display.mjs, check-widget-views.mjs | 00-rules-shared-features-checks.md, 01-core-theme-loop.md | content 34 / style 160 |
 | Text `wp-widget-text` | `includes/widgets/wordpress.php` | e-swiper / swiper | JS template | - | - | **none** | - | content 1 / style 40 |
-| Text Editor `text-editor` | `includes/widgets/text-editor.php` | - | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-editor-speed.mjs, check-connector-steps.mjs, check-nav-brand.mjs, check-converted-site.mjs, check-showcase-wheel.mjs, check-ask-claude.mjs … | 01-core-theme-loop.md | content 33 / style 152 |
+| Text Editor `text-editor` | `includes/widgets/text-editor.php` | - | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-editor-speed.mjs, check-connector-steps.mjs, check-nav-brand.mjs, check-converted-site.mjs, check-showcase-wheel.mjs, check-ask-claude.mjs … | 01-core-theme-loop.md | content 33 / style 153 |
 | Toggle `toggle` | `includes/widgets/toggle.php` | widget-toggle | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-user-profile.mjs, test-form-builder.php, check-dashboard-pages.mjs, check-a11y-widgets.mjs, test-migration.php, check-form-steps-fields.mjs … | 01-core-theme-loop.md | content 9 / style 107 |
-| Video `video` | `includes/widgets/video.php` | widget-video | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-live-background.mjs, check-scroll-sequence.mjs, check-slides-video-3d.mjs, check-pro-widgets-2.mjs, check-skeleton.mjs | 00-rules-shared-features-checks.md, 01-core-theme-loop.md | content 35 / style 65 |
+| Video `video` | `includes/widgets/video.php` | widget-video | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-copy-paste.mjs, check-live-background.mjs, check-scroll-sequence.mjs, check-slides-video-3d.mjs, check-pro-widgets-2.mjs, check-skeleton.mjs | 00-rules-shared-features-checks.md, 01-core-theme-loop.md | content 35 / style 66 |
 | Video `wp-widget-media_video` | `includes/widgets/wordpress.php` | e-swiper / swiper | JS template | - | - | **none** | - | content 1 / style 40 |
 
 ## modules/addons (1)
@@ -71,7 +71,7 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Animated Button `refraction-animated-button` | `modules/animated-button/widgets/animated-button.php` | widget-animated-button / refraction-anime | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-animated-button-more.mjs, check-dom-size.mjs, check-animated-button-steps.mjs, check-edit-and-site.mjs, check-animated-button.mjs | 04-refraction-own.md, animated-button.md | content 19 / style 193 |
+| Animated Button `refraction-animated-button` | `modules/animated-button/widgets/animated-button.php` | widget-animated-button / refraction-anime | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-animated-button-more.mjs, check-dom-size.mjs, check-animated-button-steps.mjs, check-edit-and-site.mjs, check-animated-button.mjs, check-readable-widgets.mjs | 04-refraction-own.md, animated-button.md | content 19 / style 193 |
 
 ## modules/before-after (1)
 
@@ -83,8 +83,8 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| 3D Build Scene `build-scene` | `modules/build-scene/widgets/build-scene.php` | refraction-build-scene / refraction-build-scene | server | - | - | check-build-scene.mjs, check-a11y-widgets.mjs, check-build-scene-parts.mjs, check-edit-and-site.mjs, check-slides-video-3d.mjs | capabilities.md, build-scene.md, 00-rules-shared-features-checks.md, 04-refraction-own.md | content 47 / style 106 |
-| 3D Product Viewer `product-viewer` | `modules/build-scene/widgets/product-viewer.php` | refraction-product-viewer / refraction-product-viewer | server | button (pb) | modules/build-scene/assets/js/product/loader.js | check-edit-and-site.mjs, check-product-viewer.mjs | capabilities.md, 04-refraction-own.md, product-viewer.md | content 32 / style 300 |
+| 3D Build Scene `build-scene` | `modules/build-scene/widgets/build-scene.php` | refraction-build-scene / refraction-build-scene | server | - | - | check-build-scene.mjs, check-a11y-widgets.mjs, check-build-scene-parts.mjs, check-edit-and-site.mjs, check-slides-video-3d.mjs | capabilities.md, build-scene.md, 00-rules-shared-features-checks.md, 04-refraction-own.md | content 47 / style 108 |
+| 3D Product Viewer `product-viewer` | `modules/build-scene/widgets/product-viewer.php` | refraction-product-viewer / refraction-product-viewer | server | button (pb) | modules/build-scene/assets/js/product/loader.js | check-edit-and-site.mjs, check-product-viewer.mjs | capabilities.md, 04-refraction-own.md, product-viewer.md | content 32 / style 302 |
 | Scroll Sequence `scroll-sequence` | `modules/build-scene/widgets/scroll-sequence.php` | refraction-build-scene / refraction-scroll-sequence | server | - | - | check-scroll-sequence.mjs | capabilities.md, build-scene.md, 04-refraction-own.md | content 18 / style 67 |
 
 ## modules/connector (1)
@@ -97,13 +97,13 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Connector `refraction-connector-steps` | `modules/connector-steps/widgets/connector-steps.php` | widget-connector-steps | JS template | - | - | check-connector-steps.mjs | connector-steps.md, 04-refraction-own.md | content 13 / style 71 |
+| Connector `refraction-connector-steps` | `modules/connector-steps/widgets/connector-steps.php` | widget-connector-steps | JS template | - | - | check-connector-steps.mjs, check-phone-fit.mjs | connector-steps.md, 04-refraction-own.md | content 13 / style 71 |
 
 ## modules/content-text (1)
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Content Text `content-text` | `modules/content-text/widgets/content-text.php` | widget-content-text, widget-icon-list | server | button (rm), heading (hd), heading (sh), text-editor (ds), text-editor (tx), icon-list (li) | assets/dev/js/frontend/elements-handlers-manager.js | check-content-text.mjs, check-content-text-parts.mjs, check-part-coverage.php, check-read-more.mjs, check-edit-and-site.mjs | content-text.md, 01-core-theme-loop.md, 04-refraction-own.md | content 41 / style 329 |
+| Content Text `content-text` | `modules/content-text/widgets/content-text.php` | widget-content-text, widget-icon-list, widget-image, widget-icon | server | image (im), icon (ic), button (rm), heading (hd), heading (sh), text-editor (ds), text-editor (tx), icon-list (li) | assets/dev/js/frontend/elements-handlers-manager.js | check-per-device-settings.mjs, check-content-text.mjs, check-content-text-parts.mjs, check-part-coverage.php, check-linked-titles.mjs, check-content-text-media.mjs … | content-text.md, 01-core-theme-loop.md, 04-refraction-own.md | content 53 / style 556 |
 
 ## modules/dashboard-widgets (3)
 
@@ -117,13 +117,13 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Dynamic Container `refraction-dynamic-container` | `modules/dynamic-container/widgets/dynamic-container.php` | widget-dynamic-container / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-dynamic-container.mjs, check-edit-and-site.mjs, check-overflow.mjs | dynamic-container.md, 04-refraction-own.md | content 41 / style 111 |
+| Dynamic Container `refraction-dynamic-container` | `modules/dynamic-container/widgets/dynamic-container.php` | widget-dynamic-container / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-dynamic-container.mjs, check-edit-and-site.mjs, check-overflow.mjs, check-readable-widgets.mjs | dynamic-container.md, 04-refraction-own.md | content 41 / style 112 |
 
 ## modules/dynamic-tabs (1)
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Dynamic Tabs `refraction-dynamic-tabs` | `modules/dynamic-tabs/widgets/dynamic-tabs.php` | widget-dynamic-tabs / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-dynamic-tabs.mjs, check-flip-book.mjs, check-edit-and-site.mjs | dynamic-tabs.md, 04-refraction-own.md | content 58 / style 312 |
+| Dynamic Tabs `refraction-dynamic-tabs` | `modules/dynamic-tabs/widgets/dynamic-tabs.php` | widget-dynamic-tabs / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-dynamic-tabs.mjs, check-phone-fit.mjs, check-flip-book.mjs, check-edit-and-site.mjs, check-readable-widgets.mjs | dynamic-tabs.md, 04-refraction-own.md | content 58 / style 313 |
 
 ## modules/events (21)
 
@@ -131,23 +131,23 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 |---|---|---|---|---|---|---|---|---|
 | Address `rfb-field-event-address` | `modules/events/widgets/event-field-address.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | **none** | 03-forms-records-events-dashboard.md | content 22 / style 137 |
 | All day `rfb-field-event-all-day` | `modules/events/widgets/event-field-all-day.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | **none** | 03-forms-records-events-dashboard.md | content 14 / style 95 |
-| Category `rfb-field-event-category` | `modules/events/widgets/event-field-category.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | **none** | 03-forms-records-events-dashboard.md | content 34 / style 161 |
+| Category `rfb-field-event-category` | `modules/events/widgets/event-field-category.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | **none** | 03-forms-records-events-dashboard.md | content 34 / style 162 |
 | Description `rfb-field-event-description` | `modules/events/widgets/event-field-description.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | **none** | 03-forms-records-events-dashboard.md | content 22 / style 137 |
 | End date and time `rfb-field-event-end` | `modules/events/widgets/event-field-end.php` | flatpickr, refraction-form-builder-front / flatpickr, refraction-form-builder-front | server | - | - | **none** | 03-forms-records-events-dashboard.md | content 24 / style 208 |
-| Event Button `refraction-event-button` | `modules/events/widgets/event-button.php` | widget-events | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-number-style.mjs, check-event-archives.mjs, check-event-booking.mjs | 03-forms-records-events-dashboard.md | content 7 / style 186 |
-| Event Calendar `refraction-event-calendar` | `modules/events/widgets/event-calendar.php` | widget-events | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-events.mjs, check-event-types.mjs, check-addons.mjs | events.md, 03-forms-records-events-dashboard.md | content 16 / style 195 |
-| Event Details `refraction-event-details` | `modules/events/widgets/event-details.php` | widget-events | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-device-styles.mjs, check-event-types.mjs, check-number-style.mjs, check-event-archives.mjs, check-new-wizard.mjs, check-widget-views.mjs … | events.md, 03-forms-records-events-dashboard.md | content 16 / style 232 |
+| Event Button `refraction-event-button` | `modules/events/widgets/event-button.php` | widget-events | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-number-style.mjs, check-event-archives.mjs, check-event-booking.mjs | 03-forms-records-events-dashboard.md | content 7 / style 189 |
+| Event Calendar `refraction-event-calendar` | `modules/events/widgets/event-calendar.php` | widget-events | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-events.mjs, check-event-types.mjs, check-addons.mjs | events.md, 03-forms-records-events-dashboard.md | content 16 / style 199 |
+| Event Details `refraction-event-details` | `modules/events/widgets/event-details.php` | widget-events | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-device-styles.mjs, check-event-types.mjs, check-number-style.mjs, check-event-archives.mjs, check-new-wizard.mjs, check-widget-views.mjs … | events.md, 03-forms-records-events-dashboard.md | content 16 / style 236 |
 | Event Gallery `refraction-event-gallery` | `modules/events/widgets/event-gallery.php` | widget-events | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-event-archives.mjs, check-event-booking.mjs | 03-forms-records-events-dashboard.md | content 13 / style 68 |
 | Event button (tickets, payment, submit) `rfb-field-event-button` | `modules/events/widgets/event-field-button.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-event-types.mjs, check-event-archives.mjs | 03-forms-records-events-dashboard.md | content 25 / style 137 |
 | Event image `rfb-field-event-image` | `modules/events/widgets/event-field-image.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | **none** | 03-forms-records-events-dashboard.md | content 18 / style 131 |
 | Event name `rfb-field-event-title` | `modules/events/widgets/event-field-title.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | **none** | 03-forms-records-events-dashboard.md | content 20 / style 137 |
-| Events List `refraction-events-list` | `modules/events/widgets/events-list.php` | widget-events | server | - | - | check-events.mjs, check-event-types.mjs | events.md, 03-forms-records-events-dashboard.md | content 16 / style 171 |
+| Events List `refraction-events-list` | `modules/events/widgets/events-list.php` | widget-events | server | - | - | check-events.mjs, check-event-types.mjs | events.md, 03-forms-records-events-dashboard.md | content 16 / style 172 |
 | Image gallery `rfb-field-event-gallery` | `modules/events/widgets/event-field-gallery.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-event-archives.mjs | 03-forms-records-events-dashboard.md | content 18 / style 131 |
 | Organizer `rfb-field-event-organizer` | `modules/events/widgets/event-field-organizer.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | **none** | 03-forms-records-events-dashboard.md | content 20 / style 137 |
 | Price `rfb-field-event-price` | `modules/events/widgets/event-field-price.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | **none** | 03-forms-records-events-dashboard.md | content 20 / style 137 |
 | Start date and time `rfb-field-event-start` | `modules/events/widgets/event-field-start.php` | flatpickr, refraction-form-builder-front / flatpickr, refraction-form-builder-front | server | - | - | check-event-types.mjs | 03-forms-records-events-dashboard.md | content 24 / style 208 |
-| Ticket limit `rfb-field-event-ticket-limit` | `modules/events/widgets/event-field-ticket-limit.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-number-style.mjs | 03-forms-records-events-dashboard.md | content 49 / style 203 |
-| Tickets per person `rfb-field-event-tickets-per-person` | `modules/events/widgets/event-field-tickets-per-person.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-number-style.mjs | 03-forms-records-events-dashboard.md | content 49 / style 203 |
+| Ticket limit `rfb-field-event-ticket-limit` | `modules/events/widgets/event-field-ticket-limit.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-number-style.mjs | 03-forms-records-events-dashboard.md | content 49 / style 205 |
+| Tickets per person `rfb-field-event-tickets-per-person` | `modules/events/widgets/event-field-tickets-per-person.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-number-style.mjs | 03-forms-records-events-dashboard.md | content 49 / style 205 |
 | Total amount `rfb-field-event-total-amount` | `modules/events/widgets/event-field-total-amount.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | **none** | 03-forms-records-events-dashboard.md | content 23 / style 137 |
 | Venue `rfb-field-event-venue` | `modules/events/widgets/event-field-venue.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | **none** | 03-forms-records-events-dashboard.md | content 20 / style 137 |
 
@@ -155,27 +155,27 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Flip Book `refraction-flip-book` | `modules/flip-book/widgets/flip-book.php` | widget-flip-book / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-flip-book.mjs, check-edit-and-site.mjs | 04-refraction-own.md, flip-book.md | content 36 / style 128 |
+| Flip Book `refraction-flip-book` | `modules/flip-book/widgets/flip-book.php` | widget-flip-book / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-flip-book.mjs, check-edit-and-site.mjs | capabilities.md, 04-refraction-own.md, flip-book.md | content 36 / style 130 |
 
 ## modules/floating-buttons (2)
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Floating Bar CTA `floating-bars-var-1` | `modules/floating-buttons/widgets/floating-bars-var-1.php` | widget-floating-bars-base, widget-floating-bars-var-1 | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-a11y-widgets.mjs | 02-pro-nested.md | content 9 / style 213 / advanced-tab-floating-bars 4 |
+| Floating Bar CTA `floating-bars-var-1` | `modules/floating-buttons/widgets/floating-bars-var-1.php` | widget-floating-bars-base, widget-floating-bars-var-1 | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-a11y-widgets.mjs | 02-pro-nested.md | content 9 / style 214 / advanced-tab-floating-bars 4 |
 | Single Chat `contact-buttons` | `modules/floating-buttons/widgets/contact-buttons.php` | widget-contact-buttons-base | server | - | assets/dev/js/frontend/elements-handlers-manager.js | **none** | 02-pro-nested.md | content 23 / style 194 / advanced-tab-floating-buttons 6 |
 
 ## modules/floating-container (2)
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Device Showcase `refraction-device-showcase` | `modules/floating-container/widgets/device-showcase.php` | widget-floating-container, refraction-interactions / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-device-showcase.mjs, check-edit-and-site.mjs | device-showcase.md, 04-refraction-own.md | content 61 / style 117 |
-| Floating Container `refraction-floating-container` | `modules/floating-container/widgets/floating-container.php` | widget-floating-container / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-floating-container.mjs, check-edit-and-site.mjs | floating-container.md, 04-refraction-own.md | content 15 / style 47 |
+| Device Showcase `refraction-device-showcase` | `modules/floating-container/widgets/device-showcase.php` | widget-floating-container, refraction-interactions / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-per-device-settings.mjs, check-device-showcase.mjs, check-mcp.mjs, check-design-copy.mjs, check-edit-and-site.mjs | device-showcase.md, 04-refraction-own.md | content 258 / style 117 |
+| Floating Container `refraction-floating-container` | `modules/floating-container/widgets/floating-container.php` | widget-floating-container / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-per-device-settings.mjs, check-floating-container.mjs, check-edit-and-site.mjs | floating-container.md, 04-refraction-own.md | content 64 / style 47 |
 
 ## modules/focus-stack (1)
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Focus Stack `refraction-focus-stack` | `modules/focus-stack/widgets/focus-stack.php` | widget-focus-stack | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-focus-stack.mjs, check-widget-views.mjs | focus-stack.md, 04-refraction-own.md | content 30 / style 185 |
+| Focus Stack `refraction-focus-stack` | `modules/focus-stack/widgets/focus-stack.php` | widget-focus-stack | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-focus-stack.mjs, check-widget-views.mjs, check-readable-widgets.mjs | focus-stack.md, 04-refraction-own.md | content 30 / style 185 |
 
 ## modules/form-builder (34)
 
@@ -187,31 +187,31 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 | Badge `rfb-badge` | `modules/form-builder/widgets/badge.php` | refraction-form-builder-front / refraction-form-builder-front | JS template | - | - | check-form-builder-11.mjs | 03-forms-records-events-dashboard.md, form-builder.md | content 2 / style 54 |
 | Choice (one) `rfb-field-radio` | `modules/form-builder/widgets/field-radio.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-choice-looks.mjs, check-form-arrange.mjs, check-form-prices.mjs, check-address-conditions.mjs, check-field-icons.mjs, check-form-builder-9.mjs … | 03-forms-records-events-dashboard.md | content 31 / style 184 |
 | Choice cards `rfb-field-choice_set` | `modules/form-builder/widgets/field-choice-set.php` | refraction-form-builder-front / refraction-form-builder-front | JS template | - | - | check-booking-form.mjs, check-form-builder-11.mjs | 03-forms-records-events-dashboard.md, form-builder.md | content 20 / style 95 |
-| Choices (many) `rfb-field-checkbox` | `modules/form-builder/widgets/field-checkbox.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-choice-looks.mjs, check-form-arrange.mjs, check-form-prices.mjs, check-form-steps-style.mjs, check-number-style.mjs, check-form-fixes.mjs … | 03-forms-records-events-dashboard.md | content 34 / style 217 |
-| Country `rfb-field-country` | `modules/form-builder/widgets/field-country.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-dom-size.mjs, check-field-icons.mjs, check-field-extras.mjs | 03-forms-records-events-dashboard.md | content 36 / style 161 |
-| Date `rfb-field-date` | `modules/form-builder/widgets/field-date.php` | flatpickr, refraction-form-builder-front / flatpickr, refraction-form-builder-front | server | - | - | check-form-price-table.mjs, check-new-wizard.mjs, check-date-picker.mjs, check-booking-calendar.mjs | 03-forms-records-events-dashboard.md | content 49 / style 230 |
+| Choices (many) `rfb-field-checkbox` | `modules/form-builder/widgets/field-checkbox.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-choice-looks.mjs, check-form-arrange.mjs, check-form-prices.mjs, check-form-steps-style.mjs, check-number-style.mjs, check-form-fixes.mjs … | 03-forms-records-events-dashboard.md | content 34 / style 218 |
+| Country `rfb-field-country` | `modules/form-builder/widgets/field-country.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-dom-size.mjs, check-field-icons.mjs, check-field-extras.mjs | 03-forms-records-events-dashboard.md | content 36 / style 162 |
+| Date `rfb-field-date` | `modules/form-builder/widgets/field-date.php` | flatpickr, refraction-form-builder-front / flatpickr, refraction-form-builder-front | server | - | - | check-form-price-table.mjs, check-new-wizard.mjs, check-date-picker.mjs, check-booking-calendar.mjs | 03-forms-records-events-dashboard.md | content 49 / style 231 |
 | Date and time `rfb-field-datetime` | `modules/form-builder/widgets/field-datetime.php` | flatpickr, refraction-form-builder-front / flatpickr, refraction-form-builder-front | server | - | - | check-date-picker.mjs | 03-forms-records-events-dashboard.md | content 24 / style 208 |
-| Dropdown `rfb-field-select` | `modules/form-builder/widgets/field-select.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | test-form-builder.php, check-form-builder-9.mjs, check-form-extras.mjs, check-form-itemization-answer.mjs | 03-forms-records-events-dashboard.md | content 38 / style 161 |
+| Dropdown `rfb-field-select` | `modules/form-builder/widgets/field-select.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | test-form-builder.php, check-form-builder-9.mjs, check-form-extras.mjs, check-form-itemization-answer.mjs | 03-forms-records-events-dashboard.md | content 38 / style 162 |
 | Email `rfb-field-email` | `modules/form-builder/widgets/field-email.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-step-layouts.mjs, check-form-price-table.mjs, check-form-account-signin.mjs, check-steps-submit.mjs, check-animated-button-steps.mjs, check-form-steps-style.mjs … | 03-forms-records-events-dashboard.md | content 16 / style 137 |
 | File upload `rfb-field-file` | `modules/form-builder/widgets/field-file.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-form-steps-fields.mjs, check-form-builder-10.mjs | 03-forms-records-events-dashboard.md, form-builder.md | content 18 / style 131 |
-| Form Canvas `rfb-form-canvas` | `modules/form-builder/widgets/form-canvas.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-form-canvas.mjs, check-event-types.mjs, check-booking-form.mjs, check-event-archives.mjs, check-form-fixes.mjs, check-addons.mjs | 03-forms-records-events-dashboard.md, ask-claude.md, form-builder.md | content 6 / style 239 |
+| Form Canvas `rfb-form-canvas` | `modules/form-builder/widgets/form-canvas.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-form-canvas.mjs, check-event-types.mjs, check-booking-form.mjs, check-event-archives.mjs, check-form-fixes.mjs, check-addons.mjs | 03-forms-records-events-dashboard.md, ask-claude.md, form-builder.md | content 6 / style 240 |
 | Group `rfb-field-group` | `modules/form-builder/widgets/field-group.php` | refraction-form-builder-front / refraction-form-builder-front | JS template | - | - | check-addons.mjs, check-form-builder-10.mjs | 03-forms-records-events-dashboard.md, form-builder.md | content 5 / style 58 |
 | Hidden field `rfb-field-hidden` | `modules/form-builder/widgets/field-hidden.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-form-builder-9.mjs, check-answer-text.mjs | 03-forms-records-events-dashboard.md | content 6 / style 75 |
 | Itemization `rfb-itemization` | `modules/form-builder/widgets/itemization.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-form-price-table.mjs, check-form-arrange.mjs, check-a11y-widgets.mjs, check-form-choice-extras.mjs, check-form-extras.mjs, check-form-itemization-answer.mjs … | 03-forms-records-events-dashboard.md, form-builder.md | content 9 / style 107 |
 | Long text `rfb-field-textarea` | `modules/form-builder/widgets/field-textarea.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-field-extras.mjs, check-form-steps-fields.mjs | 03-forms-records-events-dashboard.md | content 22 / style 137 |
 | Name `rfb-field-name` | `modules/form-builder/widgets/field-name.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-field-icons.mjs, check-field-extras.mjs, check-form-fixes.mjs, check-form-account-address.mjs | 03-forms-records-events-dashboard.md | content 16 / style 154 |
-| Number `rfb-field-number` | `modules/form-builder/widgets/field-number.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-form-price-table.mjs, check-form-arrange.mjs, check-address-conditions.mjs, check-number-style.mjs, check-form-conditions.mjs, check-form-layouts.mjs … | 03-forms-records-events-dashboard.md | content 49 / style 220 |
+| Number `rfb-field-number` | `modules/form-builder/widgets/field-number.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-form-price-table.mjs, check-form-arrange.mjs, check-address-conditions.mjs, check-number-style.mjs, check-form-conditions.mjs, check-form-layouts.mjs … | 03-forms-records-events-dashboard.md | content 49 / style 222 |
 | Phone `rfb-field-phone` | `modules/form-builder/widgets/field-phone.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-form-price-table.mjs, check-form-account-signin.mjs, check-field-extras.mjs | 03-forms-records-events-dashboard.md | content 18 / style 137 |
 | Price `rfb-price` | `modules/form-builder/widgets/price.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-answer-text.mjs, check-form-builder-11.mjs | 03-forms-records-events-dashboard.md, form-builder.md | content 7 / style 62 |
 | Promo code `rfb-field-promo` | `modules/form-builder/widgets/field-promo.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-form-promo.mjs | 03-forms-records-events-dashboard.md | content 20 / style 273 |
 | Rating `rfb-field-rating` | `modules/form-builder/widgets/field-rating.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-form-steps-fields.mjs | 03-forms-records-events-dashboard.md | content 14 / style 136 |
 | Repeater `rfb-field-repeater` | `modules/form-builder/widgets/field-repeater.php` | refraction-form-builder-front / refraction-form-builder-front | JS template | - | - | check-form-button-styles.mjs, check-form-builder-10.mjs, check-form-buttons.mjs | 03-forms-records-events-dashboard.md, form-builder.md | content 18 / style 281 |
-| Signature `rfb-field-signature` | `modules/form-builder/widgets/field-signature.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-form-builder-10.mjs | 03-forms-records-events-dashboard.md, form-builder.md | content 15 / style 148 |
+| Signature `rfb-field-signature` | `modules/form-builder/widgets/field-signature.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-form-builder-10.mjs | 03-forms-records-events-dashboard.md, form-builder.md | content 15 / style 149 |
 | Steps `rfb-steps` | `modules/form-builder/widgets/steps.php` | refraction-form-builder-front / refraction-form-builder-front | JS template | - | - | check-step-layouts.mjs, check-form-account-signin.mjs, check-steps-submit.mjs, check-animated-button-steps.mjs, check-form-steps-style.mjs, check-form-button-styles.mjs … | 03-forms-records-events-dashboard.md, form-builder.md | content 42 / style 463 |
 | Submit button `rfb-submit` | `modules/form-builder/widgets/submit-button.php` | refraction-form-builder-front | server | - | - | check-device-styles.mjs, check-choice-looks.mjs, check-step-layouts.mjs, check-form-price-table.mjs, check-form-account-signin.mjs, check-form-arrange.mjs … | 03-forms-records-events-dashboard.md, form-builder.md | content 9 / style 159 |
 | Summary `rfb-summary` | `modules/form-builder/widgets/summary.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-a11y-widgets.mjs, check-booking-form.mjs | 03-forms-records-events-dashboard.md, form-builder.md | content 2 / style 73 |
 | Text `rfb-field-text` | `modules/form-builder/widgets/field-text.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-step-layouts.mjs, check-form-account-signin.mjs, check-form-prices.mjs, check-address-conditions.mjs, check-field-extras.mjs, check-steps-submit.mjs … | 03-forms-records-events-dashboard.md | content 20 / style 137 |
-| Time `rfb-field-time` | `modules/form-builder/widgets/field-time.php` | flatpickr, refraction-form-builder-front / flatpickr, refraction-form-builder-front | server | - | - | check-date-picker.mjs | 03-forms-records-events-dashboard.md | content 38 / style 191 |
+| Time `rfb-field-time` | `modules/form-builder/widgets/field-time.php` | flatpickr, refraction-form-builder-front / flatpickr, refraction-form-builder-front | server | - | - | check-date-picker.mjs | 03-forms-records-events-dashboard.md | content 38 / style 192 |
 | Total amount `rfb-field-total` | `modules/form-builder/widgets/field-total.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-form-price-table.mjs, check-form-arrange.mjs, check-form-prices.mjs, check-booking-form.mjs, check-form-conditions.mjs, check-form-layouts.mjs … | 03-forms-records-events-dashboard.md, form-builder.md | content 20 / style 109 |
 | Website `rfb-field-url` | `modules/form-builder/widgets/field-website.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | **none** | 03-forms-records-events-dashboard.md | content 16 / style 137 |
 | Yes / No `rfb-field-toggle` | `modules/form-builder/widgets/field-toggle.php` | refraction-form-builder-front / refraction-form-builder-front | server | - | - | check-form-builder-9.mjs, check-form-steps-fields.mjs, check-form-builder-10.mjs | 03-forms-records-events-dashboard.md | content 14 / style 95 |
@@ -220,27 +220,27 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Form `refraction-form` | `modules/forms/widgets/form.php` | refraction-forms / refraction-forms | server | - | modules/forms/assets/js/frontend.js | check-forms.mjs, test-migration.php | forms.md, 02-pro-nested.md | content 27 / style 120 |
-| Login `refraction-login` | `modules/forms/widgets/login.php` | refraction-forms / refraction-forms | server | - | - | check-forms.mjs | login-register.md, forms.md, 02-pro-nested.md | content 17 / style 108 |
+| Form `refraction-form` | `modules/forms/widgets/form.php` | refraction-forms / refraction-forms | server | - | modules/forms/assets/js/frontend.js | check-hover-parts.mjs, check-forms.mjs, test-migration.php, check-design-copy.mjs | forms.md, 02-pro-nested.md | content 27 / style 122 |
+| Login `refraction-login` | `modules/forms/widgets/login.php` | refraction-forms / refraction-forms | server | - | - | check-forms.mjs | login-register.md, forms.md, 02-pro-nested.md | content 17 / style 109 |
 
 ## modules/image-stack (1)
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Image Stack `refraction-image-stack` | `modules/image-stack/widgets/image-stack.php` | widget-image-stack / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-image-stack.mjs, check-floating-motion.mjs | 04-refraction-own.md, image-stack.md | content 19 / style 89 |
+| Image Stack `refraction-image-stack` | `modules/image-stack/widgets/image-stack.php` | widget-image-stack / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-image-stack.mjs, check-floating-motion.mjs, check-edit-and-site.mjs | 04-refraction-own.md, image-stack.md | content 19 / style 89 |
 
 ## modules/interactions (2)
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Marquee `refraction-marquee` | `modules/interactions/widgets/marquee.php` | refraction-interactions / refraction-marquee | server | - | modules/interactions/assets/js/marquee.js | check-interactions.mjs, check-reveal.mjs | capabilities.md, 04-refraction-own.md, interactions.md | content 14 / style 89 |
-| Phone Showcase `refraction-phone-showcase` | `modules/interactions/widgets/phone-showcase.php` | refraction-interactions / refraction-phone-showcase | server | - | modules/interactions/assets/js/phone-showcase.js | check-widget-styles.mjs, check-showcase-step-style.mjs, check-section-groups.mjs, check-panel-accordion.mjs, check-part-hover.mjs, check-highlight-words.mjs … | capabilities.md, 04-refraction-own.md, phone-showcase.md | content 63 / style 529 |
+| Marquee `refraction-marquee` | `modules/interactions/widgets/marquee.php` | refraction-interactions / refraction-marquee | server | - | modules/interactions/assets/js/marquee.js | check-interactions.mjs, check-reveal.mjs, check-marquee.mjs, check-mcp.mjs, check-edit-and-site.mjs | capabilities.md, 04-refraction-own.md, interactions.md | content 16 / style 105 |
+| Phone Showcase `refraction-phone-showcase` | `modules/interactions/widgets/phone-showcase.php` | refraction-interactions / refraction-phone-showcase | server | - | modules/interactions/assets/js/phone-showcase.js | check-widget-styles.mjs, check-showcase-step-style.mjs, check-section-groups.mjs, check-panel-accordion.mjs, check-part-hover.mjs, check-highlight-words.mjs … | capabilities.md, 04-refraction-own.md, phone-showcase.md | content 63 / style 530 |
 
 ## modules/link-in-bio (1)
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Minimalist `link-in-bio` | `modules/link-in-bio/widgets/link-in-bio.php` | widget-link-in-bio-base | server | - | - | **none** | 02-pro-nested.md | content 14 / style 226 |
+| Minimalist `link-in-bio` | `modules/link-in-bio/widgets/link-in-bio.php` | widget-link-in-bio-base | server | - | - | **none** | 02-pro-nested.md | content 14 / style 227 |
 
 ## modules/login-register (1)
 
@@ -252,20 +252,20 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Archive Posts `archive-posts` | `modules/loop-builder/widgets/archive-posts.php` | refraction-loop-frontend / refraction-loop-frontend | JS template | - | - | check-dom-size.mjs, check-loop-builder.mjs | 01-core-theme-loop.md | content 23 / style 112 |
-| Blog Archive `blog-archive` | `modules/loop-builder/widgets/blog-archive.php` | refraction-loop-frontend, refraction-blog-frontend, widget-heading / refraction-loop-frontend, refraction-anime | JS template | heading (ttl), button (rm), button (lm) | - | check-dom-size.mjs, check-blog-widgets.mjs, check-edit-and-site.mjs | 01-core-theme-loop.md | content 72 / style 657 |
-| Blog Posts `blog-posts` | `modules/loop-builder/widgets/blog-posts.php` | refraction-loop-frontend, refraction-blog-frontend / refraction-loop-frontend, refraction-anime | JS template | button (rm), button (lm) | - | check-dom-size.mjs, check-blog-widgets.mjs, check-edit-and-site.mjs | 01-core-theme-loop.md | content 60 / style 533 |
-| Loop Carousel `loop-carousel` | `modules/loop-builder/widgets/loop-carousel.php` | e-swiper, refraction-loop-frontend / swiper, refraction-loop-frontend | JS template | - | modules/loop-builder/assets/js/frontend.js | **none** | 01-core-theme-loop.md | content 49 / style 54 |
-| Loop Grid `loop-grid` | `modules/loop-builder/widgets/loop-grid.php` | refraction-loop-frontend / refraction-loop-frontend | JS template | - | - | **none** | 01-core-theme-loop.md | content 27 / style 54 |
-| Portfolio `portfolio` | `modules/loop-builder/widgets/portfolio.php` | refraction-loop-frontend / refraction-loop-frontend | JS template | - | - | check-dom-size.mjs, check-loop-builder.mjs | 01-core-theme-loop.md | content 31 / style 91 |
-| Posts `posts` | `modules/loop-builder/widgets/posts.php` | refraction-loop-frontend / refraction-loop-frontend | JS template | - | - | check-panel-groups.mjs, check-dom-size.mjs, check-dynamic-tabs.mjs, check-edit-and-site.mjs, check-dashboard.mjs, check-skeleton.mjs | 01-core-theme-loop.md | content 36 / style 112 |
-| Taxonomy Filter `taxonomy-filter` | `modules/loop-builder/widgets/taxonomy-filter.php` | refraction-loop-frontend / refraction-loop-frontend | server | - | modules/loop-builder/assets/js/frontend.js | **none** | 01-core-theme-loop.md | content 7 / style 57 |
+| Archive Posts `archive-posts` | `modules/loop-builder/widgets/archive-posts.php` | refraction-loop-frontend / refraction-loop-frontend | JS template | - | - | check-dom-size.mjs, check-loop-builder.mjs | 01-core-theme-loop.md | content 24 / style 112 |
+| Blog Archive `blog-archive` | `modules/loop-builder/widgets/blog-archive.php` | refraction-loop-frontend, refraction-blog-frontend, widget-heading / refraction-loop-frontend, refraction-anime | JS template | heading (ttl), button (rm), button (lm) | - | check-dom-size.mjs, check-mcp.mjs, check-blog-widgets.mjs, check-edit-and-site.mjs | 01-core-theme-loop.md | content 72 / style 659 |
+| Blog Posts `blog-posts` | `modules/loop-builder/widgets/blog-posts.php` | refraction-loop-frontend, refraction-blog-frontend / refraction-loop-frontend, refraction-anime | JS template | button (rm), button (lm) | - | check-dom-size.mjs, check-linked-titles.mjs, check-blog-widgets.mjs, check-edit-and-site.mjs, check-readable-widgets.mjs | 01-core-theme-loop.md | content 60 / style 534 |
+| Loop Carousel `loop-carousel` | `modules/loop-builder/widgets/loop-carousel.php` | e-swiper, refraction-loop-frontend / swiper, refraction-loop-frontend | JS template | - | modules/loop-builder/assets/js/frontend.js | **none** | 01-core-theme-loop.md | content 49 / style 55 |
+| Loop Grid `loop-grid` | `modules/loop-builder/widgets/loop-grid.php` | refraction-loop-frontend / refraction-loop-frontend | JS template | - | - | check-mcp.mjs | 01-core-theme-loop.md | content 27 / style 56 |
+| Portfolio `portfolio` | `modules/loop-builder/widgets/portfolio.php` | refraction-loop-frontend / refraction-loop-frontend | JS template | - | - | check-dom-size.mjs, check-loop-builder.mjs | 01-core-theme-loop.md | content 31 / style 94 |
+| Posts `posts` | `modules/loop-builder/widgets/posts.php` | refraction-loop-frontend / refraction-loop-frontend | JS template | - | - | check-panel-groups.mjs, check-dom-size.mjs, check-mcp.mjs, check-dynamic-tabs.mjs, check-linked-titles.mjs, check-edit-and-site.mjs … | 01-core-theme-loop.md | content 37 / style 115 |
+| Taxonomy Filter `taxonomy-filter` | `modules/loop-builder/widgets/taxonomy-filter.php` | refraction-loop-frontend / refraction-loop-frontend | server | - | modules/loop-builder/assets/js/frontend.js | **none** | 01-core-theme-loop.md | content 7 / style 58 |
 
 ## modules/mega-menu (1)
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Mega Menu `refraction-mega-menu` | `modules/mega-menu/widgets/mega-menu.php` | widget-mega-menu | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-nested.mjs, check-slide-order.mjs | 02-pro-nested.md, nested.md | content 14 / style 115 |
+| Mega Menu `refraction-mega-menu` | `modules/mega-menu/widgets/mega-menu.php` | widget-mega-menu | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-mega-menu-phone.mjs, check-header-scroll.mjs, check-nested.mjs, check-slide-order.mjs | 02-pro-nested.md, nested.md | content 14 / style 118 |
 
 ## modules/migration (1)
 
@@ -277,13 +277,13 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Accordion `nested-accordion` | `modules/nested-accordion/widgets/nested-accordion.php` | widget-nested-accordion | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js, modules/nested-accordion/assets/js/frontend/handlers/nested-accordion.js | **none** | 02-pro-nested.md, 01-core-theme-loop.md | content 14 / style 288 |
+| Accordion `nested-accordion` | `modules/nested-accordion/widgets/nested-accordion.php` | widget-nested-accordion | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js, modules/nested-accordion/assets/js/frontend/handlers/nested-accordion.js | check-mcp.mjs, check-design-skill.mjs, check-edit-and-site.mjs, check-accordion-item.mjs | 02-pro-nested.md, 01-core-theme-loop.md | content 15 / style 510 |
 
 ## modules/nested-carousel (1)
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Nested Carousel `refraction-nested-carousel` | `modules/nested-carousel/widgets/nested-carousel.php` | e-swiper, widget-nested-carousel / swiper | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-nested.mjs | 02-pro-nested.md, nested.md | content 32 / style 80 |
+| Nested Carousel `refraction-nested-carousel` | `modules/nested-carousel/widgets/nested-carousel.php` | e-swiper, widget-nested-carousel / swiper | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-nested.mjs | 02-pro-nested.md, nested.md | content 32 / style 81 |
 
 ## modules/nested-tabs (1)
 
@@ -295,42 +295,42 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Off-Canvas `refraction-off-canvas` | `modules/off-canvas/widgets/off-canvas.php` | widget-off-canvas | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-records-dashboard.mjs, check-nested.mjs | 02-pro-nested.md, nested.md | content 16 / style 116 |
+| Off-Canvas `refraction-off-canvas` | `modules/off-canvas/widgets/off-canvas.php` | widget-off-canvas | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-records-dashboard.mjs, check-sticky-jump.mjs, check-nested.mjs | 02-pro-nested.md, nested.md | content 16 / style 118 |
 
 ## modules/pin-board (1)
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Pin Board `refraction-pin-board` | `modules/pin-board/widgets/pin-board.php` | widget-pin-board | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-pin-board.mjs, check-first-screen.mjs, check-settings-tabs.mjs, check-edit-and-site.mjs | pin-board.md, 04-refraction-own.md | content 24 / style 197 |
+| Pin Board `refraction-pin-board` | `modules/pin-board/widgets/pin-board.php` | widget-pin-board | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-per-device-settings.mjs, check-pin-board.mjs, check-first-screen.mjs, check-settings-tabs.mjs, check-edit-and-site.mjs | pin-board.md, 04-refraction-own.md | content 24 / style 197 |
 
 ## modules/pro-widgets (24)
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
 | Animated Headline `refraction-animated-headline` | `modules/pro-widgets/widgets/animated-headline.php` | widget-animated-headline | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-reveal.mjs, test-migration.php, check-pro-widgets.mjs | 02-pro-nested.md, pro-widgets.md | content 10 / style 65 |
-| Blockquote `refraction-blockquote` | `modules/pro-widgets/widgets/blockquote.php` | widget-blockquote | server | - | - | check-pro-widgets.mjs | 02-pro-nested.md, pro-widgets.md | content 12 / style 260 |
+| Blockquote `refraction-blockquote` | `modules/pro-widgets/widgets/blockquote.php` | widget-blockquote | server | - | - | check-pro-widgets.mjs | 02-pro-nested.md, pro-widgets.md | content 12 / style 261 |
 | Call to Action `refraction-call-to-action` | `modules/pro-widgets/widgets/call-to-action.php` | widget-call-to-action | server | button (btn) | - | check-button-parts.mjs, check-pro-widgets.mjs, check-highlight-words.mjs, check-text-display.mjs | 02-pro-nested.md, pro-widgets.md | content 43 / style 318 |
-| Code Highlight `refraction-code-highlight` | `modules/pro-widgets/widgets/code-highlight.php` | widget-code-highlight | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-pro-widgets-2.mjs | 02-pro-nested.md, pro-widgets-2.md | content 10 / style 82 |
-| Countdown `refraction-countdown` | `modules/pro-widgets/widgets/countdown.php` | widget-countdown | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-reveal.mjs, check-pro-widgets.mjs | 02-pro-nested.md, pro-widgets.md | content 20 / style 129 |
+| Code Highlight `refraction-code-highlight` | `modules/pro-widgets/widgets/code-highlight.php` | widget-code-highlight | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-pro-widgets-2.mjs | 02-pro-nested.md, pro-widgets-2.md | content 10 / style 83 |
+| Countdown `refraction-countdown` | `modules/pro-widgets/widgets/countdown.php` | widget-countdown | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-reveal.mjs, check-pro-widgets.mjs, check-readable-widgets.mjs | 02-pro-nested.md, pro-widgets.md | content 20 / style 129 |
 | Facebook Button `refraction-facebook-button` | `modules/pro-widgets/widgets/facebook-button.php` | widget-facebook | server | - | - | check-pro-widgets-2.mjs | 02-pro-nested.md, pro-widgets-2.md | content 9 / style 41 |
 | Facebook Comments `refraction-facebook-comments` | `modules/pro-widgets/widgets/facebook-comments.php` | widget-facebook | server | - | - | check-pro-widgets-2.mjs | pro-widgets-2.md | content 5 / style 40 |
 | Facebook Embed `refraction-facebook-embed` | `modules/pro-widgets/widgets/facebook-embed.php` | widget-facebook | server | - | - | check-pro-widgets-2.mjs | pro-widgets-2.md | content 6 / style 41 |
 | Facebook Page `refraction-facebook-page` | `modules/pro-widgets/widgets/facebook-page.php` | widget-facebook | server | - | - | check-pro-widgets-2.mjs | pro-widgets-2.md | content 8 / style 41 |
 | Flip Box `refraction-flip-box` | `modules/pro-widgets/widgets/flip-box.php` | widget-flip-box | server | button (btn) | assets/dev/js/frontend/elements-handlers-manager.js | check-button-parts.mjs, check-pro-widgets.mjs | 02-pro-nested.md, pro-widgets.md | content 28 / style 273 |
-| Gallery `refraction-gallery` | `modules/pro-widgets/widgets/gallery.php` | widget-gallery | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-pro-widgets-2.mjs | 02-pro-nested.md, pro-widgets-2.md | content 13 / style 155 |
-| Hotspot `refraction-hotspot` | `modules/pro-widgets/widgets/hotspot.php` | widget-hotspot | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-edit-and-site.mjs, check-pro-widgets-2.mjs, check-hotspot-map.mjs | 02-pro-nested.md, pro-widgets-2.md | content 8 / style 103 |
+| Gallery `refraction-gallery` | `modules/pro-widgets/widgets/gallery.php` | widget-gallery | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-pro-widgets-2.mjs | 02-pro-nested.md, pro-widgets-2.md | content 13 / style 156 |
+| Hotspot `refraction-hotspot` | `modules/pro-widgets/widgets/hotspot.php` | widget-hotspot | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-edit-and-site.mjs, check-pro-widgets-2.mjs, check-hotspot-map.mjs | 02-pro-nested.md, pro-widgets-2.md | content 8 / style 104 |
 | Lottie `refraction-lottie` | `modules/pro-widgets/widgets/lottie.php` | widget-lottie | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-pro-widgets-2.mjs, check-skeleton.mjs | 02-pro-nested.md, pro-widgets-2.md | content 9 / style 43 |
-| Media Carousel `refraction-media-carousel` | `modules/pro-widgets/widgets/media-carousel.php` | e-swiper, widget-pro-carousel, widget-media-carousel / swiper | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-pro-widgets-2.mjs | 02-pro-nested.md, pro-widgets-2.md | content 30 / style 77 |
-| Nav Menu `refraction-nav-menu` | `modules/pro-widgets/widgets/nav-menu.php` | widget-nav-menu | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-nav-layouts.mjs, check-nav-brand.mjs, check-panel-groups.mjs, check-dom-size.mjs, check-panel-accordion.mjs, check-panel-categories.mjs … | 02-pro-nested.md, pro-widgets.md | content 46 / style 384 |
+| Media Carousel `refraction-media-carousel` | `modules/pro-widgets/widgets/media-carousel.php` | e-swiper, widget-pro-carousel, widget-media-carousel / swiper | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-pro-widgets-2.mjs | 02-pro-nested.md, pro-widgets-2.md | content 30 / style 78 |
+| Nav Menu `refraction-nav-menu` | `modules/pro-widgets/widgets/nav-menu.php` | widget-nav-menu | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-nav-layouts.mjs, check-nav-brand.mjs, check-panel-groups.mjs, check-dom-size.mjs, check-panel-accordion.mjs, check-panel-categories.mjs … | 02-pro-nested.md, pro-widgets.md | content 46 / style 386 |
 | Price List `refraction-price-list` | `modules/pro-widgets/widgets/price-list.php` | widget-price-list | server | - | - | check-pro-widgets.mjs, check-widget-views.mjs | 02-pro-nested.md, pro-widgets.md | content 8 / style 108 |
-| Price Table `refraction-price-table` | `modules/pro-widgets/widgets/price-table.php` | widget-price-table | server | button (btn) | - | check-button-parts.mjs, check-pro-widgets.mjs | 02-pro-nested.md, pro-widgets.md | content 26 / style 360 |
+| Price Table `refraction-price-table` | `modules/pro-widgets/widgets/price-table.php` | widget-price-table | server | button (btn) | - | check-button-parts.mjs, check-pro-widgets.mjs, check-price-table-align.mjs, check-readable-widgets.mjs | 02-pro-nested.md, pro-widgets.md | content 26 / style 360 |
 | Progress Tracker `refraction-progress-tracker` | `modules/pro-widgets/widgets/progress-tracker.php` | widget-progress-tracker | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-pro-widgets.mjs | 02-pro-nested.md, pro-widgets.md | content 9 / style 84 |
-| Reviews `refraction-reviews` | `modules/pro-widgets/widgets/reviews.php` | e-swiper, widget-pro-carousel, widget-reviews / swiper | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-pro-widgets-2.mjs | 02-pro-nested.md, pro-widgets-2.md | content 31 / style 160 |
-| Share Buttons `refraction-share-buttons` | `modules/pro-widgets/widgets/share-buttons.php` | widget-share-buttons | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-widget-styles.mjs, check-pro-widgets.mjs, check-nav-current.mjs | 02-pro-nested.md, pro-widgets.md | content 10 / style 60 |
-| Slides `refraction-slides` | `modules/pro-widgets/widgets/slides.php` | e-swiper, widget-slides, refraction-card-motion / swiper, refraction-slides-cards | server | button (btn), button (btn2) | assets/dev/js/frontend/elements-handlers-manager.js, modules/card-motion/assets/js/slides-cards.js | check-device-styles.mjs, check-button-parts.mjs, test-migration.php, check-pro-widgets.mjs, check-card-motion.mjs, check-highlight-words.mjs … | 02-pro-nested.md, pro-widgets.md | content 32 / style 383 |
-| Table of Contents `refraction-table-of-contents` | `modules/pro-widgets/widgets/table-of-contents.php` | widget-table-of-contents | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-pro-widgets.mjs | 02-pro-nested.md, pro-widgets.md | content 22 / style 121 |
-| Testimonial Carousel `refraction-testimonial-carousel` | `modules/pro-widgets/widgets/testimonial-carousel.php` | e-swiper, widget-pro-carousel, widget-testimonial-carousel / swiper | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-widget-views.mjs, check-pro-widgets-2.mjs | 02-pro-nested.md, pro-widgets-2.md | content 30 / style 179 |
-| Video Playlist `refraction-video-playlist` | `modules/pro-widgets/widgets/video-playlist.php` | widget-video-playlist | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-widget-views.mjs, check-pro-widgets-2.mjs | 02-pro-nested.md, pro-widgets-2.md | content 6 / style 125 |
+| Reviews `refraction-reviews` | `modules/pro-widgets/widgets/reviews.php` | e-swiper, widget-pro-carousel, widget-reviews / swiper | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-pro-widgets-2.mjs, check-readable-widgets.mjs | 02-pro-nested.md, pro-widgets-2.md | content 31 / style 161 |
+| Share Buttons `refraction-share-buttons` | `modules/pro-widgets/widgets/share-buttons.php` | widget-share-buttons | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-widget-styles.mjs, check-hover-parts.mjs, check-pro-widgets.mjs, check-nav-current.mjs | 02-pro-nested.md, pro-widgets.md | content 10 / style 61 |
+| Slides `refraction-slides` | `modules/pro-widgets/widgets/slides.php` | e-swiper, widget-slides, refraction-card-motion / swiper, refraction-slides-cards | server | button (btn), button (btn2) | assets/dev/js/frontend/elements-handlers-manager.js, modules/card-motion/assets/js/slides-cards.js | check-device-styles.mjs, check-button-parts.mjs, test-migration.php, check-pro-widgets.mjs, check-card-motion.mjs, check-highlight-words.mjs … | 02-pro-nested.md, pro-widgets.md | content 32 / style 384 |
+| Table of Contents `refraction-table-of-contents` | `modules/pro-widgets/widgets/table-of-contents.php` | widget-table-of-contents | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-pro-widgets.mjs, check-readable-widgets.mjs | 02-pro-nested.md, pro-widgets.md | content 22 / style 122 |
+| Testimonial Carousel `refraction-testimonial-carousel` | `modules/pro-widgets/widgets/testimonial-carousel.php` | e-swiper, widget-pro-carousel, widget-testimonial-carousel / swiper | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-widget-views.mjs, check-pro-widgets-2.mjs, check-readable-widgets.mjs | 02-pro-nested.md, pro-widgets-2.md | content 30 / style 180 |
+| Video Playlist `refraction-video-playlist` | `modules/pro-widgets/widgets/video-playlist.php` | widget-video-playlist | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-widget-views.mjs, check-pro-widgets-2.mjs | 02-pro-nested.md, pro-widgets-2.md | content 6 / style 127 |
 
 ## modules/records-dashboard (35)
 
@@ -358,11 +358,11 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 | Phone `refraction-record-field-phone` | `modules/records-dashboard/widgets/record-field-phone.php` | widget-records-dashboard | server | button (btn) | - | check-dashboard-pages.mjs | 03-forms-records-events-dashboard.md | content 17 / style 231 |
 | Promo code `refraction-record-field-promo` | `modules/records-dashboard/widgets/record-field-promo.php` | widget-records-dashboard | server | - | - | check-edit-and-site.mjs | 03-forms-records-events-dashboard.md | content 13 / style 121 |
 | Rating `refraction-record-field-rating` | `modules/records-dashboard/widgets/record-field-rating.php` | widget-records-dashboard | server | - | - | **none** | 03-forms-records-events-dashboard.md | content 10 / style 95 |
-| Record Details `refraction-record-details` | `modules/records-dashboard/widgets/record-details.php` | widget-records-dashboard | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-records-dashboard.mjs, check-edit-and-site.mjs | records-dashboard.md, 03-forms-records-events-dashboard.md | content 10 / style 160 |
+| Record Details `refraction-record-details` | `modules/records-dashboard/widgets/record-details.php` | widget-records-dashboard | server | - | assets/dev/js/frontend/elements-handlers-manager.js | check-records-dashboard.mjs, check-edit-and-site.mjs | records-dashboard.md, 03-forms-records-events-dashboard.md | content 10 / style 161 |
 | Record Status `refraction-record-status` | `modules/records-dashboard/widgets/record-status.php` | widget-records-dashboard | server | button (stbtn), button (sbtn) | - | check-edit-and-site.mjs | records-dashboard.md, 03-forms-records-events-dashboard.md | content 23 / style 412 |
 | Records Table `refraction-records-table` | `modules/records-dashboard/widgets/records-table.php` | widget-records-dashboard | server | button (tbtn), button (xbtn) | assets/dev/js/frontend/elements-handlers-manager.js | check-device-styles.mjs, check-records-table-style.mjs, check-records-dashboard.mjs, check-sidebar-panel.mjs, check-dashboard-pages.mjs, check-form-fixes.mjs … | records-dashboard.md, 03-forms-records-events-dashboard.md | content 31 / style 513 |
-| Reference Number `refraction-record-reference` | `modules/records-dashboard/widgets/record-reference.php` | widget-records-dashboard | server | - | - | check-edit-and-site.mjs | records-dashboard.md, 03-forms-records-events-dashboard.md | content 14 / style 108 |
-| Sidebar Panel `refraction-sidebar-panel` | `modules/records-dashboard/widgets/sidebar-panel.php` | widget-records-dashboard / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-device-styles.mjs, check-records-dashboard.mjs, check-sidebar-panel.mjs, check-edit-and-site.mjs | records-dashboard.md, 03-forms-records-events-dashboard.md | content 53 / style 150 |
+| Reference Number `refraction-record-reference` | `modules/records-dashboard/widgets/record-reference.php` | widget-records-dashboard | server | - | - | check-edit-and-site.mjs | records-dashboard.md, 03-forms-records-events-dashboard.md | content 14 / style 109 |
+| Sidebar Panel `refraction-sidebar-panel` | `modules/records-dashboard/widgets/sidebar-panel.php` | widget-records-dashboard / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-device-styles.mjs, check-records-dashboard.mjs, check-sidebar-panel.mjs, check-edit-and-site.mjs | records-dashboard.md, 03-forms-records-events-dashboard.md | content 53 / style 152 |
 | Signature `refraction-record-field-signature` | `modules/records-dashboard/widgets/record-field-signature.php` | widget-records-dashboard | server | - | - | **none** | 03-forms-records-events-dashboard.md | content 9 / style 93 |
 | Sub Total `refraction-record-sub-total` | `modules/records-dashboard/widgets/record-sub-total.php` | widget-records-dashboard | server | - | - | check-edit-and-site.mjs | records-dashboard.md, 03-forms-records-events-dashboard.md | content 10 / style 93 |
 | Text `refraction-record-field-text` | `modules/records-dashboard/widgets/record-field-text.php` | widget-records-dashboard | server | - | - | check-dashboard-pages.mjs, check-edit-and-site.mjs | 03-forms-records-events-dashboard.md | content 11 / style 93 |
@@ -376,7 +376,7 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Ring Carousel `refraction-ring-diagram` | `modules/ring-diagram/widgets/ring-diagram.php` | widget-ring-diagram / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-floating-motion.mjs, check-edit-and-site.mjs, check-ring-diagram.mjs | ring-diagram.md, 04-refraction-own.md | content 19 / style 243 |
+| Ring Carousel `refraction-ring-diagram` | `modules/ring-diagram/widgets/ring-diagram.php` | widget-ring-diagram / refraction-anime | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-floating-motion.mjs, check-edit-and-site.mjs, check-ring-diagram.mjs | ring-diagram.md, 04-refraction-own.md | content 19 / style 244 |
 
 ## modules/shapes (1)
 
@@ -388,40 +388,40 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Showcase Wheel `refraction-showcase-wheel` | `modules/showcase-wheel/widgets/showcase-wheel.php` | widget-showcase-wheel | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-panel-tabs.mjs, check-copy-paste.mjs, check-showcase-wheel.mjs, check-plain-containers.php, check-widget-views.mjs, check-slide-order.mjs … | showcase-wheel.md, 04-refraction-own.md | content 29 / style 126 |
+| Showcase Wheel `refraction-showcase-wheel` | `modules/showcase-wheel/widgets/showcase-wheel.php` | widget-showcase-wheel | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-panel-tabs.mjs, check-copy-paste.mjs, check-showcase-wheel.mjs, check-plain-containers.php, check-widget-views.mjs, check-slide-order.mjs … | showcase-wheel.md, 04-refraction-own.md | content 29 / style 127 |
 
 ## modules/tabbed-menu (1)
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Tabbed Menu `refraction-tabbed-menu` | `modules/tabbed-menu/widgets/tabbed-menu.php` | widget-tabbed-menu / refraction-anime | server | button (opn) | assets/dev/js/frontend/elements-handlers-manager.js | check-tabbed-menu.mjs, check-edit-and-site.mjs | tabbed-menu.md, 04-refraction-own.md | content 28 / style 373 |
+| Tabbed Menu `refraction-tabbed-menu` | `modules/tabbed-menu/widgets/tabbed-menu.php` | widget-tabbed-menu / refraction-anime | server | button (opn) | assets/dev/js/frontend/elements-handlers-manager.js | check-tabbed-menu.mjs, check-edit-and-site.mjs | tabbed-menu.md, 04-refraction-own.md | content 28 / style 374 |
 
 ## modules/theme-builder (16)
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Archive Title `theme-archive-title` | `modules/theme-builder/widgets/archive-title.php` | refraction-theme-elements | server | - | - | check-theme-builder-2.mjs | 01-core-theme-loop.md | content 4 / style 80 |
-| Author Box `theme-author-box` | `modules/theme-builder/widgets/author-box.php` | refraction-theme-elements | server | - | - | check-text-display.mjs, check-theme-builder-2.mjs | 01-core-theme-loop.md | content 35 / style 154 |
+| Archive Title `theme-archive-title` | `modules/theme-builder/widgets/archive-title.php` | refraction-theme-elements | server | - | - | check-mcp.mjs, check-theme-builder-2.mjs | 01-core-theme-loop.md | content 4 / style 80 |
+| Author Box `theme-author-box` | `modules/theme-builder/widgets/author-box.php` | refraction-theme-elements | server | - | - | check-mcp.mjs, check-linked-titles.mjs, check-text-display.mjs, check-theme-builder-2.mjs | 01-core-theme-loop.md | content 35 / style 155 |
 | Breadcrumbs `theme-breadcrumbs` | `modules/theme-builder/widgets/breadcrumbs.php` | refraction-theme-elements | server | - | - | check-theme-builder-2.mjs | 01-core-theme-loop.md | content 5 / style 82 |
 | Featured Image `theme-featured-image` | `modules/theme-builder/widgets/featured-image.php` | refraction-theme-elements | server | - | - | check-theme-builder-2.mjs | 01-core-theme-loop.md | content 6 / style 76 |
 | Page Title `theme-page-title` | `modules/theme-builder/widgets/page-title.php` | refraction-theme-elements | server | - | - | check-theme-builder-2.mjs | 01-core-theme-loop.md | content 3 / style 80 |
-| Post Comments `theme-post-comments` | `modules/theme-builder/widgets/post-comments.php` | refraction-theme-elements | server | - | - | check-theme-builder-2.mjs | 01-core-theme-loop.md | content 3 / style 80 |
-| Post Content `theme-post-content` | `modules/theme-builder/widgets/post-content.php` | refraction-theme-elements | server | - | - | check-theme-builder-2.mjs | events.md, 01-core-theme-loop.md | content 3 / style 80 |
-| Post Excerpt `theme-post-excerpt` | `modules/theme-builder/widgets/post-excerpt.php` | refraction-theme-elements | server | - | - | check-theme-builder-2.mjs | 01-core-theme-loop.md | content 4 / style 80 |
-| Post Info `theme-post-info` | `modules/theme-builder/widgets/post-info.php` | refraction-theme-elements | server | - | - | check-theme-builder-2.mjs | 01-core-theme-loop.md | content 4 / style 83 |
-| Post Navigation `theme-post-navigation` | `modules/theme-builder/widgets/post-navigation.php` | refraction-theme-elements | server | - | - | check-theme-builder-2.mjs | 01-core-theme-loop.md | content 9 / style 101 |
-| Post Title `theme-post-title` | `modules/theme-builder/widgets/post-title.php` | refraction-theme-elements | server | - | - | check-theme-builder-2.mjs | 01-core-theme-loop.md | content 4 / style 80 |
-| Search Form `theme-search-form` | `modules/theme-builder/widgets/search-form.php` | refraction-theme-elements | server | - | - | test-migration.php, check-theme-builder-2.mjs | 01-core-theme-loop.md | content 4 / style 74 |
+| Post Comments `theme-post-comments` | `modules/theme-builder/widgets/post-comments.php` | refraction-theme-elements | server | - | - | check-mcp.mjs, check-theme-builder-2.mjs | 01-core-theme-loop.md | content 3 / style 80 |
+| Post Content `theme-post-content` | `modules/theme-builder/widgets/post-content.php` | refraction-theme-elements | server | - | - | check-mcp.mjs, check-theme-builder-2.mjs | events.md, 01-core-theme-loop.md | content 3 / style 80 |
+| Post Excerpt `theme-post-excerpt` | `modules/theme-builder/widgets/post-excerpt.php` | refraction-theme-elements | server | - | - | check-mcp.mjs, check-theme-builder-2.mjs | 01-core-theme-loop.md | content 4 / style 80 |
+| Post Info `theme-post-info` | `modules/theme-builder/widgets/post-info.php` | refraction-theme-elements | server | - | - | check-mcp.mjs, check-theme-builder-2.mjs | 01-core-theme-loop.md | content 4 / style 83 |
+| Post Navigation `theme-post-navigation` | `modules/theme-builder/widgets/post-navigation.php` | refraction-theme-elements | server | - | - | check-mcp.mjs, check-theme-builder-2.mjs | 01-core-theme-loop.md | content 9 / style 102 |
+| Post Title `theme-post-title` | `modules/theme-builder/widgets/post-title.php` | refraction-theme-elements | server | - | - | check-mcp.mjs, check-theme-builder-2.mjs | 01-core-theme-loop.md | content 4 / style 80 |
+| Search Form `theme-search-form` | `modules/theme-builder/widgets/search-form.php` | refraction-theme-elements | server | - | - | test-migration.php, check-theme-builder-2.mjs | 01-core-theme-loop.md | content 4 / style 75 |
 | Site Logo `theme-site-logo` | `modules/theme-builder/widgets/site-logo.php` | refraction-theme-elements | server | - | - | test-migration.php, check-header-scroll.mjs, check-theme-builder-2.mjs | 01-core-theme-loop.md | content 5 / style 63 |
 | Site Tagline `theme-site-tagline` | `modules/theme-builder/widgets/site-tagline.php` | refraction-theme-elements | server | - | - | check-theme-builder-2.mjs | 01-core-theme-loop.md | content 3 / style 80 |
-| Site Title `theme-site-title` | `modules/theme-builder/widgets/site-title.php` | refraction-theme-elements | server | - | - | check-theme-builder-2.mjs | 01-core-theme-loop.md | content 5 / style 80 |
+| Site Title `theme-site-title` | `modules/theme-builder/widgets/site-title.php` | refraction-theme-elements | server | - | - | check-mcp.mjs, check-theme-builder-2.mjs | 01-core-theme-loop.md | content 5 / style 80 |
 | Sitemap `theme-sitemap` | `modules/theme-builder/widgets/sitemap.php` | refraction-theme-elements | server | - | - | check-dom-size.mjs, check-theme-builder-2.mjs | 01-core-theme-loop.md | content 7 / style 64 |
 
 ## modules/timed-slides (1)
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Timed Slides `refraction-timed-slides` | `modules/timed-slides/widgets/timed-slides.php` | refraction-card-motion, widget-slides, widget-timed-slides | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-panel-categories.mjs, check-widget-views.mjs, check-slide-order.mjs, check-timed-slides.mjs, check-box-style.mjs | timed-slides.md, capabilities.md, 04-refraction-own.md | content 36 / style 147 |
+| Timed Slides `refraction-timed-slides` | `modules/timed-slides/widgets/timed-slides.php` | refraction-card-motion, widget-slides, widget-timed-slides | JS template | - | assets/dev/js/frontend/elements-handlers-manager.js | check-hover-parts.mjs, check-panel-categories.mjs, check-widget-views.mjs, check-slide-order.mjs, check-timed-slides.mjs, check-box-style.mjs | timed-slides.md, capabilities.md, 04-refraction-own.md | content 36 / style 148 |
 
 ## modules/timeline (1)
 
@@ -433,34 +433,34 @@ every setting is in `widget-settings-map.md`; what reused parts leave out is in 
 
 | Widget | File | Styles / scripts | Edit Mode | Reuses (prefix) | Front-end handler | Checks | Docs | Settings (Content / Style) |
 |---|---|---|---|---|---|---|---|---|
-| Account Menu `refraction-profile-menu` | `modules/user-profile/widgets/profile-menu.php` | widget-user-profile / refraction-anime | server | button (si) | - | check-edit-and-site.mjs | user-profile.md | content 21 / style 338 |
+| Account Menu `refraction-profile-menu` | `modules/user-profile/widgets/profile-menu.php` | widget-user-profile / refraction-anime | server | button (si) | - | check-edit-and-site.mjs | user-profile.md | content 21 / style 339 |
 | Edit Profile Button `refraction-user-edit` | `modules/user-profile/widgets/user-edit.php` | widget-user-profile / refraction-anime | server | button (eb), button (sb), button (cb) | - | check-edit-and-site.mjs | - | content 30 / style 583 |
 | Log Out Button `refraction-user-logout` | `modules/user-profile/widgets/user-logout.php` | widget-user-profile | server | button (lo) | - | check-edit-and-site.mjs | - | content 15 / style 306 |
-| Member Card `refraction-profile-card` | `modules/user-profile/widgets/profile-card.php` | widget-user-profile / refraction-anime | server | - | - | check-edit-and-site.mjs | user-profile.md | content 16 / style 263 |
+| Member Card `refraction-profile-card` | `modules/user-profile/widgets/profile-card.php` | widget-user-profile / refraction-anime | server | - | - | check-design-skill.mjs, check-edit-and-site.mjs | user-profile.md | content 16 / style 263 |
 | My Activity `refraction-profile-activity` | `modules/user-profile/widgets/profile-activity.php` | widget-user-profile / refraction-anime | server | heading (ttl), button (btn) | - | check-edit-and-site.mjs | user-profile.md | content 37 / style 414 |
 | Profile Completion `refraction-profile-completion` | `modules/user-profile/widgets/profile-completion.php` | widget-user-profile / refraction-anime | server | heading (ttl) | - | check-edit-and-site.mjs | user-profile.md | content 22 / style 270 |
 | Profile Details `refraction-profile-details` | `modules/user-profile/widgets/profile-details.php` | widget-user-profile / refraction-anime | server | heading (ttl), button (eb), button (sb), button (cb) | - | check-edit-and-site.mjs | user-profile.md | content 45 / style 691 |
-| Profile Header `refraction-profile-header` | `modules/user-profile/widgets/profile-header.php` | widget-user-profile / refraction-anime | server | heading (ttl), button (btn), button (lo) | - | check-addons.mjs, check-edit-and-site.mjs | user-profile.md | content 41 / style 575 |
+| Profile Header `refraction-profile-header` | `modules/user-profile/widgets/profile-header.php` | widget-user-profile / refraction-anime | server | heading (ttl), button (btn), button (lo) | - | check-addons.mjs, check-edit-and-site.mjs | user-profile.md | content 41 / style 576 |
 | Security And Privacy `refraction-profile-security` | `modules/user-profile/widgets/profile-security.php` | widget-user-profile / refraction-anime | server | heading (ttl), button (pb), button (ob) | - | check-edit-and-site.mjs | user-profile.md | content 40 / style 582 |
-| User About Me `refraction-user-about` | `modules/user-profile/widgets/user-about.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 20 / style 224 |
+| User About Me `refraction-user-about` | `modules/user-profile/widgets/user-about.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 20 / style 225 |
 | User Activity Count `refraction-user-stat` | `modules/user-profile/widgets/user-stat.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 15 / style 209 |
-| User Address `refraction-user-address` | `modules/user-profile/widgets/user-address.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 21 / style 224 |
-| User Birthday `refraction-user-birthday` | `modules/user-profile/widgets/user-birthday.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 21 / style 224 |
-| User City `refraction-user-city` | `modules/user-profile/widgets/user-city.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 20 / style 224 |
-| User Company `refraction-user-company` | `modules/user-profile/widgets/user-company.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 21 / style 224 |
-| User Cover `refraction-user-cover` | `modules/user-profile/widgets/user-cover.php` | widget-user-profile / refraction-anime | server | - | - | check-edit-and-site.mjs | - | content 10 / style 280 |
-| User Email `refraction-user-email` | `modules/user-profile/widgets/user-email.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 20 / style 224 |
-| User Field `refraction-user-field` | `modules/user-profile/widgets/user-field.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 26 / style 224 |
-| User First Name `refraction-user-first-name` | `modules/user-profile/widgets/user-first-name.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 20 / style 224 |
-| User Job Title `refraction-user-job-title` | `modules/user-profile/widgets/user-job-title.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 21 / style 224 |
-| User Last Name `refraction-user-last-name` | `modules/user-profile/widgets/user-last-name.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 20 / style 224 |
+| User Address `refraction-user-address` | `modules/user-profile/widgets/user-address.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 21 / style 225 |
+| User Birthday `refraction-user-birthday` | `modules/user-profile/widgets/user-birthday.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 21 / style 225 |
+| User City `refraction-user-city` | `modules/user-profile/widgets/user-city.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 20 / style 225 |
+| User Company `refraction-user-company` | `modules/user-profile/widgets/user-company.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 21 / style 225 |
+| User Cover `refraction-user-cover` | `modules/user-profile/widgets/user-cover.php` | widget-user-profile / refraction-anime | server | - | - | check-edit-and-site.mjs | - | content 10 / style 281 |
+| User Email `refraction-user-email` | `modules/user-profile/widgets/user-email.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 20 / style 225 |
+| User Field `refraction-user-field` | `modules/user-profile/widgets/user-field.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 26 / style 225 |
+| User First Name `refraction-user-first-name` | `modules/user-profile/widgets/user-first-name.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 20 / style 225 |
+| User Job Title `refraction-user-job-title` | `modules/user-profile/widgets/user-job-title.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 21 / style 225 |
+| User Last Name `refraction-user-last-name` | `modules/user-profile/widgets/user-last-name.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 20 / style 225 |
 | User Member Number `refraction-user-number` | `modules/user-profile/widgets/user-number.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 16 / style 209 |
 | User Member Since `refraction-user-since` | `modules/user-profile/widgets/user-since.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 15 / style 209 |
-| User Name `refraction-user-name` | `modules/user-profile/widgets/user-name.php` | widget-user-profile / refraction-anime | server | - | - | check-addons.mjs | - | content 21 / style 224 |
-| User Phone `refraction-user-phone` | `modules/user-profile/widgets/user-phone.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 20 / style 224 |
-| User Photo `refraction-user-photo` | `modules/user-profile/widgets/user-photo.php` | widget-user-profile / refraction-anime | server | - | - | check-edit-and-site.mjs | - | content 12 / style 228 |
+| User Name `refraction-user-name` | `modules/user-profile/widgets/user-name.php` | widget-user-profile / refraction-anime | server | - | - | check-design-skill.mjs, check-addons.mjs | - | content 21 / style 225 |
+| User Phone `refraction-user-phone` | `modules/user-profile/widgets/user-phone.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 20 / style 225 |
+| User Photo `refraction-user-photo` | `modules/user-profile/widgets/user-photo.php` | widget-user-profile / refraction-anime | server | - | - | check-edit-and-site.mjs | - | content 12 / style 229 |
 | User Role `refraction-user-role` | `modules/user-profile/widgets/user-role.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 14 / style 209 |
-| User State `refraction-user-state` | `modules/user-profile/widgets/user-state.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 20 / style 224 |
+| User State `refraction-user-state` | `modules/user-profile/widgets/user-state.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 20 / style 225 |
 | User Username `refraction-user-username` | `modules/user-profile/widgets/user-username.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 14 / style 209 |
-| User Website `refraction-user-website` | `modules/user-profile/widgets/user-website.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 20 / style 224 |
-| User Zip Code `refraction-user-zip` | `modules/user-profile/widgets/user-zip.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 20 / style 224 |
+| User Website `refraction-user-website` | `modules/user-profile/widgets/user-website.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 20 / style 225 |
+| User Zip Code `refraction-user-zip` | `modules/user-profile/widgets/user-zip.php` | widget-user-profile / refraction-anime | server | - | - | **none** | - | content 20 / style 225 |

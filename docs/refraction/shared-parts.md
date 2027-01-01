@@ -22,6 +22,7 @@ Never write a button's, heading's or text's controls by hand again: use a part, 
 | Price Table | `btn` | footer's button; old styles migrated |
 | Records Table | `tbtn`, `xbtn` (style only) | toolbar and pager buttons are `<button>`s with the Button's classes inside the part wrapper (`display: contents`); `global_defaults => false` keeps the table's look until set |
 | Content Text | `hd`, `sh` (Heading), `ds`, `tx` (Text Editor), `li` (Icon List: Layout, Apply Link On, List, Icon, Text) | printed without the part wrapper: `root` aims the selectors at the element itself (0.186.0-ui.3); the Icon List part's `<ul>` carries `rf-part-li` and the classes of its content settings (0.192.0) |
+| Content Text, Image Or Icon (0.223.0) | `im` (Image: content, style, Shape Mask, Deco Blob, Caption), `ic` (Icon: content, style) | `selectors` gives Width to the part's box (a share of the widget), `hover_with` starts the hover settings from the whole widget; `refraction/widgets/part_attributes` hands the mask and blob to `organic-fx` |
 | Slides | `btn`, `btn2` | each slide keeps its own texts and links; type, size, icon and every style setting shared; old styles migrated |
 
 ## Still to convert (by phase)

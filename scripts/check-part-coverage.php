@@ -50,6 +50,8 @@ $section_reasons = [
 	'heading' => [ 'section_rfb_swap' => 'Form Builder answer swaps are for whole widgets' ],
 	'text-editor' => [ 'section_rfb_swap' => 'Form Builder answer swaps are for whole widgets' ],
 	'icon-list' => [ 'section_rfb_swap' => 'Form Builder answer swaps are for whole widgets' ],
+	'icon' => [ 'section_rfb_swap' => 'Form Builder answer swaps are for whole widgets' ],
+	'image' => [ 'section_rfb_swap' => 'Form Builder answer swaps are for whole widgets' ],
 ];
 
 // Known gaps, still to build: reported as PENDING (not a failure, never hidden). Empty this as they are built.
@@ -124,7 +126,8 @@ foreach ( $parts as $part ) {
 	};
 
 	foreach ( $source as $id => $control ) {
-		if ( 'section' === ( $control['type'] ?? '' ) && ! in_array( $id, $part['sections'], true ) ) {
+		// A retired section only keeps older pages working; nothing new offers it.
+		if ( 'section' === ( $control['type'] ?? '' ) && empty( $control['rf_retired'] ) && ! in_array( $id, $part['sections'], true ) ) {
 			if ( isset( $host_controls[ $id ] ) ) {
 				$notes[] = '`' . $id . '` (the widget has its own, from a shared module)';
 			} else {

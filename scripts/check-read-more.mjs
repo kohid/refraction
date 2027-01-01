@@ -459,7 +459,7 @@ const parts = {
 			const sections = Object.values( c ).filter( ( x ) => 'section' === x.type ).map( ( x ) => x.name );
 			return { sections, tabs: [ c.li_icons_animation?.inner_tab, c.li_icons_hover_anim?.inner_tab ], rm: [ 'rm_selected_icon', 'rm_icon_align', 'rm_typography_typography', 'rm_button_text_color', 'rm_hover_color', 'rm_background_background', 'rm_hover_animation', 'rm_border_border', 'rm_border_radius', 'rm_button_box_shadow_box_shadow_type', 'rm_text_padding' ].filter( ( k ) => ! c[ k ] ) };
 		} );
-		check( 'editor', 'Read More right after Content; every Button style setting', 1 === panel.sections.indexOf( 'section_read_more' ) && ! panel.rm.length, panel );
+		check( 'editor', 'Read More after Content and Image Or Icon; every Button style setting', 4 === panel.sections.indexOf( 'section_read_more' ) && ! panel.rm.length, panel );
 		check( 'editor', 'Icon Animation: Normal and Hover tabs', !! panel.tabs[ 0 ] && !! panel.tabs[ 1 ] && panel.tabs[ 0 ] !== panel.tabs[ 1 ], panel.tabs );
 	},
 };

@@ -64,10 +64,13 @@ class Part_Controls {
 	 *                                 global color or font to start with; 'fonts': no global color), `root` (0.186.0-ui.3: the core widget's
 	 *                                 root class, such as `refraction-heading-title`, when the host prints that element
 	 *                                 itself with the part's class on it and no wrapper: its selectors then aim at the
-	 *                                 element, see scope_selector()).
+	 *                                 element, see scope_selector()), `selectors` (0.223.0: [ source id => the core
+	 *                                 widget's rules to use instead ], for a size that is the part's, not the
+	 *                                 picture's, in the host's layout), `hover_with` (a class of the host, 0.223.0: with
+	 *                                 it on the host, pointing at the host starts the part's Hover settings too).
 	 */
 	public static function add( $el, string $source, string $prefix, array $sections, array $args = [] ): void {
-		$args += [ 'condition' => [], 'defaults' => [], 'labels' => [], 'exclude' => [], 'global_defaults' => true, 'root' => '' ];
+		$args += [ 'condition' => [], 'defaults' => [], 'labels' => [], 'exclude' => [], 'global_defaults' => true, 'root' => '', 'selectors' => [], 'hover_with' => '' ];
 		$controls = self::source( $source );
 
 		// Kept for scripts/check-part-coverage.php, which fails on any core setting left out without a reason.
@@ -113,9 +116,21 @@ class Part_Controls {
 		return in_array( $id, $exclude, true ) || in_array( $base, $exclude, true );
 	}
 
+	/** `width_tablet` -> `width`: a setting's id without the screen size it is for. */
+	private static function any_device( string $id ): string {
+		foreach ( Plugin::$instance->breakpoints->get_active_devices_list() as $device ) {
+			if ( '_' . $device === substr( $id, -strlen( $device ) - 1 ) ) {
+				return substr( $id, 0, -strlen( $device ) - 1 );
+			}
+		}
+
+		return $id;
+	}
+
 	/** A source control's arguments, prefixed and scoped for the part. */
 	private static function rewrite( array $control, string $prefix, array $args ): array {
 		$id = (string) ( $control['name'] ?? '' );
+		$source_id = self::any_device( $id );
 		unset( $control['name'], $control['section'], $control['tab'] );
 
 		foreach ( [ 'tabs_wrapper', 'inner_tab', 'parent' ] as $key ) {
@@ -128,11 +143,15 @@ class Part_Controls {
 			$control['groupPrefix'] = self::name( $prefix, $control['groupPrefix'] );
 		}
 
+		if ( isset( $args['selectors'][ $source_id ] ) && ! empty( $control['selectors'] ) ) {
+			$control['selectors'] = $args['selectors'][ $source_id ];
+		}
+
 		if ( ! empty( $control['selectors'] ) ) {
 			$selectors = [];
 
 			foreach ( (array) $control['selectors'] as $selector => $css ) {
-				$selectors[ self::scope_selector( (string) $selector, $prefix, $args['root'] ) ] = self::prefix_values( $css, $prefix );
+				$selectors[ self::hover_with( self::scope_selector( (string) $selector, $prefix, $args['root'] ), $args['hover_with'] ) ] = self::prefix_values( $css, $prefix );
 			}
 
 			$control['selectors'] = $selectors;
@@ -210,6 +229,28 @@ class Part_Controls {
 		}
 
 		return str_replace( [ '{{WRAPPER}}', '{{PART_ROOT}}' ], [ $scope, $scope ], $selector );
+	}
+
+	/**
+	 * The same rule also while the whole host is pointed at (`hover_with`, 0.223.0): `{{WRAPPER}} .rf-part-ic .x:hover`
+	 * -> that, and `{{WRAPPER}}.<class>:hover .rf-part-ic .x`.
+	 */
+	private static function hover_with( string $selector, string $class ): string {
+		if ( '' === $class || false === strpos( $selector, ':hover' ) ) {
+			return $selector;
+		}
+
+		$out = [];
+
+		foreach ( array_map( 'trim', explode( ',', $selector ) ) as $one ) {
+			$out[] = $one;
+
+			if ( false !== strpos( $one, ':hover' ) ) {
+				$out[] = str_replace( [ ':hover', '{{WRAPPER}}' ], [ '', '{{WRAPPER}}.' . $class . ':hover' ], $one );
+			}
+		}
+
+		return implode( ', ', $out );
 	}
 
 	/**

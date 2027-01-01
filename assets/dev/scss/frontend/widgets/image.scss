@@ -3,6 +3,11 @@
 //
 .refraction-widget-image {
 	text-align: center;
+}
+
+// Also the picture of a widget that has the Image as a part (Part_Render), which follows that widget's alignment.
+.refraction-widget-image,
+.rf-part--image {
 
 	a {
 		display: inline-block; //For alignment image with link - Changed to 'inline-block' instead of 'block' to handle with this issue upstream issue #5897

@@ -19,7 +19,8 @@ export default class IconBox extends refractionModules.frontend.handlers.Base {
 			return;
 		}
 
-		const targets = element.classList.contains( on ) ? [ element ] : [ ...element.querySelectorAll( '.' + on ) ];
+		// Content Text may have both: its own picture's animation, and its lists'.
+		const targets = [ ...( element.classList.contains( on ) ? [ element ] : [] ), ...element.querySelectorAll( '.' + on ) ];
 
 		if ( ! targets.length ) {
 			return;

@@ -774,6 +774,11 @@ class Widget_Image extends Widget_Base {
 		<?php
 	}
 
+	/** Drawn as a part of another widget (Part_Render, 0.223.0). */
+	public function render_part(): void {
+		$this->render();
+	}
+
 	public function render_markdown(): string {
 		$settings = $this->get_settings_for_display();
 
