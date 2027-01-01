@@ -2,6 +2,7 @@
 namespace Refraction\Modules\AskClaude\Classes;
 
 use Refraction\Core\Base\Document;
+use Refraction\Modules\Addons\Classes\Registry as Addons;
 use Refraction\Modules\ThemeBuilder\Classes\Conditions_Store;
 use Refraction\Modules\ThemeBuilder\Module as Theme_Builder;
 use Refraction\Plugin;
@@ -27,6 +28,9 @@ class Mcp_Tools {
 	/** What save_draft can make besides a page. Forms, dashboards and the like are built in their own builders. */
 	const TEMPLATES = [ 'header', 'footer', 'single', 'archive', 'search-results', 'error-404', 'popup', 'loop-item', 'section', 'container' ];
 
+	/** The same for the store's pages, where WooCommerce is active (0.222.0). */
+	const STORE_TEMPLATES = [ 'product-archive', 'product', 'cart', 'checkout', 'purchase-summary', 'my-account' ];
+
 	/**
 	 * What a tool does, for the client: its title and whether it reads only, takes something away, or gives the same
 	 * result when run again (r, d, i).
@@ -39,6 +43,7 @@ class Mcp_Tools {
 		'list_icons' => [ 'Search icons', 'ri' ],
 		'list_media' => [ 'Media library', 'ri' ],
 		'upload_media' => [ 'Add a file to the library', '' ],
+		'list_content' => [ 'What the site holds', 'ri' ],
 		'list_pages' => [ 'Pages', 'ri' ],
 		'list_templates' => [ 'Templates', 'ri' ],
 		'get_page' => [ 'Read a page or template', 'ri' ],
@@ -61,16 +66,17 @@ class Mcp_Tools {
 
 		return [
 			'get_format' => [ 'How to write Refraction elements (containers, widgets, setting values, group controls, responsive copies) and the content rules. Read it once before building. With the id of a page or template: that one\'s own settings (a header\'s position and scroll behavior, a popup\'s size and when it opens).', [ 'id' => $int ], 'format' ],
-			'get_site' => [ 'The site: Refraction version, address, the global colors and fonts (use them through __globals__), the page templates, the screen sizes, the business details (Site Settings > Business Details, shown through __dynamic__ tags), and its origin (converted from the other builder or built with Refraction, with the plugins and settings it carries).', [], 'site' ],
-			'list_widgets' => [ 'The widgets that work on ordinary pages, in groups: name - title (keywords) [holds containers]. With the id of a page or template (a form, a dashboard), the ones that work there.', [ 'id' => $int ], 'widgets' ],
-			'get_widget_controls' => [ 'The settings of some widgets and/or "container", compact: name:type(allowed options), * when it has _tablet and _mobile copies ([mobile: ...] when those take other values, such as "no" to turn something off there); plus the fields of group controls and the settings every widget shares.', [ 'widgets' => [ 'type' => 'array', 'items' => $string ] ], 'controls', [ 'widgets' ] ],
+			'get_site' => [ 'The site: Refraction version, address, the global colors and fonts (use them through __globals__), the page templates, the screen sizes, which add-ons are on (forms, events, accounts, store: their widgets are in list_widgets only then), whether WooCommerce is active, the templates save_draft can make here, the business details (Site Settings > Business Details, shown through __dynamic__ tags), and its origin (converted from the other builder or built with Refraction, with the plugins and settings it carries).', [], 'site' ],
+			'list_widgets' => [ 'The widgets that work on ordinary pages, in groups: name - title (keywords) [holds containers]. With the id of a page or template (a form, a dashboard, a store page\'s design), the ones that work there; for a new template, save it first and ask with its id.', [ 'id' => $int ], 'widgets' ],
+			'get_widget_controls' => [ 'The settings of some widgets and/or "container", compact: name:type(allowed options), * when it has _tablet and _mobile copies ([mobile: ...] when those take other values, such as "no" to turn something off there); plus the fields of group controls and the settings every widget shares. Choices that are ids carry their name: 12=Summer card (the value is "12").', [ 'widgets' => [ 'type' => 'array', 'items' => $string ] ], 'controls', [ 'widgets' ] ],
 			'list_icons' => [ 'Refraction\'s own icons (Solar and Phosphor) whose names contain the words searched, with the value to use: {"value": "rf-solar rf-solar-<name>", "library": "solar-bold-duotone"} (styles bold-duotone, line-duotone, bold, linear, outline, broken) or {"value": "rf-ph rf-ph-<name>", "library": "phosphor-bold"} (weights regular, bold, fill, duotone, light, thin). Prefer them to Font Awesome.', [ 'search' => $string ], 'icons', [ 'search' ] ],
 			'list_media' => [ 'Files in the media library, newest first: id, title, alt, type, size, URL. Media settings take {"id": <id>}.', [ 'search' => $string, 'type' => [ 'type' => 'string', 'enum' => [ 'image', 'video', 'model', 'pdf', 'any' ] ] ], 'media' ],
 			'upload_media' => [ 'Adds a file to the media library from a public URL or base64 data (images, video, .glb, PDF). Returns its id.', [ 'url' => $string, 'data' => [ 'type' => 'string', 'description' => 'Base64 file content.' ], 'filename' => $string, 'title' => $string, 'alt' => $string ], 'upload', [ 'filename' ] ],
+			'list_content' => [ 'What the site holds that widgets show by id: posts, products, events, their categories and tags, menus. Without kind: the kinds there are and how many of each. With kind (one of those): id, title, status and address, newest first (categories by name), 50 at a time. Use the ids in settings such as query_posts_ids, query_include_term_ids, a widget\'s product, event or categories. Pages, templates and files have their own tools; answers to forms, bookings and orders are never listed.', [ 'kind' => $string, 'search' => $string, 'page' => [ 'type' => 'integer', 'minimum' => 1 ] ], 'content' ],
 			'list_pages' => [ 'Pages: id, title, status, address, whether Refraction edits them, and drafts made through this server.', [ 'search' => $string ], 'pages' ],
 			'list_templates' => [ 'The site\'s templates (headers, footers, single post, archive, search results, 404, popups, loop items, saved sections...): id, title, type, status, where they show (display conditions, e.g. include/general) and drafts made through this server.', [ 'type' => $string, 'search' => $string ], 'templates' ],
 			'get_page' => [ 'A page or template: title, status, template, page settings and its Refraction elements (the full tree as saved). A long page is large: view "outline" gives only each element\'s id, kind, name and first words, and element gives one element with what it holds.', [ 'id' => $int, 'view' => [ 'type' => 'string', 'enum' => [ 'full', 'outline' ] ], 'element' => [ 'type' => 'string', 'description' => 'An element id: only that element.' ] ], 'page', [ 'id' ] ],
-			'save_draft' => [ 'Creates (no id) or replaces (id of a draft made here) a draft page, or with type a draft template, with these elements, checked like every Ask Claude result. Returns the preview link (opens without logging in) and what was left out. Replacing keeps the template and page settings when they are left out. Never publishes; a template shows on the site only after its owner publishes it with display conditions.', [ 'id' => $int, 'type' => [ 'type' => 'string', 'enum' => array_merge( [ 'page' ], self::TEMPLATES ), 'description' => 'For a new draft; page when left out.' ], 'title' => $string, 'elements' => $elements, 'template' => [ 'type' => 'string', 'enum' => [ 'canvas', 'full-width', 'default' ] ], 'page_settings' => [ 'type' => 'object', 'description' => 'Optional page settings (pages side by side rf_hp*, loading screen rf_loader*, page background background_*, a header\'s rf_header_*, a popup\'s rp_*): the ones get_format lists.' ] ], 'save_draft', [ 'title', 'elements' ] ],
+			'save_draft' => [ 'Creates (no id) or replaces (id of a draft made here) a draft page, or with type a draft template, with these elements, checked like every Ask Claude result. Returns the preview link (opens without logging in) and what was left out. Replacing keeps the template and page settings when they are left out. Never publishes; a template shows on the site only after its owner publishes it with display conditions.', [ 'id' => $int, 'type' => [ 'type' => 'string', 'enum' => array_merge( [ 'page' ], self::template_types() ), 'description' => 'For a new draft; page when left out.' ], 'title' => $string, 'elements' => $elements, 'template' => [ 'type' => 'string', 'enum' => [ 'canvas', 'full-width', 'default' ] ], 'page_settings' => [ 'type' => 'object', 'description' => 'Optional page settings (pages side by side rf_hp*, loading screen rf_loader*, page background background_*, a header\'s rf_header_*, a popup\'s rp_*): the ones get_format lists.' ] ], 'save_draft', [ 'title', 'elements' ] ],
 			'copy_page' => [ 'Makes a draft copy of a page or template (live or not) with everything it has, to change with edit_draft; the original is not touched. Returns its id and preview link.', [ 'id' => $int, 'title' => $string ], 'copy_page', [ 'id' ] ],
 			'edit_draft' => [ 'Changes parts of a draft made through this server, in order, all or none; everything else stays as it is. Changes: {"op": "set", "element": id, "settings": {...}, "unset": ["name"]} changes only those settings (unset goes back to the default); {"op": "replace", "element": id, "with": {element}}; {"op": "insert", "parent": id, "position": 0, "elements": [...]}; {"op": "move", "element": id, "parent": id, "position": 0}; {"op": "remove", "element": id}. No parent = the top of the page, no position = at the end. Returns a new preview link and what was left out.', [ 'id' => $int, 'title' => $string, 'changes' => [ 'type' => 'array', 'items' => [ 'type' => 'object' ] ], 'page_settings' => [ 'type' => 'object', 'description' => 'Optional page settings to change; the others stay.' ] ], 'edit_draft', [ 'id' ] ],
 			'propose_to_page' => [ 'Offers these elements, or a draft made here (draft: its id, with its page settings), to an existing page: they appear as a ready request in that page\'s Ask Claude panel (Claude Code; opened from the WordPress admin bar on that page), for whoever edits the page to put on it. mode page replaces the page, section adds them. It replaces this account\'s earlier proposals for the page that were not inserted.', [ 'page_id' => $int, 'draft' => $int, 'elements' => $elements, 'summary' => $string, 'mode' => [ 'type' => 'string', 'enum' => [ 'page', 'section' ] ], 'page_settings' => [ 'type' => 'object', 'description' => 'Optional page settings, with mode page only (see save_draft).' ] ], 'propose', [ 'page_id', 'summary' ] ],
@@ -151,7 +157,7 @@ class Mcp_Tools {
 			return Prompt_Builder::page_settings_text( self::specs( $post->ID ) ) ?: 'This one has no settings of its own that can be set here.';
 		}
 
-		return implode( "\n\n", [ Prompt_Builder::INTRO, Prompt_Builder::FORMAT, Prompt_Builder::design(), Prompt_Builder::page_settings_text( self::specs( (int) get_option( 'page_on_front' ) ?: (int) ( get_posts( [ 'post_type' => 'page', 'posts_per_page' => 1, 'fields' => 'ids' ] )[0] ?? 0 ) ) ), 'Media settings take {"id": <library id>} from list_media (upload files with upload_media first). Section ids (_element_id) make anchors for links like {"url": "#about"}. Motion: rf_reveal* (enter animations, text split, scroll-scrubbed with rf_reveal_trigger "scroll"), rf_scroll_* (parallax presets and scroll effects), rf_sticky (pin), rf_float (gentle endless floating, always or on hover, active or selected). Templates: a header, footer, single, archive, popup or loop-item is a draft too (save_draft with type), built from the theme-* widgets and dynamic tags; get_format with its id lists its own settings. Correct a draft with edit_draft instead of sending it whole again. Build the page with save_draft, open the preview link in a browser, compare it with the reference, and save again until it matches.' ] );
+		return implode( "\n\n", [ Prompt_Builder::INTRO, Prompt_Builder::FORMAT, Prompt_Builder::design(), Prompt_Builder::page_settings_text( self::specs( (int) get_option( 'page_on_front' ) ?: (int) ( get_posts( [ 'post_type' => 'page', 'posts_per_page' => 1, 'fields' => 'ids' ] )[0] ?? 0 ) ) ), 'Media settings take {"id": <library id>} from list_media (upload files with upload_media first). Settings that take the id of a post, product, event, category or menu: list_content. Section ids (_element_id) make anchors for links like {"url": "#about"}. Motion: rf_reveal* (enter animations, text split, scroll-scrubbed with rf_reveal_trigger "scroll"), rf_scroll_* (parallax presets and scroll effects), rf_sticky (pin), rf_float (gentle endless floating, always or on hover, active or selected). Templates: a header, footer, single, archive, popup or loop-item is a draft too (save_draft with type), built from the theme-* widgets and dynamic tags; get_format with its id lists its own settings. Correct a draft with edit_draft instead of sending it whole again. Build the page with save_draft, open the preview link in a browser, compare it with the reference, and save again until it matches.' ] );
 	}
 
 	private static function site(): array {
@@ -163,11 +169,34 @@ class Mcp_Tools {
 			'globals' => $specs->globals(),
 			'templates' => [ 'canvas' => 'Only the page content (no theme header or footer)', 'full-width' => 'Theme header and footer, content full width', 'default' => 'The theme\'s own page template' ],
 			'breakpoints' => self::breakpoints_list(),
+			'addons' => self::addons(),
+			'woocommerce' => class_exists( 'WooCommerce' ),
+			'template_types' => self::template_types(),
 			'business' => self::business(),
 			'origin' => \Refraction\Modules\Migration\Classes\Site_Origin::report() + [
 				'use' => 'converted = moved from the other builder: it keeps that builder\'s settings, add-on plugins and older element data. Reproduce a problem on a test site with the same plugins and settings, and check the page\'s own saved elements (get_page), before changing code.',
 			],
 		];
+	}
+
+	/** The add-ons of Refraction > Add-ons whose code is here or that wait for a plugin, and whether each is on. */
+	private static function addons(): array {
+		$out = [];
+
+		foreach ( Addons::all() as $id => $addon ) {
+			$missing = Addons::plugin_missing( $id );
+
+			if ( ! empty( $addon['available'] ) || $missing ) {
+				$out[] = [ 'id' => $id, 'title' => $addon['title'], 'contains' => $addon['contains'], 'on' => ! $missing && Addons::is_on( $id ) ] + ( $missing ? [ 'needs' => $missing['name'] ] : [] );
+			}
+		}
+
+		return $out;
+	}
+
+	/** What save_draft can make besides a page on this site. @return string[] */
+	private static function template_types(): array {
+		return array_merge( self::TEMPLATES, class_exists( 'WooCommerce' ) ? self::STORE_TEMPLATES : [] );
 	}
 
 	/** Each active screen size's setting suffix (_tablet, _mobile, ...) and its max width. */
@@ -274,6 +303,24 @@ class Mcp_Tools {
 		}
 
 		return [ 'id' => $id, 'type' => get_post_mime_type( $id ), 'url' => wp_get_attachment_url( $id ) ];
+	}
+
+	/** @return array|\WP_Error */
+	private static function content( array $args ) {
+		$kind = (string) ( $args['kind'] ?? '' );
+
+		if ( '' === $kind ) {
+			return [ 'kinds' => Site_Content::kinds() ];
+		}
+
+		$page = max( 1, (int) ( $args['page'] ?? 1 ) );
+		$found = Site_Content::items( $kind, sanitize_text_field( (string) ( $args['search'] ?? '' ) ), $page );
+
+		if ( null === $found ) {
+			return self::error( 'There is no kind "' . sanitize_text_field( $kind ) . '" to list. kind is one of: ' . implode( ', ', array_column( Site_Content::kinds(), 'kind' ) ) . '. Pages: list_pages; templates: list_templates; files: list_media.' );
+		}
+
+		return [ 'kind' => $kind, 'page' => $page ] + $found + ( $found['total'] > $page * Site_Content::PER_PAGE ? [ 'next_page' => $page + 1 ] : [] );
 	}
 
 	private static function pages( array $args ): array {
@@ -519,8 +566,8 @@ class Mcp_Tools {
 			}
 
 			$type = self::type_of( $post );
-		} elseif ( 'page' !== $type && ! in_array( $type, self::TEMPLATES, true ) ) {
-			return self::error( 'type is page or one of: ' . implode( ', ', self::TEMPLATES ) . '.' );
+		} elseif ( 'page' !== $type && ! in_array( $type, self::template_types(), true ) ) {
+			return self::error( 'type is page or one of: ' . implode( ', ', self::template_types() ) . '.' . ( in_array( $type, self::STORE_TEMPLATES, true ) ? ' The store\'s pages need WooCommerce, which is not active here.' : '' ) );
 		} elseif ( ! current_user_can( 'page' === $type ? 'edit_pages' : 'edit_posts' ) ) {
 			return self::error( 'This account may not create ' . ( 'page' === $type ? 'pages.' : 'templates.' ) );
 		}

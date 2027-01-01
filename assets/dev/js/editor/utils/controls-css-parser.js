@@ -102,8 +102,14 @@ ControlsCSSParser = refractionModules.ViewModule.extend( {
 
 		const isButtonDefault = ! globalKey && this.isButtonDefault( control, values );
 
+		const ownValue = value;
+
 		_.each( control.selectors, ( cssProperty, selector ) => {
 			var outputCssProperty;
+
+			if ( ! globalKey ) {
+				value = this.getSizeForChangedParts( control, ownValue, cssProperty, controls, values );
+			}
 
 			if ( isButtonDefault ) {
 				selector = selector.replaceAll( '{{WRAPPER}}', ':where(body:not(.rf-theme-buttons)) {{WRAPPER}}' );
@@ -281,8 +287,8 @@ ControlsCSSParser = refractionModules.ViewModule.extend( {
 				control = _.findWhere( controls, { name: parserControlName + deviceSuffix } ) ??
 					_.findWhere( controls, { name: parserControlName } );
 
-				if ( deviceSuffix && 'color' === control.type ) {
-					control = this.getNearestColorControl( parserControlName, control, controls, values );
+				if ( deviceSuffix && [ 'color', 'slider' ].includes( control.type ) ) {
+					control = this.getNearestSetControl( parserControlName, control, controls, values );
 				}
 			} else {
 				control = _.findWhere( controls, { name: parserControlName } );
@@ -295,15 +301,15 @@ ControlsCSSParser = refractionModules.ViewModule.extend( {
 	},
 
 	/**
-	 * The color a screen size uses when it has none of its own: the next larger screen's, up to the desktop's
-	 * (the same as Files\CSS\Base::get_nearest_color_control()).
+	 * The color or size a screen size uses when it has none of its own: the next larger screen's, up to the desktop's
+	 * (the same as Files\CSS\Base::get_nearest_set_control()).
 	 * @param {string} name
 	 * @param {Object} control
 	 * @param {Object} controls
 	 * @param {Object} values
-	 * @return {Object} The control whose color is used.
+	 * @return {Object} The control whose value is used.
 	 */
-	getNearestColorControl( name, control, controls, values ) {
+	getNearestSetControl( name, control, controls, values ) {
 		const larger = refraction.breakpoints.getActiveBreakpointsList( { largeToSmall: false, withDesktop: false } )
 				.filter( ( device ) => 'widescreen' !== device )
 				.map( ( device ) => `${ name }_${ device }` ),
@@ -312,7 +318,46 @@ ControlsCSSParser = refractionModules.ViewModule.extend( {
 				.map( ( candidate ) => _.findWhere( controls, { name: candidate } ) )
 				.filter( Boolean );
 
-		return candidates.find( ( candidate ) => this.getStyleControlValue( candidate, values ) ) ?? candidates[ candidates.length - 1 ];
+		return candidates.find( ( candidate ) => this.isSetValue( this.getStyleControlValue( candidate, values ) ) ) ?? candidates[ candidates.length - 1 ];
+	},
+
+	// A size is saved with its unit, also when no number was chosen.
+	isSetValue( value ) {
+		return ! [ undefined, null, '' ].includes( value && 'object' === typeof value && 'unit' in value ? value.size : value );
+	},
+
+	/**
+	 * A rule made of several settings, where a smaller screen changes another one than the setting that writes the rule
+	 * (a gradient's places, not its angle): the next larger screen's own size (the same as
+	 * Files\CSS\Base::get_size_for_changed_parts()).
+	 * @param {Object} control
+	 * @param {*}      value
+	 * @param {string} cssProperty
+	 * @param {Object} controls
+	 * @param {Object} values
+	 * @return {*} The value the rule is written with.
+	 */
+	getSizeForChangedParts( control, value, cssProperty, controls, values ) {
+		if ( 'slider' !== control.type || ! control.responsive || this.isSetValue( value ) ) {
+			return value;
+		}
+
+		const suffix = refraction.conditions.getResponsiveControlDeviceSuffix( control.responsive );
+
+		if ( ! suffix || ! control.name.endsWith( suffix ) ) {
+			return value;
+		}
+
+		const name = control.name.slice( 0, -suffix.length ),
+			changed = [ ...cssProperty.matchAll( /{{([^.}]+)\./g ) ].some( ( [ , part ] ) => {
+				const other = _.findWhere( controls, { name: part + suffix } );
+
+				return other && this.isSetValue( this.getStyleControlValue( other, values ) );
+			} );
+
+		return changed && _.findWhere( controls, { name } )
+			? this.getStyleControlValue( this.getNearestSetControl( name, control, controls, values ), values )
+			: value;
 	},
 
 	getStyleControlValue( control, values ) {

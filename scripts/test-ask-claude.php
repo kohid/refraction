@@ -277,11 +277,16 @@ $one( [ 'padding' => [ 'unit' => 'px', 'top' => '' ], 'title' => '', 'size' => [
 t( 'empty values are not reported as mistakes', [ 'wrong (value)' ] === $last->ignored );
 $glob = $one( [ '__globals__' => [ 'title_color_mobile' => 'globals/colors?id=accent', 'title_color' => '' ] ], [ 'title_color' => [ 'type' => 'color', 'is_responsive' => true ] ] );
 t( 'kept: a global color chosen for phones only', [ 'title_color_mobile' => 'globals/colors?id=accent' ] === ( $glob['__globals__'] ?? null ) );
+t( 'an id sent back with its name is the id', '12' === ( $one( [ 'pick' => '12=Cards' ], [ 'pick' => [ 'type' => 'select', 'options' => [ 12 => 'Cards' ] ] ] )['pick'] ?? null ) );
 $dev = [ 'dots' => [ 'type' => 'switcher', 'is_responsive' => true, 'device_args' => [ 'mobile' => [ 'type' => 'select', 'options' => [ '' => '', 'yes' => '', 'no' => '' ] ] ] ] ];
 t( 'a phone copy takes the phone\'s own choices (off there only)', 'no' === ( $one( [ 'dots_mobile' => 'no' ], $dev )['dots_mobile'] ?? null ) && '' === ( $one( [ 'dots_tablet' => 'no' ], $dev )['dots_tablet'] ?? null ) );
 
 $one( [ 'background_image' => [ 'id' => 4040 ], '__globals__' => [ 'title_color' => 'globals/colors?id=nope' ] ], [ 'background_image' => [ 'type' => 'media' ], 'title_color' => [ 'type' => 'color' ] ] );
 t( 'a file or a global color this site does not have is named, not silently emptied', [ 'background_image (no such file in the library)', '__globals__.title_color (no such global)' ] === $last->ignored );
+$many = new L( static function () { return null; }, static function () { return null; } );
+$kept_many = $many->settings( [ 'cats' => [ '12', '99', 'x' ], 'all' => [ '12' ] ], [ 'cats' => [ 'type' => 'select2', 'multiple' => true, 'options' => [ 12 => 'Cards', 13 => 'Mugs' ] ], 'all' => [ 'type' => 'select2', 'multiple' => true, 'options' => [ 12 => 'Cards' ] ] ] );
+t( 'of several choices, those that do not exist are named; the others stay (0.222.0)', [ '12' ] === $kept_many['cats'] && [ 'cats (no such choice: 99, x)' ] === $many->ignored );
+t( 'a choice that is an id carries its name, a plain one does not', [ '0', '12=Cards and mugs', '3', '400', 'card' ] === L::option_words( [ 'options' => [ 0 => 'None', 12 => 'Cards | and; mugs', 3 => '3', 400 => '400 (Normal)', 'card' => 'Card' ] ] ) );
 $keep = $new(); $keep->keep_ids = true;
 $k = $keep->elements( [ [ 'id' => 'abc1234', 'elType' => 'container', 'elements' => [ [ 'id' => 'abc1234', 'elType' => 'container' ], [ 'id' => 'nope!', 'elType' => 'container' ] ] ] ] );
 t( 'ids can be kept for a whole page (its links between elements hold), never repeated', 'abc1234' === $k[0]['id'] && 'abc1234' !== $k[0]['elements'][0]['id'] && 1 === preg_match( '/^[a-f0-9]{7}$/', $k[0]['elements'][1]['id'] ) );

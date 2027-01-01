@@ -153,6 +153,52 @@ try {
 	const noOffer = await call( 'propose_to_page', { page_id: header.id, elements: [ heading( 'x' ) ], summary: 'x' } );
 	check( 'templates', 'proposing to a template is refused with what to do instead', noOffer.error && /template/i.test( noOffer.text ), noOffer.text );
 
+	// What the site holds, by name, and what of Refraction is on (0.222.0).
+	const seeded = JSON.parse( evaluate( `$t = wp_insert_term( 'MCP check topic', 'category' ); $p = wp_insert_post( [ 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'MCP check story' ] ); $d = wp_insert_post( [ 'post_type' => 'post', 'post_status' => 'draft', 'post_title' => 'MCP check secret', 'post_author' => 1 ] ); $m = wp_create_nav_menu( 'MCP check menu' ); echo wp_json_encode( [ 'term' => is_wp_error( $t ) ? (int) $t->get_error_data() : $t['term_id'], 'post' => $p, 'draft' => $d, 'menu' => is_wp_error( $m ) ? 0 : $m ] );` ) );
+	made.push( seeded.post, seeded.draft );
+	const kinds = await call( 'list_content' );
+	const kindNames = ( kinds.data?.kinds || [] ).map( ( k ) => k.kind );
+	check( 'content', 'list_content says what the site holds: posts, categories, menus', [ 'post', 'category', 'menu' ].every( ( k ) => kindNames.includes( k ) ), kinds.text );
+	check( 'content', 'nothing private is among the kinds (answers, bookings, orders, attachments, templates)', kindNames.length && ! kindNames.some( ( k ) => /fb_record|booking|waiting|shop_order|shop_coupon|attachment|refraction_library|revision|nav_menu_item/.test( k ) ), kindNames );
+	const stories = await call( 'list_content', { kind: 'post', search: 'MCP check' } );
+	check( 'content', 'posts are found by name, with the id a widget takes', stories.data?.items?.some( ( i ) => i.id === seeded.post && 'MCP check story' === i.title && i.url ), stories.text );
+	check( 'content', 'another person\'s draft is not shown', ! stories.error && ! /MCP check secret/.test( stories.text ), stories.text );
+	const topics = await call( 'list_content', { kind: 'category', search: 'MCP check' } );
+	check( 'content', 'categories too', topics.data?.items?.some( ( i ) => i.id === seeded.term && 'MCP check topic' === i.title ), topics.text );
+	const menus = await call( 'list_content', { kind: 'menu' } );
+	check( 'content', 'and menus', menus.data?.items?.some( ( i ) => i.id === seeded.menu && 'MCP check menu' === i.title ), menus.text );
+	for ( const kind of [ 'refraction_fb_record', 'refraction_booking', 'shop_order', 'user', 'nonsense' ] ) {
+		const refusal = await call( 'list_content', { kind } );
+		check( 'content', `"${ kind }" is refused, with the kinds there are`, refusal.error && /category/.test( refusal.text ) && ! /Unknown tool/.test( refusal.text ), refusal.text );
+	}
+	const gridControls = ( await call( 'get_widget_controls', { widgets: [ 'loop-grid', 'heading' ] } ) ).text;
+	check( 'content', 'a choice made of ids says what each one is', gridControls.includes( `${ loop.id }=MCP loop item` ), gridControls.match( /template_id:[^;]*/ )?.[ 0 ] );
+	check( 'content', 'choices that are plain words or numbers stay short', /header_size:select\(h1\|h2/.test( gridControls ) && ! /[|(](\d+)=\1[|)]/.test( gridControls ), gridControls.match( /header_size:[^;]*/ )?.[ 0 ] );
+	const about = ( await call( 'get_site' ) ).data;
+	check( 'content', 'get_site says which add-ons are on and which templates can be made', Array.isArray( about.addons ) && about.addons.every( ( a ) => a.title && 'boolean' === typeof a.on ) && about.template_types?.includes( 'header' ), JSON.stringify( [ about.addons, about.template_types ] ) );
+	const shop = '1' === evaluate( `echo (int) class_exists( 'WooCommerce' );` );
+	check( 'content', `store page templates are ${ shop ? 'offered with' : 'left out without' } WooCommerce`, shop === !! about.template_types?.includes( 'cart' ) && shop === about.woocommerce, JSON.stringify( about.template_types ) );
+	if ( shop ) {
+		const cart = ( await call( 'save_draft', { type: 'cart', title: 'MCP cart', elements: [ { elType: 'container', elements: [ heading( 'Your cart' ), { elType: 'widget', widgetType: 'woo-cart', settings: {} } ] } ] } ) );
+		check( 'templates', 'a design for the cart page can be drafted, and previewed', ! cart.error && ! cart.data.dropped.length && /Your cart/.test( await html( cart.data.preview ) ), cart.text );
+	}
+
+	const lost = await call( 'save_draft', { title: 'MCP lost choice', elements: [ { elType: 'container', elements: [ { elType: 'widget', widgetType: 'posts', settings: { query_related_taxonomies: [ 'category', 'nonsense' ] } } ] } ] } );
+	check( 'content', 'a choice that does not exist is named, not silently left out', /no such choice: nonsense/.test( JSON.stringify( lost.data?.ignored_settings ) ), lost.text );
+
+	// The newest features are in the guide, and what it says is accepted.
+	const guide = ( await call( 'get_format' ) ).text;
+	check( 'guide', 'the guide knows the newest features', [ 'rf_glass', 'item_look', 'image_names', 'pause_button', 'rf_copy', 'list_content' ].every( ( w ) => guide.includes( w ) ), [ 'rf_glass', 'item_look', 'image_names', 'pause_button', 'rf_copy', 'list_content' ].filter( ( w ) => ! guide.includes( w ) ) );
+	const newest = await call( 'save_draft', { title: 'MCP newest features', elements: [
+		{ elType: 'container', settings: { rf_glass: 'yes', rf_glass_tint: 'rgba(255,255,255,0.7)', rf_glass_blur: { unit: 'px', size: 20 }, rf_glass_solid: '#FFFFFF', rf_copy: 'yes', rf_copy_label: 'Copy this', background_background: 'gradient', background_color: '#FFEEDD', background_color_b: '#DDEEFF', background_gradient_angle: { unit: 'deg', size: 120 }, background_gradient_angle_mobile: { unit: 'deg', size: 180 } }, elements: [
+			{ elType: 'widget', widgetType: 'nested-accordion', settings: { item_look: 'card', item_numbers: 'yes', items: [ { item_title: 'First' }, { item_title: 'Second' } ] }, elements: [ { elType: 'container', elements: [ heading( 'One' ) ] }, { elType: 'container', elements: [ heading( 'Two' ) ] } ] },
+			{ elType: 'widget', widgetType: 'refraction-marquee', settings: { image_names: 'yes', pause_button: 'yes' } },
+			{ elType: 'widget', widgetType: 'icon', settings: { link: { url: '#top' }, link_name: 'Back to top' } },
+		] },
+	] } );
+	const newestHtml = newest.data?.preview ? await html( newest.data.preview ) : '';
+	check( 'guide', 'every one of them is kept in a draft and reaches the page', ! newest.error && ! newest.data.ignored_settings.length && ! newest.data.dropped.length && /rf-glass-yes/.test( newestHtml ), newest.text );
+
 	// What it looks like, on the site and in Edit Mode.
 	browser = await chromium.launch( { executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: [ '--no-sandbox' ] } );
 	for ( const [ name, width ] of [ [ 'desktop', 1280 ], [ 'phone', 390 ] ] ) {
@@ -177,6 +223,7 @@ try {
 } finally {
 	await browser?.close();
 	for ( const id of made.filter( Boolean ) ) { quiet( 'post', 'delete', String( id ), '--force' ); }
+	quiet( 'eval', `foreach ( [ 'MCP check menu' ] as $m ) { wp_delete_nav_menu( $m ); } $t = get_term_by( 'name', 'MCP check topic', 'category' ); if ( $t ) { wp_delete_term( $t->term_id, 'category' ); }` );
 	quiet( 'user', 'delete', 'mcp-check', '--yes', '--reassign=1' );
 	rmSync( MU, { force: true } );
 }

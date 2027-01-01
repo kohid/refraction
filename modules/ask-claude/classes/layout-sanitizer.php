@@ -269,6 +269,15 @@ class Layout_Sanitizer {
 				if ( 'media' === ( $control['type'] ?? '' ) && ! empty( $value['id'] ) && empty( $clean['id'] ) ) {
 					$this->ignore( $name . ' (no such file in the library)' );
 				}
+
+				// Of several choices only those that exist stay: say which did not.
+				if ( ! empty( $control['multiple'] ) && in_array( $control['type'] ?? '', [ 'select', 'select2' ], true ) && is_array( $value ) ) {
+					$lost = array_diff( array_filter( preg_replace( '/^(\d+)=.*/s', '$1', array_map( 'strval', array_filter( $value, 'is_scalar' ) ) ), 'strlen' ), (array) $clean );
+
+					if ( $lost ) {
+						$this->ignore( $name . ' (no such choice: ' . sanitize_text_field( substr( implode( ', ', $lost ), 0, 120 ) ) . ')' );
+					}
+				}
 			} elseif ( ! self::is_empty( $value ) ) {
 				$this->ignore( $name . ' (value)' );
 			}
@@ -610,8 +619,35 @@ class Layout_Sanitizer {
 		return array_values( array_unique( array_map( 'strval', $keys ) ) );
 	}
 
+	/**
+	 * A choice control's values as Claude reads them: one that is an id says what it is ("12=Summer card"), because
+	 * nothing else would (0.222.0). A number whose words hold that number already ("3", "400 (Normal)") stays alone.
+	 *
+	 * @return string[]
+	 */
+	public static function option_words( array $control ): array {
+		$labels = (array) ( $control['options'] ?? [] );
+
+		foreach ( (array) ( $control['groups'] ?? [] ) as $group ) {
+			$labels += is_array( $group ) ? (array) ( $group['options'] ?? [] ) : [];
+		}
+
+		return array_map( static function ( $key ) use ( $labels ) {
+			$label = is_scalar( $labels[ $key ] ?? null ) ? trim( preg_replace( '/[\s|;(){}\[\]=]+/u', ' ', html_entity_decode( wp_strip_all_tags( (string) $labels[ $key ] ), ENT_QUOTES, 'UTF-8' ) ) ) : '';
+
+			return ! ctype_digit( $key ) || (int) $key < 1 || '' === $label || false !== strpos( $label, $key ) ? $key : $key . '=' . mb_substr( $label, 0, 50 );
+		}, self::option_keys( $control ) );
+	}
+
 	private function choice( $value, array $control ) {
 		$options = self::option_keys( $control );
+		// "12=Summer card", as option_words() shows it, is 12.
+		$id = static function ( $one ) use ( $options ) {
+			$one = is_scalar( $one ) ? (string) $one : '';
+
+			return ! in_array( $one, $options, true ) && preg_match( '/^(\d+)=/', $one, $m ) ? $m[1] : $one;
+		};
+		$value = is_array( $value ) ? array_map( $id, $value ) : ( is_scalar( $value ) ? $id( $value ) : $value );
 
 		if ( ! empty( $control['multiple'] ) && is_array( $value ) ) {
 			return array_values( array_intersect( array_map( 'strval', $value ), $options ) );

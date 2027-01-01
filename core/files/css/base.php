@@ -358,8 +358,11 @@ abstract class Base extends Base_File {
 
 		$control = apply_filters( 'refraction/files/css/selectors', $control, $value ?? [], $this );
 
+		$own_value = $value ?? null;
+
 		foreach ( $control['selectors'] as $selector => $css_property ) {
 			$output_css_property = '';
+			$value = $global_key ? null : $this->get_size_for_changed_parts( $control, $own_value, $css_property, $controls_stack, $value_callback );
 
 			if ( $global_key ) {
 				$selector_global_value = $this->get_selector_global_value( $control, $global_key );
@@ -491,8 +494,8 @@ abstract class Base extends Base_File {
 
 				$control = $controls_stack[ $parser_control_name . $device_suffix ] ?? $controls_stack[ $parser_control_name ];
 
-				if ( $device_suffix && Controls_Manager::COLOR === $control['type'] ) {
-					$control = $this->get_nearest_color_control( $parser_control_name, $control, $controls_stack, $value_callback );
+				if ( $device_suffix && in_array( $control['type'], [ Controls_Manager::COLOR, Controls_Manager::SLIDER ], true ) ) {
+					$control = $this->get_nearest_set_control( $parser_control_name, $control, $controls_stack, $value_callback );
 				}
 			} else {
 				$control = $controls_stack[ $parser_control_name ];
@@ -517,10 +520,10 @@ abstract class Base extends Base_File {
 	}
 
 	/**
-	 * The color a screen size uses when it has none of its own (0.221.0): the next larger screen's, up to the desktop's.
-	 * Without it a gradient with another angle or other places on a phone wrote nothing at all.
+	 * The color (0.221.0) or size (0.222.0) a screen size uses when it has none of its own: the next larger screen's, up
+	 * to the desktop's. Without it a gradient with another angle or other places on a phone wrote nothing at all.
 	 */
-	private function get_nearest_color_control( string $name, array $control, array $controls_stack, callable $value_callback ): array {
+	private function get_nearest_set_control( string $name, array $control, array $controls_stack, callable $value_callback ): array {
 		$larger = [];
 
 		// Smallest first; widescreen is larger than the desktop and never lends its color.
@@ -535,12 +538,43 @@ abstract class Base extends Base_File {
 		$larger[] = $name;
 
 		foreach ( $larger as $candidate ) {
-			if ( isset( $controls_stack[ $candidate ] ) && ! in_array( call_user_func( $value_callback, $controls_stack[ $candidate ] ), [ null, '' ], true ) ) {
+			if ( isset( $controls_stack[ $candidate ] ) && self::is_set_value( call_user_func( $value_callback, $controls_stack[ $candidate ] ) ) ) {
 				return $controls_stack[ $candidate ];
 			}
 		}
 
 		return $controls_stack[ $name ];
+	}
+
+	/** A size is saved with its unit, also when no number was chosen. */
+	private static function is_set_value( $value ): bool {
+		return ! in_array( is_array( $value ) && array_key_exists( 'unit', $value ) ? ( $value['size'] ?? '' ) : $value, [ null, '' ], true );
+	}
+
+	/**
+	 * A rule made of several settings, where a smaller screen changes another one than the setting that writes the rule
+	 * (a gradient's places, not its angle): the rule is needed there too, with the next larger screen's own size (0.222.0).
+	 */
+	private function get_size_for_changed_parts( array $control, $value, string $css_property, array $controls_stack, callable $value_callback ) {
+		if ( Controls_Manager::SLIDER !== ( $control['type'] ?? '' ) || empty( $control['responsive'] ) || self::is_set_value( $value ) ) {
+			return $value;
+		}
+
+		$suffix = Controls_Manager::get_responsive_control_device_suffix( $control );
+
+		if ( ! $suffix || ! preg_match_all( '/{{([^.}]+)\./', $css_property, $parts ) || substr( $control['name'], -strlen( $suffix ) ) !== $suffix ) {
+			return $value;
+		}
+
+		foreach ( array_unique( $parts[1] ) as $part ) {
+			if ( isset( $controls_stack[ $part . $suffix ] ) && self::is_set_value( call_user_func( $value_callback, $controls_stack[ $part . $suffix ] ) ) ) {
+				$name = substr( $control['name'], 0, -strlen( $suffix ) );
+
+				return isset( $controls_stack[ $name ] ) ? call_user_func( $value_callback, $this->get_nearest_set_control( $name, $control, $controls_stack, $value_callback ) ) : $value;
+			}
+		}
+
+		return $value;
 	}
 
 	/**

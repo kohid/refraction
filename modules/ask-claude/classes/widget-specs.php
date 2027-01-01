@@ -199,7 +199,7 @@ class Widget_Specs {
 					$row['label'] = wp_strip_all_tags( (string) $control['label'] );
 				}
 
-				$options = Layout_Sanitizer::option_keys( $control );
+				$options = Layout_Sanitizer::option_words( $control );
 				if ( $options ) {
 					$row['options'] = array_slice( $options, 0, 40 );
 				}

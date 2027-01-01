@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.221.5
+Stable tag: 0.222.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,15 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.222.0 =
+* Refraction MCP: a new tool, list_content, finds posts, products, events, categories and menus by name, for the widgets that show them by id. Answers to forms, bookings and orders are never listed.
+* Refraction MCP and Ask Claude: a setting whose choices are ids (an event, a card template, a category) says what each one is.
+* Refraction MCP: get_site says which add-ons are on, whether WooCommerce is active, and which templates can be made.
+* Refraction MCP: designs for the store's pages (shop, product, cart, checkout, order received, account) can be drafted where WooCommerce is active.
+* Refraction MCP and Ask Claude know Glass, the Accordion's Card and Panel looks and numbers, names and a pause button in Marquee, Copy Button, and the name of a link that is only an icon.
+* Fix: A gradient with only its Angle, or only a Location, changed for a phone or tablet now changes there. In 0.221.0 it did so only when both were changed.
+* Fix: Refraction MCP: a chosen category that does not exist is named in the answer. Before, it was left out without a word.
 
 = 0.221.5 =
 * Fix: buttons inside widgets (a booking calendar's "Book a room", "Save changes" in a profile) no longer show the browser's dark edge and font with a theme that has no style for buttons.

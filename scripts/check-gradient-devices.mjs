@@ -33,10 +33,14 @@ const elements = [
 	box( 'grd0003', gradient( 'background', { background_color: '', __globals__: { background_color: 'globals/colors?id=primary' } } ) ),
 	box( 'grd0004', gradient( 'background', { background_color_mobile: '#00FF00' } ) ),
 	box( 'grd0005', gradient( 'background', { background_color_tablet: '#FFFF00' } ) ),
+	// Only one thing changed for phones: as the panel saves it, the others hold a unit and no size (0.222.0).
+	box( 'grd0006', gradient( 'background', { background_color_stop_mobile: u( '' ), background_color_b_stop_mobile: u( '' ) } ) ),
+	box( 'grd0007', gradient( 'background', { background_gradient_angle_mobile: u( '', 'deg' ) } ) ),
+	box( 'grd0008', gradient( 'background', { background_color_stop_tablet: u( 20 ), background_color_stop_mobile: u( '' ), background_color_b_stop_mobile: u( '' ) } ) ),
 ];
 const id = php( `$id = wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Gradient devices' ] ); update_post_meta( $id, '_refraction_edit_mode', 'builder' );
 update_post_meta( $id, '_refraction_data', wp_slash( base64_decode( '${ Buffer.from( JSON.stringify( elements ) ).toString( 'base64' ) }' ) ) ); echo $id;` );
-const look = () => [ 1, 2, 3, 4, 5 ].map( ( n ) => {
+const look = () => [ 1, 2, 3, 4, 5, 6, 7, 8 ].map( ( n ) => {
 	const e = document.querySelector( `.refraction-element-grd000${ n }` );
 
 	return getComputedStyle( e, 2 === n ? '::before' : null ).backgroundImage;
@@ -48,6 +52,9 @@ const test = ( where, wide, phone ) => {
 	check( `${ where } / phone: a Global Color stays`, /\(10deg, rgb.* 40%, rgb\(0, 0, 255\) 60%\)/.test( phone[ 2 ] ) && phone[ 2 ].match( /rgb\([^)]*\)/ )[ 0 ] === wide[ 2 ].match( /rgb\([^)]*\)/ )?.[ 0 ], [ wide[ 2 ], phone[ 2 ] ] );
 	check( `${ where } / phone: its own color wins`, /\(10deg, rgb\(0, 255, 0\) 40%/.test( phone[ 3 ] ), phone[ 3 ] );
 	check( `${ where } / phone: the tablet's color comes before the desktop's`, /\(10deg, rgb\(255, 255, 0\) 40%/.test( phone[ 4 ] ), phone[ 4 ] );
+	check( `${ where } / phone: only the angle changed, the desktop's places stay`, /\(10deg, rgb\(255, 0, 0\) 30%, rgb\(0, 0, 255\) 50%\)/.test( phone[ 5 ] ), phone[ 5 ] );
+	check( `${ where } / phone: only the places changed, the desktop's angle stays`, /\(90deg, rgb\(255, 0, 0\) 40%, rgb\(0, 0, 255\) 60%\)/.test( phone[ 6 ] ), phone[ 6 ] );
+	check( `${ where } / phone: the tablet's place comes before the desktop's`, /\(10deg, rgb\(255, 0, 0\) 20%, rgb\(0, 0, 255\) 50%\)/.test( phone[ 7 ] ), phone[ 7 ] );
 };
 const browser = await chromium.launch( { executablePath: arg( 'chromium', '/opt/pw-browsers/chromium' ) } );
 
@@ -56,8 +63,11 @@ try {
 
 	await page.goto( `${ BASE }/?page_id=${ id }` );
 
-	await page.mouse.wheel( 0, 900 ); // Pictures and gradients far down wait until they are seen.
-	await page.waitForTimeout( 900 );
+	// Pictures and gradients far down wait until they are seen.
+	for ( let i = 0; i < 10; i++ ) {
+		await page.mouse.wheel( 0, 400 );
+		await page.waitForTimeout( 250 );
+	}
 
 	const wide = await page.evaluate( look );
 
@@ -71,11 +81,11 @@ try {
 	await page.click( '#wp-submit' );
 	await page.waitForLoadState();
 	await page.goto( `${ BASE }/wp-admin/post.php?post=${ id }&action=refraction` );
-	await page.waitForFunction( () => window.refraction?.documents?.getCurrent?.()?.container?.children?.length >= 5, null, { timeout: 90000 } );
+	await page.waitForFunction( () => window.refraction?.documents?.getCurrent?.()?.container?.children?.length >= 8, null, { timeout: 90000 } );
 
 	const frame = page.frame( { name: 'refraction-preview-iframe' } ) || page.frames().find( ( f ) => f.url().includes( 'refraction-preview' ) );
 
-	await frame.waitForSelector( '.refraction-element-grd0005' );
+	await frame.waitForSelector( '.refraction-element-grd0008' );
 	await page.waitForTimeout( 2000 );
 
 	// Drawn by the editor itself, not by the saved file.
