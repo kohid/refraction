@@ -814,7 +814,8 @@ class Frontend extends App {
 
 		$time = $frontend_file->get_meta( 'time' );
 
-		if ( ! $time ) {
+		// Two visits at the same time can note a file that a clearing just took away.
+		if ( ! $time || ! $frontend_file->is_written() ) {
 			$frontend_file->update();
 		}
 

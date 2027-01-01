@@ -230,7 +230,7 @@ abstract class Base extends Base_File {
 		do_action( 'refraction/css-file/before_enqueue', $this );
 
 		// First time after clear cache and etc.
-		if ( '' === $meta['status'] || $this->is_update_required() ) {
+		if ( '' === $meta['status'] || ( self::CSS_STATUS_FILE === $meta['status'] && ! $this->is_written() ) || $this->is_update_required() ) {
 			$this->update();
 
 			$meta = $this->get_meta();

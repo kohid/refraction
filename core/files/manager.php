@@ -111,8 +111,8 @@ class Manager {
 	/**
 	 * Clear cache.
 	 *
-	 * Delete all meta containing files data. And delete the actual
-	 * files from the upload directory.
+	 * Delete all meta containing files data, so each file is made anew on the next visit, and delete the files nobody
+	 * asks for any more from the upload directory.
 	 *
 	 * When the `e_optimized_css_files` experiment is active, repeated calls within
 	 * the same request are collapsed into a single purge.
@@ -139,7 +139,7 @@ class Manager {
 				// A file that vanished between `glob()` and `unlink()` (e.g. a concurrent
 				// purge) is not an error, so guard with `is_file()` instead of letting
 				// `unlink()` emit a PHP warning.
-				if ( is_file( $file_path ) ) {
+				if ( is_file( $file_path ) && ! $this->is_still_asked_for( $file_path ) ) {
 					unlink( $file_path );
 				}
 			}
@@ -161,6 +161,15 @@ class Manager {
 		 * @since 2.1.0
 		 */
 		do_action( 'refraction/core/files/clear_cache' );
+	}
+
+	/**
+	 * Stylesheets stay until they are written anew. A page that was opened, or kept by a page cache, before the clearing
+	 * asks for them after it, and would show without any style. The uploaded fonts' stylesheet (custom-fonts.css) has
+	 * no note in the database: it is made anew only when it is gone.
+	 */
+	private function is_still_asked_for( string $file_path ): bool {
+		return 1 === preg_match( '/^(custom-(?!fonts\.).+|post-\d+|loop-\d+|global)\.css$/', basename( $file_path ) );
 	}
 
 	public function clear_custom_image_sizes() {

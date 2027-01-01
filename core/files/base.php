@@ -246,7 +246,20 @@ abstract class Base {
 	 * @access public
 	 */
 	public function write() {
+		// Written beside it and put in its place at once: nobody is given half a file.
+		$temporary = $this->path . '.tmp' . wp_rand();
+		$written = file_put_contents( $temporary, $this->content );
+
+		if ( false !== $written && rename( $temporary, $this->path ) ) {
+			return $written;
+		}
+
 		return file_put_contents( $this->path, $this->content );
+	}
+
+	/** Whether the file is really on the disk: it can be noted in the database and gone. */
+	public function is_written() {
+		return is_file( $this->path );
 	}
 
 	/**

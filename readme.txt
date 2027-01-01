@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.221.3
+Stable tag: 0.221.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,9 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.221.4 =
+* Fix: right after an update, or after clearing files, a page could show without its styles for a moment, or until the files were cleared again. Stylesheets now stay until they are written anew, and one that is missing is made again on the next visit.
 
 = 0.221.3 =
 * Improved: an add-on that needs WooCommerce says so in Refraction > Add-ons, with a button to activate or install it, instead of a switch that could not work.
