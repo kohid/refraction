@@ -40,7 +40,9 @@ check( `widgets (${ wanted.length })`, wanted.filter( ( w ) => ! new RegExp( `(^
 
 const settings = [ call( 'get_widget_controls', { widgets: [ 'container', 'heading', 'nested-accordion', 'icon', 'refraction-profile-card', 'refraction-user-name' ] } ), call( 'get_format' ), call( 'get_format', { id: header } ), call( 'get_format', { id: popup } ) ].join( '\n' );
 const names = [ ...named( /`((?:rf|rp)_[a-z_]+\*?)[`"]/g ), ...named( /`((?:item|background|typography|border|grid|link|out)_[a-z_]+\*?)[`:]/g ) ];
-check( `settings (${ names.length })`, names.filter( ( n ) => ! settings.includes( n.replace( '*', '' ) ) ) );
+// A group's fields are listed once, without the group's name: "typography: ...; font_family:font*".
+const inGroup = ( n ) => { const [ , group, field ] = n.match( /^(typography|background|border)_([a-z_]+)$/ ) ?? []; return !! group && new RegExp( `^${ group }: (?:.*; )?${ field }:`, 'm' ).test( settings ); };
+check( `settings (${ names.length })`, names.map( ( n ) => n.replace( '*', '' ) ).filter( ( n ) => ! settings.includes( n ) && ! inGroup( n ) ) );
 
 console.log( failures ? `${ failures } failed` : 'All passed' );
 process.exit( failures ? 1 : 0 );
