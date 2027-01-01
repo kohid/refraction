@@ -92,6 +92,14 @@ It runs as the user of the Application Password. The **Claude Code builder (Refr
 
 **Connect Claude Code**: `claude mcp add --transport http refraction https://SITE/wp-json/refraction/v1/mcp --header "Authorization: Basic BASE64"` where BASE64 is `user:application-password` in base64 (`printf '%s' 'claude-builder:xxxx xxxx xxxx xxxx xxxx xxxx' | base64`). Sessions that can not add an MCP server use the same tools through `node scripts/claude/refraction-mcp.mjs tools | call <tool> '<json>'` with `REFRACTION_REST_URL`, `REFRACTION_REST_USER` and `REFRACTION_REST_PASSWORD`. Claude.ai's own connectors need OAuth, which this server does not offer.
 
+## The design skill (`/refraction-design`)
+
+One Claude Code skill for all design work in Refraction, in `.claude/skills/refraction-design`. `/refraction-design <what you want>` builds, changes or audits a page, section, header, footer, popup, template, form, booking, dashboard or store page, or answers waiting requests, over the MCP server. `SKILL.md` holds the steps and the rules that decide most results; `references/` is read only when needed (`what-to-build.md` per kind of design, `craft.md` with the checklist, `pitfalls.md`, `connect.md`). `scripts/look.mjs <address>` scrolls a page at 1440, 1024, 768 and 390 wide, saves pictures and measures overflow, headings, contrast, alt texts, tap sizes, script errors and placeholders left. Settings are not copied into the skill: they come from `get_format` and `get_widget_controls`, so the skill does not age with them.
+
+In this repository it is there already. Anywhere else: `npx skills add https://github.com/kohid/refraction --skill refraction-design`.
+
+**Check**: `node scripts/check-design-skill.mjs` (environment as `scripts/claude/refraction-mcp.mjs`, a test site with Refraction Pro and WooCommerce): every tool, widget, setting and template type the skill names exists, and its links open.
+
 ## Remote calls (owner-approved exception)
 
 Refraction otherwise makes no remote calls besides the update check. Ask Claude calls Anthropic's API (`api.anthropic.com`), **only when someone presses Generate**, with the site's own API key. Nothing is sent at any other time.

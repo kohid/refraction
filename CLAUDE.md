@@ -11,6 +11,7 @@ Always use the installed skills whenever one applies to the task, and invoke it 
 - Before saying work is done, fixed or ready to release: `superpowers:verification-before-completion`.
 - Before saying a widget change is done: the project skill `verify-widgets` (`.claude/skills/verify-widgets/SKILL.md`): CSS collisions, a saved page in Edit Mode and on the site (desktop + phone), the widget's check, and a look at the screenshots.
 - Larger multi-step work: `superpowers:writing-plans` / `superpowers:executing-plans`, and `feature-dev:feature-dev`.
+- Designing or reviewing anything made with Refraction (pages, sections, headers, footers, popups, templates, forms, dashboards, store pages): the project skill `refraction-design` (`.claude/skills/refraction-design`, one command for all of it). After renaming an MCP tool, a widget or a setting run `scripts/check-design-skill.mjs`.
 - UI work: `frontend-design:frontend-design`; WordPress/PHP/JS full-stack work: `anthropic-skills:fullstack-developer`.
 - Reviews: `code-review`, `simplify`, `security-review`.
 
