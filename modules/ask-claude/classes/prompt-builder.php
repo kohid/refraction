@@ -386,17 +386,25 @@ class Prompt_Builder {
 	/**
 	 * Cleans proposed elements for a mode.
 	 *
-	 * @return array [ elements, dropped, ok, ignored ] where ok is false when no widget is left (or, for "selected",
-	 *               not exactly one element) and ignored lists the settings left out, for Claude to correct.
+	 * @param bool $follow Match the result to Site Settings (Site_Style), as closely as the owner chose.
+	 * @return array [ elements, dropped, ok, ignored, site style report ] where ok is false when no widget is left (or, for
+	 *               "selected", not exactly one element) and ignored lists the settings left out, for Claude to correct.
 	 */
-	public static function clean( Widget_Specs $specs, $elements, string $mode ): array {
+	public static function clean( Widget_Specs $specs, $elements, string $mode, bool $follow = true ): array {
 		$sanitizer = new Layout_Sanitizer( [ $specs, 'spec' ], [ Widget_Specs::class, 'image_url' ], $specs->global_ids() );
 		// A whole page keeps its ids: what points at an element (a Connector, a button's target) still finds it.
 		$sanitizer->keep_ids = 'page' === $mode;
 		// A replacement for the selected element may be a widget; elsewhere the top level holds containers.
 		$clean = $sanitizer->elements( $elements, 0, 'selected' === $mode ? 'container' : 'root' );
 
-		return [ $clean, $sanitizer->dropped, self::has_widget( $clean ) && ( 'selected' !== $mode || 1 === count( $clean ) ), $sanitizer->ignored ];
+		$style = self::site_style( $specs, $follow );
+		$clean = $style->elements( $clean, [ $specs, 'spec' ] );
+
+		return [ $clean, $sanitizer->dropped, self::has_widget( $clean ) && ( 'selected' !== $mode || 1 === count( $clean ) ), $sanitizer->ignored, $style->report() ];
+	}
+
+	public static function site_style( Widget_Specs $specs, bool $follow = true ): Site_Style {
+		return new Site_Style( $follow ? Site_Report::style( $specs ) : [], $follow ? Key_Store::follow() : 'off' );
 	}
 
 	/**

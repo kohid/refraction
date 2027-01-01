@@ -114,7 +114,7 @@ class Job_Queue {
 
 	/** @return array[] Requests, oldest first, optionally only of one page, one person or some states. */
 	public static function find( array $args = [] ): array {
-		$query = [ 'post_type' => self::POST_TYPE, 'post_status' => 'publish', 'posts_per_page' => 50, 'orderby' => 'ID', 'order' => 'ASC', 'fields' => 'ids', 'no_found_rows' => true ];
+		$query = [ 'post_type' => self::POST_TYPE, 'post_status' => 'publish', 'posts_per_page' => 50, 'orderby' => 'ID', 'order' => 'DESC' === ( $args['order'] ?? '' ) ? 'DESC' : 'ASC', 'fields' => 'ids', 'no_found_rows' => true ];
 
 		if ( isset( $args['post_id'] ) ) {
 			$query['post_parent'] = (int) $args['post_id'];

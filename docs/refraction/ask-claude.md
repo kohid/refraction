@@ -2,6 +2,28 @@
 
 A panel opened from the **WordPress admin bar** (**Ask Claude**, on the site's pages and in wp-admin; since 0.152.5, it was in the editor before) that builds with Refraction's own widgets from a prompt: a **whole page**, a **new section** (after a chosen section, or at the end), or a **new version of a chosen section** (**Change a section**). What Claude builds is saved to the page as ordinary, editable elements. Added in 0.19.0; module `modules/ask-claude`.
 
+## The Claude screen (0.226.0)
+
+Refraction > Claude (`refraction-claude`, needs `edit_posts`; `&post=ID` opens that page; the tab is kept in the address).
+
+- **Build**: the same composer as the panel (`composer.js`), with a page picker, and the look of the site beside it.
+- **Requests**: every request on pages the person may edit (`GET ask-claude/jobs/all`), with Insert, View, Use again, Undo.
+- **Connect**: administrators who may create users press once (`POST ask-claude/connect`): a user with the role
+  `refraction_claude_builder` (the first one there is, else `claude-code`) gets an Application Password. It is shown
+  once, in the command to run, and never stored readable. WordPress allows Application Passwords only over https.
+- **Settings**: how closely results follow Site Settings, and the API key (encrypted, never sent to the browser).
+
+**Undo**: `Page_Rest::put()` keeps `_refraction_ask_undo` = the revision before the result and a mark of the page after it.
+Undo is offered only while the page is unchanged since. **Use again** (`GET jobs/ID/again`) fills the composer.
+
+**Following Site Settings** (`classes/site-style.php`, option read by `Key_Store::follow()`): every result, from the
+panel, Claude Code or MCP, passes it when saved. `link` (default): a color or font equal to a global becomes a
+reference to it. `strict`: close colors become the site's too, and fonts the site does not have are left out. `off`.
+Answers carry `site_style`: what was linked, and the colors and fonts that are not the site's. `get_site` has
+`site_settings` (`classes/site-report.php`): the look in force, and the level.
+
+Check: `scripts/check-claude-screen.mjs`, with `check-ask-claude.mjs` for the panel and `check-mcp.mjs` for MCP.
+
 ## Building from a document (0.152.6)
 
 **Attach a document** (under the description; or drop a file on its box) takes a Word file (.docx; from Google Docs: File > Download > Microsoft Word), Markdown or text, up to 20 MB. `Classes\Document_Import` (`POST ask-claude/document`, people who may upload files) turns it into text Claude reads well, with `Classes\Docx_Reader` for Word: headings as `#`, list items as `-`, bold as `**`, tables as `| rows |`, content controls read through. Its pictures (PNG, JPEG, GIF, WebP; up to 20, 10 MB each) go into the media library with their description from the document as title and alt text, and are marked where they were: `[Picture: media id 123 - A clean kitchen]`. The panel shows the file, its length and how many pictures were added, and sends the text after the person's own words (or after "Build this from the attached document." when they wrote none) under `CONTENT DOCUMENT`, which tells Claude to keep its wording, sections and order, invent no other copy, and use each picture in its place. The description and the document together must fit the 60,000-character limit; the panel says so before sending. The XML is read with `LIBXML_NONET`, the document part is limited to 15 MB, and paths that leave the archive are refused.

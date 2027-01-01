@@ -1,5 +1,8 @@
 # Connecting to a site
 
+**Refraction 0.226.0 or newer:** Refraction > Claude > Connect > press the button, and run the command it shows. The
+password is shown once. The steps below do the same by hand.
+
 For the person who owns the site (Refraction 0.216.0 or newer; 0.222.0 for store pages and `list_content`):
 
 1. WordPress > Users > Add New: a user with the role **Claude Code builder (Refraction)**. It can make drafts and

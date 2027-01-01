@@ -39,8 +39,9 @@ async function copyOrDownload( text ) {
  * @param {string}  props.mode      page, section or selected.
  * @param {string}  props.prompt    The description.
  * @param {boolean} props.useStyles Use the site's colors and fonts.
+ * @param {Object}  props.sendRef   Gets the copy action, for Ctrl+Enter.
  */
-export function ChatFlow( { mode, prompt, useStyles } ) {
+export function ChatFlow( { mode, prompt, useStyles, sendRef } ) {
 	const [ copied, setCopied ] = React.useState( null );
 	const [ answer, setAnswer ] = React.useState( '' );
 	const [ busy, setBusy ] = React.useState( false );
@@ -105,13 +106,16 @@ export function ChatFlow( { mode, prompt, useStyles } ) {
 		}
 	};
 
+	const canCopy = ! busy && !! prompt.trim();
+	sendRef.current = canCopy ? copy : null;
+
 	return (
 		<Stack gap={ 1.5 } data-ask-claude="chat">
 			<Typography variant="subtitle2">{ __( '1. Copy the prompt', 'refraction' ) }</Typography>
 			<Typography variant="body2" className="rf-ac-muted">
 				{ __( 'It holds your description and everything Claude needs to know about Refraction. Reference images: attach them in the chat.', 'refraction' ) }
 			</Typography>
-			<Button variant="contained" disabled={ busy || ! prompt.trim() } onClick={ copy } data-ask-claude="chat-copy">{ __( 'Copy prompt for Claude.ai', 'refraction' ) }</Button>
+			<Button variant="contained" size="large" disabled={ ! canCopy } onClick={ copy } data-ask-claude="chat-copy">{ __( 'Copy prompt for Claude.ai', 'refraction' ) }</Button>
 			{ copied && (
 				<Alert severity="info" data-ask-claude="chat-copied">
 					<Typography variant="body2">
@@ -151,4 +155,5 @@ ChatFlow.propTypes = {
 	mode: PropTypes.string.isRequired,
 	prompt: PropTypes.string.isRequired,
 	useStyles: PropTypes.bool.isRequired,
+	sendRef: PropTypes.object.isRequired,
 };

@@ -50,6 +50,7 @@ const SASS_TARGETS = [
 	{ cwd: 'modules/dashboard-widgets/assets/scss', src: '*.scss', dest: 'assets/css/modules/dashboard-widgets' },
 	{ cwd: 'modules/live-background/assets/scss', src: '*.scss', dest: 'assets/css/modules/live-background' },
 	{ cwd: 'modules/organic-fx/assets/scss', src: '*.scss', dest: 'assets/css/modules/organic-fx' },
+	{ cwd: 'modules/site-settings/assets/scss', src: '*.scss', dest: 'assets/css/modules/site-settings' },
 	{ cwd: 'modules/ask-claude/assets/scss', src: '*.scss', dest: 'assets/css/modules/ask-claude' },
 	{ cwd: 'modules/custom-fonts/assets/scss', src: '*.scss', dest: 'assets/css/modules/custom-fonts' },
 	{ cwd: 'modules/custom-icons/assets/scss', src: '*.scss', dest: 'assets/css/modules/custom-icons' },

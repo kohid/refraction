@@ -73,6 +73,19 @@ class Key_Store {
 		return in_array( $model, self::MODELS, true ) ? $model : self::DEFAULT_MODEL;
 	}
 
+	/** How closely results follow Site Settings (Site_Style::LEVELS). */
+	public static function follow(): string {
+		$level = (string) ( self::settings()['follow'] ?? '' );
+
+		return in_array( $level, Site_Style::LEVELS, true ) ? $level : 'link';
+	}
+
+	public static function save_follow( string $level ): void {
+		$settings = self::settings();
+		$settings['follow'] = in_array( $level, Site_Style::LEVELS, true ) ? $level : 'link';
+		update_option( self::OPTION, $settings, false );
+	}
+
 	public static function save_model( string $model ): void {
 		$settings = self::settings();
 		$settings['model'] = in_array( $model, self::MODELS, true ) ? $model : self::DEFAULT_MODEL;

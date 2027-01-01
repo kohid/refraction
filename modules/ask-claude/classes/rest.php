@@ -63,11 +63,15 @@ class Rest {
 	}
 
 	public function save_settings( \WP_REST_Request $request ) {
-		if ( ! Module::php_ok() ) {
-			return self::error( __( 'Ask Claude needs PHP 8.1 or newer with the sodium extension.', 'refraction' ), 400 );
+		if ( null !== $request->get_param( 'follow' ) ) {
+			Key_Store::save_follow( (string) $request->get_param( 'follow' ) );
 		}
 
 		$key = trim( (string) $request->get_param( 'key' ) );
+
+		if ( ! Module::php_ok() ) {
+			return '' === $key ? [ 'hasKey' => false, 'masked' => '', 'model' => Key_Store::model(), 'follow' => Key_Store::follow() ] : self::error( __( 'Ask Claude needs PHP 8.1 or newer with the sodium extension.', 'refraction' ), 400 );
+		}
 
 		if ( '' !== $key ) {
 			if ( ! Key_Store::looks_valid( $key ) ) {
@@ -81,7 +85,7 @@ class Rest {
 			Key_Store::save_model( (string) $request->get_param( 'model' ) );
 		}
 
-		return [ 'hasKey' => Key_Store::has_key(), 'masked' => Key_Store::masked(), 'model' => Key_Store::model() ];
+		return [ 'hasKey' => Key_Store::has_key(), 'masked' => Key_Store::masked(), 'model' => Key_Store::model(), 'follow' => Key_Store::follow() ];
 	}
 
 	public function delete_key() {
@@ -183,7 +187,7 @@ class Rest {
 			return self::error( __( 'No complete JSON was found in that answer. Copy Claude\'s whole reply (the code block). If the reply stopped halfway, ask Claude to "continue", or build the page in parts with "Add a section".', 'refraction' ), 422 );
 		}
 
-		[ $elements, $dropped, $ok ] = Prompt_Builder::clean( new Widget_Specs( (int) $request->get_param( 'post_id' ) ), $parsed['elements'], $mode );
+		[ $elements, $dropped, $ok ] = Prompt_Builder::clean( new Widget_Specs( (int) $request->get_param( 'post_id' ) ), $parsed['elements'], $mode, null === $request->get_param( 'use_styles' ) || (bool) $request->get_param( 'use_styles' ) );
 
 		if ( ! $ok ) {
 			return self::error( 'selected' === $mode ? __( 'The answer must hold exactly one element to replace the selected one.', 'refraction' ) : __( 'Nothing in that answer could be used: it has no elements Refraction knows.', 'refraction' ), 422 );

@@ -1,8 +1,9 @@
 /*
  * Just Refraction: basic reading style (sizes and spacing; the fonts are the site's global fonts, from fonts.css). Loaded only on pages NOT built with Refraction, and only while
  * "Basic styles" is on in the Customizer. Every rule is under body.jr-basic, so it can never reach Refraction content.
+ * Text, link and background colors and sizes set in Site Settings win: those rules count for nothing (:where).
  */
-body.jr-basic {
+:where(body.jr-basic) {
 	margin: 0;
 	color: #1f1f1f;
 	background: #fff;
@@ -75,7 +76,7 @@ body.jr-basic {
 	height: auto;
 }
 
-.jr-basic .jr-main a {
+:where(.jr-basic .jr-main) a {
 	color: #1a5fb4;
 }
 

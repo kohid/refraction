@@ -3,7 +3,7 @@ Contributors: refraction
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.2.3
+Stable tag: 1.2.4
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -19,6 +19,9 @@ Just Refraction gets out of the way. It has no design of its own, loads no fonts
 * Accessible basics: a skip link to the content, landmarks, and WordPress's screen-reader text class.
 
 == Changelog ==
+
+= 1.2.4 =
+* Fix: on posts and pages not built with Refraction, the text color, link color, size and background set in Site Settings now show; the theme's basic style used to cover them.
 
 = 1.2.3 =
 * Fix: on pages built with Refraction that keep the theme's own header and footer, those two are laid out (they were plain text).

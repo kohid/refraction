@@ -18,6 +18,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * - POST ask-claude/apply     puts a checked result into the page: the whole page, a section added (after the chosen
  *                             one, else at the end) or a section replaced. A revision of the page is saved first, so
  *                             WordPress Revisions can bring the old version back.
+ * - GET  ask-claude/pages     the pages the person may edit with Refraction, by title (the Claude screen's picker).
+ * - POST ask-claude/undo      the page as it was before Claude's last result, unless it was changed since.
  *
  * Every result is checked again by Layout_Sanitizer here, whatever the panel sends.
  */
@@ -26,7 +28,10 @@ class Page_Rest {
 	const NS = 'refraction/v1';
 
 	/** Meta not copied into a draft: generated again for the copy. */
-	const SKIP_META = [ '_refraction_css', '_refraction_page_assets', '_refraction_element_cache', Draft_Preview::FLAG ];
+	const SKIP_META = [ '_refraction_css', '_refraction_page_assets', '_refraction_element_cache', Draft_Preview::FLAG, self::UNDO_META ];
+
+	/** Kept with the page: the revision saved before Claude's last result, and a mark of the page right after it. */
+	const UNDO_META = '_refraction_ask_undo';
 
 	private static function error( string $message, int $status ): \WP_Error {
 		return new \WP_Error( 'refraction_ask_claude', $message, [ 'status' => $status ] );
@@ -39,6 +44,8 @@ class Page_Rest {
 
 		register_rest_route( self::NS, '/ask-claude/page', [ 'methods' => 'GET', 'callback' => [ $this, 'page' ], 'permission_callback' => $edit ] );
 		register_rest_route( self::NS, '/ask-claude/apply', [ 'methods' => 'POST', 'callback' => [ $this, 'apply' ], 'permission_callback' => $edit ] );
+		register_rest_route( self::NS, '/ask-claude/undo', [ 'methods' => 'POST', 'callback' => [ $this, 'undo' ], 'permission_callback' => $edit ] );
+		register_rest_route( self::NS, '/ask-claude/pages', [ 'methods' => 'GET', 'callback' => [ $this, 'pages' ], 'permission_callback' => [ Module::class, 'can_use' ] ] );
 		register_rest_route( self::NS, '/ask-claude/workspace', [
 			'methods' => 'POST',
 			'callback' => [ $this, 'workspace' ],
@@ -104,8 +111,80 @@ class Page_Rest {
 			'sections' => $sections,
 			'elements' => $elements,
 			'view' => self::view_link( $post_id ),
+			'undo' => 0 < self::undoable( $post_id ),
 			'edit' => admin_url( 'post.php?post=' . $post_id . '&action=refraction' ),
 		];
+	}
+
+	/** The pages to choose from: changed last first, or those whose title holds the words. */
+	public function pages( \WP_REST_Request $request ) {
+		$types = array_diff( get_post_types_by_support( 'refraction' ), [ 'attachment', 'refraction_library' ] );
+		$found = get_posts( [
+			'post_type' => array_values( array_filter( $types, 'is_post_type_viewable' ) ) ?: [ 'page' ],
+			'post_status' => [ 'publish', 'draft', 'pending', 'private', 'future' ],
+			'posts_per_page' => 40,
+			'orderby' => 'modified',
+			's' => sanitize_text_field( (string) $request->get_param( 'search' ) ),
+			'search_columns' => [ 'post_title' ],
+			'suppress_filters' => false,
+		] );
+		$pages = [];
+
+		foreach ( $found as $post ) {
+			if ( count( $pages ) < 12 && Module::editable( $post->ID ) ) {
+				$type = get_post_type_object( $post->post_type );
+				$pages[] = [
+					'id' => $post->ID,
+					'title' => '' === $post->post_title ? __( '(no title)', 'refraction' ) : get_the_title( $post ),
+					'type' => $type ? $type->labels->singular_name : '',
+					'status' => $post->post_status,
+				];
+			}
+		}
+
+		return [ 'pages' => $pages ];
+	}
+
+	private static function mark( int $id ): string {
+		return md5( (string) get_post_meta( $id, '_refraction_data', true ) );
+	}
+
+	/** The revision Undo goes back to; 0 when there is none, or the page was changed after Claude's result. */
+	private static function undoable( int $id ): int {
+		$undo = get_post_meta( $id, self::UNDO_META, true );
+		$revision = is_array( $undo ) ? (int) ( $undo['revision'] ?? 0 ) : 0;
+
+		return $revision && wp_get_post_revision( $revision ) && self::mark( $id ) === ( $undo['mark'] ?? '' ) ? $revision : 0;
+	}
+
+	public function undo( \WP_REST_Request $request ) {
+		$id = (int) $request->get_param( 'post_id' );
+		$revision = self::undoable( $id );
+
+		if ( ! $revision ) {
+			return self::error( __( 'There is nothing of Claude to undo: the page was changed since. Older versions are in the page\'s Revisions.', 'refraction' ), 409 );
+		}
+
+		// Claude's version stays in the revisions as well.
+		wp_save_post_revision( $id );
+
+		// A new page had nothing yet: what the revision does not hold must not stay (restoring only copies).
+		foreach ( [ '_refraction_data', '_refraction_page_settings' ] as $key ) {
+			if ( ! metadata_exists( 'post', $revision, $key ) ) {
+				delete_post_meta( $id, $key );
+			}
+		}
+
+		$mode = (string) get_metadata( 'post', $revision, '_refraction_edit_mode', true );
+		wp_restore_post_revision( $revision );
+
+		if ( '' === $mode && ! get_post( $id )->post_content ) {
+			update_post_meta( $id, '_refraction_edit_mode', 'builder' ); // An empty page, still one to build.
+		}
+
+		delete_post_meta( $id, self::UNDO_META );
+
+		return self::describe( $id );
 	}
 
 	private static function view_link( int $post_id ): string {
@@ -189,7 +268,7 @@ class Page_Rest {
 	public static function put( int $id, string $mode, string $target, $raw, $raw_page_settings = [] ) {
 		$mode = in_array( $mode, [ 'page', 'section', 'selected' ], true ) ? $mode : 'section';
 		$specs = new Widget_Specs( $id );
-		[ $elements, $dropped, $ok ] = Prompt_Builder::clean( $specs, $raw, $mode );
+		[ $elements, $dropped, $ok ] = Prompt_Builder::clean( $specs, $raw, $mode, false ); // Matched to Site Settings already, when that was asked.
 
 		if ( ! $ok ) {
 			return self::error( __( 'Nothing usable was left in this result after checking it.', 'refraction' ), 400 );
@@ -242,9 +321,7 @@ class Page_Rest {
 		}
 
 		// The page as it was, kept as a revision (with its Refraction content: modules/history/revisions-manager.php).
-		if ( 'auto-draft' !== get_post_status( $id ) ) {
-			wp_save_post_revision( $id );
-		}
+		$revision = 'auto-draft' !== get_post_status( $id ) ? (int) wp_save_post_revision( $id ) : 0;
 
 		$data = [ 'elements' => $page ];
 		$page_settings = 'page' === $mode ? Prompt_Builder::clean_page( $specs, $raw_page_settings ?: [] )[0] : [];
@@ -259,6 +336,7 @@ class Page_Rest {
 		}
 
 		update_post_meta( $id, '_refraction_edit_mode', 'builder' );
+		update_post_meta( $id, self::UNDO_META, [ 'revision' => $revision, 'mark' => self::mark( $id ) ] );
 
 		return array_merge( self::describe( $id ), [ 'dropped' => $dropped ] );
 	}

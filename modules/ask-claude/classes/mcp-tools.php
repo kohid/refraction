@@ -66,7 +66,7 @@ class Mcp_Tools {
 
 		return [
 			'get_format' => [ 'How to write Refraction elements (containers, widgets, setting values, group controls, responsive copies) and the content rules. Read it once before building. With the id of a page or template: that one\'s own settings (a header\'s position and scroll behavior, a popup\'s size and when it opens).', [ 'id' => $int ], 'format' ],
-			'get_site' => [ 'The site: Refraction version, address, the global colors and fonts (use them through __globals__), the page templates, the screen sizes, which add-ons are on (forms, events, accounts, store: their widgets are in list_widgets only then), whether WooCommerce is active, the templates save_draft can make here, the business details (Site Settings > Business Details, shown through __dynamic__ tags), and its origin (converted from the other builder or built with Refraction, with the plugins and settings it carries).', [], 'site' ],
+			'get_site' => [ 'The site: Refraction version, address, the global colors and fonts (use them through __globals__), its Site Settings (the text, link, button, picture and field styles and the content width every page has already, and how closely results are made to follow them), the page templates, the screen sizes, which add-ons are on (forms, events, accounts, store: their widgets are in list_widgets only then), whether WooCommerce is active, the templates save_draft can make here, the business details (Site Settings > Business Details, shown through __dynamic__ tags), and its origin (converted from the other builder or built with Refraction, with the plugins and settings it carries).', [], 'site' ],
 			'list_widgets' => [ 'The widgets that work on ordinary pages, in groups: name - title (keywords) [holds containers]. With the id of a page or template (a form, a dashboard, a store page\'s design), the ones that work there; for a new template, save it first and ask with its id.', [ 'id' => $int ], 'widgets' ],
 			'get_widget_controls' => [ 'The settings of some widgets and/or "container", compact: name:type(allowed options), * when it has _tablet and _mobile copies ([mobile: ...] when those take other values, such as "no" to turn something off there); plus the fields of group controls and the settings every widget shares. Choices that are ids carry their name: 12=Summer card (the value is "12").', [ 'widgets' => [ 'type' => 'array', 'items' => $string ] ], 'controls', [ 'widgets' ] ],
 			'list_icons' => [ 'Refraction\'s own icons (Solar and Phosphor) whose names contain the words searched, with the value to use: {"value": "rf-solar rf-solar-<name>", "library": "solar-bold-duotone"} (styles bold-duotone, line-duotone, bold, linear, outline, broken) or {"value": "rf-ph rf-ph-<name>", "library": "phosphor-bold"} (weights regular, bold, fill, duotone, light, thin). Prefer them to Font Awesome.', [ 'search' => $string ], 'icons', [ 'search' ] ],
@@ -157,7 +157,7 @@ class Mcp_Tools {
 			return Prompt_Builder::page_settings_text( self::specs( $post->ID ) ) ?: 'This one has no settings of its own that can be set here.';
 		}
 
-		return implode( "\n\n", [ Prompt_Builder::INTRO, Prompt_Builder::FORMAT, Prompt_Builder::design(), Prompt_Builder::page_settings_text( self::specs( (int) get_option( 'page_on_front' ) ?: (int) ( get_posts( [ 'post_type' => 'page', 'posts_per_page' => 1, 'fields' => 'ids' ] )[0] ?? 0 ) ) ), 'Follow the site, so a change in Site Settings changes the page: get_site has its global colors and fonts; a color or a font that is one of them goes in the element\'s "__globals__" ({"title_color": "globals/colors?id=primary", "typography_typography": "globals/typography?id=primary"}) in place of its own value. get_site > breakpoints has its screen sizes; each name is a suffix for that size and smaller (padding_tablet, padding_mobile, padding_phone_lg). Keep the page light: a heading, its text, a list and one image or icon are one content-text (text in one Content Text takes about half the elements of two widgets in a container), a list is one icon-list, and a container is there only to lay out or to have a look of its own.', 'Media settings take {"id": <library id>} from list_media (upload files with upload_media first). Settings that take the id of a post, product, event, category or menu: list_content. Section ids (_element_id) make anchors for links like {"url": "#about"}. Motion: rf_reveal* (enter animations, text split, scroll-scrubbed with rf_reveal_trigger "scroll"), rf_scroll_* (parallax presets and scroll effects), rf_sticky (pin), rf_float (gentle endless floating, always or on hover, active or selected). Templates: a header, footer, single, archive, popup or loop-item is a draft too (save_draft with type), built from the theme-* widgets and dynamic tags; get_format with its id lists its own settings. Correct a draft with edit_draft instead of sending it whole again. Build the page with save_draft, open the preview link in a browser, compare it with the reference, and save again until it matches.' ] );
+		return implode( "\n\n", [ Prompt_Builder::INTRO, Prompt_Builder::FORMAT, Prompt_Builder::design(), Prompt_Builder::page_settings_text( self::specs( (int) get_option( 'page_on_front' ) ?: (int) ( get_posts( [ 'post_type' => 'page', 'posts_per_page' => 1, 'fields' => 'ids' ] )[0] ?? 0 ) ) ), 'Follow the site, so a change in Site Settings changes the page: get_site has its global colors and fonts; a color or a font that is one of them goes in the element\'s "__globals__" ({"title_color": "globals/colors?id=primary", "typography_typography": "globals/typography?id=primary"}) in place of its own value, and what Site Settings already style (get_site > site_settings: headings, body text, buttons, fields, content width) is left unset. Every result is matched to Site Settings when saved; site_style in the answer names the colors and fonts that are not the site\'s. get_site > breakpoints has its screen sizes; each name is a suffix for that size and smaller (padding_tablet, padding_mobile, padding_phone_lg). Keep the page light: a heading, its text, a list and one image or icon are one content-text (text in one Content Text takes about half the elements of two widgets in a container), a list is one icon-list, and a container is there only to lay out or to have a look of its own.', 'Media settings take {"id": <library id>} from list_media (upload files with upload_media first). Settings that take the id of a post, product, event, category or menu: list_content. Section ids (_element_id) make anchors for links like {"url": "#about"}. Motion: rf_reveal* (enter animations, text split, scroll-scrubbed with rf_reveal_trigger "scroll"), rf_scroll_* (parallax presets and scroll effects), rf_sticky (pin), rf_float (gentle endless floating, always or on hover, active or selected). Templates: a header, footer, single, archive, popup or loop-item is a draft too (save_draft with type), built from the theme-* widgets and dynamic tags; get_format with its id lists its own settings. Correct a draft with edit_draft instead of sending it whole again. Build the page with save_draft, open the preview link in a browser, compare it with the reference, and save again until it matches.' ] );
 	}
 
 	private static function site(): array {
@@ -167,6 +167,7 @@ class Mcp_Tools {
 			'refraction' => REFRACTION_VERSION,
 			'url' => home_url( '/' ),
 			'globals' => $specs->globals(),
+			'site_settings' => Site_Report::look(),
 			'templates' => [ 'canvas' => 'Only the page content (no theme header or footer)', 'full-width' => 'Theme header and footer, content full width', 'default' => 'The theme\'s own page template' ],
 			'breakpoints' => self::breakpoints_list(),
 			'addons' => self::addons(),
@@ -572,7 +573,7 @@ class Mcp_Tools {
 			return self::error( 'This account may not create ' . ( 'page' === $type ? 'pages.' : 'templates.' ) );
 		}
 
-		[ $elements, $dropped, $ok, $ignored ] = Prompt_Builder::clean( self::specs( $id, $type ), $args['elements'], 'page' );
+		[ $elements, $dropped, $ok, $ignored, $site_style ] = Prompt_Builder::clean( self::specs( $id, $type ), $args['elements'], 'page' );
 
 		if ( ! $ok ) {
 			return self::error( 'No valid element was left after checking. Use only listed widgets and settings.', [ 'dropped' => $dropped ] );
@@ -613,7 +614,7 @@ class Mcp_Tools {
 			return self::error( 'The draft could not be saved with this account.' );
 		}
 
-		$out = [ 'id' => $id, 'type' => $type ] + self::links( $id ) + [ 'dropped' => $dropped, 'ignored_settings' => array_merge( $ignored, self::page_names( $page_ignored ) ) ];
+		$out = [ 'id' => $id, 'type' => $type ] + self::links( $id ) + [ 'dropped' => $dropped, 'ignored_settings' => array_merge( $ignored, self::page_names( $page_ignored ) ), 'site_style' => $site_style ];
 
 		return 'page' === $type ? $out : $out + [ 'note' => 'A draft template: it shows on the site only after its owner publishes it, with its Display Conditions. Its own settings: get_format with this id.' ];
 	}
@@ -633,14 +634,17 @@ class Mcp_Tools {
 
 		if ( ! empty( $args['changes'] ) ) {
 			$sanitizer = new Layout_Sanitizer( [ $specs, 'spec' ], [ Widget_Specs::class, 'image_url' ], $specs->global_ids() );
+			$style = Prompt_Builder::site_style( $specs );
 			[ $elements, $error ] = Element_Tree::apply( $elements, (array) $args['changes'], [
-				'settings' => static function ( array $element, array $settings ) use ( $specs, $sanitizer ) {
+				'settings' => static function ( array $element, array $settings ) use ( $specs, $sanitizer, $style ) {
 					$spec = $specs->spec( (string) $element['elType'], (string) ( $element['widgetType'] ?? '' ) );
 
-					return $sanitizer->settings( $settings, (array) ( $spec['controls'] ?? [] ) );
+					$controls = (array) ( $spec['controls'] ?? [] );
+
+					return $style->settings( $sanitizer->settings( $settings, $controls ), $controls, true );
 				},
-				'elements' => static function ( array $raw, bool $top ) use ( $sanitizer ) {
-					return $sanitizer->elements( $raw, 0, $top ? 'root' : 'container' );
+				'elements' => static function ( array $raw, bool $top ) use ( $specs, $sanitizer, $style ) {
+					return $style->elements( $sanitizer->elements( $raw, 0, $top ? 'root' : 'container' ), [ $specs, 'spec' ] );
 				},
 				'holds' => static function ( array $element ) use ( $specs ) {
 					return ! empty( $specs->spec( (string) $element['elType'], (string) ( $element['widgetType'] ?? '' ) )['nested'] );
@@ -673,7 +677,7 @@ class Mcp_Tools {
 			return self::error( 'The draft could not be saved with this account.' );
 		}
 
-		return [ 'id' => $id ] + self::links( $id ) + [ 'dropped' => $dropped, 'ignored_settings' => $ignored ];
+		return [ 'id' => $id ] + self::links( $id ) + [ 'dropped' => $dropped, 'ignored_settings' => $ignored ] + ( isset( $style ) ? [ 'site_style' => $style->report() ] : [] );
 	}
 
 	private static function propose( array $args ) {
@@ -707,7 +711,7 @@ class Mcp_Tools {
 			return self::error( 'Give elements, or draft: the id of a draft made here.' );
 		}
 
-		[ $elements, $dropped, $ok, $ignored ] = Prompt_Builder::clean( self::specs( $page->ID ), $raw, $mode );
+		[ $elements, $dropped, $ok, $ignored, $site_style ] = Prompt_Builder::clean( self::specs( $page->ID ), $raw, $mode );
 
 		if ( ! $ok ) {
 			return self::error( 'No valid element was left after checking.', [ 'dropped' => $dropped ] );
@@ -734,7 +738,7 @@ class Mcp_Tools {
 			}
 		}
 
-		return [ 'request' => $id, 'state' => 'ready', 'dropped' => $dropped, 'ignored_settings' => array_merge( $ignored, self::page_names( $page_ignored ) ), 'replaced' => $replaced ];
+		return [ 'request' => $id, 'state' => 'ready', 'dropped' => $dropped, 'ignored_settings' => array_merge( $ignored, self::page_names( $page_ignored ) ), 'site_style' => $site_style, 'replaced' => $replaced ];
 	}
 
 	/** This account's proposals for a page that are ready and not inserted yet. @return array[] */

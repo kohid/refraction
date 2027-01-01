@@ -62,7 +62,9 @@ Refraction repository use `node scripts/claude/refraction-mcp.mjs tools`. Elsewh
   screen sizes are in `get_site` > `breakpoints`; each name there is a suffix (`padding_phone_lg`).
 - **Use the site's own system**, so that a change in Site Settings changes the page: every repeated color through
   `__globals__`, no `font_family` unless the person asked for another font, business details through
-  `__dynamic__`, products and posts through their widgets.
+  `__dynamic__`, products and posts through their widgets. From 0.226.0 the server ties equal colors and fonts to the
+  site's when it saves: `site_style` in its answer names the ones that are not the site's, so correct those or list them;
+  `get_site` > `site_settings` is the look already in force.
 - **Light.** The fewest elements that give the design: one widget that holds the whole group before several (see
   "Light pages" in craft.md), no container around one thing. Aim under 1,400 elements on a page; look.mjs counts.
 - **Plain words.** Sentence case, no label above every heading, no arrows typed in buttons, a button says what it does.

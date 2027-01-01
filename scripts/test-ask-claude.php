@@ -20,6 +20,7 @@ require $root . '/modules/ask-claude/classes/claude-builder.php';
 require $root . '/modules/ask-claude/classes/prompt-builder.php';
 require $root . '/modules/ask-claude/classes/job-rules.php';
 require $root . '/modules/ask-claude/classes/element-tree.php';
+require $root . '/modules/ask-claude/classes/site-style.php';
 require $root . '/modules/ask-claude/classes/mcp-protocol.php';
 
 // Transients and the few helpers Editor_Login uses.
@@ -376,6 +377,41 @@ $old = EL::issue( 5, 21 );
 parse_str( (string) parse_url( $old, PHP_URL_QUERY ), $q2 );
 foreach ( $GLOBALS['rf_transients'] as $k => $v ) { $GLOBALS['rf_transients'][ $k ]['expires'] = time() - 1; }
 t( 'editor login: an expired token is refused even if the transient outlived it', null === EL::redeem( $q2['rf_editor_login'] ) );
+
+// ---- Site_Style (0.226.0): results use the site's own colors and fonts
+use Refraction\Modules\AskClaude\Classes\Site_Style as SS;
+$site = [
+	'colors' => [ 'primary' => '#3674B5', 'ink' => '#111827' ],
+	'typography' => [ 'primary' => [ 'family' => 'Inter', 'weight' => '600' ], 'text' => [ 'family' => 'Roboto', 'weight' => '400' ] ],
+	'fonts' => [ 'Inter', 'Roboto', 'Lora' ],
+];
+$ctl = static function ( $el, $widget ) {
+	return [ 'controls' => [
+		'title_color' => [ 'type' => 'color' ], 'plain_color' => [ 'type' => 'color', 'global' => [ 'active' => false ] ],
+		'typography_typography' => [ 'type' => 'popover_toggle' ], 'typography_font_family' => [ 'type' => 'font' ],
+		'typography_font_weight' => [ 'type' => 'select' ], 'typography_font_size' => [ 'type' => 'slider' ],
+	] ];
+};
+$w = static function ( array $settings ) { return [ [ 'id' => 'a', 'elType' => 'container', 'settings' => [], 'elements' => [ [ 'id' => 'b', 'elType' => 'widget', 'widgetType' => 'heading', 'settings' => $settings, 'elements' => [] ] ] ] ]; };
+$run = static function ( array $settings, string $level = 'link' ) use ( $site, $ctl, $w ) { $s = new SS( $site, $level ); $e = $s->elements( $w( $settings ), $ctl ); return [ $e[0]['elements'][0]['settings'], $s->report() ]; };
+[ $o, $r ] = $run( [ 'title_color' => '#3674b5' ] );
+t( 'site style: a color equal to a site color becomes that site color', [ '__globals__' => [ 'title_color' => 'globals/colors?id=primary' ] ] === $o && 1 === $r['linked'] );
+t( 'site style: nearly the same color too, see-through or other colors not', isset( $run( [ 'title_color' => '#3775B5' ] )[0]['__globals__'] ) && [ 'title_color' => '#3674B580' ] === $run( [ 'title_color' => '#3674B580' ] )[0] );
+[ $o, $r ] = $run( [ 'title_color' => '#E11D48' ] );
+t( 'site style: another color stays and is named', [ 'title_color' => '#E11D48' ] === $o && [ '#E11D48' ] === $r['other_colors'] );
+t( 'site style: white, black and see-through are nobody\'s color: not named', [] === $run( [ 'title_color' => '#FFFFFF' ] )[1]['other_colors'] && [] === $run( [ 'title_color' => 'rgba(0,0,0,0.2)' ] )[1]['other_colors'] );
+t( 'site style: a color that takes no site color stays', [ 'plain_color' => '#3674B5' ] === $run( [ 'plain_color' => '#3674B5' ] )[0] );
+t( 'site style: a reference that is there is kept', [ 'title_color' => '', '__globals__' => [ 'title_color' => 'globals/colors?id=ink' ] ] === $run( [ 'title_color' => '', '__globals__' => [ 'title_color' => 'globals/colors?id=ink' ] ] )[0] );
+t( 'site style: a font and weight that are a site font become it', [ '__globals__' => [ 'typography_typography' => 'globals/typography?id=primary' ] ] === $run( [ 'typography_typography' => 'custom', 'typography_font_family' => 'Inter', 'typography_font_weight' => '600' ] )[0] );
+t( 'site style: with a size of its own it stays as it is', 'Inter' === ( $run( [ 'typography_typography' => 'custom', 'typography_font_family' => 'Inter', 'typography_font_weight' => '600', 'typography_font_size' => [ 'size' => 40, 'unit' => 'px' ] ] )[0]['typography_font_family'] ?? '' ) );
+[ $o, $r ] = $run( [ 'typography_typography' => 'custom', 'typography_font_family' => 'Poppins', 'typography_font_size' => [ 'size' => 40, 'unit' => 'px' ] ] );
+t( 'site style: a font the site does not have stays and is named', 'Poppins' === $o['typography_font_family'] && [ 'Poppins' ] === $r['other_fonts'] );
+[ $o, $r ] = $run( [ 'typography_typography' => 'custom', 'typography_font_family' => 'Poppins', 'typography_font_size' => [ 'size' => 40, 'unit' => 'px' ] ], 'strict' );
+t( 'site style, strict: that font is left out, its size stays', ! isset( $o['typography_font_family'] ) && isset( $o['typography_font_size'] ) && [ 'Poppins' ] === $r['removed_fonts'] );
+t( 'site style, strict: a close color becomes the site\'s, a different one stays', isset( $run( [ 'title_color' => '#3F7CC0' ], 'strict' )[0]['__globals__'] ) && ! isset( $run( [ 'title_color' => '#3F7CC0' ] )[0]['__globals__'] ) && ! isset( $run( [ 'title_color' => '#E11D48' ], 'strict' )[0]['__globals__'] ) );
+t( 'site style, off: nothing changes', [ 'title_color' => '#3674B5' ] === $run( [ 'title_color' => '#3674B5' ], 'off' )[0] );
+$s = new SS( $site, 'link' );
+t( 'site style: in a change of some settings a font is not turned into a site font (the element may have its own size)', 'Inter' === ( $s->settings( [ 'typography_font_family' => 'Inter', 'typography_font_weight' => '600' ], $ctl( '', '' )['controls'], true )['typography_font_family'] ?? '' ) );
 
 echo "ask-claude: $pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

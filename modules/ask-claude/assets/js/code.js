@@ -3,13 +3,13 @@ import PropTypes from 'prop-types';
 import { __ } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 import { Alert, Box, Button, Chip, Link, Stack, Typography } from '@elementor/ui';
-import { context, insert, loadPage, pageIsEmpty, selected, setWork, useWork, workId } from './insert';
+import { context, insert, loadPage, pageIsEmpty, selected, setWork, askAgain, useWork, workId } from './insert';
 
 const cfg = () => window.refractionAskClaude || {};
 const path = ( suffix = '' ) => `/${ cfg().route }/jobs${ suffix }`;
 const postId = () => workId();
 
-const STATES = {
+export const STATES = {
 	queued: __( 'Waiting for Claude Code', 'refraction' ),
 	building: __( 'Claude is building', 'refraction' ),
 	ready: __( 'Ready', 'refraction' ),
@@ -17,24 +17,18 @@ const STATES = {
 	declined: __( 'Declined', 'refraction' ),
 };
 
-const MODE_LABELS = {
+export const MODE_LABELS = {
 	page: __( 'Whole page', 'refraction' ),
 	section: __( 'Section', 'refraction' ),
 	selected: __( 'Change a section', 'refraction' ),
 };
 
-/** For administrators: how to let a Claude Code session watch this site's queue. */
+/** For administrators: where a Claude Code session is connected to this site. */
 function Setup() {
 	return (
-		<Box component="details" className="rf-ac-setup" data-ask-claude="code-setup">
-			<Typography component="summary" variant="body2">{ __( 'How to set up Claude Code', 'refraction' ) }</Typography>
-			<Typography component="ol" variant="body2" className="rf-ac-muted" sx={ { pl: 2.5, my: 1 } }>
-				<li>{ __( 'Users > Add New: create a user with the role "Claude Code builder (Refraction)". It can only read and answer this queue.', 'refraction' ) }</li>
-				<li>{ __( 'Edit that user > Application Passwords: add one named "Claude Code" and copy it.', 'refraction' ) }</li>
-				<li>{ __( 'In Claude Code (claude.ai/code or the desktop app, included in Claude Pro and Max), open the Refraction repository with these environment variables: REFRACTION_REST_URL (this site\'s address), REFRACTION_REST_USER and REFRACTION_REST_PASSWORD.', 'refraction' ) }</li>
-				<li>{ __( 'Type /ask-claude-watch. While it runs, this panel says "Claude Code is watching" and requests are built within a few minutes.', 'refraction' ) }</li>
-			</Typography>
-		</Box>
+		<Typography variant="body2" className="rf-ac-muted" data-ask-claude="code-setup">
+			{ __( 'First time here?', 'refraction' ) } <Link href={ `${ cfg().screen }#connect` }>{ __( 'Connect Claude Code', 'refraction' ) }</Link>
+		</Typography>
 	);
 }
 
@@ -43,13 +37,15 @@ function Setup() {
  * no API credit) builds it and sends it back, and the site puts it on the page for the person who asked (0.152.7; a
  * revision first). A result that could not go on the page waits here as Ready. The site never calls Claude.
  *
- * @param {Object}  props
- * @param {boolean} props.active    Whether the panel is open (polling stops when it is closed).
- * @param {string}  props.mode      page, section or selected.
- * @param {string}  props.prompt    The description.
- * @param {boolean} props.useStyles Use the site's colors and fonts.
+ * @param {Object}   props
+ * @param {boolean}  props.active    Whether the panel is open (polling stops when it is closed).
+ * @param {string}   props.mode      page, section or selected.
+ * @param {string}   props.prompt    The description.
+ * @param {boolean}  props.useStyles Use the site's colors and fonts.
+ * @param {Object}   props.sendRef   Gets the send action, for Ctrl+Enter.
+ * @param {Function} props.onSent    Called when the request waits.
  */
-export function CodeFlow( { active, mode, prompt, useStyles } ) {
+export function CodeFlow( { active, mode, prompt, useStyles, sendRef, onSent } ) {
 	const [ jobs, setJobs ] = React.useState( [] );
 	const [ watching, setWatching ] = React.useState( !! cfg().watching );
 	const [ busy, setBusy ] = React.useState( false );
@@ -68,7 +64,7 @@ export function CodeFlow( { active, mode, prompt, useStyles } ) {
 				const known = new Set( before.filter( ( j ) => 'applied' === j.state ).map( ( j ) => j.id ) );
 
 				if ( before.length && data.jobs.some( ( j ) => 'applied' === j.state && ! known.has( j.id ) ) ) {
-					loadPage( pageId ).then( ( page ) => setWork( { page, applied: Date.now() } ) ).catch( () => null );
+					loadPage( pageId ).then( ( page ) => setWork( { page, applied: Date.now(), undone: 0 } ) ).catch( () => null );
 				}
 
 				return data.jobs;
@@ -107,12 +103,16 @@ export function CodeFlow( { active, mode, prompt, useStyles } ) {
 			const data = await apiFetch( { path: path(), method: 'POST', data: { post_id: postId(), prompt, mode, use_styles: useStyles, context: context( mode ), target: 'selected' === mode ? target.id : '' } } );
 			setJobs( [ ...jobs, data.job ] );
 			setWatching( data.watching );
+			onSent();
 		} catch ( e ) {
 			setError( e.message || __( 'Something went wrong. Try again.', 'refraction' ) );
 		} finally {
 			setBusy( false );
 		}
 	};
+
+	const canSend = ! busy && !! prompt.trim();
+	sendRef.current = canSend ? send : null;
 
 	const remove = async ( job ) => {
 		await apiFetch( { path: path( `/${ job.id }` ), method: 'DELETE' } ).catch( () => null );
@@ -157,7 +157,7 @@ export function CodeFlow( { active, mode, prompt, useStyles } ) {
 				<Typography variant="body2">{ watching ? __( 'Claude Code is watching', 'refraction' ) : __( 'Claude Code is not watching right now: requests wait until a session runs /ask-claude-watch.', 'refraction' ) }</Typography>
 			</Stack>
 			{ cfg().canManage && ! watching && <Setup /> }
-			<Button variant="contained" disabled={ busy || ! prompt.trim() } onClick={ send } data-ask-claude="code-send">{ __( 'Send to Claude Code', 'refraction' ) }</Button>
+			<Button variant="contained" size="large" disabled={ ! canSend } onClick={ send } data-ask-claude="code-send">{ __( 'Send to Claude Code', 'refraction' ) }</Button>
 			{ error && <Alert severity="error" data-ask-claude="error">{ error }</Alert> }
 			{ done && <Alert severity="success" data-ask-claude="done"><Typography variant="body2">{ done }</Typography></Alert> }
 			{ jobs.map( ( job ) => (
@@ -184,6 +184,7 @@ export function CodeFlow( { active, mode, prompt, useStyles } ) {
 					<Stack direction="row" gap={ 1 } sx={ { mt: 1 } }>
 						{ 'ready' === job.state && <Button size="small" variant="contained" onClick={ () => add( job ) } data-ask-claude="job-insert">{ __( 'Put it on the page', 'refraction' ) }</Button> }
 						{ 'applied' === job.state && job.view && <Button size="small" variant="contained" href={ job.view } target="_blank" rel="noopener noreferrer" data-ask-claude="job-view">{ __( 'View the page', 'refraction' ) }</Button> }
+						<Button size="small" variant="outlined" onClick={ () => askAgain( job.id ).catch( ( e ) => setError( e.message ) ) } data-ask-claude="again">{ __( 'Use again', 'refraction' ) }</Button>
 						<Button size="small" onClick={ () => remove( job ) } data-ask-claude="job-remove">{ { ready: __( 'Discard', 'refraction' ), declined: __( 'Discard', 'refraction' ), applied: __( 'Clear', 'refraction' ) }[ job.state ] || __( 'Cancel', 'refraction' ) }</Button>
 					</Stack>
 				</Box>
@@ -202,4 +203,6 @@ CodeFlow.propTypes = {
 	mode: PropTypes.string.isRequired,
 	prompt: PropTypes.string.isRequired,
 	useStyles: PropTypes.bool.isRequired,
+	sendRef: PropTypes.object.isRequired,
+	onSent: PropTypes.func.isRequired,
 };

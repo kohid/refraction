@@ -138,7 +138,7 @@ class Claude_Builder {
 				}
 
 				if ( 'submit_elements' === $block->name ) {
-					[ $elements, $dropped, $ok ] = Prompt_Builder::clean( $this->specs, $block->input['elements'] ?? [], $mode );
+					[ $elements, $dropped, $ok ] = Prompt_Builder::clean( $this->specs, $block->input['elements'] ?? [], $mode, ! empty( $request['use_styles'] ) );
 					$wrong = ! $ok;
 
 					if ( $wrong && ! $retried ) {

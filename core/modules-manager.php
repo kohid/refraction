@@ -170,6 +170,7 @@ class Modules_Manager {
 			'dashboard-pages',
 			'events',
 			'build-scene',
+			'site-settings',
 			'ask-claude',
 			'page-loader',
 			'card-motion',

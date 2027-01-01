@@ -94,6 +94,15 @@ try {
 	const edited = await call( 'edit_draft', { id: draft.id, changes: [ { op: 'set', element: 'bbbbbbb', settings: { title: 'Changed in place', nonsense: 1 } }, { op: 'insert', parent: 'ccccccc', position: 0, elements: [ heading( 'Put in' ) ] }, { op: 'remove', element: 'ddddddd' } ] } );
 	const after = ( await call( 'get_page', { id: draft.id } ) ).data;
 	check( 'pages', 'edit_draft changes parts of a draft and keeps the rest, its page settings and template', ! edited.error && 'Changed in place' === find( after.elements, 'bbbbbbb' ).settings.title && 'Put in' === find( after.elements, 'ccccccc' ).elements[ 0 ].settings.title && ! find( after.elements, 'ddddddd' ) && '40' === find( after.elements, 'aaaaaaa' ).settings.padding.top && '#FDF6E3' === after.page_settings.background_color && 'refraction_header_footer' === after.template && edited.data.ignored_settings.includes( 'nonsense' ), [ edited, after.page_settings, after.template ] );
+	// 0.226.0: what is saved follows Site Settings by itself.
+	const look = ( await call( 'get_site' ) ).data;
+	const brand = look.globals.colors[ 0 ];
+	check( 'site settings', 'get_site tells the look in force and how results follow it', 'string' === typeof look.site_settings?.name && 'object' === typeof look.site_settings.look && [ 'link', 'strict', 'off' ].includes( look.site_settings.follow ), look.site_settings );
+	const styled = ( await call( 'save_draft', { title: 'MCP site style', elements: [ { id: 'ab00001', elType: 'container', settings: {}, elements: [ { id: 'ab00002', ...heading( 'In the color of the site' ) }, { id: 'ab00003', ...heading( 'In another color' ) } ].map( ( h, i ) => ( { ...h, settings: { ...h.settings, title_color: i ? '#C71585' : brand.color } } ) ) } ] } ) ).data;
+	const linked = ( await call( 'get_page', { id: styled.id } ) ).data;
+	check( 'site settings', 'a color equal to a site color becomes a reference to it; another one is named', `globals/colors?id=${ brand.id }` === find( linked.elements, 'ab00002' ).settings.__globals__?.title_color && ! find( linked.elements, 'ab00003' ).settings.__globals__?.title_color && JSON.stringify( styled.site_style ).includes( '#C71585' ), [ styled.site_style, linked.elements ] );
+	const restyled = ( await call( 'edit_draft', { id: styled.id, changes: [ { op: 'set', element: 'ab00003', settings: { title_color: brand.color } } ] } ) ).data;
+	check( 'site settings', 'edit_draft does the same', `globals/colors?id=${ brand.id }` === find( ( await call( 'get_page', { id: styled.id } ) ).data.elements, 'ab00003' ).settings.__globals__?.title_color, restyled );
 	const bad = await call( 'edit_draft', { id: draft.id, changes: [ { op: 'remove', element: 'bbbbbbb' }, { op: 'remove', element: 'zzzzzzz' } ] } );
 	check( 'pages', 'a change that can not be made is explained, and nothing is changed', bad.error && /Change 2/.test( bad.text ) && !! find( ( await call( 'get_page', { id: draft.id } ) ).data.elements, 'bbbbbbb' ), bad.text );
 	const resaved = await call( 'save_draft', { id: draft.id, title: 'MCP check page', elements: after.elements } );

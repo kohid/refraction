@@ -41,7 +41,9 @@ class Queue_Rest {
 		$routes = [
 			[ self::BASE, 'POST', 'create', $editor ],
 			[ self::BASE, 'GET', 'mine', $editor ],
+			[ self::BASE . '/all', 'GET', 'everywhere', [ Module::class, 'can_use' ] ],
 			[ self::BASE . '/(?P<id>\d+)', 'DELETE', 'remove', $owner ],
+			[ self::BASE . '/(?P<id>\d+)/again', 'GET', 'again', $owner ],
 			[ self::BASE . '/watch', 'POST', 'watch', $builder ],
 			[ self::BASE . '/(?P<id>\d+)/brief', 'GET', 'brief', $builder ],
 			[ self::BASE . '/(?P<id>\d+)/start', 'POST', 'start', $builder ],
@@ -127,6 +129,43 @@ class Queue_Rest {
 		} ) );
 
 		return [ 'jobs' => array_map( [ self::class, 'public_view' ], $jobs ), 'watching' => Job_Queue::watching() ];
+	}
+
+	/**
+	 * For the Claude screen: the requests of every page, newest first (the last 50). Own ones and proposals for pages
+	 * the person may edit; administrators see everyone's. Without the elements: a result is put on from its page.
+	 */
+	public function everywhere() {
+		$me = get_current_user_id();
+		$all = current_user_can( 'manage_options' );
+		$jobs = array_filter( Job_Queue::find( [ 'order' => 'DESC' ] ), static function ( $job ) use ( $me, $all ) {
+			return $all || $me === $job['author'] || ( ! empty( $job['proposal'] ) && current_user_can( 'edit_post', $job['post_id'] ) );
+		} );
+
+		return [
+			'jobs' => array_map( static function ( $job ) use ( $me ) {
+				$view = self::public_view( $job );
+				$page = get_post( $job['post_id'] );
+				$author = $me === $job['author'] ? null : get_userdata( $job['author'] );
+				unset( $view['elements'], $view['page_settings'] );
+
+				return $view + [
+					'page' => $page ? [ 'id' => $page->ID, 'title' => get_the_title( $page ), 'editable' => (bool) Module::editable( $page->ID ) ] : null,
+					/* translators: %s: A length of time, like "2 hours". */
+					'when' => empty( $job['queued'] ) ? '' : sprintf( __( '%s ago', 'refraction' ), human_time_diff( (int) $job['queued'] ) ),
+					'by' => $author ? $author->display_name : '',
+					'proposal' => ! empty( $job['proposal'] ),
+				];
+			}, array_values( $jobs ) ),
+			'watching' => Job_Queue::watching(),
+		];
+	}
+
+	/** What was asked, whole, to ask it again or change it. */
+	public function again( \WP_REST_Request $request ) {
+		$job = Job_Queue::get( (int) $request['id'] );
+
+		return [ 'prompt' => (string) ( $job['prompt'] ?? '' ), 'mode' => $job['mode'], 'post_id' => $job['post_id'] ];
 	}
 
 	/** Cancel a request, remove a declined one, or clear one after its result was inserted. */
@@ -216,7 +255,7 @@ class Queue_Rest {
 			return self::error( 'No complete JSON object {"elements": [...], "summary": "..."} was found in the answer.', 422 );
 		}
 
-		[ $elements, $dropped, $ok, $ignored ] = Prompt_Builder::clean( new Widget_Specs( $job['post_id'] ), $parsed['elements'], $job['mode'] );
+		[ $elements, $dropped, $ok, $ignored, $site_style ] = Prompt_Builder::clean( new Widget_Specs( $job['post_id'] ), $parsed['elements'], $job['mode'], ! empty( $job['use_styles'] ) );
 
 		if ( ! $ok ) {
 			return new \WP_Error( 'refraction_ask_claude', 'selected' === $job['mode'] ? 'Send exactly one valid element.' : 'No valid element was left after checking. Use only catalog widgets and the listed settings.', [ 'status' => 422, 'dropped' => $dropped, 'ignored_settings' => $ignored ] );
@@ -240,6 +279,7 @@ class Queue_Rest {
 			'state' => true === $put ? 'applied' : $moved['state'],
 			'dropped' => $dropped,
 			'ignored_settings' => $ignored,
+			'site_style' => $site_style,
 			'applied' => true === $put,
 			'not_applied' => is_string( $put ) ? $put : '',
 		];
@@ -334,7 +374,7 @@ class Queue_Rest {
 			return self::error( 'No complete JSON object {"elements": [...], "summary": "..."} was found in the answer.', 422 );
 		}
 
-		[ $elements, $dropped, $ok, $ignored ] = Prompt_Builder::clean( new Widget_Specs( $job['post_id'] ), $parsed['elements'], $job['mode'] );
+		[ $elements, $dropped, $ok, $ignored, $site_style ] = Prompt_Builder::clean( new Widget_Specs( $job['post_id'] ), $parsed['elements'], $job['mode'], ! empty( $job['use_styles'] ) );
 
 		if ( ! $ok ) {
 			return new \WP_Error( 'refraction_ask_claude', 'No valid element was left after checking.', [ 'status' => 422, 'dropped' => $dropped, 'ignored_settings' => $ignored ] );
@@ -393,6 +433,6 @@ class Queue_Rest {
 			return self::error( 'The preview could not be saved.', 500 );
 		}
 
-		return [ 'id' => $job['id'], 'preview' => Draft_Preview::renew( $id ), 'dropped' => $dropped, 'ignored_settings' => $ignored ];
+		return [ 'id' => $job['id'], 'preview' => Draft_Preview::renew( $id ), 'dropped' => $dropped, 'ignored_settings' => $ignored, 'site_style' => $site_style ];
 	}
 }

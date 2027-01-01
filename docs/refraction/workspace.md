@@ -45,3 +45,5 @@ white space inside. Inside there are no cards: hairlines and space keep things a
 
 Register its menu item as before (`Menu_Data_Provider`), add its slug to a group, and print a `.wrap` with an `h1`.
 Colours come from `--rfa-*`. Add the screen to `PAGES` in the check.
+
+0.226.0 added Site Settings (`site-settings-screen.md`) and Claude (`ask-claude.md`) to the "This site" group.

@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.225.0
+Stable tag: 0.226.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,13 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.226.0 =
+* New screen: Refraction > Site Settings. Every setting of Site Settings in the WordPress dashboard: colors, fonts, buttons, images, forms, the site's name and logo, business details, layout and more, with search, tablet and phone values, and your site beside them, changing as you choose. Nothing is saved until you press Save changes. The editor's own Site Settings stay.
+* New screen: Refraction > Claude. Everything of Ask Claude in one place: Build (any page, a draft or a new page), Requests (every request of the site, with its state), Connect (one press makes a login for Claude Code that can only make drafts, and shows the command to run) and Settings.
+* Ask Claude: "Undo" puts a page back as it was before Claude's result, "Use again" starts from an older request, there are ideas to start from, what you typed is kept when you leave, and Ctrl+Enter sends. Calmer buttons, big enough for a finger.
+* MCP and Ask Claude follow Site Settings by themselves: a color or font that is one of the site's is tied to it, so a change in Site Settings changes the page; the others are named in the answer. Choose how closely in Refraction > Claude > Settings.
+* Just Refraction theme 1.2.4: on posts and pages not built with Refraction, the text color, link color and background of Site Settings now show.
 
 = 0.225.0 =
 * New widget: Accordion Panels. An accordion in five designs: Pictures (the open one grows wide), Cards (a summary that opens up), Chapters (as tall as the screen), Quotes (customers side by side) and Rows (one below the other). Every panel has a title, a second line, a text, a picture or video, an icon or logo, its own colors, and a container for any widgets.

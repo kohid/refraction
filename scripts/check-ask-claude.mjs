@@ -290,9 +290,10 @@ async function main() {
 		const hiddenHtml = await ( await fetch( `${ BASE }/?page_id=${ draft.id }` ) ).text();
 		const draftData = wp( [ 'post', 'meta', 'get', String( draft.id ), '_refraction_data' ] );
 		check( 'mcp', 'save_draft makes a checked draft page with a secret preview link (unsafe widget left out, mobile settings kept)', /Drafted over MCP/.test( previewHtml ) && ! /Drafted over MCP/.test( hiddenHtml ) && /widget "html"/.test( draft.dropped.join() ) && /padding_mobile/.test( draftData ) && 'draft' === wp( [ 'post', 'get', String( draft.id ), '--field=post_status' ] ).trim(), JSON.stringify( draft ) );
+		const permalinks = wp( [ 'option', 'get', 'permalink_structure' ], { allowFail: true } ).trim();
 		wp( [ 'rewrite', 'structure', '/%postname%/' ] );
 		const prettyHtml = await ( await fetch( draft.preview, { redirect: 'manual' } ).then( ( r ) => r.text() ) );
-		wp( [ 'rewrite', 'structure', '' ] );
+		wp( [ 'rewrite', 'structure', permalinks ] ); // As it was: the open panel's addresses depend on it.
 		check( 'mcp', 'the preview link also works with pretty permalinks (no redirect away)', /Drafted over MCP/.test( prettyHtml ) );
 		// 0.176.0: open_editor gives a single-use link that signs a fresh browser in and opens Edit Mode; a page the
 		// account may not edit opens as a private draft copy, and the page itself stays as it was.

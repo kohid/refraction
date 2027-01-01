@@ -12,7 +12,7 @@ import apiFetch from '@wordpress/api-fetch';
  */
 const route = () => `/${ ( window.refractionAskClaude || {} ).route }`;
 
-let work = { page: null, section: '', applied: 0 };
+let work = { page: null, section: '', applied: 0, undone: 0, reuse: null };
 const listeners = new Set();
 
 export function getWork() {
@@ -54,7 +54,7 @@ export const workId = () => ( work.page ? work.page.id : 0 );
  */
 export async function loadPage( postId ) {
 	const page = await apiFetch( { path: `${ route() }/page?post_id=${ postId }` } );
-	setWork( { page, applied: 0 } );
+	setWork( { page, applied: 0, undone: 0 } );
 
 	return page;
 }
@@ -69,7 +69,7 @@ export async function loadPage( postId ) {
  */
 export async function makeWorkspace( kind, postId, title ) {
 	const page = await apiFetch( { path: `${ route() }/workspace`, method: 'POST', data: { kind, post_id: postId, title } } );
-	setWork( { page, section: '', applied: 0 } );
+	setWork( { page, section: '', applied: 0, undone: 0 } );
 
 	return page;
 }
@@ -116,7 +116,32 @@ export async function insert( mode, elements, target = null, pageSettings = null
 		method: 'POST',
 		data: { post_id: workId(), mode, target: target ? target.id : work.section, elements, page_settings: pageSettings || {} },
 	} );
-	setWork( { page, applied: Date.now() } );
+	setWork( { page, applied: Date.now(), undone: 0 } );
 
 	return page;
+}
+
+/**
+ * The page as it was before Claude's last result (the revision saved then).
+ *
+ * @return {Promise<Object>} The page as it is now.
+ */
+export async function undo() {
+	const page = await apiFetch( { path: `${ route() }/undo`, method: 'POST', data: { post_id: workId() } } );
+	setWork( { page, applied: 0, undone: Date.now() } );
+
+	return page;
+}
+
+/**
+ * A request made before, put back into the description to change it or send it again.
+ *
+ * @param {number} id The request.
+ * @return {Promise<Object>} prompt, mode and post_id.
+ */
+export async function askAgain( id ) {
+	const reuse = await apiFetch( { path: `${ route() }/jobs/${ id }/again` } );
+	setWork( { reuse } );
+
+	return reuse;
 }

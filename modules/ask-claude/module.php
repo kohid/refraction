@@ -2,6 +2,8 @@
 namespace Refraction\Modules\AskClaude;
 
 use Refraction\Core\Base\Module as BaseModule;
+use Refraction\Modules\AskClaude\AdminMenuItems\Editor_One_Claude_Menu;
+use Refraction\Modules\AskClaude\Classes\Connect;
 use Refraction\Modules\AskClaude\Classes\Document_Import;
 use Refraction\Modules\AskClaude\Classes\Draft_Preview;
 use Refraction\Modules\AskClaude\Classes\Editor_Login;
@@ -11,6 +13,8 @@ use Refraction\Modules\AskClaude\Classes\Mcp_Server;
 use Refraction\Modules\AskClaude\Classes\Page_Rest;
 use Refraction\Modules\AskClaude\Classes\Queue_Rest;
 use Refraction\Modules\AskClaude\Classes\Rest;
+use Refraction\Modules\AskClaude\Classes\Screen;
+use Refraction\Modules\EditorOne\Classes\Menu_Data_Provider;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -49,6 +53,10 @@ class Module extends BaseModule {
 		add_action( 'rest_api_init', [ new Mcp_Server(), 'register' ] );
 		add_action( 'rest_api_init', [ new Page_Rest(), 'register' ] );
 		add_action( 'rest_api_init', [ new Document_Import(), 'register' ] );
+		add_action( 'rest_api_init', [ Connect::class, 'register' ] );
+		add_action( 'refraction/editor-one/menu/register', static function ( Menu_Data_Provider $menu ) {
+			$menu->register_menu( new Editor_One_Claude_Menu() );
+		} );
 		Draft_Preview::register();
 		Editor_Login::register();
 		add_action( 'init', [ Job_Queue::class, 'register' ] );
@@ -64,6 +72,10 @@ class Module extends BaseModule {
 	public static function current_page(): int {
 		$id = 0;
 
+		if ( Screen::is_current() ) {
+			return Screen::asked_page();
+		}
+
 		if ( is_admin() ) {
 			$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 			$id = $screen && 'post' === $screen->base ? (int) ( $_GET['post'] ?? 0 ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -71,6 +83,11 @@ class Module extends BaseModule {
 			$id = (int) get_queried_object_id();
 		}
 
+		return self::editable( $id );
+	}
+
+	/** The id when the person may edit that page with Refraction, else 0. */
+	public static function editable( int $id ): int {
 		if ( ! $id || ! current_user_can( 'edit_post', $id ) ) {
 			return 0;
 		}
@@ -94,7 +111,8 @@ class Module extends BaseModule {
 		$bar->add_node( [
 			'id' => 'refraction-ask-claude',
 			'title' => '<span class="ab-icon" aria-hidden="true"></span><span class="ab-label">' . esc_html__( 'Ask Claude', 'refraction' ) . '</span>',
-			'href' => '#',
+			// The panel opens over this page; without its script, the Claude screen does.
+			'href' => Screen::url(),
 			'meta' => [ 'title' => esc_attr__( 'Ask Claude to build or change a page', 'refraction' ) ],
 		] );
 	}
@@ -127,9 +145,13 @@ class Module extends BaseModule {
 		wp_enqueue_style( self::SCRIPT, REFRACTION_ASSETS_URL . 'css/modules/ask-claude/editor' . $min . '.css', [ 'refraction-ui-themes' ], REFRACTION_VERSION );
 		// The admin bar item's icon (a dashicon, as the bar's own items use).
 		wp_add_inline_style( self::SCRIPT, '#wp-admin-bar-refraction-ask-claude .ab-icon:before{content:"\\f339";top:2px}' );
-		wp_enqueue_script( self::SCRIPT, REFRACTION_ASSETS_URL . 'js/ask-claude-admin-bar' . $min . '.js', [ 'react', 'react-dom', 'refraction-v2-ui', 'refraction-v2-icons', 'wp-api-fetch', 'wp-i18n' ], REFRACTION_VERSION, true );
+		// On the Claude screen the screen itself is the panel.
+		$on_screen = Screen::is_current();
+		$script = $on_screen ? Screen::SCRIPT : self::SCRIPT;
+		wp_enqueue_script( $script, REFRACTION_ASSETS_URL . 'js/ask-claude-' . ( $on_screen ? 'screen' : 'admin-bar' ) . $min . '.js', [ 'react', 'react-dom', 'refraction-v2-ui', 'refraction-v2-icons', 'wp-api-fetch', 'wp-i18n' ], REFRACTION_VERSION, true );
+		wp_set_script_translations( $script, 'refraction' );
 		$current = self::current_page();
-		wp_localize_script( self::SCRIPT, 'refractionAskClaude', [
+		wp_localize_script( $script, 'refractionAskClaude', ( $on_screen ? Screen::data() : [] ) + [
 			'postId' => $current,
 			'uiTheme' => \Refraction\Core\Ui_Theme\Manager::current(),
 			// The page shown on the site: a result put into it is seen by reloading.
@@ -145,6 +167,8 @@ class Module extends BaseModule {
 				'claude-haiku-5-5' => __( 'Claude Haiku 5.5 (fastest, simple pages)', 'refraction' ),
 			],
 			'route' => 'refraction/v1/ask-claude',
+			'follow' => Key_Store::follow(),
+			'screen' => Screen::url(),
 			'watching' => Job_Queue::watching(),
 			'maxPrompt' => \Refraction\Modules\AskClaude\Classes\Rest::MAX_PROMPT,
 		] );
