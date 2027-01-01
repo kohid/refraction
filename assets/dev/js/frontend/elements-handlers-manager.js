@@ -66,6 +66,7 @@ module.exports = function( $ ) {
 	[ 'blog-posts', 'blog-archive' ].forEach( ( name ) => {
 		this.elementsHandlers[ name + '.default' ] = () => import( /* webpackChunkName: 'blog' */ 'refraction/modules/loop-builder/assets/js/frontend/handlers/blog' );
 	} );
+	this.elementsHandlers[ 'refraction-text-effects.default' ] = () => import( /* webpackChunkName: 'text-effects' */ 'refraction/modules/text-effects/assets/js/frontend/handlers/text-effects' );
 	this.elementsHandlers[ 'refraction-dynamic-tabs.default' ] = () => import( /* webpackChunkName: 'dynamic-tabs' */ 'refraction/modules/dynamic-tabs/assets/js/frontend/handlers/dynamic-tabs' );
 	this.elementsHandlers[ 'refraction-animated-button.default' ] = () => import( /* webpackChunkName: 'animated-button' */ 'refraction/modules/animated-button/assets/js/frontend/handlers/animated-button' );
 	this.elementsHandlers[ 'refraction-ring-diagram.default' ] = () => import( /* webpackChunkName: 'ring-diagram' */ 'refraction/modules/ring-diagram/assets/js/frontend/handlers/ring-diagram' );

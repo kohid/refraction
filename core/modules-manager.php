@@ -143,6 +143,7 @@ class Modules_Manager {
 			'dynamic-container',
 			'floating-container',
 			'content-text',
+			'text-effects',
 			'timeline',
 			'connector',
 			'connector-steps',

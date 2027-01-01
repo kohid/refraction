@@ -1,0 +1,601 @@
+// Text Effects (0.224.0). The script cuts the words into .rf-tfx__l and adds the parts an effect needs; what moves is
+// transform, opacity and clip-path. --rf-tfx-a (0 to 1) is a piece's share of the effect color.
+
+.refraction-widget-refraction-text-effects {
+	--rf-tfx-line: var(--rf-tfx-line-set, 0.08em);
+	--rf-tfx-radius: var(--rf-tfx-radius-set, 99px);
+}
+
+.rf-tfx {
+
+	&__sr {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	&__stage {
+		--rf-tfx-on-accent: var(--rf-tfx-on-set, var(--rf-tfx-on, #fff));
+		--rf-tfx-round: var(--rf-tfx-radius);
+		position: relative;
+		display: inline-block;
+		max-width: 100%;
+	}
+
+	&__w,
+	&__l {
+		display: inline-block;
+		white-space: nowrap;
+	}
+
+	&__l,
+	&__face {
+		color: color-mix(in srgb, var(--rf-tfx-accent, currentcolor) calc(var(--rf-tfx-a, 0) * 100%), currentcolor);
+	}
+
+	// Everything an effect adds lies over the words and never takes a press.
+	&__dot,
+	&__bar,
+	&__bone,
+	&__caret,
+	&__line,
+	&__wave,
+	&__bracket,
+	&__frame,
+	&__select,
+	&__copy,
+	&__over,
+	&__fill,
+	&__pill,
+	&__cross,
+	&__slider,
+	&__ripple,
+	&__svg,
+	&__pointer {
+		position: absolute;
+		inset-block-start: 0;
+		left: 0;
+		pointer-events: none;
+	}
+
+	&__svg {
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+		fill: none;
+		stroke: var(--rf-tfx-accent, currentcolor);
+		stroke-width: var(--rf-tfx-line);
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	&__dot {
+		width: 0.22em;
+		height: 0.22em;
+		border-radius: 50%;
+		background: var(--rf-tfx-accent, currentcolor);
+	}
+
+	&__caret {
+		width: max(2px, 0.06em);
+		height: 1lh;
+		background: var(--rf-tfx-accent, currentcolor);
+	}
+
+	&__line {
+		height: var(--rf-tfx-line);
+		margin-top: calc(var(--rf-tfx-line) * -0.6);
+		border-radius: 9px;
+		background: var(--rf-tfx-accent, currentcolor);
+	}
+
+	&__pointer {
+		width: 0.5em;
+		height: 0.5em;
+		background: var(--rf-tfx-accent, currentcolor);
+		clip-path: polygon(0 0, 100% 45%, 55% 58%, 35% 100%);
+	}
+
+	// Outlined words: Repeat, Compare. Slices uses the words themselves.
+	&__copy {
+		width: 100%;
+
+		.rf-tfx__l {
+			color: transparent;
+			-webkit-text-stroke: max(1px, 0.02em) var(--rf-tfx-accent, currentcolor);
+		}
+
+		&.is-outline .rf-tfx__l {
+			// The letters are transparent here: their parent's color, not currentcolor.
+			-webkit-text-stroke-color: var(--rf-tfx-ink, gray);
+		}
+
+		&.is-cut .rf-tfx__l {
+			color: color-mix(in srgb, var(--rf-tfx-accent, currentcolor) calc(var(--rf-tfx-a, 0) * 100%), currentcolor);
+			-webkit-text-stroke: 0;
+		}
+	}
+
+	&--circle-it &__stage {
+		max-width: calc(100% - 0.64em);
+		margin: 0.25em 0.32em;
+	}
+
+	&--underline &__stage,
+	&--autocorrect &__stage {
+		padding-bottom: 0.06em;
+	}
+
+	&--brackets &__stage {
+		padding-inline: 0.36em;
+	}
+
+	&__bracket {
+		width: 0.2em;
+		height: 100%;
+		border: var(--rf-tfx-line) solid var(--rf-tfx-accent, currentcolor);
+		border-right: 0;
+
+		&.is-end {
+			right: 0;
+			left: auto;
+			border-right: var(--rf-tfx-line) solid var(--rf-tfx-accent, currentcolor);
+			border-left: 0;
+		}
+	}
+
+	&__wave {
+		height: 0.2em;
+		margin-top: -0.06em;
+		background: var(--rf-tfx-accent, currentcolor);
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M0 7.5Q5 0 10 5T20 2.5' fill='none' stroke='%23000' stroke-width='2.6'/%3E%3C/svg%3E") 0 0 / 0.4em 0.2em repeat-x;
+	}
+
+	// Focus: corners around a word.
+	&__frame i {
+		position: absolute;
+		width: 0.2em;
+		height: 0.2em;
+		border: 0 solid var(--rf-tfx-accent, currentcolor);
+
+		&:nth-child(1) {
+			top: 0;
+			left: 0;
+			border-top-width: var(--rf-tfx-line);
+			border-left-width: var(--rf-tfx-line);
+		}
+
+		&:nth-child(2) {
+			top: 0;
+			right: 0;
+			border-top-width: var(--rf-tfx-line);
+			border-right-width: var(--rf-tfx-line);
+		}
+
+		&:nth-child(3) {
+			right: 0;
+			bottom: 0;
+			border-right-width: var(--rf-tfx-line);
+			border-bottom-width: var(--rf-tfx-line);
+		}
+
+		&:nth-child(4) {
+			bottom: 0;
+			left: 0;
+			border-bottom-width: var(--rf-tfx-line);
+			border-left-width: var(--rf-tfx-line);
+		}
+	}
+
+	&--focus &__stage {
+		padding: 0.06em 0.14em;
+	}
+
+	// Resize: a box with four handles.
+	&--resize {
+		--rf-tfx-line: var(--rf-tfx-line-set, 0.03em);
+	}
+
+	&--resize &__stage {
+		max-width: calc(100% - 0.4em);
+		margin: 0.15em 0.2em;
+		padding: 0.05em 0.25em;
+	}
+
+	&__select {
+		inset: 0;
+		border: max(1px, var(--rf-tfx-line)) solid var(--rf-tfx-accent, currentcolor);
+
+		i {
+			position: absolute;
+			width: 0.16em;
+			height: 0.16em;
+			border: max(1px, var(--rf-tfx-line)) solid var(--rf-tfx-accent, currentcolor);
+			background: #fff;
+
+			&:nth-child(1) {
+				top: -0.1em;
+				left: -0.1em;
+			}
+
+			&:nth-child(2) {
+				top: -0.1em;
+				right: -0.1em;
+			}
+
+			&:nth-child(3) {
+				right: -0.1em;
+				bottom: -0.1em;
+			}
+
+			&:nth-child(4) {
+				bottom: -0.1em;
+				left: -0.1em;
+			}
+		}
+	}
+
+	&__l.is-found {
+		position: relative;
+		background: color-mix(in srgb, var(--rf-tfx-accent, currentcolor) calc(var(--rf-tfx-in, 0) * 100%), transparent);
+		box-shadow: 0.5px 0 0 color-mix(in srgb, var(--rf-tfx-accent, currentcolor) calc(var(--rf-tfx-in, 0) * 100%), transparent);
+		color: color-mix(in srgb, var(--rf-tfx-on-accent) calc(var(--rf-tfx-in, 0) * 100%), currentcolor);
+
+		&.is-first {
+			border-start-start-radius: min(var(--rf-tfx-radius), 0.16em);
+			border-end-start-radius: min(var(--rf-tfx-radius), 0.16em);
+		}
+
+		&.is-last {
+			border-start-end-radius: min(var(--rf-tfx-radius), 0.16em);
+			border-end-end-radius: min(var(--rf-tfx-radius), 0.16em);
+		}
+	}
+
+	&--repeat &__stage {
+		margin-block: 1.5em;
+	}
+
+	&--open-up &__stage {
+		padding-inline: 0.18em;
+	}
+
+	&__bar {
+		width: var(--rf-tfx-line);
+		height: 100%;
+		margin-left: calc(var(--rf-tfx-line) / -2);
+		background: var(--rf-tfx-accent, currentcolor);
+	}
+
+	&__bone {
+		inset: 12% 0;
+		border-radius: min(var(--rf-tfx-radius), 0.2em);
+		background: linear-gradient(90deg, color-mix(in srgb, currentcolor 14%, transparent) 30%, color-mix(in srgb, currentcolor 28%, transparent) 50%, color-mix(in srgb, currentcolor 14%, transparent) 70%) var(--rf-tfx-shine, 0%) 0 / 200% 100%;
+	}
+
+	&__spot {
+		position: relative;
+		display: inline-block;
+		width: 0;
+	}
+
+	&__mask {
+		position: absolute;
+		bottom: 0.26em;
+		width: 0.2em;
+		height: 0.2em;
+		margin-left: -0.1em;
+		border-radius: 50%;
+		background: currentcolor;
+	}
+
+	// To tag: the pill behind, the letters over it.
+	&--to-tag &__stage {
+		white-space: nowrap;
+		padding: 0.08em 0.95em 0.08em 0.45em;
+	}
+
+	&__pill {
+		z-index: -1;
+		inset: 0;
+		border-radius: var(--rf-tfx-round);
+		background: var(--rf-tfx-accent, currentcolor);
+	}
+
+	&--to-tag &__stage,
+	&--repeat &__stage {
+		isolation: isolate;
+	}
+
+	&--to-tag &__l {
+		color: color-mix(in srgb, var(--rf-tfx-on-accent) calc(var(--rf-tfx-in, 0) * 100%), currentcolor);
+		transition: color 0.15s;
+	}
+
+	&__cross {
+		right: 0.36em;
+		left: auto;
+		height: 100%;
+		color: var(--rf-tfx-on-accent);
+		font-size: 0.8em;
+		line-height: 1;
+		display: flex;
+		align-items: center;
+	}
+
+	// Word wheel: the words lie in one cell, turned around its middle.
+	&--word-wheel &__text {
+		display: inline-grid;
+		height: 3.2em;
+		align-items: center;
+		justify-items: center;
+	}
+
+	&--word-wheel &__stage {
+		top: -0.07em;
+		vertical-align: middle;
+	}
+
+	&__face {
+		grid-area: 1 / 1;
+		line-height: 1;
+		white-space: nowrap;
+	}
+
+	&--tab-slide &__stage {
+		display: inline-flex;
+		padding: 0.12em;
+		border-radius: var(--rf-tfx-round);
+		background: color-mix(in srgb, currentcolor 14%, transparent);
+	}
+
+	&--tab-slide &__text,
+	&__over {
+		display: inline-flex;
+		white-space: nowrap;
+	}
+
+	&__over {
+		inset: 0;
+		padding: 0.12em;
+		background: currentcolor;
+	}
+
+	&__tab {
+		padding: 0.08em 0.55em;
+		line-height: 1.2;
+		opacity: 0.55;
+
+		.rf-tfx__over & {
+			opacity: 1;
+			color: var(--rf-tfx-on-text);
+		}
+	}
+
+	// Edits: the first word goes up, small, and the new one is written in its place.
+	&--edits &__text {
+		display: inline-grid;
+		padding-top: 0.5em;
+		justify-items: start;
+	}
+
+	&__old,
+	&__new {
+		position: relative;
+		grid-area: 1 / 1;
+		white-space: nowrap;
+	}
+
+	&__old {
+		transform-origin: 0 50%;
+
+		.rf-tfx__line {
+			top: 52%;
+			width: 100%;
+		}
+	}
+
+	// Copied: a real button.
+	&.rf-tfx--copied {
+		padding: 0;
+		border: 0;
+		border-radius: var(--rf-tfx-radius);
+		background: none;
+		box-shadow: none;
+		color: inherit;
+		font: inherit;
+		letter-spacing: inherit;
+		text-transform: inherit;
+		cursor: pointer;
+
+		&:focus-visible {
+			outline: 2px solid var(--rf-tfx-accent, currentcolor);
+			outline-offset: 3px;
+		}
+	}
+
+	&--copied &__stage {
+		display: inline-flex;
+		overflow: hidden;
+		border-radius: var(--rf-tfx-round);
+		background: currentcolor;
+		vertical-align: top;
+	}
+
+	&--copied &__text,
+	&--copied &__fill {
+		display: grid;
+		place-items: center;
+		padding: 0.16em 0.7em;
+	}
+
+	&--copied &__fill {
+		inset: 0;
+		background: var(--rf-tfx-accent, currentcolor);
+	}
+
+	&__say {
+		grid-area: 1 / 1;
+		color: var(--rf-tfx-on-text);
+		line-height: 1.2;
+		white-space: nowrap;
+
+		&.is-room {
+			visibility: hidden;
+		}
+
+		.rf-tfx__fill & {
+			color: var(--rf-tfx-on-accent);
+		}
+	}
+
+	// Roll over: three copies of a letter in a window one letter high.
+	&__l.is-rolling {
+		clip-path: inset(-6% -12%);
+	}
+
+	&__roll {
+		display: block;
+
+		span {
+			display: block;
+
+			&:not(:first-child) {
+				position: absolute;
+				top: 120%;
+				left: 0;
+				color: var(--rf-tfx-accent, currentcolor);
+			}
+
+			&:last-child {
+				top: 240%;
+				color: inherit;
+			}
+		}
+	}
+
+	&--roll-over &__roll {
+		position: relative;
+	}
+
+	&--on-path {
+		--rf-tfx-line: var(--rf-tfx-line-set, 1px);
+	}
+
+	&--on-path &__stage {
+		height: 2.3em;
+		overflow: hidden;
+		vertical-align: middle;
+		white-space: nowrap;
+	}
+
+	&--on-path &__svg {
+		opacity: 0.6;
+	}
+
+	// Reflow: the sheet narrows inside a place as big as it ever gets.
+	&--reflow {
+		--rf-tfx-line: var(--rf-tfx-line-set, 1px);
+		--rf-tfx-radius: var(--rf-tfx-radius-set, 0.14em);
+	}
+
+	&--reflow &__stage {
+		vertical-align: middle;
+	}
+
+	&--reflow &__text {
+		display: flex;
+		align-items: center;
+	}
+
+	&__sheet {
+		position: relative;
+		box-sizing: border-box;
+		padding: 0.1em 0.35em;
+		border: var(--rf-tfx-line) solid color-mix(in srgb, currentcolor 45%, transparent);
+		border-radius: var(--rf-tfx-radius);
+		line-height: 1.1;
+	}
+
+	&__grip {
+		position: absolute;
+		top: 50%;
+		right: -0.05em;
+		width: 0.1em;
+		height: 0.55em;
+		margin-top: -0.275em;
+		border-radius: 9px;
+		background: var(--rf-tfx-accent, currentcolor);
+	}
+
+	&--cursor-trail &__stage {
+		padding-block: 0.7em;
+	}
+
+	&--compare {
+		--rf-tfx-line: var(--rf-tfx-line-set, 0.05em);
+	}
+
+	&__slider {
+		top: -0.15em;
+		width: max(2px, var(--rf-tfx-line));
+		height: calc(100% + 0.3em);
+		margin-left: calc(max(2px, var(--rf-tfx-line)) / -2);
+		background: var(--rf-tfx-accent, currentcolor);
+
+		&::after {
+			content: "";
+			position: absolute;
+			bottom: -0.08em;
+			left: 50%;
+			width: 0.22em;
+			height: 0.22em;
+			margin-left: -0.11em;
+			border-radius: 50%;
+			background: inherit;
+		}
+	}
+
+	&--compare &__stage,
+	&--dock &__stage,
+	&--repel &__stage {
+		touch-action: pan-y;
+	}
+
+	&--hover-fill {
+		--rf-tfx-line: var(--rf-tfx-line-set, 0.05em);
+	}
+
+	&--hover-fill &__stage {
+		white-space: nowrap;
+		--rf-tfx-pad: 0.12em 0.7em;
+		padding: var(--rf-tfx-pad);
+		border-radius: var(--rf-tfx-round);
+		box-shadow: inset 0 0 0 max(1px, var(--rf-tfx-line)) currentcolor;
+	}
+
+	&--hover-fill &__fill {
+		inset: 0;
+		padding: var(--rf-tfx-pad);
+		border-radius: var(--rf-tfx-round);
+		background: var(--rf-tfx-accent, currentcolor);
+
+		.rf-tfx__l {
+			color: var(--rf-tfx-on-accent);
+		}
+	}
+
+	&--ripple &__stage {
+		cursor: pointer;
+	}
+
+	&__ripple {
+		border: max(1px, calc(var(--rf-tfx-line) / 2)) solid var(--rf-tfx-accent, currentcolor);
+		border-radius: 50%;
+	}
+}

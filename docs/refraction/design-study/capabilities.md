@@ -24,6 +24,7 @@ The study's map of Refraction's features that make a page memorable, with the se
 | Phone Showcase | `refraction-phone-showcase`: steps beside a phone that changes screen, floating cards, store buttons | Apps, booking flows |
 | Card stack | Image / Image Box `rf_stack`: fan, deck, carousel, shuffle, with `rf_stack_images`, glow, reflection | Places, products, rooms to browse |
 | Marquee | `refraction-marquee`: text, icons or logos, tilt, two rows, speeds up with the scroll | Services, places, client logos |
+| Text Effects: 36 ways to move one to three words of a heading (drawn circle, word wheel, edits, scroll fill, letters that answer the pointer), and a button that copies text | `refraction-text-effects`: `effect`, `hd_title`, `text`, `text_after`, `play`, `accent` | The one signature moment of a hero, a promo code to copy |
 | Hotspot, Flip Box, Animated Headline, Lottie, Text Path | The widgets of the same names | Explaining a picture, reveals, playful headings |
 | Floating gallery | Images with `_position` absolute, `_offset_x/_y` in %, `rf_mouse_track`, `rf_scroll_preset` around a centred heading | A hero that feels alive without video |
 | Typographic index | Link rows (container `html_tag` a) with big light headings and a hairline under each | Lists of projects, tours, rooms, services |

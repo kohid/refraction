@@ -32,7 +32,7 @@
 	const SKIP = { SCRIPT: 1, STYLE: 1, SVG: 1, NOSCRIPT: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, IFRAME: 1, CODE: 1, PRE: 1 };
 	// Text that another script rewrites or copies (the changing words of an Animated Headline, a running marquee,
 	// numbers that count, countdown digits) is never split: the copies or new words would stay hidden or doubled.
-	const LIVE_TEXT = '.rf-marquee, .refraction-headline__dynamic, .refraction-counter-number, .refraction-countdown__digits, [data-rf-rv-skip]';
+	const LIVE_TEXT = '.rf-marquee, .rf-tfx, .refraction-headline__dynamic, .refraction-counter-number, .refraction-countdown__digits, [data-rf-rv-skip]';
 
 	const reducedQuery = window.matchMedia ? window.matchMedia( '(prefers-reduced-motion: reduce)' ) : null;
 	const live = new Set();

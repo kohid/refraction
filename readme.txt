@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.223.1
+Stable tag: 0.224.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.224.0 =
+* New widget: Text Effects. A heading with moving words in it, and 36 effects to choose from: circled by hand, underlined, typed by a dot, turned over like a wheel, struck out and written again, pulled to the pointer, filled by the scroll, and more. Each plays again and again, once, or when pointed at; on phones the pointer effects move by themselves.
+* Text Effects: "Copied" is a real button that copies a promo code, an address or any text. The colors, lines, corners and speed of every effect can be changed, with all of the Heading's own settings. With reduced motion the words stand still.
 
 = 0.223.1 =
 * Fix: Accordion > Item Box: after choosing Card or Panel, Normal, Hover and Active are one row of tabs again, with the settings of the open one under them. Before, they were three rows with no settings until the panel was opened again. The same for every widget whose tabs appear after a choice.

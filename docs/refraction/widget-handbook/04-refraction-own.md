@@ -527,6 +527,14 @@ Facts that apply to all widgets:
   - In Playwright, an `evaluate` that returns `$e.run( 'document/elements/create' )` breaks, so wrap it in braces (lesson 208).
   - Use `.rf-pb` prefixes. A repeater's per-row controls use `{{CURRENT_ITEM}}`.
 
+### Text Effects `refraction-text-effects` — text-effects
+- **What it is:** the core Heading (part `hd`) whose title goes on with moving words: Text Before + Moving Text + Text After. 36 effects in five groups.
+- **Introduced:** 0.224.0, from a video the owner sent ("36 text effects for the web"); written from scratch.
+- **Content tab:** Effect (Effect, Moving Text, More Words, Part To Select, Text To Copy, After Copying, Text After), Heading (all of the core Heading's), Playing (again and again, once in view, pointed at; rest, speed, strength, Moves By Itself Too, Show A Small Pointer).
+- **Style tab:** Moving Text (text color, effect color, text on it, typography, line, corners, faded text), then the Heading's own sections.
+- **Drawn:** server render (plain words), then `handlers/text-effects.js` cuts and moves them; the drawings are in `assets/js/frontend/effects.js`, the sums in `sums.js`. No `content_template()`: Edit Mode asks the server.
+- **Checks:** `check-text-effects.mjs`, `test-text-effects.mjs`. Details: `text-effects.md`.
+
 ### Image Stack `refraction-image-stack` — image-stack
 - **What it is:** pictures stacked as cards, moved with animejs, with a content area showing the container of the picture in front.
 - **Introduced:** 0.152.0-foundation.2.

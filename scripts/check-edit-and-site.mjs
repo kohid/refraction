@@ -578,6 +578,7 @@ const PRESETS = {
 				widget( 'nested-accordion', { items: rows( 'Panel question', 'Second line' ), item_look: 'panel' }, '.e-n-accordion-item', [ kid( 'Panel answer' ), kid( 'Hidden answer' ) ], [ 'Panel question', 'Panel answer' ] ),
 				widget( 'refraction-marquee', { items: [ 1, 2, 3 ].map( ( n ) => ( { _id: id(), type: 'image', image: { url: pic }, label: `Moving ${ n }`, link: { url: `#m${ n }` } } ) ), image_names: 'yes', pause_button: 'yes', separator: 'none' }, '.rf-marquee__toggle', [], [ 'Moving 1' ] ),
 				widget( 'refraction-image-stack', { items: rows( 'One', 'Two', 'Three' ).map( ( item ) => ( { ...item, image: { url: pic } } ) ), card_width: { unit: '%', size: 50 } }, '.rf-is__stage', [ kid(), kid(), kid() ], [] ),
+				widget( 'refraction-text-effects', { hd_title: 'Words that feel', text: 'alive', effect: 'circle-it' }, '.rf-tfx__stage', [], [ 'Words that feel' ] ),
 			];
 		},
 	},
