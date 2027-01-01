@@ -115,19 +115,24 @@ class Admin_Page {
 		$on = Registry::is_on( $id );
 		$holds = Registry::holds( $id );
 		$needs = array_map( static fn( string $needed ): string => Registry::all()[ $needed ]['title'], $addon['needs'] );
+		$plugin = Registry::plugin_missing( $id );
+
+		if ( ! empty( $addon['needs_plugin'] ) ) {
+			$needs[] = $addon['needs_plugin']['name'];
+		}
 		?>
 		<section class="rf-addon<?php echo $on ? ' is-on' : ''; ?>" data-addon="<?php echo esc_attr( $id ); ?>" aria-labelledby="rf-addon-<?php echo esc_attr( $id ); ?>">
 			<?php echo self::drawing( $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG. ?>
 			<div class="rf-addon__words">
 				<h2 id="rf-addon-<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $addon['title'] ); ?></h2>
-				<?php if ( $addon['available'] ) : ?>
+				<?php if ( $addon['available'] || $plugin ) : ?>
 					<span class="rf-addon__pro"><?php echo esc_html__( 'Refraction Pro', 'refraction' ); ?></span>
 				<?php endif; ?>
 				<p><?php echo esc_html( $addon['text'] ); ?></p>
 				<ul>
 					<li><?php echo esc_html( $addon['contains'] ); ?></li>
 					<?php if ( $needs ) : ?>
-						<?php /* translators: %s: add-on names. */ ?>
+						<?php /* translators: %s: names of add-ons or plugins. */ ?>
 						<li><?php echo esc_html( sprintf( __( 'Needs %s', 'refraction' ), wp_sprintf_l( '%l', $needs ) ) ); ?></li>
 					<?php endif; ?>
 					<?php if ( $holds ) : ?>
@@ -140,12 +145,35 @@ class Admin_Page {
 				<?php if ( $addon['available'] ) : ?>
 					<span aria-hidden="true"><?php echo $on ? esc_html__( 'On', 'refraction' ) : esc_html__( 'Off', 'refraction' ); ?></span>
 					<?php self::form( $id, ! $on, 'switch', $addon['title'], $on ); ?>
+				<?php elseif ( $plugin ) : ?>
+					<?php self::plugin_line( $plugin ); ?>
 				<?php else : ?>
 					<?php self::pro_line(); ?>
 				<?php endif; ?>
 			</div>
 		</section>
 		<?php
+	}
+
+	/** Instead of a switch, the one step that is missing: activating or installing the plugin the add-on needs. */
+	private static function plugin_line( array $plugin ): void {
+		$installed = file_exists( WP_PLUGIN_DIR . '/' . $plugin['file'] );
+
+		if ( $installed && current_user_can( 'activate_plugin', $plugin['file'] ) ) {
+			$url = wp_nonce_url( self_admin_url( 'plugins.php?action=activate&plugin=' . rawurlencode( $plugin['file'] ) ), 'activate-plugin_' . $plugin['file'] );
+			/* translators: %s: plugin name. */
+			$label = __( 'Activate %s', 'refraction' );
+		} elseif ( ! $installed && current_user_can( 'install_plugins' ) ) {
+			$url = self_admin_url( 'plugin-install.php?tab=search&type=term&s=' . rawurlencode( $plugin['slug'] ) );
+			/* translators: %s: plugin name. */
+			$label = __( 'Install %s', 'refraction' );
+		} else {
+			/* translators: %s: names of add-ons or plugins. */
+			echo '<span>' . esc_html( sprintf( __( 'Needs %s', 'refraction' ), $plugin['name'] ) ) . '</span>';
+			return;
+		}
+
+		printf( '<a class="button button-primary" href="%s">%s</a>', esc_url( $url ), esc_html( sprintf( $label, $plugin['name'] ) ) );
 	}
 
 	private static function pro_line(): void {
@@ -221,8 +249,13 @@ class Admin_Page {
 
 		foreach ( Registry::all() as $id => $addon ) {
 			$has = $addon['available'] ? [] : Registry::holds( $id );
+			$plugin = Registry::plugin_missing( $id );
 
-			if ( $has ) {
+			if ( $has && $plugin ) {
+				/* translators: 1: plugin name, 2: add-on name, 3: what the site has, for example "3 pages". */
+				$words = sprintf( __( 'Activate %1$s to use %2$s again. Visitors do not see it now; your %3$s are kept.', 'refraction' ), $plugin['name'], $addon['title'], wp_sprintf_l( '%l', $has ) );
+				echo '<div class="notice notice-warning rf-addons-missing"><p>' . esc_html( $words ) . '</p></div>';
+			} elseif ( $has ) {
 				$names[] = $addon['title'];
 				$holds = array_merge( $holds, $has );
 			}

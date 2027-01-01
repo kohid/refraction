@@ -28,6 +28,10 @@ The simple Form widget and Submissions (`modules/forms`) are not an add-on.
 Check: `node scripts/check-addons.mjs --site DIR --port N`.
 
 - Refraction Pro shows its license above the list, on the action `refraction/addons/before_list`.
+- **Another plugin needed** (0.221.3): an add-on with `needs_plugin` (`Registry::woocommerce()`: name, file, slug,
+  active) has no switch while that plugin is off. Its row says "Needs WooCommerce" with a button to activate or install
+  it (for people who may), the notice says how many pages wait for it, and in Edit Mode its widgets, and Refraction's own
+  `woo-` widgets, say "This widget needs WooCommerce". Nothing is deleted; it is on again when the plugin is.
 
 ## Refraction Pro
 

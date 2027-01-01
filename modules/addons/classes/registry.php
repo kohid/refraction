@@ -21,6 +21,7 @@ class Registry {
 
 	/**
 	 * Id => [ title, text, contains, modules, needs (add-on ids), widgets (type prefixes), available (its code is here) ].
+	 * With "needs_plugin" (see woocommerce()) the add-on waits for another plugin: it is not available without it.
 	 *
 	 * @return array<string, array>
 	 */
@@ -69,6 +70,23 @@ class Registry {
 		self::$all = (array) apply_filters( 'refraction/addons', $addons );
 
 		return self::$all;
+	}
+
+	/** WooCommerce as a plugin something here needs: what an add-on says in "needs_plugin". */
+	public static function woocommerce(): array {
+		return [
+			'name' => 'WooCommerce',
+			'file' => 'woocommerce/woocommerce.php',
+			'slug' => 'woocommerce',
+			'active' => class_exists( 'WooCommerce' ),
+		];
+	}
+
+	/** The plugin an add-on waits for, null when it needs none or it is active. */
+	public static function plugin_missing( string $id ): ?array {
+		$plugin = self::all()[ $id ]['needs_plugin'] ?? null;
+
+		return $plugin && empty( $plugin['active'] ) ? $plugin : null;
 	}
 
 	private static function has_code( array $modules ): bool {
@@ -216,8 +234,8 @@ class Registry {
 				/* translators: %s: number of bookings. */
 				$parts[] = sprintf( _n( '%s booking', '%s bookings', $bookings, 'refraction' ), number_format_i18n( $bookings ) );
 			}
-		} elseif ( 'accounts' === $id ) {
-			$pages = self::count_pages_with( self::all()[ $id ]['widgets'] );
+		} else {
+			$pages = self::count_pages_with( self::all()[ $id ]['widgets'] ?? [] );
 
 			if ( $pages ) {
 				/* translators: %s: number of pages. */
@@ -231,6 +249,10 @@ class Registry {
 	/** Pages and templates that hold a widget whose type starts with one of these. Asked on the Add-ons screen and while the code is missing. */
 	private static function count_pages_with( array $prefixes ): int {
 		global $wpdb;
+
+		if ( ! $prefixes ) {
+			return 0;
+		}
 
 		$likes = array_map( static fn( string $prefix ): string => '%' . $wpdb->esc_like( '"widgetType":"' . $prefix ) . '%', $prefixes );
 		$any = implode( ' OR ', array_fill( 0, count( $likes ), 'm.meta_value LIKE %s' ) );

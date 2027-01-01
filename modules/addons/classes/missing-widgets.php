@@ -39,9 +39,18 @@ class Missing_Widgets {
 	}
 
 	private static function stand_in( array $element, string $type ): array {
-		$addon = Registry::all()[ Registry::of_widget( $type ) ] ?? null;
+		$id = Registry::of_widget( $type );
+		$addon = Registry::all()[ $id ] ?? null;
+		// Refraction's own shop widgets (woo-) start with WooCommerce too, and belong to no add-on.
+		$woocommerce = Registry::woocommerce();
+		$plugin = 0 === strpos( $type, 'woo-' ) && ! $woocommerce['active'] ? $woocommerce : Registry::plugin_missing( $id );
 
-		if ( $addon ) {
+		if ( $plugin ) {
+			/* translators: %s: plugin name, for example "WooCommerce". */
+			$title = sprintf( __( 'This widget needs %s', 'refraction' ), $plugin['name'] );
+			/* translators: %s: plugin name, for example "WooCommerce". */
+			$text = sprintf( __( 'Activate %s in Plugins to see and edit it. It is kept as it was.', 'refraction' ), $plugin['name'] );
+		} elseif ( $addon ) {
 			/* translators: %s: add-on name, for example "Form Builder". */
 			$title = sprintf( __( 'This widget needs %s', 'refraction' ), $addon['title'] );
 			$text = $addon['available']

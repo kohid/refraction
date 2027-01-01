@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.221.2
+Stable tag: 0.221.3
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.221.3 =
+* Improved: an add-on that needs WooCommerce says so in Refraction > Add-ons, with a button to activate or install it, instead of a switch that could not work.
+* Improved: in Edit Mode a shop widget on a page says it needs WooCommerce while WooCommerce is off. It is kept as it was.
 
 = 0.221.2 =
 * Fix: on a phone, Dynamic Tabs, Accordion, Tabs, Carousel, Timeline, Pin Board and the other widgets that hold containers could be too short for what was inside them, so a grid of pictures was covered by the next part of the page. A column no longer wraps on phones; a row still does, and a Wrap you chose yourself is kept.

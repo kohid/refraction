@@ -969,3 +969,5 @@ Things that went wrong once and how to get them right the first time. Read this 
 
 - **A linked picture with a width in percent has no size before its file is here.** The link is `inline-block` (as wide as its content) and the picture a percentage of it, so both are 0 and the `width`/`height` attributes do not help. The skeleton script gives the waiting link `rf-sk-room` with the width from the attribute (`check-skeleton.mjs`, "keeps its room"). It works only while picture skeletons are on.
 - **Checks against a slow host:** the staging site takes about 2 seconds to answer. A fixed wait of 1 to 2 seconds reports a working filter or wishlist as broken; wait for the answer itself.
+- **A missing plugin is not a missing Pro.** An add-on that could not start because WooCommerce was off said "Part of Refraction Pro" to people who had Pro. When something cannot start, say which step is missing and offer it; test every add-on with what it needs turned off, and on again.
+- A phone screenshot taken by making the window smaller catches the admin menu while it slides away: open the page again at the phone's size.
