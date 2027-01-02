@@ -145,6 +145,7 @@ class Modules_Manager {
 			'content-text',
 			'text-effects',
 			'accordion-panels',
+			'scroll-gallery',
 			'timeline',
 			'connector',
 			'connector-steps',

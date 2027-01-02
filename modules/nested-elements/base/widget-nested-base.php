@@ -128,6 +128,14 @@ abstract class Widget_Nested_Base extends Widget_Base {
 	}
 
 	/**
+	 * The containers are not the items of a list (0.228.0): adding, copying, moving or removing a list item leaves them
+	 * alone. Scroll Gallery: a list of pictures, and one container for the text.
+	 */
+	protected function has_fixed_children(): bool {
+		return false;
+	}
+
+	/**
 	 * @inheritDoc
 	 *
 	 * Adding new 'defaults' config for handling children elements.
@@ -144,6 +152,7 @@ abstract class Widget_Nested_Base extends Widget_Base {
 				'new_item_elements' => self::without_widgets( $this->get_new_item_elements() ),
 			],
 			'support_nesting' => true,
+			'fixed_children' => $this->has_fixed_children(),
 			'new_items_like_defaults' => $this->new_items_like_defaults(),
 		] );
 	}

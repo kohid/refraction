@@ -536,6 +536,16 @@ Facts that apply to all widgets:
 - **Drawn:** server render and the same markup in `content_template()`; `handlers/accordion-panels.js` opens and closes (animejs). What a design brings is in the PHP const `DESIGNS`; a setting left at "As the design has it" follows it.
 - **Checks:** `check-accordion-panels.mjs`, `check-edit-and-site.mjs --preset boxes`. Details: `accordion-panels.md`.
 
+### Scroll Gallery `refraction-scroll-gallery` — scroll-gallery
+
+- **What it is:** pictures or videos that move as the page scrolls, round one container for the text. Five movements (`move`): Gather around, Exploding grid, Photo orbit, Diagonal, Trio.
+- **Introduced:** 0.228.0, from a reel the owner sent ("7 image sections"); its other two sections are the container's "Grows with the scroll".
+- **Content tab:** Pictures (picture, description, video, link, size next to the others, part to keep in view; resolution, Open Large When Pressed), Movement (movement, Play, Show It Here At, direction, how far, ring, at the end, tilt, scroll length, pause at the end, follow softly), Text (place, shows, width, space to the edges), Screens (as wide as the screen, pictures shown, simple grid on).
+- **Style tab:** Pictures (width, shape, space between, corners; Normal and Hover: opacity, filters, border, shadow, growing under the pointer; shade on the big picture). The text is styled on its own container and widgets.
+- **Nested, with a plain list:** the pictures are `Controls_Manager::REPEATER` and the one container is the text's, so `has_fixed_children()` is true: without it, removing the first picture removed the text.
+- **Drawn:** server render and the same markup in `content_template()`; `poses.js` holds the sums, `handlers/scroll-gallery.js` the page. `widen()` and `letStick()` come from `motion-effects/assets/js/full-width.js`, shared with Grows with the scroll.
+- **Checks:** `test-scroll-gallery.mjs` (sums), `check-scroll-gallery.mjs`, `check-edit-and-site.mjs --preset boxes`. Details: `scroll-gallery.md`.
+
 ### Text Effects `refraction-text-effects` — text-effects
 - **What it is:** the core Heading (part `hd`) whose title goes on with moving words: Text Before + Moving Text + Text After. 36 effects in five groups.
 - **Introduced:** 0.224.0, from a video the owner sent ("36 text effects for the web"); written from scratch.
@@ -857,7 +867,7 @@ Log Out Button. The details extend `Base\User_Info`, which has all their setting
 - Items copy and paste through the repeater insert hook.
 
 **Drawing and "what you set shows in Edit Mode"**
-- The nested widgets (Dynamic Container, Dynamic Tabs, Floating Container, Device Showcase, Connector Steps, Timeline, Timed Slides, Showcase Wheel, Ring Carousel, Pin Board, Image Stack, Accordion Panels, Focus Stack) have both `render()` and `content_template()` printing the same markup.
+- The nested widgets (Dynamic Container, Dynamic Tabs, Floating Container, Device Showcase, Connector Steps, Timeline, Timed Slides, Showcase Wheel, Ring Carousel, Pin Board, Image Stack, Accordion Panels, Scroll Gallery, Focus Stack) have both `render()` and `content_template()` printing the same markup.
 - Widgets built on the server only (Content Text, Animated Button, Before and After, Build Scene, Scroll Sequence, Marquee, Phone Showcase) have no `content_template`, so the editor draws them from the server.
 - A layout that must change per screen size is a responsive control whose `selectors_dictionary` writes CSS custom properties, with the other value set to `initial`. The panel writes them per device, so there are no media queries of our own (lesson 49).
 

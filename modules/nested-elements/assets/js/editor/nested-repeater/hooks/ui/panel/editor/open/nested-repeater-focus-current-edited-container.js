@@ -1,4 +1,4 @@
-import { isWidgetSupportNesting } from 'refraction/modules/nested-elements/assets/js/editor/utils';
+import { itemsHaveContainers } from 'refraction/modules/nested-elements/assets/js/editor/utils';
 
 /**
  * Since the nested tabs can have different depths, it should focus the current edited container,
@@ -30,12 +30,12 @@ export class NestedRepeaterFocusCurrentEditedContainer extends ( $e.modules.hook
 		// If some of the parents are supporting nested elements, then return true.
 		const allParents = args.view.container.getParentAncestry(),
 			result = allParents.some( ( parent ) =>
-				isWidgetSupportNesting( parent.model.get( 'widgetType' ) ),
+				itemsHaveContainers( parent.model.get( 'widgetType' ) ),
 			);
 
 		if ( result ) {
 			this.navigationMap = this.getNavigationMapForContainers( allParents.filter(
-				( container ) => 'container' === container.type && 'widget' === container.parent.type,
+				( container ) => 'container' === container.type && 'widget' === container.parent.type && itemsHaveContainers( container.parent.model.get( 'widgetType' ) ),
 			) ).filter( ( map ) => {
 				// Filter out paths that are the same as current, and items the widget keeps where they are because
 				// they are already in sight (Focus Stack: a waiting slide, when clicking it does not open it).

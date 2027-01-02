@@ -1004,3 +1004,8 @@ Things that went wrong once and how to get them right the first time. Read this 
 - **A full-width section is measured with `offsetLeft`, not `getBoundingClientRect()`**: a Scrolling Effect may be moving it at that moment.
 - **A theme can write a size on the picture itself** (Twenty Twenty-One: `style="width:100%;height:125%;max-width:1080px"`): a picture that must fill a box needs `!important` on width, height and max-width.
 - **`npx eslint --fix` on a folder also rewrites files you did not touch**: give it only your own files.
+- **The editor gives every row of a nested widget's list a container** (0.228.0), also when the list is an ordinary repeater (Hotspot relies on it). A widget with a list and one fixed container returns true from `has_fixed_children()`; otherwise adding a row adds a container, and removing the first row deletes the one with the text.
+- **`getCurrentDeviceSetting()` stops at an empty slider**: `{ size: '' }` is an object, so on a site with more screen sizes (phone_lg, mobile_extra) a phone gets nothing instead of the phone's value. Use `refractionFrontend.utils.controls.getResponsiveControlValue( settings, name, 'size' )`. Device names are not only desktop, tablet and mobile either.
+- **A handler cannot have a method called `on`**: the base class has one, and calls to it do nothing you expect.
+- **A movement that ends with its section must be done a few pixels early**: pages scroll in whole pixels, and the last one may never come.
+- **Run the test again after tidying a formula**: a rewrite for the linter turned a ring four times too wide, and only the browser check showed it.

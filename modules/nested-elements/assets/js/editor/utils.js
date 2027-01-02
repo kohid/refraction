@@ -15,6 +15,11 @@ export function isWidgetSupportNesting( widgetType ) {
 	return widgetConfig.support_nesting;
 }
 
+// Whether each item of the widget's list has a container of its own (0.228.0: not where the containers are fixed).
+export function itemsHaveContainers( widgetType ) {
+	return isWidgetSupportNesting( widgetType ) && ! refraction.widgetsCache[ widgetType ].fixed_children;
+}
+
 export function isWidgetSupportAtomicRepeaters( widgetType ) {
 	const widgetConfig = refraction.widgetsCache[ widgetType ];
 

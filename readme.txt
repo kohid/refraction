@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.227.0
+Stable tag: 0.228.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,11 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.228.0 =
+* New widget, Scroll Gallery: pictures or videos that move round your text as the page scrolls. Five movements: pictures circle in and settle round the text, a grid whose first picture grows until it fills the screen, an orbit whose pictures leave one by one, a row that crosses the screen, and pictures that grow at their own speed. The text is a container for any widgets.
+* Choose how far they turn, the ring, the scroll it takes, the size, shape, corners and hover of the pictures, where the text stands and when it shows. Each picture can have a link, or open large. Play shows the movement in the editor.
+* On phones it shows fewer pictures and keeps them clear of the text, or a simple grid when you prefer. With reduced motion it is always the simple grid.
 
 = 0.227.0 =
 * Containers: "Grows with the scroll" in Style > Reveal animation. A section starts as a smaller box and grows with its background picture, video or color as the page scrolls: to the edges of the screen, or until it fills the screen while the page waits for it. Choose the starting width, height and corners, the color around it, how much scroll it takes, and when the words on it appear. Every setting shows in the editor as you choose it, with Play.

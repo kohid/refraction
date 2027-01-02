@@ -1,4 +1,4 @@
-import { isWidgetSupportNesting } from 'refraction/modules/nested-elements/assets/js/editor/utils';
+import { itemsHaveContainers } from 'refraction/modules/nested-elements/assets/js/editor/utils';
 
 export default class Base extends $e.modules.hookData.After {
 	getContainerType() {
@@ -6,6 +6,6 @@ export default class Base extends $e.modules.hookData.After {
 	}
 
 	getConditions( args ) {
-		return isWidgetSupportNesting( args.container.model.get( 'widgetType' ) );
+		return itemsHaveContainers( args.container.model.get( 'widgetType' ) );
 	}
 }

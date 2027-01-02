@@ -42,6 +42,7 @@ export const BASE_ENTRIES = {
 	'timed-slides': 'modules/timed-slides/assets/js/editor/index.js',
 	'image-stack': 'modules/image-stack/assets/js/editor/index.js',
 	'accordion-panels': 'modules/accordion-panels/assets/js/editor/index.js',
+	'scroll-gallery': 'modules/scroll-gallery/assets/js/editor/index.js',
 	'dynamic-tabs': 'modules/dynamic-tabs/assets/js/editor/index.js',
 	'ring-diagram': 'modules/ring-diagram/assets/js/editor/index.js',
 	'focus-stack': 'modules/focus-stack/assets/js/editor/index.js',

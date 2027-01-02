@@ -1,0 +1,428 @@
+import Base from 'refraction-frontend/handlers/base';
+// The shared animejs (window.refractionVendors.anime, the `refraction-anime` script the widget depends on).
+import { animate } from 'animejs';
+import { letStick, widen } from 'refraction/modules/motion-effects/assets/js/full-width';
+import { MOVES, middleOf, place } from '../poses';
+
+/** What was shown in Edit Mode, by widget, so that a redraw knows what changed. */
+const remembered = {};
+const clamp = ( v, min = 0, max = 1 ) => Math.min( max, Math.max( min, v ) );
+/** The settings that change how the pictures move: a change plays the movement once in Edit Mode. */
+const MOVING = /^(move|turn|direction|diagonal|ring|leave|text_show|tilt)(_|$)/;
+
+/**
+ * Scroll Gallery: the gallery is held on the screen while the page scrolls past it, and every picture goes to the place
+ * poses.js gives it. With less motion, and on the screens chosen, it is a plain grid under the text (.is-still).
+ *
+ * In Edit Mode nothing follows the scroll: it shows the place set in "Show it here at" (empty: the place that shows the
+ * most), and plays the movement when one of its settings changes or Play is pressed.
+ */
+export default class ScrollGallery extends Base {
+	getDefaultSettings() {
+		return { selectors: { root: '.rf-sg' } };
+	}
+
+	getDefaultElements() {
+		return { root: this.$element[ 0 ].querySelector( this.getSettings( 'selectors.root' ) ) };
+	}
+
+	onInit() {
+		super.onInit();
+		this.root = this.elements.root;
+
+		if ( ! this.root ) {
+			return;
+		}
+
+		this.stage = this.root.querySelector( '.rf-sg__stage' );
+		this.layer = this.root.querySelector( '.rf-sg__items' );
+		this.center = this.root.querySelector( '.rf-sg__center' );
+		this.pictures = Array.from( this.layer.children );
+		this.quiet = window.matchMedia( '(prefers-reduced-motion: reduce)' );
+		this.stops = [];
+
+		this.fit();
+		this.listen();
+		this.videos();
+
+		if ( this.isEdit ) {
+			this.edit();
+		}
+	}
+
+	onDestroy() {
+		this.playing?.pause();
+		window.cancelAnimationFrame( this.frame );
+		window.clearTimeout( this.timer );
+		( this.stops || [] ).forEach( ( stop ) => stop() );
+		super.onDestroy();
+	}
+
+	// ------------------------------------------------------------------ small answers
+
+	hear( target, name, run, options ) {
+		target.addEventListener( name, run, options );
+		this.stops.push( () => target.removeEventListener( name, run, options ) );
+	}
+
+	// A setting for the screen size shown; for a slider its number. An empty slider of a smaller screen takes the next
+	// bigger one's (getCurrentDeviceSetting stops at it: an empty slider is an object too).
+	value( name, otherwise ) {
+		const settings = this.getElementSettings();
+		const part = settings[ name ] && 'object' === typeof settings[ name ] ? 'size' : '';
+		const value = refractionFrontend.utils.controls.getResponsiveControlValue( settings, name, part );
+
+		return '' === value || null === value || undefined === value ? otherwise : value;
+	}
+
+	number( name, otherwise ) {
+		const value = Number( this.value( name, otherwise ) );
+
+		return Number.isFinite( value ) ? value : otherwise;
+	}
+
+	move() {
+		const move = this.getElementSettings( 'move' );
+
+		return MOVES[ move ] ? move : 'gather';
+	}
+
+	// A site can have more screen sizes than these three (phone_lg, mobile_extra, laptop...).
+	kind() {
+		const [ , kind ] = refractionFrontend.getCurrentDeviceMode().match( /^(mobile|phone|tablet)/ ) || [];
+
+		return 'phone' === kind ? 'mobile' : kind || 'desktop';
+	}
+
+	still() {
+		const on = [].concat( this.getElementSettings( 'still_on' ) || [] );
+
+		// A text taller than the screen could not be read while the gallery is held.
+		return ( ! this.isEdit && this.quiet.matches ) || this.center.offsetHeight > window.innerHeight || on.includes( this.kind() ) || !! this.root.closest( '.rf-hp-on' );
+	}
+
+	// ------------------------------------------------------------------ sizes
+
+	/** Measures everything again, then draws. */
+	fit() {
+		const { root, stage } = this;
+		const move = this.move();
+		const wasStill = root.classList.contains( 'is-still' );
+		const show = this.number( 'show', 0 );
+
+		this.isStill = this.still();
+		root.classList.toggle( 'is-still', this.isStill );
+		root.classList.toggle( 'is-live', ! this.isStill );
+		Object.keys( MOVES ).forEach( ( name ) => root.classList.toggle( `rf-sg--${ name }`, name === move ) );
+		root.dataset.place = this.value( 'text_place', '' ) || { diagonal: 'bottom-left', trio: 'top' }[ move ] || 'center';
+		this.pictures.forEach( ( el, i ) => el.classList.toggle( 'is-out', show > 0 && i >= show ) );
+
+		if ( 'yes' === this.getElementSettings( 'full_width' ) ) {
+			widen( root, '--rf-sg' );
+		} else {
+			[ '--rf-sg-x', '--rf-sg-vw' ].forEach( ( name ) => root.style.removeProperty( name ) );
+		}
+
+		this.shown = this.pictures.filter( ( el ) => ! el.classList.contains( 'is-out' ) );
+
+		if ( this.isStill ) {
+			if ( ! wasStill || ! root.classList.contains( 'is-ready' ) ) {
+				this.pictures.forEach( ( el ) => el.removeAttribute( 'style' ) );
+				this.say( 1, 0 );
+			}
+			root.classList.add( 'is-ready' );
+			return;
+		}
+
+		if ( ! this.isEdit ) {
+			letStick( root );
+		}
+
+		// The size set, not the one drawn.
+		this.pictures.forEach( ( el ) => {
+			el.style.width = '';
+			el.style.height = '';
+		} );
+		this.sizes = this.shown.map( ( el ) => [ el.offsetWidth, el.offsetHeight ] );
+
+		const W = stage.clientWidth;
+		const H = stage.clientHeight;
+		const text = this.center.offsetHeight > 8 ? this.textBox( W, H ) : { w: 0, h: 0, x: 0, y: 0 };
+		const turn = this.value( 'turn' );
+
+		this.options = {
+			n: this.shown.length,
+			W,
+			H,
+			w: Math.max( 1, ...this.sizes.map( ( size ) => size[ 0 ] ) ),
+			h: Math.max( 1, ...this.sizes.map( ( size ) => size[ 1 ] ) ),
+			gap: this.number( 'gap', 24 ),
+			ring: Math.max( 0.2, this.number( 'ring', 80 ) / 100 ),
+			turn: undefined === turn ? undefined : Number( turn ),
+			dir: ( 'diagonal' === move ? 'up' === this.getElementSettings( 'diagonal' ) : 'left' === this.getElementSettings( 'direction' ) ) ? -1 : 1,
+			leave: 'stay' !== this.getElementSettings( 'leave' ),
+			box: Math.abs( text.y ) < 1 ? { ...text, y: 0 } : text,
+		};
+
+		const length = Math.max( 1, this.number( 'length', 200 ) );
+		const hold = Math.max( 0, this.number( 'hold', 30 ) );
+
+		this.lead = H * MOVES[ move ].lead;
+		// Done a moment before the last pixel: a page scrolls in whole pixels.
+		this.span = Math.max( 1, ( ( root.offsetHeight - H ) * length / ( length + hold ) ) - 3 );
+		this.draw( this.isEdit ? this.at ?? this.rest() : this.target() );
+		root.classList.add( 'is-ready' );
+	}
+
+	// The text's size, and its middle from the middle of the screen.
+	textBox( W, H ) {
+		const box = this.center.getBoundingClientRect();
+		const stage = this.stage.getBoundingClientRect();
+
+		return { w: box.width, h: box.height, x: box.left + ( box.width / 2 ) - stage.left - ( W / 2 ), y: box.top + ( box.height / 2 ) - stage.top - ( H / 2 ) };
+	}
+
+	// ------------------------------------------------------------------ drawing
+
+	/** Between which two places of the page the pictures move. */
+	range() {
+		// Its place in the page, also while a Scrolling Effect moves the container it is in.
+		const moved = this.root.closest( '[data-rf-door-top]' );
+		const at = this.root.getBoundingClientRect().top;
+		const top = moved ? Number( moved.dataset.rfDoorTop ) + at - moved.getBoundingClientRect().top : at + window.scrollY;
+
+		return [ Math.max( 0, top - this.lead ), top + this.span ];
+	}
+
+	target() {
+		const [ from, to ] = this.range();
+
+		return clamp( ( window.scrollY - from ) / Math.max( 1, to - from ) );
+	}
+
+	/**
+	 * How much the text shows.
+	 *
+	 * @param {number} p
+	 */
+	text( p ) {
+		const show = this.getElementSettings( 'text_show' ) || MOVES[ this.move() ].text;
+
+		// Somebody is working on it: it is always there to be picked, unless a place was asked for.
+		if ( 'always' === show || ( this.isEdit && ! this.playing && ! this.asked() ) ) {
+			return 1;
+		}
+
+		return 'end' === show ? clamp( ( p - 0.72 ) / 0.22 ) : 1 - clamp( p / 0.35 );
+	}
+
+	say( text, grown ) {
+		this.root.style.setProperty( '--rf-sg-text', text.toFixed( 3 ) );
+		this.root.style.setProperty( '--rf-sg-grown', grown.toFixed( 3 ) );
+		this.center.classList.toggle( 'is-away', text < 0.05 );
+	}
+
+	draw( p ) {
+		this.p = p;
+
+		if ( this.isStill || ! this.options.n ) {
+			return;
+		}
+
+		const tilt = this.number( 'tilt', 0 );
+		let grown = 0;
+
+		place( this.move(), { ...this.options, p } ).forEach( ( at, i ) => {
+			const { style } = this.shown[ i ];
+			const [ w, h ] = this.sizes[ i ];
+			const turned = tilt * ( i % 2 ? 1 : -1 ) * ( 1 - ( at.e || 0 ) );
+
+			if ( undefined !== at.e ) {
+				grown = at.e;
+				style.width = `${ w + ( ( this.options.W - w ) * at.e ) }px`;
+				style.height = `${ h + ( ( this.options.H - h ) * at.e ) }px`;
+			}
+
+			style.transform = `translate(-50%, -50%) translate3d(${ at.x.toFixed( 1 ) }px, ${ at.y.toFixed( 1 ) }px, 0) rotate(${ turned.toFixed( 2 ) }deg) scale(${ at.s.toFixed( 4 ) })`;
+			style.opacity = at.o.toFixed( 3 );
+			style.visibility = at.o < 0.01 ? 'hidden' : '';
+			style.setProperty( '--rf-sg-inner', ( at.inner || 1 ).toFixed( 4 ) );
+		} );
+
+		this.say( this.text( p ), grown );
+	}
+
+	/** Goes to where the scroll is, softly when asked. */
+	follow() {
+		if ( this.frame || this.isStill ) {
+			return;
+		}
+
+		let last = 0;
+		const step = ( time ) => {
+			const goal = this.target();
+			const away = goal - this.p;
+			const soft = 'yes' === this.getElementSettings( 'soft' ) && Math.abs( away ) > 0.0008;
+
+			this.frame = 0;
+			this.draw( soft ? this.p + ( away * ( 1 - Math.exp( -( last ? Math.min( 200, time - last ) : 16 ) / 90 ) ) ) : goal );
+			last = time;
+
+			if ( soft ) {
+				this.frame = window.requestAnimationFrame( step );
+			}
+		};
+
+		this.frame = window.requestAnimationFrame( step );
+	}
+
+	listen() {
+		const again = () => {
+			window.clearTimeout( this.timer );
+			this.timer = window.setTimeout( () => this.fit(), 60 );
+		};
+
+		this.again = again;
+		this.hear( window, 'resize', again );
+		this.hear( window, 'load', again );
+		this.hear( this.quiet, 'change', again );
+		this.hear( document, 'refraction:doors:measured', again );
+
+		// Words that change, a font that arrives, a tab that opens.
+		const sizes = new ResizeObserver( again );
+
+		[ this.center, this.stage, this.root.parentElement ].forEach( ( el ) => sizes.observe( el ) );
+		this.stops.push( () => sizes.disconnect() );
+
+		if ( this.isEdit ) {
+			return;
+		}
+
+		this.hear( window, 'scroll', () => this.follow(), { passive: true, capture: true } );
+		this.hear( this.root, 'focusin', ( event ) => this.reach( event.target ) );
+	}
+
+	/**
+	 * A link reached with the keyboard while it is off the screen: the page goes to where it shows.
+	 *
+	 * @param {Element} link
+	 */
+	reach( link ) {
+		if ( this.isStill || ! link.matches( ':focus-visible' ) ) {
+			return;
+		}
+
+		const i = this.shown.indexOf( link.closest( '.rf-sg__item' ) );
+		const show = this.getElementSettings( 'text_show' ) || MOVES[ this.move() ].text;
+		const at = i < 0 ? { end: 1, start: 0 }[ show ] : { gather: 1, trio: 1, grid: 0, orbit: 0, diagonal: middleOf( i, this.options ) }[ this.move() ];
+
+		if ( undefined === at ) {
+			return;
+		}
+
+		window.requestAnimationFrame( () => {
+			const [ from, to ] = this.range();
+
+			window.scrollTo( { top: from + ( ( to - from ) * at ), behavior: 'instant' } );
+		} );
+	}
+
+	/** Videos play while the gallery is on the screen, never with less motion. */
+	videos() {
+		const videos = Array.from( this.layer.querySelectorAll( 'video' ) );
+
+		if ( ! videos.length || this.quiet.matches ) {
+			return;
+		}
+
+		const seen = new IntersectionObserver( ( [ entry ] ) => videos.forEach( ( video ) => {
+			if ( entry.isIntersecting ) {
+				video.play()?.catch( () => {} );
+			} else {
+				video.pause();
+			}
+		} ) );
+
+		seen.observe( this.stage );
+		this.stops.push( () => seen.disconnect() );
+	}
+
+	// ------------------------------------------------------------------ Edit Mode
+
+	/** The place asked for in "Show it here at", if any. */
+	asked() {
+		const size = this.getElementSettings( 'preview' )?.size;
+
+		return '' !== size && null !== size && undefined !== size;
+	}
+
+	rest() {
+		return this.asked() ? clamp( Number( this.getElementSettings( 'preview' ).size ) / 100 ) : MOVES[ this.move() ].rest;
+	}
+
+	play() {
+		this.playing?.pause();
+		this.playing = null;
+		this.at = undefined;
+
+		if ( this.isStill || window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ) {
+			this.fit();
+			return;
+		}
+
+		const now = { p: 0 };
+
+		this.at = 0;
+		this.playing = animate( now, {
+			p: 1,
+			delay: 500,
+			duration: 2600,
+			ease: 'inOutSine',
+			onUpdate: () => {
+				this.at = now.p;
+				this.draw( now.p );
+			},
+			onComplete: () => {
+				this.playing = null;
+				this.at = undefined;
+				this.draw( this.rest() );
+			},
+		} );
+		this.fit();
+	}
+
+	edit() {
+		const editor = window.parent?.refraction;
+		const id = this.getID();
+		const model = editor?.getContainer?.( id )?.settings;
+		const seen = JSON.stringify( ( model?.get( 'items' )?.toJSON?.() || [] ).map( ( item ) => [ item.image?.url, item.video?.url ] ) );
+		const before = remembered[ id ];
+
+		remembered[ id ] = seen;
+
+		// The exploding grid rests on one picture: pictures that were added or changed are shown by playing it.
+		if ( undefined !== before && before !== seen && 'grid' === this.move() ) {
+			this.play();
+		}
+
+		if ( model?.on ) {
+			const changed = ( settings ) => {
+				const keys = Object.keys( settings.changed || {} );
+				const moving = keys.some( ( key ) => MOVING.test( key ) ) || ( 'grid' === this.move() && keys.some( ( key ) => /^(size|gap|ratio|show)(_|$)/.test( key ) ) );
+
+				// After the editor has written the new sizes.
+				window.clearTimeout( this.timer );
+				this.timer = window.setTimeout( () => ( moving ? this.play() : this.fit() ), 80 );
+			};
+
+			model.on( 'change', changed );
+			this.stops.push( () => model.off( 'change', changed ) );
+		}
+
+		const channel = editor?.channels?.editor;
+		const onPlay = ( view ) => view?.container?.id === id && this.play();
+
+		channel?.on( 'refraction:scroll-gallery:play', onPlay );
+		this.stops.push( () => channel?.off( 'refraction:scroll-gallery:play', onPlay ) );
+	}
+}

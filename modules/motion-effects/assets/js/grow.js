@@ -6,7 +6,10 @@
  *
  * In the editor nothing follows the scroll: grow-editor.js shows each setting and plays the move.
  */
+import { letStick, widen as widenBox } from './full-width';
+
 ( function() {
+	const widen = ( outer ) => widenBox( outer, '--rf-grow' );
 	const reduce = window.matchMedia( '(prefers-reduced-motion: reduce)' );
 	const root = document.documentElement;
 	const clamp = ( n, min, max ) => Math.max( min, Math.min( max, n ) );
@@ -24,50 +27,6 @@
 	function set( el, p ) {
 		el.style.setProperty( '--rf-grow-p', p.toFixed( 4 ) );
 		el.classList.toggle( 'is-grown', p >= 1 );
-	}
-
-	/**
-	 * As wide as the screen: how far the box sits from the side it starts at. Offsets, not what is seen: a container on
-	 * its way in (Scrolling Effect) is shifted for a moment.
-	 *
-	 * @param {Element} outer The container, or the taller box around it.
-	 */
-	function widen( outer ) {
-		const width = root.clientWidth;
-		let left = 0;
-
-		outer.style.setProperty( '--rf-grow-x', '0px' );
-		outer.style.setProperty( '--rf-grow-vw', `${ width }px` );
-
-		for ( let el = outer; el; el = el.offsetParent ) {
-			left += el.offsetLeft + ( el === outer ? 0 : el.clientLeft );
-		}
-
-		const rtl = 'rtl' === window.getComputedStyle( outer.parentElement ).direction;
-
-		outer.style.setProperty( '--rf-grow-x', `${ rtl ? left + outer.offsetWidth - width : -left }px` );
-	}
-
-	/**
-	 * Overflow Hidden on something around it would end the holding in place; "clip" hides the same and does not.
-	 *
-	 * @param {Element} track
-	 */
-	function letStick( track ) {
-		for ( let el = track.parentElement; el && el !== root; el = el.parentElement ) {
-			const { overflowX, overflowY } = window.getComputedStyle( el );
-			const scrolls = /auto|scroll/.test( overflowY ) && el.scrollHeight > el.clientHeight + 1;
-
-			// On the body it belongs to the whole page, unless the page's root has its own.
-			if ( scrolls || ( el === document.body && 'visible' === window.getComputedStyle( root ).overflowX ) ) {
-				continue;
-			}
-
-			if ( 'hidden' === overflowX || 'hidden' === overflowY ) {
-				el.style.overflowX = 'hidden' === overflowX ? 'clip' : 'visible';
-				el.style.overflowY = 'hidden' === overflowY ? 'clip' : 'visible';
-			}
-		}
 	}
 
 	function measure( item ) {
