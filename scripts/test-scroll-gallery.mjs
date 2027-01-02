@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** The sums of Scroll Gallery's five movements (modules/scroll-gallery/assets/js/frontend/poses.js): where every picture is at a point of the scroll. */
-import { place, MOVES } from '../modules/scroll-gallery/assets/js/frontend/poses.js';
+import { place, fitting, whereOf, MOVES } from '../modules/scroll-gallery/assets/js/frontend/poses.js';
 
 let passed = 0;
 let failed = 0;
@@ -103,6 +103,30 @@ for ( const [ name, o ] of [ [ 'desktop', DESK ], [ 'phone', PHONE ] ] ) {
 		return now.every( ( a, i ) => ! onText( top, a ) && now.every( ( b, k ) => k <= i || ! over( top, a, b ) ) );
 	} ), t1 );
 	check( `${ name } trio: the middle one is the biggest at the end and fits`, t1[ 1 ].s > t1[ 0 ].s && t1[ 1 ].y + ( top.h * t1[ 1 ].s / 2 ) <= top.H / 2, t1 );
+}
+
+// Scroll Container (0.234.0): `all` = every one holds something to read, so each has a moment whole on the screen.
+for ( const [ name, o ] of [ [ 'desktop', { ...DESK, w: 217, h: 272, all: true } ], [ 'phone', { ...PHONE, all: true } ] ] ) {
+	for ( const move of Object.keys( MOVES ) ) {
+		for ( const n of [ 1, 2, 3, 4, 6 ] ) {
+			const boxes = { trio: { ...o.box, h: 120, y: ( -o.H / 2 ) + 100 }, diagonal: { w: 200, h: 120, x: ( -o.W / 2 ) + 130, y: ( o.H / 2 ) - 90 } };
+			const own = { ...o, n, dir: 1, leave: true, box: boxes[ move ] || o.box };
+			const scale = fitting( move, own );
+			const drawn = { ...own, w: own.w * scale, h: own.h * scale };
+			check( `${ name } all, ${ move } ${ n }: they fit`, scale >= 0.8 && scale <= 1, scale );
+			check( `${ name } all, ${ move } ${ n }: each has its moment, whole on the screen`, Array.from( { length: n }, ( unused, i ) => place( move, { ...drawn, p: whereOf( move, i, drawn ) } )[ i ] ).every( ( a ) => 1 === a.o && a.s >= 0.5 && Math.abs( a.x ) + half( drawn, a )[ 0 ] <= ( o.W / 2 ) + 1 && Math.abs( a.y ) + half( drawn, a )[ 1 ] <= ( o.H / 2 ) + 1 ) );
+			let last;
+			for ( let p = 0; p <= 1.0001; p += 0.02 ) {
+				const now = place( move, { ...drawn, p: Math.min( 1, p ) } );
+				check( `${ name } all, ${ move } ${ n } at ${ p.toFixed( 2 ) }: no jump, none on another`, now.every( ( a, i ) => [ a.x, a.y, a.s ].every( Number.isFinite ) && ( ! last || a.o < 0.05 || out( drawn, a ) || Math.hypot( a.x - last[ i ].x, a.y - last[ i ].y ) < o.W * 0.35 ) ) && ( [ 'gather', 'orbit' ].includes( move ) || now.every( ( a, i ) => now.every( ( b, k ) => k <= i || ! over( drawn, a, b ) ) ) ), [ last, now ] );
+				last = now;
+			}
+		}
+	}
+
+	check( `${ name } all: too tall for the screen does not fit`, Object.keys( MOVES ).every( ( move ) => 0 === fitting( move, { ...o, dir: 1, leave: true, n: 5, h: o.H * 1.6 } ) ), Object.keys( MOVES ).map( ( move ) => fitting( move, { ...o, dir: 1, leave: true, n: 5, h: o.H * 1.6 } ) ) );
+	check( `${ name } all, trio: goes past every one, the first at the start of the row and the last at its end`, place( 'trio', { ...o, n: 6, p: 1 } )[ 5 ].x < o.W / 2 && whereOf( 'trio', 1, { ...o, n: 6 } ) < whereOf( 'trio', 4, { ...o, n: 6 } ) );
+	check( `${ name }: pictures are not changed by it`, 1 === fitting( 'gather', { ...o, all: false, h: 5000 } ) );
 }
 
 console.log( `${ passed } passed, ${ failed } failed` );

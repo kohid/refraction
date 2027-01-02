@@ -40,6 +40,7 @@ Which of the moving ones, when the job is:
 | Long reviews or plain questions | `refraction-accordion-panels`, look `quotes` or `rows` |
 | One photo that is the whole story | A container with `rf_grow` `fill`, or `edges` when the page should not wait |
 | Five to nine photos round one sentence | `refraction-scroll-gallery`: `gather`, `orbit`, `grid`, `trio` |
+| Three to eight short things (steps, services) that move with the scroll | `refraction-scroll-container`: one container each, the words in the row with `role` "middle" |
 | One to three words that deserve a look | `refraction-text-effects` in place of the heading, played on `view` |
 | A heading, text and icon or photo in one card | `content-text` with its `media`, not three widgets in a container |
 

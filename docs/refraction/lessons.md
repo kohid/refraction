@@ -1080,3 +1080,14 @@ Things that went wrong once and how to get them right the first time. Read this 
 - **One formula for side by side, stacked, either order and right-to-left**: let the settings write 0 or 1 into custom
   properties and multiply; no class per screen size, so every device setting works.
 - **A radius of 999px on a joined pair is a ball when it is stacked**: give the stacked one a radius in em.
+- **A box with `aspect-ratio` did not grow with a container in it** (0.234.0): neither the automatic least height nor
+  `min-height: fit-content` helped. Make the box a grid with a `::before` whose `padding-bottom` is the shape in %, in the
+  same cell as the content.
+- **Pictures may leave the screen, containers may not**: a movement made for pictures (off the edges, a few hidden on
+  phones) loses words when containers take their place. Check that each has a moment whole and clear, and fall back.
+- **`page.evaluate( () => $e.run( ... ) )` answers with a whole container**: Playwright then fails with "Execution context
+  was destroyed". Write `void $e.run( ... )`, or return its id.
+- **On the site, a control that writes CSS no longer has its `options`** (`Performance::should_optimize_controls()`): a
+  widget that extends another and reads `$this->get_controls( 'x' )['options']` works in the editor and loses its CSS on
+  the site. Hand the changed arguments in when the control is made, and check the setting on the site, not only in Edit
+  Mode. `check-dom-size.mjs` catches the PHP warning.

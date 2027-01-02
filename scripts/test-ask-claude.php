@@ -417,14 +417,15 @@ t( 'site style: in a change of some settings a font is not turned into a site fo
 require_once __DIR__ . '/../modules/ask-claude/classes/design-guide.php';
 $guide = 'Refraction\Modules\AskClaude\Classes\Design_Guide';
 $recipes = json_encode( $guide::recipes() );
-foreach ( [ 'refraction-scroll-gallery', 'refraction-accordion-panels' ] as $type ) {
+foreach ( [ 'refraction-scroll-gallery', 'refraction-scroll-container', 'refraction-accordion-panels' ] as $type ) {
 	t( "guide: a recipe uses $type", false !== strpos( $recipes, '"' . $type . '"' ) );
 }
+t( 'guide: it knows Scroll Container, and the row for the words', preg_match( '/refraction-scroll-container[^|]*role "middle"/', $guide::SIGNATURE ) );
 t( 'guide: a recipe uses a container that grows with the scroll', false !== strpos( $recipes, '"rf_grow"' ) );
 $nested = static function ( array $element ) use ( &$nested ) {
 	$type = $element['widgetType'] ?? '';
 	$own = count( $element['elements'] ?? [] );
-	$right = 'refraction-scroll-gallery' === $type ? 1 === $own : ( 'refraction-accordion-panels' === $type ? count( $element['settings']['items'] ) === $own : true );
+	$right = 'refraction-scroll-gallery' === $type ? 1 === $own : ( in_array( $type, [ 'refraction-accordion-panels', 'refraction-scroll-container' ], true ) ? count( $element['settings']['items'] ) === $own : true );
 	return $right && array_reduce( $element['elements'] ?? [], static function ( $all, $e ) use ( &$nested ) { return $all && $nested( $e ); }, true );
 };
 t( 'guide: those recipes hold the containers the widget needs', array_reduce( $guide::recipes(), static function ( $all, $e ) use ( $nested ) { return $all && $nested( $e ); }, true ) );

@@ -1,7 +1,8 @@
 /**
  * Scroll Gallery. .rf-sg is taller than the screen and its stage is held on the screen while the page scrolls past;
  * handlers/scroll-gallery.js puts every picture where poses.js says. .is-still: a plain grid under the text, for less
- * motion, the screens chosen in Simple Grid, and pages without scripts.
+ * motion, the screens chosen in Simple Grid, and pages without scripts. Scroll Container (.rf-sg--boxes) is the same with
+ * a container in place of each picture.
  */
 @mixin still {
 	height: auto;
@@ -46,6 +47,19 @@
 	// The text is above the pictures here, not on one.
 	.rf-sg__item::after {
 		content: none;
+	}
+}
+
+// The words are one of the row's own in Scroll Container.
+@mixin still-boxes {
+
+	.rf-sg__items {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+	}
+
+	.rf-sg__center {
+		grid-column: 1 / -1;
+		margin-bottom: var(--rf-sg-gap);
 	}
 }
 
@@ -143,7 +157,7 @@
 	}
 
 	// The picture that fills the screen: its corners go, and a shade comes with the text on it.
-	&--grid .rf-sg__item:first-child {
+	&--grid .rf-sg__item.is-big {
 		.rf-sg__pic {
 			border-radius: calc(var(--rf-sg-round) * (1 - var(--rf-sg-grown, 0)));
 		}
@@ -198,8 +212,99 @@
 		transform: none;
 	}
 
+	// Scroll Container: a container in each place, in a box (.rf-sg__slot) that has the look they share. It is as tall as
+	// its shape, and taller when what is in it needs it.
+	&--boxes {
+		--rf-sg-round: 0px;
+
+		.rf-sg__item {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			aspect-ratio: auto;
+
+			// The shape as the least height: a box with an aspect-ratio does not grow with a container in it.
+			&::before {
+				content: "";
+				grid-area: 1 / 1;
+				padding-bottom: calc(100% / var(--rf-sg-shape, var(--rf-sg-ratio)));
+			}
+
+			// The first of the exploding grid, on its way to the whole screen.
+			&.is-sized::before {
+				content: none;
+			}
+		}
+
+		.rf-sg__slot {
+			display: flex;
+			grid-area: 1 / 1;
+			min-width: 0;
+
+			> .e-con {
+				--container-default-padding-top: var(--rf-sg-pad-top);
+				--container-default-padding-right: var(--rf-sg-pad-right);
+				--container-default-padding-bottom: var(--rf-sg-pad-bottom);
+				--container-default-padding-left: var(--rf-sg-pad-left);
+
+				flex: 1 1 100%;
+				min-width: 0;
+			}
+		}
+
+		// A background of its own has the corners they share, until it gets corners of its own.
+		:where(.rf-sg__item) > :where(.rf-sg__slot) > .e-con {
+			--border-radius: var(--rf-sg-corner, var(--rf-sg-round));
+		}
+
+		.rf-sg__item .rf-sg__slot {
+			border-radius: var(--rf-sg-corner, var(--rf-sg-round));
+			transition: background var(--rf-sg-speed, 400ms), opacity var(--rf-sg-speed, 400ms), border-color var(--rf-sg-speed, 400ms), box-shadow var(--rf-sg-speed, 400ms), scale var(--rf-sg-speed, 400ms), filter var(--rf-sg-speed, 400ms);
+
+		}
+
+		.rf-sg__item:is(:hover, :focus-within) .rf-sg__slot {
+			scale: var(--rf-sg-zoom, 1);
+		}
+
+		&.rf-sg--grid .rf-sg__item.is-big {
+			--rf-sg-corner: calc(var(--rf-sg-round) * (1 - var(--rf-sg-grown, 0)));
+		}
+	}
+
+	// Edit Mode only: why it is not the movement chosen.
+	&__why {
+		display: none;
+		position: absolute;
+		z-index: 2;
+		inset: auto 0 12px;
+		width: fit-content;
+		max-width: min(560px, calc(100% - 24px));
+		margin: 0 auto;
+		padding: 8px 14px;
+		border-radius: 6px;
+		background: #fff7d6;
+		color: #4a3b00;
+		font: 13px/1.45 sans-serif;
+		text-align: center;
+
+		.is-instead &--instead,
+		.is-full &--full {
+			display: block;
+		}
+
+		.is-full & {
+			position: relative;
+			inset: auto;
+			order: -2;
+		}
+	}
+
 	&.is-still {
 		@include still;
+	}
+
+	&--boxes.is-still {
+		@include still-boxes;
 	}
 }
 
@@ -242,6 +347,21 @@
 		&.is-still .rf-sg__items {
 			grid-template-columns: repeat(2, 1fr);
 		}
+
+		&--boxes.is-still {
+
+			.rf-sg__items {
+				grid-template-columns: minmax(0, 1fr);
+			}
+
+			.rf-sg__item {
+				min-height: 40vw;
+
+				&::before {
+					content: none;
+				}
+			}
+		}
 	}
 }
 
@@ -257,7 +377,8 @@
 @media (prefers-reduced-motion: reduce) {
 
 	.rf-sg .rf-sg__img,
-	.rf-sg .rf-sg__pic {
+	.rf-sg .rf-sg__pic,
+	.rf-sg .rf-sg__item .rf-sg__slot {
 		transition: none;
 	}
 }
@@ -266,5 +387,9 @@
 
 	.rf-sg.is-live {
 		@include still;
+	}
+
+	.rf-sg--boxes.is-live {
+		@include still-boxes;
 	}
 }

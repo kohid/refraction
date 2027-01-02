@@ -556,6 +556,16 @@ Facts that apply to all widgets:
 - **Drawn:** server render and the same markup in `content_template()`; `poses.js` holds the sums, `handlers/scroll-gallery.js` the page. `widen()` and `letStick()` come from `motion-effects/assets/js/full-width.js`, shared with Grows with the scroll.
 - **Checks:** `test-scroll-gallery.mjs` (sums), `check-scroll-gallery.mjs`, `check-edit-and-site.mjs --preset boxes`. Details: `scroll-gallery.md`.
 
+### Scroll Container `refraction-scroll-container` — scroll-gallery
+
+- **What it is:** Scroll Gallery with an empty container in place of each picture, for any widgets.
+- **Introduced:** 0.234.0, asked by the owner. Extends the Scroll Gallery class; same script, sums and stylesheet.
+- **Content tab:** Containers (name, what it does: moves or stays in the middle, size next to the others), Movement, Words In The Middle, Screens (as Scroll Gallery).
+- **Style tab:** Containers (width, shape or as tall as its content, space between, corners, space inside; Normal and Hover: background, opacity, filters, border, shadow, growing; shade on the big one).
+- **Nested:** one container per row, in `.rf-sg__slot`; new ones are empty and plain.
+- **Always readable:** containers that do not fit in the movement come one after another (trio), else a simple grid; Edit Mode says so.
+- **Checks:** `test-scroll-gallery.mjs`, `check-scroll-container.mjs`, `check-edit-and-site.mjs --preset boxes`. Details: `scroll-gallery.md`.
+
 ### Text Effects `refraction-text-effects` — text-effects
 - **What it is:** the core Heading (part `hd`) whose title goes on with moving words: Text Before + Moving Text + Text After. 36 effects in five groups.
 - **Introduced:** 0.224.0, from a video the owner sent ("36 text effects for the web"); written from scratch.

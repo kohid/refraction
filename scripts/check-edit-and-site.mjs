@@ -581,6 +581,7 @@ const PRESETS = {
 				widget( 'refraction-image-stack', { items: rows( 'One', 'Two', 'Three' ).map( ( item ) => ( { ...item, image: { url: pic } } ) ), card_width: { unit: '%', size: 50 } }, '.rf-is__stage', [ kid(), kid(), kid() ], [] ),
 				widget( 'refraction-accordion-panels', { look: 'chapters', items: rows( 'Arrive', 'Stay' ).map( ( item ) => ( { ...item, text: 'Panel words', image: { url: pic } } ) ) }, '.rf-ap__panel.is-open', [ kid( 'In the panel' ), kid( 'Hidden panel' ) ], [ 'Arrive', 'Panel words', 'In the panel' ] ),
 				widget( 'refraction-scroll-gallery', { items: [ 1, 2, 3, 4 ].map( ( n ) => ( { _id: id(), image: { url: pic }, image_alt: `View ${ n }` } ) ) }, '.rf-sg__pic', [ kid( 'Words in the middle' ) ], [ 'Words in the middle' ] ),
+				widget( 'refraction-scroll-container', { items: [ { _id: id(), item_title: 'Words', role: 'middle' }, ...rows( 'One', 'Two', 'Three' ) ] }, '.rf-sg__slot', [ kid( 'Words between' ), kid( 'First one' ), kid( 'Second one' ), kid( 'Third one' ) ], [ 'Words between', 'Second one' ] ),
 				widget( 'refraction-text-effects', { hd_title: 'Words that feel', text: 'alive', effect: 'circle-it' }, '.rf-tfx__stage', [], [ 'Words that feel' ] ),
 			];
 		},

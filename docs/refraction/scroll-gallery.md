@@ -29,6 +29,27 @@ The reel's other two sections (zoom reveal, edge to edge) are the container sett
 - **Edit Mode:** one screen tall, shown at the point that shows the most. A new movement or a change to it plays once; Play
   plays it again; Show It Here At keeps it at any point.
 
+## Scroll Container (0.234.0)
+
+Widget `refraction-scroll-container`, in the same module: Scroll Gallery with an empty container in place of each picture.
+The class extends Scroll Gallery's, and both share the script, the sums and the stylesheet; a change to a movement
+reaches both. What is different is under `.rf-sg--boxes`, `this.boxes` and the sums' option `all`.
+
+- **Every row is a container.** The first row with "What It Does" = "Stays in the middle" holds the words; without one
+  there are only moving containers. Slots are drawn in the order of the list: the editor finds a row's container by
+  counting them, so the words sit in `.rf-sg__items` here.
+- **What is in them must be read.** `fitting()` says whether each has a moment whole on the screen, off the words and off
+  the others, and how much smaller to draw them (80% at least). If not, they move as the trio does, which goes past all
+  of them; if that does not fit either (taller than the screen), the simple grid. A note in Edit Mode says so.
+- **Movements that differ:** the grid begins with full rows, all on the screen; the orbit waits longer before they leave;
+  the trio goes on to the fourth container and further.
+- **Height:** the shape is the least height (a `::before` with a padding in %), and the container grows with its content.
+- **Look:** Style > Containers is on the slot; a container's own style, on its own element, wins. Space Inside and Corners
+  are handed down as the container's defaults.
+- **Edit Mode:** a row or container that is picked is brought on the screen (`activeItemIndex`, `whereOf()`).
+
+Check: `node scripts/check-scroll-container.mjs --site DIR --port N [--only moves,rules,editor]` (run the parts side by side).
+
 ## Checks
 
 `node scripts/check-scroll-gallery.mjs --site DIR --port N [--pictures DIR] [--only moves,settings,quiet,low,together,editor]`

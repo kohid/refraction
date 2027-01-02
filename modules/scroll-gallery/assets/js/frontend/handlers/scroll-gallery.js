@@ -2,17 +2,23 @@ import Base from 'refraction-frontend/handlers/base';
 // The shared animejs (window.refractionVendors.anime, the `refraction-anime` script the widget depends on).
 import { animate } from 'animejs';
 import { letStick, widen } from 'refraction/modules/motion-effects/assets/js/full-width';
-import { MOVES, middleOf, place } from '../poses';
+import { MOVES, fitting, place, whereOf } from '../poses';
 
 /** What was shown in Edit Mode, by widget, so that a redraw knows what changed. */
 const remembered = {};
 const clamp = ( v, min = 0, max = 1 ) => Math.min( max, Math.max( min, v ) );
+/** The smallest height of the words that counts as something in the middle. */
+const WORDS = 8;
 /** The settings that change how the pictures move: a change plays the movement once in Edit Mode. */
 const MOVING = /^(move|turn|direction|diagonal|ring|leave|text_show|tilt)(_|$)/;
 
 /**
  * Scroll Gallery: the gallery is held on the screen while the page scrolls past it, and every picture goes to the place
  * poses.js gives it. With less motion, and on the screens chosen, it is a plain grid under the text (.is-still).
+ *
+ * Scroll Container (.rf-sg--boxes) is the same with a container in place of each picture. What is in them must be read:
+ * every one gets a moment whole on the screen, drawn a little smaller when that helps, and where they do not fit they
+ * stand in the plain grid.
  *
  * In Edit Mode nothing follows the scroll: it shows the place set in "Show it here at" (empty: the place that shows the
  * most), and plays the movement when one of its settings changes or Play is pressed.
@@ -36,8 +42,10 @@ export default class ScrollGallery extends Base {
 
 		this.stage = this.root.querySelector( '.rf-sg__stage' );
 		this.layer = this.root.querySelector( '.rf-sg__items' );
-		this.center = this.root.querySelector( '.rf-sg__center' );
-		this.pictures = Array.from( this.layer.children );
+		this.boxes = this.root.classList.contains( 'rf-sg--boxes' );
+		// Scroll Container's words are one of its rows, and it can do without.
+		this.center = Array.from( ( this.boxes ? this.layer : this.stage ).children ).find( ( el ) => el.classList.contains( 'rf-sg__center' ) );
+		this.pictures = Array.from( this.layer.children ).filter( ( el ) => el !== this.center );
 		this.quiet = window.matchMedia( '(prefers-reduced-motion: reduce)' );
 		this.stops = [];
 
@@ -82,7 +90,7 @@ export default class ScrollGallery extends Base {
 	}
 
 	move() {
-		const move = this.getElementSettings( 'move' );
+		const move = this.instead || this.getElementSettings( 'move' );
 
 		return MOVES[ move ] ? move : 'gather';
 	}
@@ -98,24 +106,30 @@ export default class ScrollGallery extends Base {
 		const on = [].concat( this.getElementSettings( 'still_on' ) || [] );
 
 		// A text taller than the screen could not be read while the gallery is held.
-		return ( ! this.isEdit && this.quiet.matches ) || this.center.offsetHeight > window.innerHeight || on.includes( this.kind() ) || !! this.root.closest( '.rf-hp-on' );
+		return ( ! this.isEdit && this.quiet.matches ) || ( this.center?.offsetHeight || 0 ) > window.innerHeight || on.includes( this.kind() ) || !! this.root.closest( '.rf-hp-on' );
 	}
 
 	// ------------------------------------------------------------------ sizes
 
 	/** Measures everything again, then draws. */
 	fit() {
-		const { root, stage } = this;
-		const move = this.move();
+		const { root } = this;
+
+		// Redrawn in the editor while this was waiting: the new one has its own.
+		if ( ! root.isConnected ) {
+			return;
+		}
+
 		const wasStill = root.classList.contains( 'is-still' );
 		const show = this.number( 'show', 0 );
 
-		this.isStill = this.still();
-		root.classList.toggle( 'is-still', this.isStill );
-		root.classList.toggle( 'is-live', ! this.isStill );
-		Object.keys( MOVES ).forEach( ( name ) => root.classList.toggle( `rf-sg--${ name }`, name === move ) );
-		root.dataset.place = this.value( 'text_place', '' ) || { diagonal: 'bottom-left', trio: 'top' }[ move ] || 'center';
-		this.pictures.forEach( ( el, i ) => el.classList.toggle( 'is-out', show > 0 && i >= show ) );
+		this.instead = '';
+		root.classList.remove( 'is-instead', 'is-full' );
+		this.pictures.forEach( ( el, i ) => {
+			el.classList.toggle( 'is-out', show > 0 && i >= show );
+			el.classList.toggle( 'is-big', 0 === i );
+		} );
+		this.shown = this.pictures.filter( ( el ) => ! el.classList.contains( 'is-out' ) );
 
 		if ( 'yes' === this.getElementSettings( 'full_width' ) ) {
 			widen( root, '--rf-sg' );
@@ -123,11 +137,25 @@ export default class ScrollGallery extends Base {
 			[ '--rf-sg-x', '--rf-sg-vw' ].forEach( ( name ) => root.style.removeProperty( name ) );
 		}
 
-		this.shown = this.pictures.filter( ( el ) => ! el.classList.contains( 'is-out' ) );
+		this.stand( this.still() );
+
+		if ( ! this.isStill && ! this.measure() ) {
+			// Containers too big to go round the words: one after another, as the trio has them.
+			this.instead = 'trio';
+			this.stand( false );
+
+			const fits = this.measure();
+
+			root.classList.add( fits ? 'is-instead' : 'is-full' );
+			this.stand( ! fits );
+		}
 
 		if ( this.isStill ) {
-			if ( ! wasStill || ! root.classList.contains( 'is-ready' ) ) {
-				this.pictures.forEach( ( el ) => el.removeAttribute( 'style' ) );
+			if ( ! wasStill || ! root.classList.contains( 'is-ready' ) || this.boxes ) {
+				this.pictures.forEach( ( el ) => {
+					el.removeAttribute( 'style' );
+					el.classList.remove( 'is-sized' );
+				} );
 				this.say( 1, 0 );
 			}
 			root.classList.add( 'is-ready' );
@@ -138,16 +166,48 @@ export default class ScrollGallery extends Base {
 			letStick( root );
 		}
 
+		const { H } = this.options;
+		const length = Math.max( 1, this.number( 'length', 200 ) );
+		const hold = Math.max( 0, this.number( 'hold', 30 ) );
+
+		this.lead = H * MOVES[ this.move() ].lead;
+		// Done a moment before the last pixel: a page scrolls in whole pixels.
+		this.span = Math.max( 1, ( ( root.offsetHeight - H ) * length / ( length + hold ) ) - 3 );
+		this.draw( this.isEdit ? this.at ?? this.rest() : this.target() );
+		root.classList.add( 'is-ready' );
+	}
+
+	/**
+	 * In the plain grid, or moving.
+	 *
+	 * @param {boolean} still
+	 */
+	stand( still ) {
+		const { root } = this;
+		const move = this.move();
+
+		this.isStill = still;
+		root.classList.toggle( 'is-still', still );
+		root.classList.toggle( 'is-live', ! still );
+		Object.keys( MOVES ).forEach( ( name ) => root.classList.toggle( `rf-sg--${ name }`, name === move ) );
+		root.dataset.place = this.value( 'text_place', '' ) || { diagonal: 'bottom-left', trio: 'top' }[ move ] || 'center';
+	}
+
+	/** The sizes the sums work with. False when what is in the containers could not be read in this movement. */
+	measure() {
+		const move = this.move();
+
 		// The size set, not the one drawn.
 		this.pictures.forEach( ( el ) => {
+			el.classList.remove( 'is-sized' );
 			el.style.width = '';
 			el.style.height = '';
 		} );
 		this.sizes = this.shown.map( ( el ) => [ el.offsetWidth, el.offsetHeight ] );
 
-		const W = stage.clientWidth;
-		const H = stage.clientHeight;
-		const text = this.center.offsetHeight > 8 ? this.textBox( W, H ) : { w: 0, h: 0, x: 0, y: 0 };
+		const W = this.stage.clientWidth;
+		const H = this.stage.clientHeight;
+		const text = ( this.center?.offsetHeight || 0 ) > WORDS ? this.textBox( W, H ) : { w: 0, h: 0, x: 0, y: 0 };
 		const turn = this.value( 'turn' );
 
 		this.options = {
@@ -161,17 +221,49 @@ export default class ScrollGallery extends Base {
 			turn: undefined === turn ? undefined : Number( turn ),
 			dir: ( 'diagonal' === move ? 'up' === this.getElementSettings( 'diagonal' ) : 'left' === this.getElementSettings( 'direction' ) ) ? -1 : 1,
 			leave: 'stay' !== this.getElementSettings( 'leave' ),
+			all: this.boxes,
 			box: Math.abs( text.y ) < 1 ? { ...text, y: 0 } : text,
 		};
 
-		const length = Math.max( 1, this.number( 'length', 200 ) );
-		const hold = Math.max( 0, this.number( 'hold', 30 ) );
+		if ( this.boxes && 'grid' !== move ) {
+			// The room a tilted one takes.
+			const lean = Math.abs( this.number( 'tilt', 0 ) ) * Math.PI / 180;
+			const { w, h } = this.options;
 
-		this.lead = H * MOVES[ move ].lead;
-		// Done a moment before the last pixel: a page scrolls in whole pixels.
-		this.span = Math.max( 1, ( ( root.offsetHeight - H ) * length / ( length + hold ) ) - 3 );
-		this.draw( this.isEdit ? this.at ?? this.rest() : this.target() );
-		root.classList.add( 'is-ready' );
+			this.options.w = ( w * Math.cos( lean ) ) + ( h * Math.sin( lean ) );
+			this.options.h = ( h * Math.cos( lean ) ) + ( w * Math.sin( lean ) );
+		}
+
+		this.scale = this.shown.length ? fitting( move, this.options ) : 1;
+
+		if ( ! this.scale || ( this.boxes && 'grid' === move && this.fullHeight( W ) > H + 1 ) ) {
+			return false;
+		}
+
+		this.options.w *= this.scale;
+		this.options.h *= this.scale;
+
+		return true;
+	}
+
+	// How tall the container that fills the screen needs to be there.
+	fullHeight( W ) {
+		const [ big ] = this.shown;
+		const { style } = big || {};
+
+		if ( ! big ) {
+			return 0;
+		}
+
+		big.classList.add( 'is-sized' );
+		style.width = `${ W }px`;
+
+		const height = big.offsetHeight;
+
+		big.classList.remove( 'is-sized' );
+		style.width = '';
+
+		return height;
 	}
 
 	// The text's size, and its middle from the middle of the screen.
@@ -210,7 +302,8 @@ export default class ScrollGallery extends Base {
 
 		// Somebody is working on it: it is always there to be picked, unless a place was asked for.
 		if ( 'always' === show || ( this.isEdit && ! this.playing && ! this.asked() ) ) {
-			return 1;
+			// Not over the container that was picked.
+			return this.boxes && 'always' !== show && this.picked >= 0 ? 0 : 1;
 		}
 
 		return 'end' === show ? clamp( ( p - 0.72 ) / 0.22 ) : 1 - clamp( p / 0.35 );
@@ -219,7 +312,7 @@ export default class ScrollGallery extends Base {
 	say( text, grown ) {
 		this.root.style.setProperty( '--rf-sg-text', text.toFixed( 3 ) );
 		this.root.style.setProperty( '--rf-sg-grown', grown.toFixed( 3 ) );
-		this.center.classList.toggle( 'is-away', text < 0.05 );
+		this.center?.classList.toggle( 'is-away', text < 0.05 );
 	}
 
 	draw( p ) {
@@ -239,11 +332,12 @@ export default class ScrollGallery extends Base {
 
 			if ( undefined !== at.e ) {
 				grown = at.e;
+				this.shown[ i ].classList.add( 'is-sized' );
 				style.width = `${ w + ( ( this.options.W - w ) * at.e ) }px`;
 				style.height = `${ h + ( ( this.options.H - h ) * at.e ) }px`;
 			}
 
-			style.transform = `translate(-50%, -50%) translate3d(${ at.x.toFixed( 1 ) }px, ${ at.y.toFixed( 1 ) }px, 0) rotate(${ turned.toFixed( 2 ) }deg) scale(${ at.s.toFixed( 4 ) })`;
+			style.transform = `translate(-50%, -50%) translate3d(${ at.x.toFixed( 1 ) }px, ${ at.y.toFixed( 1 ) }px, 0) rotate(${ turned.toFixed( 2 ) }deg) scale(${ ( at.s * this.scale ).toFixed( 4 ) })`;
 			style.opacity = at.o.toFixed( 3 );
 			style.visibility = at.o < 0.01 ? 'hidden' : '';
 			style.setProperty( '--rf-sg-inner', ( at.inner || 1 ).toFixed( 4 ) );
@@ -291,8 +385,16 @@ export default class ScrollGallery extends Base {
 		// Words that change, a font that arrives, a tab that opens.
 		const sizes = new ResizeObserver( again );
 
-		[ this.center, this.stage, this.root.parentElement ].forEach( ( el ) => sizes.observe( el ) );
+		[ this.center, this.stage, this.root.parentElement ].filter( Boolean ).forEach( ( el ) => sizes.observe( el ) );
 		this.stops.push( () => sizes.disconnect() );
+
+		if ( this.boxes ) {
+			// What is in them grows too. Not when it is the grid that makes the first one bigger.
+			const inside = new ResizeObserver( ( entries ) => ( 'grid' !== this.move() || this.isStill || entries.some( ( { target } ) => target !== this.pictures[ 0 ] ) ) && again() );
+
+			this.pictures.forEach( ( el ) => inside.observe( el ) );
+			this.stops.push( () => inside.disconnect() );
+		}
 
 		if ( this.isEdit ) {
 			return;
@@ -314,7 +416,7 @@ export default class ScrollGallery extends Base {
 
 		const i = this.shown.indexOf( link.closest( '.rf-sg__item' ) );
 		const show = this.getElementSettings( 'text_show' ) || MOVES[ this.move() ].text;
-		const at = i < 0 ? { end: 1, start: 0 }[ show ] : { gather: 1, trio: 1, grid: 0, orbit: 0, diagonal: middleOf( i, this.options ) }[ this.move() ];
+		const at = i < 0 ? { end: 1, start: 0 }[ show ] : whereOf( this.move(), i, this.options );
 
 		if ( undefined === at ) {
 			return;
@@ -360,6 +462,30 @@ export default class ScrollGallery extends Base {
 		return this.asked() ? clamp( Number( this.getElementSettings( 'preview' ).size ) / 100 ) : MOVES[ this.move() ].rest;
 	}
 
+	/**
+	 * The row somebody works on, in the panel or on the page: its container is brought on the screen.
+	 *
+	 * @param {string} property
+	 */
+	onEditSettingsChange( property ) {
+		if ( 'activeItemIndex' !== property || ! this.boxes || ! this.root ) {
+			return;
+		}
+
+		const row = this.layer.children[ ( this.getEditSettings( 'activeItemIndex' ) || 0 ) - 1 ];
+
+		this.picked = this.pictures.indexOf( row );
+
+		if ( this.playing || this.isStill || this.asked() || ! this.options ) {
+			return;
+		}
+
+		const i = this.shown.indexOf( row );
+
+		this.at = i < 0 ? undefined : whereOf( this.move(), i, this.options );
+		this.draw( this.at ?? this.rest() );
+	}
+
 	play() {
 		this.playing?.pause();
 		this.playing = null;
@@ -385,7 +511,8 @@ export default class ScrollGallery extends Base {
 			onComplete: () => {
 				this.playing = null;
 				this.at = undefined;
-				this.draw( this.rest() );
+				this.onEditSettingsChange( 'activeItemIndex' );
+				this.draw( this.at ?? this.rest() );
 			},
 		} );
 		this.fit();
@@ -401,13 +528,18 @@ export default class ScrollGallery extends Base {
 		remembered[ id ] = seen;
 
 		// The exploding grid rests on one picture: pictures that were added or changed are shown by playing it.
-		if ( undefined !== before && before !== seen && 'grid' === this.move() ) {
+		if ( undefined !== before && before !== seen && 'grid' === this.move() && ! this.boxes ) {
 			this.play();
 		}
 
 		if ( model?.on ) {
 			const changed = ( settings ) => {
 				const keys = Object.keys( settings.changed || {} );
+
+				if ( keys.includes( 'preview' ) ) {
+					this.at = undefined;
+				}
+
 				const moving = keys.some( ( key ) => MOVING.test( key ) ) || ( 'grid' === this.move() && keys.some( ( key ) => /^(size|gap|ratio|show)(_|$)/.test( key ) ) );
 
 				// After the editor has written the new sizes.

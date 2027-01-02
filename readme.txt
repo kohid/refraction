@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.233.0
+Stable tag: 0.234.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,13 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.234.0 =
+
+* New widget: Scroll Container. The five movements of Scroll Gallery (gather around, exploding grid, orbit, diagonal, trio) with an empty container in place of each picture: drop any widgets in them. One container can stay in the middle for the words.
+* Scroll Container: everything in the containers can always be read. Where they do not fit in the movement, as on many phones, they come one after another; a container taller than the screen stands in a simple grid.
+* Scroll Container: one shared look for all (background, corners, border, shadow, space inside, hover), and a container's own style wins. In Edit Mode, picking a container brings it on the screen.
+* Refraction MCP and Ask Claude know Scroll Container.
 
 = 0.233.0 =
 

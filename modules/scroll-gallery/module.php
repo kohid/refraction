@@ -9,7 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Scroll Gallery (0.228.0): pictures that move round one container of any widgets as the page scrolls, in five
- * movements (gather around, exploding grid, photo orbit, diagonal, trio).
+ * movements (gather around, exploding grid, photo orbit, diagonal, trio). Scroll Container (0.234.0): the same with a
+ * container in place of each picture.
  */
 class Module extends BaseModule {
 
@@ -18,7 +19,7 @@ class Module extends BaseModule {
 	}
 
 	protected function get_widgets() {
-		return [ 'Scroll_Gallery' ];
+		return [ 'Scroll_Gallery', 'Scroll_Container' ];
 	}
 
 	public function __construct() {

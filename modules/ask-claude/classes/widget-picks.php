@@ -18,12 +18,12 @@ class Widget_Picks {
 	/** What is made => its jobs => the widgets that do them, best first. A widget that is not on the site is left out. */
 	const NEEDS = [
 		'page' => [
-			'Open the page' => [ 'refraction-timed-slides', 'refraction-slides', 'refraction-scroll-gallery', 'refraction-floating-container', 'refraction-showcase-wheel', 'refraction-animated-headline', 'refraction-text-effects', 'scroll-sequence' ],
+			'Open the page' => [ 'refraction-timed-slides', 'refraction-slides', 'refraction-scroll-gallery', 'refraction-scroll-container', 'refraction-floating-container', 'refraction-showcase-wheel', 'refraction-animated-headline', 'refraction-text-effects', 'scroll-sequence' ],
 			'Say something: a heading with its text, list, icon or photo' => [ 'content-text', 'refraction-blockquote', 'text-path' ],
-			'Offer three to eight things' => [ 'refraction-accordion-panels', 'refraction-dynamic-container', 'refraction-dynamic-tabs', 'refraction-flip-box', 'refraction-focus-stack', 'refraction-ring-diagram', 'refraction-call-to-action' ],
+			'Offer three to eight things' => [ 'refraction-accordion-panels', 'refraction-scroll-container', 'refraction-dynamic-container', 'refraction-dynamic-tabs', 'refraction-flip-box', 'refraction-focus-stack', 'refraction-ring-diagram', 'refraction-call-to-action' ],
 			'Show photos or video' => [ 'refraction-scroll-gallery', 'refraction-image-stack', 'refraction-gallery', 'refraction-media-carousel', 'refraction-nested-carousel', 'refraction-video-playlist', 'refraction-flip-book' ],
 			'Explain a product or place' => [ 'refraction-hotspot', 'refraction-before-after', 'refraction-device-showcase', 'refraction-phone-showcase', 'product-viewer', 'build-scene' ],
-			'Explain steps or a history' => [ 'refraction-connector-steps', 'refraction-timeline', 'refraction-pin-board', 'refraction-connector' ],
+			'Explain steps or a history' => [ 'refraction-connector-steps', 'refraction-timeline', 'refraction-scroll-container', 'refraction-pin-board', 'refraction-connector' ],
 			'Prove it' => [ 'refraction-reviews', 'refraction-testimonial-carousel', 'refraction-marquee', 'counter' ],
 			'Prices' => [ 'refraction-price-table', 'refraction-price-list', 'refraction-countdown' ],
 			'Answer questions' => [ 'nested-accordion', 'refraction-dynamic-tabs', 'refraction-accordion-panels' ],

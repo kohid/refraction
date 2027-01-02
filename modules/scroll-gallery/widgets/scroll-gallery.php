@@ -103,17 +103,17 @@ class Scroll_Gallery extends Widget_Nested_Base {
 
 	// ------------------------------------------------------------------ helpers
 
-	private function root(): string {
+	protected function root(): string {
 		return '{{WRAPPER}} > .rf-sg';
 	}
 
 	/** Read by the script, which shows the change itself: no new drawing of the widget. */
-	private static function live(): array {
+	protected static function live(): array {
 		return [ 'frontend_available' => true, 'render_type' => 'none' ];
 	}
 
 	/** A slider per screen size. `$sizes`: desktop, tablet, phone ('' = not set). */
-	private function slider( string $id, string $label, array $range, array $sizes, string $unit, array $more = [] ): void {
+	protected function slider( string $id, string $label, array $range, array $sizes, string $unit, array $more = [] ): void {
 		$value = static fn ( $size ): array => [ 'unit' => $unit, 'size' => $size ];
 
 		$this->add_responsive_control( $id, [
@@ -198,7 +198,7 @@ class Scroll_Gallery extends Widget_Nested_Base {
 		$this->end_controls_section();
 	}
 
-	private function movement_controls(): void {
+	protected function movement_controls(): void {
 		$this->start_controls_section( 'section_movement', [ 'label' => esc_html__( 'Movement', 'refraction' ) ] );
 
 		$this->add_control( 'move', [
@@ -297,7 +297,7 @@ class Scroll_Gallery extends Widget_Nested_Base {
 		$this->end_controls_section();
 	}
 
-	private function text_controls(): void {
+	protected function text_controls(): void {
 		$this->start_controls_section( 'section_text', [ 'label' => esc_html__( 'Text', 'refraction' ) ] );
 		$this->add_control( 'text_tip', [
 			'type' => Controls_Manager::RAW_HTML,
@@ -355,7 +355,7 @@ class Scroll_Gallery extends Widget_Nested_Base {
 		$this->end_controls_section();
 	}
 
-	private function screens_controls(): void {
+	protected function screens_controls(): void {
 		$this->start_controls_section( 'section_screens', [ 'label' => esc_html__( 'Screens', 'refraction' ) ] );
 		$this->add_control( 'full_width', [
 			'label' => esc_html__( 'As Wide As The Screen', 'refraction' ),
@@ -389,14 +389,26 @@ class Scroll_Gallery extends Widget_Nested_Base {
 
 	// ------------------------------------------------------------------ style
 
-	private function picture_style(): void {
-		$root = $this->root();
-		$pic = $root . ' .rf-sg__pic';
+	/** Width, shape, space between and corners. */
+	protected static function shapes(): array {
+		return [
+			'0.5625' => esc_html__( 'Tall (9:16)', 'refraction' ),
+			'0.6667' => esc_html__( 'Portrait (2:3)', 'refraction' ),
+			'0.8' => esc_html__( 'Portrait (4:5)', 'refraction' ),
+			'1' => esc_html__( 'Square (1:1)', 'refraction' ),
+			'1.3333' => esc_html__( 'Landscape (4:3)', 'refraction' ),
+			'1.5' => esc_html__( 'Landscape (3:2)', 'refraction' ),
+			'1.7778' => esc_html__( 'Wide (16:9)', 'refraction' ),
+		];
+	}
 
-		$this->start_controls_section( 'section_style_pictures', [
-			'label' => esc_html__( 'Pictures', 'refraction' ),
-			'tab' => Controls_Manager::TAB_STYLE,
-		] );
+	/**
+	 * @param array $shape   Other arguments for Shape.
+	 * @param array $corners Other arguments for Corners.
+	 */
+	protected function size_controls( array $shape = [], array $corners = [] ): void {
+		$root = $this->root();
+
 		$this->add_responsive_control( 'size', [
 			'label' => esc_html__( 'Width', 'refraction' ),
 			'type' => Controls_Manager::SLIDER,
@@ -406,26 +418,18 @@ class Scroll_Gallery extends Widget_Nested_Base {
 			'description' => esc_html__( 'Of the screen. Empty: what suits the movement. A picture is never taller than three quarters of the screen.', 'refraction' ),
 			'selectors' => [ $root => '--rf-sg-size: {{SIZE}}{{UNIT}};' ],
 		] );
-		$this->add_responsive_control( 'ratio', [
+		$this->add_responsive_control( 'ratio', $shape + [
 			'label' => esc_html__( 'Shape', 'refraction' ),
 			'type' => Controls_Manager::SELECT,
 			'default' => '0.8',
-			'options' => [
-				'0.5625' => esc_html__( 'Tall (9:16)', 'refraction' ),
-				'0.6667' => esc_html__( 'Portrait (2:3)', 'refraction' ),
-				'0.8' => esc_html__( 'Portrait (4:5)', 'refraction' ),
-				'1' => esc_html__( 'Square (1:1)', 'refraction' ),
-				'1.3333' => esc_html__( 'Landscape (4:3)', 'refraction' ),
-				'1.5' => esc_html__( 'Landscape (3:2)', 'refraction' ),
-				'1.7778' => esc_html__( 'Wide (16:9)', 'refraction' ),
-			],
+			'options' => self::shapes(),
 			'selectors' => [ $root => '--rf-sg-ratio: {{VALUE}};' ],
 		] );
 		$this->slider( 'gap', esc_html__( 'Space Between', 'refraction' ), [ 'min' => 0, 'max' => 160 ], [ 24, 20, 14 ], 'px', [
 			'selectors' => [ $root => '--rf-sg-gap: {{SIZE}}{{UNIT}};' ],
 			'description' => esc_html__( 'Between the pictures, and between them and the text.', 'refraction' ),
 		] + self::live() );
-		$this->add_responsive_control( 'round', [
+		$this->add_responsive_control( 'round', $corners + [
 			'label' => esc_html__( 'Corners', 'refraction' ),
 			'type' => Controls_Manager::SLIDER,
 			'size_units' => [ 'px', '%', 'em', 'custom' ],
@@ -434,6 +438,17 @@ class Scroll_Gallery extends Widget_Nested_Base {
 			'mobile_default' => [ 'unit' => 'px', 'size' => 12 ],
 			'selectors' => [ $root => '--rf-sg-round: {{SIZE}}{{UNIT}};' ],
 		] );
+	}
+
+	private function picture_style(): void {
+		$root = $this->root();
+		$pic = $root . ' .rf-sg__pic';
+
+		$this->start_controls_section( 'section_style_pictures', [
+			'label' => esc_html__( 'Pictures', 'refraction' ),
+			'tab' => Controls_Manager::TAB_STYLE,
+		] );
+		$this->size_controls();
 
 		$this->start_controls_tabs( 'picture_states', [ 'separator' => 'before' ] );
 
