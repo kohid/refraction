@@ -60,12 +60,13 @@ class Prompt_Builder {
 			"WORKFLOW\n1. Decide the structure. 2. Call get_widget_controls for \"container\" and for each widget you will use (several at once). 3. If the design needs pictures, call list_images and use matching library images; never invent image URLs. If none fit, leave image settings out and say in the summary which pictures to add. 4. Call submit_elements once with the complete result.",
 			self::design(),
 			self::styles( $specs, $use_styles ),
+			$specs->picks(),
 			"WIDGET CATALOG (name - title (keywords))\n" . $specs->catalog(),
 		] ) );
 	}
 
 	/** Settings left out of the chat prompt: rarely wanted in a generated page, and they make the prompt much longer. */
-	const CHAT_SKIP = '/^(_transform_|_background_hover_|_mask_|_element_cache|_attributes|_position_description|hide_(desktop|tablet|mobile|laptop|widescreen)|rf_mouse_|rf_assets)|(slideshow|_video_|_video$|play_once|privacy_mode)/';
+	const CHAT_SKIP = '/^(_transform_|_background_hover_|_mask_|_element_cache|_attributes|_position_description|hide_(desktop|tablet|mobile|laptop|widescreen)|rf_mouse_(?!(track|tilt|tilt_intensity)$)|rf_assets)|(slideshow|_video_|_video$|play_once|privacy_mode)/';
 
 	const DEVICES = [ '_widescreen', '_laptop', '_tablet_extra', '_tablet', '_mobile_extra', '_mobile', '_phone_lg', '_phone_md', '_phone_sm', '_phone_xs' ];
 
@@ -330,6 +331,7 @@ class Prompt_Builder {
 		return implode( "\n\n", array_filter( [
 			'# Build page content for Refraction',
 			self::INTRO . ' Everything you need is below (no tools are needed): your answer is checked and inserted into the editor as it is.',
+			$specs->picks(),
 			"WIDGET CATALOG (name - title (keywords))\n" . $specs->catalog(),
 			"CONTROLS (setting:type(allowed options, or 90..125: what the number runs between); * = also has _tablet and _mobile copies; 12=Summer card: the value is \"12\", the rest says what it is)\n" . self::controls( $specs ),
 			$images ? "IMAGES IN THE MEDIA LIBRARY (use only these ids in media settings; never invent image URLs)\n" . wp_json_encode( $images ) : "IMAGES\nThe media library has no images yet: leave image settings out and say in the summary which pictures to add.",

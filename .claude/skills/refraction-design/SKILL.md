@@ -38,10 +38,14 @@ Refraction repository use `node scripts/claude/refraction-mcp.mjs tools`. Elsewh
      (no tool can), and use its plain value until then.
    - Sections in order, each with its job **and its layout**. Two neighbours never share a layout.
    - Signature moment: one, and why it belongs to this subject.
-   - Real widgets used: for each thing a visitor can do, the widget that does it.
+   - Widgets: one line per section, `job: widget chosen (the one or two it was compared with)`, from `list_widgets` with
+     `for` = what you are making. A basic heading, text, icon box or picture in that line says why none of them does it.
+   - Effects: one line per kind (background, entrance, scroll, pointer, shape, floating) with the section it is in, or "none"
+     and why. `get_site` > `site_effects` has the cursor, page transition and skeletons: ask the owner for one that is off.
    - Unknown facts: the `[bracketed]` placeholders.
 4. **Build.** `get_widget_controls` for every widget before using it; `save_draft`. Fix everything in `dropped` and
-   `ignored_settings` before going on: a setting named there did not happen.
+   `ignored_settings` before going on: a setting named there did not happen. Then read `widget_use` in the same answer:
+   change what `better` names, and try what `effects_unused` offers, wherever it reads better with the real content.
 5. **Look.** `node <this skill>/scripts/look.mjs "<preview link>" --out <folder>` (needs Playwright; without it open
    the link in any browser tool at 1440, 1024, 768 and 390 wide). Open every picture it saves. Fix what it lists and what
    you see with `edit_draft`, then look again. At least two rounds.
@@ -74,6 +78,7 @@ Refraction repository use `node scripts/claude/refraction-mcp.mjs tools`. Elsewh
 | What happens | Do this |
 |---|---|
 | The hero is a heading, a line and two buttons on a gradient | Return to step 2: pick one of the hero layouts and show the subject itself |
+| Only headings, texts, icon boxes and plain buttons, though there are 190 widgets | `widget_use` > `better` says which of ours does the same job; `list_widgets` with `for` has them by job |
 | Every section is a heading with three cards | Change the layout, not the colors: see "Layouts" in craft.md |
 | "Saved" is taken as "done" | Step 5. Empty bands, wraps and dead colors only show in the picture |
 | The full-page picture shows gaps | Reveals and pinned sections wait for the scroll; look.mjs scrolls first, and saves the start, middle and end of each pinned one |

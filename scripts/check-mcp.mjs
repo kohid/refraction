@@ -86,6 +86,22 @@ try {
 	const controls = ( await call( 'get_widget_controls', { widgets: [ 'refraction-device-showcase' ] } ) ).text;
 	check( 'widgets', 'the settings say what only a phone or tablet can be set to', /dots:switcher\*\[(tablet|mobile)[^\]]*no/.test( controls ), controls.match( /; dots:[^;]*/ )?.[ 0 ] );
 
+	// Which widgets and effects fit what is being made (0.229.0).
+	const forPage = ( await call( 'list_widgets', { for: 'page' } ) ).text;
+	check( 'picks', 'list_widgets with for names the widgets by job and the effects, then all widgets', /^WIDGETS FOR THIS \(page\)/.test( forPage ) && /Offer three to eight things: refraction-accordion-panels/.test( forPage ) && /rf_live/.test( forPage ) && /rf_page_scroll/.test( forPage ) && /\nALL WIDGETS HERE\n/.test( forPage ), forPage.slice( 0, 500 ) );
+	check( 'picks', 'a kind that is not there is refused with the kinds there are', /dashboard/.test( ( await call( 'list_widgets', { for: 'rocket' } ) ).text ) );
+	const box3 = [ { elType: 'container', settings: {}, elements: [ 1, 2, 3 ].map( ( n ) => ( { elType: 'widget', widgetType: 'icon-box', settings: { title_text: `Service ${ n }` } } ) ) } ];
+	const plainDraft = ( await call( 'save_draft', { title: 'MCP plain page', elements: box3 } ) ).data;
+	check( 'picks', 'a saved draft says which of our widgets do the same, and which effects it has none of', /3 icon-box.*refraction-accordion-panels/.test( ( plainDraft.widget_use?.better || [] ).join() ) && plainDraft.widget_use.effects_unused?.background && 0 === plainDraft.widget_use.own.length, plainDraft );
+	const richer = ( await call( 'edit_draft', { id: plainDraft.id, changes: [ { op: 'insert', elements: [ { elType: 'container', settings: { rf_live: 'soft', rf_reveal_children: 'fade-up' }, elements: [ { elType: 'widget', widgetType: 'refraction-marquee', settings: {} } ] } ] } ], page_settings: { rf_page_scroll: 'smooth' } } ) ).data;
+	check( 'picks', 'and so does edit_draft, with the page settings counted', 'background,entrance,scroll' === richer.widget_use?.effects?.join() && richer.widget_use.own.includes( 'refraction-marquee' ), richer );
+	// Every effect named in the advice is a setting that exists.
+	const settable = [ ( await call( 'get_widget_controls', { widgets: [ 'container', 'heading' ] } ) ).text, ( await call( 'get_format', { id: plainDraft.id } ) ).text ].join( '\n' );
+	const effects = [ ...new Set( [ forPage, ( await call( 'list_widgets', { for: 'form' } ) ).text ].flatMap( ( t ) => t.split( 'ALL WIDGETS HERE' )[ 0 ].match( /\b(rf_[a-z_]+|shape_divider_[a-z]+)/g ) || [] ) ) ];
+	const strange = effects.filter( ( n ) => ! new RegExp( `\\b${ n }\\b` ).test( settable ) );
+	check( 'picks', `every effect it names (${ effects.length }) is a setting of a container, a heading or a page`, effects.length > 20 && ! strange.length, strange );
+	check( 'picks', 'get_site says which effects the whole site has', [ 'cursor', 'page_transition', 'skeleton_lists', 'skeleton_pictures' ].every( ( k ) => k in ( JSON.parse( site.json.result.content[ 0 ].text ).site_effects || {} ) ), site.text );
+
 	// A page: read, copied, changed in parts.
 	const elements = [ { id: 'aaaaaaa', elType: 'container', settings: { _title: 'Hero band', padding: { unit: 'px', top: '40', right: '20', bottom: '40', left: '20', isLinked: false } }, elements: [ { id: 'bbbbbbb', ...heading( 'Crown & City' ) }, { id: 'ccccccc', elType: 'container', settings: { _title: 'Buttons' }, elements: [ { id: 'ddddddd', elType: 'widget', widgetType: 'button', settings: { text: 'Book now', link: { url: 'www.example.test' } } } ] } ] } ];
 	const draft = ( await call( 'save_draft', { title: 'MCP check page', elements, template: 'full-width', page_settings: { background_background: 'classic', background_color: '#FDF6E3', rf_page_scroll: 'smooth' } } ) ).data;

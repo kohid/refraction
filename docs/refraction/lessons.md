@@ -1032,3 +1032,11 @@ Things that went wrong once and how to get them right the first time. Read this 
 - **A `ResizeObserver` on `document.body` fires in every frame while an accordion opens.** Read first, compare, and write only when something changed: eight Arrow Links replaced their drawings each frame, and with `:has()` rules in the page each one made the browser style 3,000 elements again (16 ms each, 850 ms in all). To find such a thing: trace `UpdateLayoutTree` with stacks in Chromium; the function named there is the cause, not the widget that looks slow.
 - **A slider without units can be a size in percent** (Floating Container's Grow: 90 to 125, 100 = the same size). 6 and 1.06 were saved for "6% bigger", so the item became 6% and 1% of its size, lost the mouse, came back, and so on. `get_widget_controls` now gives such a range: `hover_grow:slider(90..125)`. Keep to it.
 - **A hover that moves or shrinks an element must keep the mouse inside it**: a lower limit for the size, and an `::after` strip where the element was. Test with a mouse that moves a pixel, as a hand does; a still one hides the flicker.
+
+## Claude used only the basic widgets (0.229.0)
+
+- **A long list of widgets is not a choice.** 190 names in groups, and a guide that describes the showpieces, still gave pages of headings, texts and icon boxes. What helps is the job ("Offer three to eight things") with the two or three widgets for it, and an answer on every save that counts what was used. Both are `Widget_Picks` (`modules/ask-claude/classes/widget-picks.php`). **A new widget is not finished until it stands under its job there** (and in `BETTER` when it replaces a basic one).
+- **Effects are advised by kind, not all at once**: background, entrance, scroll, pointer, shape, floating. Forms, dashboards and profiles get the calm list (`CALM`).
+- **The cursor, page transitions and skeletons are Site Settings**: no MCP tool changes them; `get_site` > `site_effects` tells their state so Claude can ask the owner.
+- **WP-CLI does not see all settings** (`Performance::should_optimize_controls()`): check setting names over MCP, or with `--exec="define('REST_REQUEST', true);"`.
+- **The preview link of a dashboard is seen signed out**, so a greeting or records are missing there on purpose. Use `open_editor`.

@@ -25,8 +25,11 @@ class Mcp_Tools {
 	/** The page or template a draft was copied from (copy_page). */
 	const COPY_OF = '_refraction_copy_of';
 
-	/** What save_draft can make besides a page. Forms, dashboards and the like are built in their own builders. */
+	/** What save_draft can make besides a page. */
 	const TEMPLATES = [ 'header', 'footer', 'single', 'archive', 'search-results', 'error-404', 'popup', 'loop-item', 'section', 'container' ];
+
+	/** The same for what has a builder of its own, where its add-on is on (0.229.0). */
+	const BUILDER_TEMPLATES = [ 'rfb-form', 'dashboard', 'user-profile' ];
 
 	/** The same for the store's pages, where WooCommerce is active (0.222.0). */
 	const STORE_TEMPLATES = [ 'product-archive', 'product', 'cart', 'checkout', 'purchase-summary', 'my-account' ];
@@ -66,8 +69,8 @@ class Mcp_Tools {
 
 		return [
 			'get_format' => [ 'How to write Refraction elements (containers, widgets, setting values, group controls, responsive copies) and the content rules. Read it once before building. With the id of a page or template: that one\'s own settings (a header\'s position and scroll behavior, a popup\'s size and when it opens).', [ 'id' => $int ], 'format' ],
-			'get_site' => [ 'The site: Refraction version, address, the global colors and fonts (use them through __globals__), its Site Settings (the text, link, button, picture and field styles and the content width every page has already, and how closely results are made to follow them), the page templates, the screen sizes, which add-ons are on (forms, events, accounts, store: their widgets are in list_widgets only then), whether WooCommerce is active, the templates save_draft can make here, the business details (Site Settings > Business Details, shown through __dynamic__ tags), and its origin (converted from the other builder or built with Refraction, with the plugins and settings it carries).', [], 'site' ],
-			'list_widgets' => [ 'The widgets that work on ordinary pages, in groups: name - title (keywords) [holds containers]. With the id of a page or template (a form, a dashboard, a store page\'s design), the ones that work there; for a new template, save it first and ask with its id.', [ 'id' => $int ], 'widgets' ],
+			'get_site' => [ 'The site: Refraction version, address, the global colors and fonts (use them through __globals__), its Site Settings (the text, link, button, picture and field styles and the content width every page has already, and how closely results are made to follow them), the page templates, the screen sizes, which add-ons are on (forms, events, accounts, store: their widgets are in list_widgets only then), whether WooCommerce is active, the templates save_draft can make here, the effects set for the whole site (cursor, page transition, skeletons), the business details (Site Settings > Business Details, shown through __dynamic__ tags), and its origin (converted from the other builder or built with Refraction, with the plugins and settings it carries).', [], 'site' ],
+			'list_widgets' => [ 'Ask this before choosing widgets, with for = what you are making: first the jobs of that kind with the Refraction widgets made for them and the effects that suit it (moving backgrounds, entrances, scroll, cursor and hover), then every widget that works on ordinary pages, in groups: name - title (keywords) [holds containers]. With the id of a page or template (a form, a dashboard, a store page\'s design), the ones that work there; for a new template, save it first and ask with its id.', [ 'id' => $int, 'for' => [ 'type' => 'string', 'enum' => array_keys( Widget_Picks::NEEDS ), 'description' => 'What you are making; an account page is profile, a booking page event. Left out: from the id, else page.' ] ], 'widgets' ],
 			'get_widget_controls' => [ 'The settings of some widgets and/or "container", compact: name:type(allowed options, or 90..125: what the number of a slider runs between), * when it has _tablet and _mobile copies ([mobile: ...] when those take other values, such as "no" to turn something off there); plus the fields of group controls and the settings every widget shares. Choices that are ids carry their name: 12=Summer card (the value is "12").', [ 'widgets' => [ 'type' => 'array', 'items' => $string ] ], 'controls', [ 'widgets' ] ],
 			'list_icons' => [ 'Refraction\'s own icons (Solar and Phosphor) whose names contain the words searched, with the value to use: {"value": "rf-solar rf-solar-<name>", "library": "solar-bold-duotone"} (styles bold-duotone, line-duotone, bold, linear, outline, broken) or {"value": "rf-ph rf-ph-<name>", "library": "phosphor-bold"} (weights regular, bold, fill, duotone, light, thin). Prefer them to Font Awesome.', [ 'search' => $string ], 'icons', [ 'search' ] ],
 			'list_media' => [ 'Files in the media library, newest first: id, title, alt, type, size, URL. Media settings take {"id": <id>}.', [ 'search' => $string, 'type' => [ 'type' => 'string', 'enum' => [ 'image', 'video', 'model', 'pdf', 'any' ] ] ], 'media' ],
@@ -76,9 +79,9 @@ class Mcp_Tools {
 			'list_pages' => [ 'Pages: id, title, status, address, whether Refraction edits them, and drafts made through this server.', [ 'search' => $string ], 'pages' ],
 			'list_templates' => [ 'The site\'s templates (headers, footers, single post, archive, search results, 404, popups, loop items, saved sections...): id, title, type, status, where they show (display conditions, e.g. include/general) and drafts made through this server.', [ 'type' => $string, 'search' => $string ], 'templates' ],
 			'get_page' => [ 'A page or template: title, status, template, page settings and its Refraction elements (the full tree as saved). A long page is large: view "outline" gives only each element\'s id, kind, name and first words, and element gives one element with what it holds.', [ 'id' => $int, 'view' => [ 'type' => 'string', 'enum' => [ 'full', 'outline' ] ], 'element' => [ 'type' => 'string', 'description' => 'An element id: only that element.' ] ], 'page', [ 'id' ] ],
-			'save_draft' => [ 'Creates (no id) or replaces (id of a draft made here) a draft page, or with type a draft template, with these elements, checked like every Ask Claude result. Returns the preview link (opens without logging in) and what was left out. Replacing keeps the template and page settings when they are left out. Never publishes; a template shows on the site only after its owner publishes it with display conditions.', [ 'id' => $int, 'type' => [ 'type' => 'string', 'enum' => array_merge( [ 'page' ], self::template_types() ), 'description' => 'For a new draft; page when left out.' ], 'title' => $string, 'elements' => $elements, 'template' => [ 'type' => 'string', 'enum' => [ 'canvas', 'full-width', 'default' ] ], 'page_settings' => [ 'type' => 'object', 'description' => 'Optional page settings (pages side by side rf_hp*, loading screen rf_loader*, page background background_*, a header\'s rf_header_*, a popup\'s rp_*): the ones get_format lists.' ] ], 'save_draft', [ 'title', 'elements' ] ],
+			'save_draft' => [ 'Creates (no id) or replaces (id of a draft made here) a draft page, or with type a draft template, with these elements, checked like every Ask Claude result. Returns the preview link (opens without logging in) what was left out, and widget_use: which Refraction widgets do the same job better than the basic ones you used, jobs without a widget, and kinds of effects not used yet. Act on it before showing the person. Replacing keeps the template and page settings when they are left out. Never publishes; a template shows on the site only after its owner publishes it with display conditions.', [ 'id' => $int, 'type' => [ 'type' => 'string', 'enum' => array_merge( [ 'page' ], self::template_types() ), 'description' => 'For a new draft; page when left out.' ], 'title' => $string, 'elements' => $elements, 'template' => [ 'type' => 'string', 'enum' => [ 'canvas', 'full-width', 'default' ] ], 'page_settings' => [ 'type' => 'object', 'description' => 'Optional page settings (pages side by side rf_hp*, loading screen rf_loader*, page background background_*, a header\'s rf_header_*, a popup\'s rp_*): the ones get_format lists.' ] ], 'save_draft', [ 'title', 'elements' ] ],
 			'copy_page' => [ 'Makes a draft copy of a page or template (live or not) with everything it has, to change with edit_draft; the original is not touched. Returns its id and preview link.', [ 'id' => $int, 'title' => $string ], 'copy_page', [ 'id' ] ],
-			'edit_draft' => [ 'Changes parts of a draft made through this server, in order, all or none; everything else stays as it is. Changes: {"op": "set", "element": id, "settings": {...}, "unset": ["name"]} changes only those settings (unset goes back to the default); {"op": "replace", "element": id, "with": {element}}; {"op": "insert", "parent": id, "position": 0, "elements": [...]}; {"op": "move", "element": id, "parent": id, "position": 0}; {"op": "remove", "element": id}. No parent = the top of the page, no position = at the end. Returns a new preview link and what was left out.', [ 'id' => $int, 'title' => $string, 'changes' => [ 'type' => 'array', 'items' => [ 'type' => 'object' ] ], 'page_settings' => [ 'type' => 'object', 'description' => 'Optional page settings to change; the others stay.' ] ], 'edit_draft', [ 'id' ] ],
+			'edit_draft' => [ 'Changes parts of a draft made through this server, in order, all or none; everything else stays as it is. Changes: {"op": "set", "element": id, "settings": {...}, "unset": ["name"]} changes only those settings (unset goes back to the default); {"op": "replace", "element": id, "with": {element}}; {"op": "insert", "parent": id, "position": 0, "elements": [...]}; {"op": "move", "element": id, "parent": id, "position": 0}; {"op": "remove", "element": id}. No parent = the top of the page, no position = at the end. Returns a new preview link, what was left out and widget_use (see save_draft).', [ 'id' => $int, 'title' => $string, 'changes' => [ 'type' => 'array', 'items' => [ 'type' => 'object' ] ], 'page_settings' => [ 'type' => 'object', 'description' => 'Optional page settings to change; the others stay.' ] ], 'edit_draft', [ 'id' ] ],
 			'propose_to_page' => [ 'Offers these elements, or a draft made here (draft: its id, with its page settings), to an existing page: they appear as a ready request in that page\'s Ask Claude panel (Claude Code; opened from the WordPress admin bar on that page), for whoever edits the page to put on it. mode page replaces the page, section adds them. It replaces this account\'s earlier proposals for the page that were not inserted.', [ 'page_id' => $int, 'draft' => $int, 'elements' => $elements, 'summary' => $string, 'mode' => [ 'type' => 'string', 'enum' => [ 'page', 'section' ] ], 'page_settings' => [ 'type' => 'object', 'description' => 'Optional page settings, with mode page only (see save_draft).' ] ], 'propose', [ 'page_id', 'summary' ] ],
 			'open_editor' => [ 'A link that opens a page (or any post this account may edit) in the page builder\'s Edit Mode in a browser: open it once, within two minutes; it signs that browser in as this account. Use it to see how a page is built in the editor and to check a design in Edit Mode. A page this account may not edit opens as a private draft copy (study_copy_of), refreshed from the page each time; the page itself is never changed.', [ 'id' => $int ], 'open_editor', [ 'id' ] ],
 			'list_requests' => [ 'Ask Claude requests waiting for Claude Code (queued, or building for over 30 minutes).', [], 'requests' ],
@@ -173,10 +176,27 @@ class Mcp_Tools {
 			'addons' => self::addons(),
 			'woocommerce' => class_exists( 'WooCommerce' ),
 			'template_types' => self::template_types(),
+			'site_effects' => self::site_effects(),
 			'business' => self::business(),
 			'origin' => \Refraction\Modules\Migration\Classes\Site_Origin::report() + [
 				'use' => 'converted = moved from the other builder: it keeps that builder\'s settings, add-on plugins and older element data. Reproduce a problem on a test site with the same plugins and settings, and check the page\'s own saved elements (get_page), before changing code.',
 			],
+		];
+	}
+
+	/** The effects that belong to the whole site: seen here, changed by the owner (0.229.0). */
+	private static function site_effects(): array {
+		$kit = Plugin::$instance->kits_manager->get_active_kit_for_frontend();
+		$get = static function ( string $name ) use ( $kit ): string {
+			return (string) $kit->get_settings( $name );
+		};
+
+		return [
+			'cursor' => $get( 'rf_cursor' ) ?: 'off',
+			'page_transition' => $get( 'rf_transition' ) ?: 'off',
+			'skeleton_lists' => 'yes' === $get( 'rf_sk_data' ),
+			'skeleton_pictures' => 'yes' === $get( 'rf_sk_images' ),
+			'use' => 'No tool changes these. When a design would gain from one that is off, say so to the person: Site Settings > Motion & Cursor (dot-ring, ring, dot, blend, trail, glow; fade, slide, wipe, zoom) and Site Settings > Skeleton Loading. rf_cursor_label shows its word on a mouse only, also with the cursor off.',
 		];
 	}
 
@@ -197,7 +217,9 @@ class Mcp_Tools {
 
 	/** What save_draft can make besides a page on this site. @return string[] */
 	private static function template_types(): array {
-		return array_merge( self::TEMPLATES, class_exists( 'WooCommerce' ) ? self::STORE_TEMPLATES : [] );
+		$builders = array_intersect( self::BUILDER_TEMPLATES, array_keys( Plugin::$instance->documents->get_document_types() ) );
+
+		return array_merge( self::TEMPLATES, array_values( $builders ), class_exists( 'WooCommerce' ) ? self::STORE_TEMPLATES : [] );
 	}
 
 	/** Each active screen size's setting suffix (_tablet, _mobile, ...) and its max width. */
@@ -229,7 +251,18 @@ class Mcp_Tools {
 	private static function widgets( array $args ) {
 		$post = empty( $args['id'] ) ? null : self::readable( (int) $args['id'] );
 
-		return is_wp_error( $post ) ? $post : self::specs( $post ? $post->ID : 0 )->catalog();
+		if ( is_wp_error( $post ) ) {
+			return $post;
+		}
+
+		$specs = self::specs( $post ? $post->ID : 0 );
+		$kind = (string) ( $args['for'] ?? '' );
+
+		if ( '' !== $kind && ! isset( Widget_Picks::NEEDS[ $kind ] ) ) {
+			return self::error( 'for is one of: ' . implode( ', ', array_keys( Widget_Picks::NEEDS ) ) . '.' );
+		}
+
+		return implode( "\n\n", array_filter( [ $specs->picks( $kind ), 'ALL WIDGETS HERE', $specs->catalog() ] ) );
 	}
 
 	private static function controls( array $args ): string {
@@ -553,6 +586,11 @@ class Mcp_Tools {
 		return $document && false !== $document->save( $data );
 	}
 
+	/** What the draft is made of and what of Refraction would do the same better (0.229.0): advice with every save. */
+	private static function review( int $id, string $type, array $elements, array $settings ): array {
+		return Widget_Picks::review( $elements, $settings, Widget_Picks::kind( $type, Widget_Picks::names( $elements ) ), array_keys( self::specs( $id )->offered() ) );
+	}
+
 	private static function save_draft( array $args ) {
 		$id = (int) ( $args['id'] ?? 0 );
 		$new = ! $id;
@@ -614,7 +652,15 @@ class Mcp_Tools {
 			return self::error( 'The draft could not be saved with this account.' );
 		}
 
-		$out = [ 'id' => $id, 'type' => $type ] + self::links( $id ) + [ 'dropped' => $dropped, 'ignored_settings' => array_merge( $ignored, self::page_names( $page_ignored ) ), 'site_style' => $site_style ];
+		$out = [ 'id' => $id, 'type' => $type ] + self::links( $id ) + [ 'dropped' => $dropped, 'ignored_settings' => array_merge( $ignored, self::page_names( $page_ignored ) ), 'site_style' => $site_style, 'widget_use' => self::review( $id, $type, $elements, $settings ) ];
+
+		if ( in_array( $type, self::BUILDER_TEMPLATES, true ) ) {
+			return $out + [ 'note' => [
+				'rfb-form' => 'A draft form: its owner publishes it in Refraction > Form Builder; a page shows it with rfb-form-canvas.',
+				'dashboard' => 'A draft dashboard. The preview link is seen signed out, so the greeting, records and private figures are left out there: look at those with open_editor.',
+				'user-profile' => 'A draft profile page. The preview link is seen signed out: look at the person\'s own view with open_editor.',
+			][ $type ] . ' Its owner chooses where it is used; nothing is live yet.' ];
+		}
 
 		return 'page' === $type ? $out : $out + [ 'note' => 'A draft template: it shows on the site only after its owner publishes it, with its Display Conditions. Its own settings: get_format with this id.' ];
 	}
@@ -677,7 +723,7 @@ class Mcp_Tools {
 			return self::error( 'The draft could not be saved with this account.' );
 		}
 
-		return [ 'id' => $id ] + self::links( $id ) + [ 'dropped' => $dropped, 'ignored_settings' => $ignored ] + ( isset( $style ) ? [ 'site_style' => $style->report() ] : [] );
+		return [ 'id' => $id ] + self::links( $id ) + [ 'dropped' => $dropped, 'ignored_settings' => $ignored ] + ( isset( $style ) ? [ 'site_style' => $style->report() ] : [] ) + [ 'widget_use' => self::review( $id, self::type_of( $post ), $elements, $settings ?? self::saved_settings( $id ) ) ];
 	}
 
 	private static function propose( array $args ) {

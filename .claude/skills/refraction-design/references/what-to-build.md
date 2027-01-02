@@ -74,8 +74,10 @@ On a phone a sheet from below.
 
 ## Form
 
-On a page: `rfb-form-canvas` with the form's id. Forms have their own builder, so `save_draft` cannot make a new one: to
-restyle one, `copy_page` with its id (`list_templates`) and `edit_draft`. Ask only for what is needed, labels above the
+On a page: `rfb-form-canvas` with the form's id. A new one: `save_draft` with type `rfb-form`, then
+`list_widgets` with its id for the fields (steps, choice cards with pictures and prices, space and time, itemization,
+payment, signature); to restyle one, `copy_page` with its id (`list_templates`) and `edit_draft`. Fields stay still: no
+entrance, no float; the card behind them may be alive, a summary beside them sticky. Ask only for what is needed, labels above the
 fields, one column on a phone, steps when there are more than about seven fields, and say what happens after sending.
 Forms named `example-...` are for showing: they email nobody.
 
@@ -89,8 +91,9 @@ dates, `refraction-events-list` for cards, `refraction-event-details` for one. T
 
 `refraction-profile-*`, `refraction-user-*` and the records widgets show the signed-in person; `refraction-login-register` lets
 them in. Cards by importance, not one grid: the figure that needs action first and largest. Design the empty state and
-the signed-out state too (`out_text`, `out_show`). Invent no figures. Dashboard pages have their own builder:
-`copy_page`, then `edit_draft`.
+the signed-out state too (`out_text`, `out_show`). Invent no figures. New ones: `save_draft` with type
+`dashboard` or `user-profile`, then `list_widgets` with its id; an existing one: `copy_page`, then `edit_draft`. The preview
+link is seen signed out, so look at the greeting, records and the person's own view with `open_editor`. Calm effects only.
 
 ## Store
 

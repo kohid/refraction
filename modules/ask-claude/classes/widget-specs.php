@@ -59,7 +59,7 @@ class Widget_Specs {
 		}
 
 		$document = Plugin::$instance->documents->get( $this->post_id );
-		$is_form = class_exists( Form_Document::class ) && $document instanceof Form_Document;
+		$is_form = class_exists( Form_Document::class ) && ( $document ? $document instanceof Form_Document : Form_Document::TYPE === $this->type );
 		$this->widgets = [];
 
 		foreach ( Plugin::$instance->widgets_manager->get_widget_types() as $name => $widget ) {
@@ -141,26 +141,14 @@ class Widget_Specs {
 	 * form field and user detail widgets decide it from the post open in the editor, so it is set while they are asked.
 	 */
 	public function catalog(): string {
-		$editor = Plugin::$instance->editor;
-		$before = $editor->get_post_id();
 		$groups = Plugin::$instance->elements_manager->get_categories();
 		$lines = [];
-		// A post that does not exist is an ordinary page to them; without one they answer for every place at once.
-		$editor->set_post_id( $this->post_id ?: PHP_INT_MAX );
 
-		try {
-			foreach ( $this->widgets() as $name => $widget ) {
-				if ( ! $widget->show_in_panel() ) {
-					continue;
-				}
-
-				$keywords = array_slice( (array) $widget->get_keywords(), 0, 6 );
-				$group = (string) ( array_values( (array) $widget->get_categories() )[0] ?? '' );
-				$group = wp_strip_all_tags( (string) ( $groups[ $group ]['title'] ?? 'Other' ) );
-				$lines[ $group ][] = $name . ' - ' . wp_strip_all_tags( (string) $widget->get_title() ) . ( $keywords ? ' (' . implode( ', ', $keywords ) . ')' : '' ) . ( $this->spec( 'widget', $name )['nested'] ? ' [holds containers]' : '' );
-			}
-		} finally {
-			$editor->set_post_id( $before );
+		foreach ( $this->offered() as $name => $widget ) {
+			$keywords = array_slice( (array) $widget->get_keywords(), 0, 6 );
+			$group = (string) ( array_values( (array) $widget->get_categories() )[0] ?? '' );
+			$group = wp_strip_all_tags( (string) ( $groups[ $group ]['title'] ?? 'Other' ) );
+			$lines[ $group ][] = $name . ' - ' . wp_strip_all_tags( (string) $widget->get_title() ) . ( $keywords ? ' (' . implode( ', ', $keywords ) . ')' : '' ) . ( $this->spec( 'widget', $name )['nested'] ? ' [holds containers]' : '' );
 		}
 
 		ksort( $lines );
@@ -170,6 +158,33 @@ class Widget_Specs {
 
 			return $group . "\n" . implode( "\n", $names );
 		}, array_keys( $lines ), $lines ) );
+	}
+
+	/** Widgets and effects by job, for what is made here or for a kind asked for (0.229.0); '' for a part of a page. */
+	public function picks( string $kind = '' ): string {
+		$type = $this->type;
+
+		if ( $this->post_id > 0 ) {
+			$type = 'refraction_library' === get_post_type( $this->post_id ) ? (string) get_post_meta( $this->post_id, \Refraction\Core\Base\Document::TYPE_META_KEY, true ) : 'page';
+		}
+
+		return Widget_Picks::text( $kind ?: Widget_Picks::kind( $type ?: 'page' ), array_keys( $this->offered() ), array_keys( Plugin::$instance->widgets_manager->get_widget_types() ) );
+	}
+
+	/** The widgets the panel offers where they will be used. @return \Refraction\Widget_Base[] by name */
+	public function offered(): array {
+		$editor = Plugin::$instance->editor;
+		$before = $editor->get_post_id();
+		// A post that does not exist is an ordinary page to them; without one they answer for every place at once.
+		$editor->set_post_id( $this->post_id ?: PHP_INT_MAX );
+
+		try {
+			return array_filter( $this->widgets(), static function ( $widget ) {
+				return $widget->show_in_panel();
+			} );
+		} finally {
+			$editor->set_post_id( $before );
+		}
 	}
 
 	/** The controls of some widgets (or "container"), compact, for the get_widget_controls tool. */

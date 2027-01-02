@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.228.3
+Stable tag: 0.229.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,13 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.229.0 =
+* Claude over MCP, and Ask Claude, now choose from all of Refraction's widgets. For a page, form, event, dashboard, profile, store, header, footer or post they get the jobs of that kind with the widgets made for each job.
+* They also get the effects that suit it: moving backgrounds, entrances, scrolling, cursor and hover, shapes and floating. Forms, dashboards and profiles get only the calm ones.
+* Every saved draft answers with what it is made of: which basic widgets could be a better one, which jobs have no widget, and which kinds of effects are not used yet.
+* New over MCP: a form, a dashboard and a profile page can be made from nothing, as drafts (with their add-on on). Before, only a copy of one could be changed.
+* get_site says which effects the whole website has: the cursor, the move between pages, and the loading skeletons.
 
 = 0.228.3 =
 * Fixed: on a page that was still loading, pressing a topic, a page number or Load More in a post list opened the whole page again at its top. The press is now kept, the list shows that it is working, and it changes in place.

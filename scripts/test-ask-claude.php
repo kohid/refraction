@@ -430,5 +430,28 @@ $nested = static function ( array $element ) use ( &$nested ) {
 t( 'guide: those recipes hold the containers the widget needs', array_reduce( $guide::recipes(), static function ( $all, $e ) use ( $nested ) { return $all && $nested( $e ); }, true ) );
 t( 'guide: it says what starts empty, what a fixed header covers and how many pictures a grid needs', preg_match( '/"gather" starts empty/', $guide::SIGNATURE ) && preg_match( '/fixed header.*edge/', $guide::SIGNATURE ) && preg_match( '/"grid"[^|]*nine/', $guide::SIGNATURE ) );
 
+// Which of Refraction's widgets and effects fit what is being made (0.229.0).
+require_once __DIR__ . '/../modules/ask-claude/classes/widget-picks.php';
+$picks = 'Refraction\Modules\AskClaude\Classes\Widget_Picks';
+$some = [ 'heading', 'text-editor', 'icon-box', 'content-text', 'refraction-accordion-panels', 'refraction-dynamic-container', 'refraction-scroll-gallery', 'refraction-store-grid', 'woo-products', 'refraction-animated-button', 'button' ];
+t( 'picks: a kind for each thing people build', ! array_diff( [ 'page', 'form', 'event', 'dashboard', 'profile', 'store', 'header', 'footer', 'post' ], array_keys( $picks::NEEDS ) ) );
+$text = $picks::text( 'page', $some, $some );
+t( 'picks: only widgets that are on here are named', false !== strpos( $text, 'refraction-scroll-gallery' ) && false === strpos( $text, 'refraction-flip-book' ) );
+t( 'picks: a job without a widget here is left out', ! preg_match( '/: *$/m', $text ) && false === strpos( $text, 'Prices' ) );
+t( 'picks: the effects come with it, by group', false !== strpos( $text, 'rf_live' ) && false !== strpos( $text, 'rf_cursor_label' ) && false !== strpos( $text, 'rf_page_scroll' ) && false !== strpos( $text, 'rf_reveal' ) );
+t( 'picks: a form is kept calm: nothing that moves the page', false === strpos( $picks::text( 'form', $some, $some ), 'rf_door' ) );
+t( 'picks: what only works inside it is said so', 1 === preg_match( '/rfb-field-email[^\n]*inside/', $picks::text( 'form', $some, array_merge( $some, [ 'rfb-field-email' ] ) ) ) );
+$el = static function ( $type, $settings = [] ) { return [ 'elType' => 'widget', 'widgetType' => $type, 'settings' => $settings, 'elements' => [] ]; };
+$tree = static function ( array $widgets, array $settings = [] ) { return [ [ 'elType' => 'container', 'settings' => $settings, 'elements' => $widgets ] ]; };
+$plain = $picks::review( $tree( [ $el( 'heading' ), $el( 'text-editor' ), $el( 'text-editor' ), $el( 'icon-box' ), $el( 'icon-box' ), $el( 'icon-box' ) ] ), [], 'page', $some );
+t( 'picks: a plain page hears which of our widgets do the same job', [] === $plain['own'] && 3 === $plain['basic']['icon-box'] && false !== strpos( implode( ' ', $plain['better'] ), 'refraction-accordion-panels' ) && false !== strpos( implode( ' ', $plain['better'] ), 'content-text' ) );
+t( 'picks: never one that is not here', false === strpos( json_encode( $plain ), 'refraction-flip-box' ) );
+t( 'picks: and which kinds of effects it has none of', [] === $plain['effects'] && isset( $plain['effects_unused']['background'], $plain['effects_unused']['scroll'] ) );
+$rich = $picks::review( $tree( [ $el( 'refraction-accordion-panels', [ 'rf_reveal' => 'fade-up' ] ), $el( 'icon-box' ) ], [ 'rf_live' => 'soft', 'rf_sticky' => '' ] ), [ 'rf_page_scroll' => 'smooth' ], 'page', $some );
+t( 'picks: what is used is counted, empty settings are not', [ 'refraction-accordion-panels' ] === $rich['own'] && [ 'background', 'entrance', 'scroll' ] === $rich['effects'] );
+t( 'picks: one icon box is fine', false === strpos( implode( ' ', $rich['better'] ), 'icon-box' ) );
+t( 'picks: a page about the store is judged as one', 'store' === $picks::kind( 'page', [ 'refraction-store-grid', 'refraction-store-search', 'heading' ] ) && 'page' === $picks::kind( 'page', [ 'heading', 'refraction-store-grid' ] ) && 'store' === $picks::kind( 'cart', [] ) && 'form' === $picks::kind( 'rfb-form', [] ) );
+t( 'picks: a part (section, popup, loop item) is not asked for more jobs', ! isset( $picks::review( $tree( [ $el( 'heading' ) ] ), [], $picks::kind( 'section', [] ), $some )['not_used'] ) );
+
 echo "ask-claude: $pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

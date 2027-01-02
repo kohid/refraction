@@ -29,7 +29,7 @@ const tools = execFileSync( 'node', [ 'scripts/claude/refraction-mcp.mjs', 'tool
 check( 'tools', named( /`((?:get|list|save|edit|copy|open|answer|decline|propose|upload)_[a-z_]+)`/g ).filter( ( t ) => ! new RegExp( `\\b${ t }\\b` ).test( tools ) ) );
 
 const types = JSON.parse( call( 'get_site' ) ).template_types;
-const list = [ 'header', 'footer', 'section', 'popup', 'single', 'archive', 'search-results', 'error-404', 'loop-item', 'product-archive', 'product', 'cart', 'checkout', 'purchase-summary', 'my-account' ];
+const list = [ 'header', 'footer', 'section', 'popup', 'single', 'archive', 'search-results', 'error-404', 'loop-item', 'product-archive', 'product', 'cart', 'checkout', 'purchase-summary', 'my-account', 'rfb-form', 'dashboard', 'user-profile' ];
 check( 'template types', list.filter( ( t ) => ! types.includes( t ) || ! text.includes( `\`${ t }\`` ) ) );
 
 const draft = ( type ) => JSON.parse( call( 'save_draft', { type, title: `Design skill check: ${ type }`, elements: [ { elType: 'container', settings: {}, elements: [ { elType: 'widget', widgetType: 'heading', settings: { title: type } } ] } ] } ) ).id;
