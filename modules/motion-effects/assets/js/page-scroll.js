@@ -511,6 +511,6 @@
 	if ( site && ! /[?&]refraction-preview=/.test( window.location.search ) ) {
 		const page = document.querySelector( '.refraction-' + site.id + '[data-refraction-type]' ) || document.querySelector( '[data-refraction-id="' + site.id + '"]' );
 
-		run( site, page ? Array.from( page.children ).filter( ( el ) => el.classList.contains( 'refraction-element' ) ) : [] );
+		run( site, page ? Array.from( page.children ).filter( ( el ) => el.matches( '.refraction-element, .rf-grow-track' ) ) : [] );
 	}
 }() );

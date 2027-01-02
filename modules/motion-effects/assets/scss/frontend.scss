@@ -542,3 +542,135 @@ html.rf-page-snap--mandatory {
 		}
 	}
 }
+
+// ---- Grows with the scroll (containers; grow.js gives --rf-grow-p from 0, the starting box, to 1, full)
+// Unless the script runs the container is full: waiting for it lasts 3 seconds at most.
+@property --rf-grow-p {
+	syntax: "<number>";
+	inherits: true;
+	initial-value: 1;
+}
+
+.rf-grow-wait {
+	--rf-grow-p: 0;
+	animation: rf-grow-failsafe 0s linear 3s forwards;
+}
+
+@keyframes rf-grow-failsafe {
+	to {
+		--rf-grow-p: 1;
+	}
+}
+
+// As wide as the screen wherever the container sits (the script measures how far it is from the side).
+.rf-grow-track,
+.e-con.rf-grow.rf-grow--edges,
+.e-con.rf-grow.rf-grow--preview {
+	flex: 0 0 auto;
+	align-self: flex-start;
+	width: var(--rf-grow-vw, 100%);
+	max-width: none;
+	margin-inline: var(--rf-grow-x, 0) 0;
+}
+
+.e-con.rf-grow.rf-grow--fill {
+	width: 100%;
+	max-width: none;
+	min-height: 100vh;
+	min-height: 100svh;
+	margin-block: 0;
+}
+
+.rf-grow-track > .e-con.rf-grow.rf-grow--edges {
+	width: 100%;
+	margin-inline: 0;
+}
+
+// In the editor the color around it is a box behind it (grow-editor.js).
+.rf-grow-around {
+	position: absolute;
+	pointer-events: none;
+}
+
+// The room to scroll through while the container stays in place.
+.rf-grow-track--fill::after {
+	content: "";
+	display: block;
+	height: calc((var(--rf-grow-length, 100) + var(--rf-grow-hold, 30)) * 1vh);
+	height: calc((var(--rf-grow-length, 100) + var(--rf-grow-hold, 30)) * 1svh);
+}
+
+.rf-grow-track > .e-con.rf-grow--fill {
+	position: sticky;
+	top: var(--rf-grow-top, 0);
+}
+
+.rf-grow-track--fill:has(> .rf-grow-off)::after {
+	content: none;
+}
+
+.rf-grow:not(.is-grown, .rf-grow-off) {
+	--rf-grow-sw: calc(var(--rf-grow-w, 60) / 100 + (1 - var(--rf-grow-w, 60) / 100) * var(--rf-grow-p, 1));
+	--rf-grow-sh: 1;
+	--rf-grow-s: 1;
+	clip-path: inset(calc((1 - var(--rf-grow-sh) / var(--rf-grow-s)) * 50%) calc((1 - var(--rf-grow-sw) / var(--rf-grow-s)) * 50%) round calc(var(--rf-grow-r, 24px) * (1 - var(--rf-grow-p, 1)) / var(--rf-grow-s)));
+
+	&.rf-grow--fill {
+		--rf-grow-sh: calc(var(--rf-grow-h, 55) / 100 + (1 - var(--rf-grow-h, 55) / 100) * var(--rf-grow-p, 1));
+	}
+
+	// The whole container gets bigger by its longer side; the rest of the other side is cut away.
+	&.rf-grow--scale {
+		--rf-grow-s: max(var(--rf-grow-sw), var(--rf-grow-sh));
+		scale: var(--rf-grow-s);
+	}
+}
+
+// What is on it. A link or field reached with the keyboard is always seen.
+.rf-grow--text-end:not(.rf-grow-off, :focus-within) > :is(.e-con-inner, .refraction-element) {
+	opacity: clamp(0, (var(--rf-grow-p, 1) - 0.6) * 2.5, 1);
+}
+
+.rf-grow--text-start:not(.rf-grow-off, :focus-within) > :is(.e-con-inner, .refraction-element) {
+	opacity: clamp(0, 1 - var(--rf-grow-p, 1) * 1.6, 1);
+}
+
+// Seen from the start and not getting bigger with the frame: it stays inside the starting box.
+.e-con.rf-grow.rf-grow--window:is(.rf-grow--text-always, .rf-grow--text-start):not(.rf-grow--bare, .rf-grow-off) {
+	padding-inline: max(var(--padding-inline-start, 0px), calc(var(--rf-grow-vw, 100vw) * (1 - var(--rf-grow-w, 60) / 100) / 2 + 20px));
+}
+
+// No background: what is inside is the picture, from side to side.
+.rf-grow--bare > .e-con-inner {
+	max-width: none;
+}
+
+// One picture alone fills the whole screen.
+.e-con.rf-grow--bare.rf-grow--fill:has(> .refraction-widget-image:only-child, > .e-con-inner > .refraction-widget-image:only-child) {
+	padding: 0;
+
+	> .e-con-inner {
+		padding-block: 0;
+	}
+}
+
+:is(.rf-grow--bare.rf-grow--fill, .rf-grow--bare.rf-grow--fill > .e-con-inner) > .refraction-widget-image:only-child img {
+	display: block;
+	// Some themes (Twenty Twenty-One) write a size on the picture itself.
+	width: 100% !important;
+	max-width: none !important;
+	height: 100vh !important;
+	height: 100svh !important;
+	border-radius: 0;
+	object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rf-grow-track--fill::after {
+		content: none;
+	}
+
+	.rf-grow-track > .e-con.rf-grow--fill {
+		position: relative;
+	}
+}

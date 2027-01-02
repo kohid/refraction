@@ -57,7 +57,7 @@
 		const number = ( key, min, max, fallback ) => clamp( null === size( key ) ? fallback : size( key ), min, max );
 		const on = ( key ) => undefined === s[ key ] || 'yes' === s[ key ];
 
-		if ( ! EFFECTS.includes( s.rf_door ) ) {
+		if ( ! EFFECTS.includes( s.rf_door ) || 'fill' === s.rf_grow ) {
 			return null;
 		}
 
@@ -74,9 +74,12 @@
 		};
 	}
 
+	// A container that grows with the scroll may be in a box of its own: that one moves.
+	const boxOf = ( el ) => ( el.parentElement?.classList.contains( 'rf-grow-track' ) ? el.parentElement : el );
+
 	function fromAttribute( el ) {
 		try {
-			return JSON.parse( el.getAttribute( 'data-rf-door' ) || 'null' );
+			return JSON.parse( ( el.classList.contains( 'rf-grow-track' ) ? el.firstElementChild : el ).getAttribute( 'data-rf-door' ) || 'null' );
 		} catch ( e ) {
 			return null;
 		}
@@ -360,7 +363,7 @@
 		const found = new Set();
 
 		document.querySelectorAll( '[data-rf-door]' ).forEach( ( el ) => {
-			const stage = el.parentElement;
+			const stage = boxOf( el ).parentElement;
 
 			// Top-level containers only, and not on a page shown as Pages Side By Side.
 			if ( stage && stage.hasAttribute( 'data-refraction-type' ) && ! ( pages && stage.classList.contains( 'refraction-' + pages.id ) ) ) {
@@ -368,7 +371,7 @@
 			}
 		} );
 
-		const stops = Array.from( found ).map( ( stage ) => mount( stage, Array.from( stage.children ).filter( ( el ) => el.classList.contains( 'refraction-element' ) ).map( ( el ) => ( { el, cfg: fromAttribute( el ) } ) ) ) );
+		const stops = Array.from( found ).map( ( stage ) => mount( stage, Array.from( stage.children ).filter( ( el ) => el.matches( '.refraction-element, .rf-grow-track' ) ).map( ( el ) => ( { el, cfg: fromAttribute( el ) } ) ) ) );
 
 		// Turning reduced motion on: back to a plain page.
 		reduce.addEventListener?.( 'change', () => reduce.matches && stops.splice( 0 ).forEach( ( stop ) => stop() ) );

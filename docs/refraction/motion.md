@@ -44,6 +44,28 @@ Style tab of every widget and container, section **Reveal animation** (was Advan
 
 How it works: PHP clamps the settings (`Pure_Reveal_Settings`) into `data-rf-reveal` and adds `rf-rv-wait` (hidden; a CSS animation shows it after 3 seconds if the script never runs). `reveal.js` (enqueued only when used, always in the editor preview) gives every piece `--rf-rv-p` from 0 to 1 and the CSS draws it (`opacity`, `transform`, and `filter` for the blur effect). `--rf-rv-p` is a registered custom property, so a timed reveal simply transitions it with a delay per piece, and a scroll-linked one sets it frame by frame with the same stagger. Scrolling Effects use the separate `translate` / `rotate` / `scale` properties, so both stack on one element. `prefers-reduced-motion: reduce` shows everything at once without splitting. In the editor the config is built from the settings and rebuilt when one changes. A reveal that plays once lets go when it has finished: its pieces get `data-rf-rv-piece="done"` and `data-rf-rv-played` instead of `data-rf-rv-fx` (the styles only apply to `[data-rf-rv-piece=""]`), so the element's own Transform, hover movement and sticky or fixed children work as without a reveal.
 
+## Grows with the scroll (0.227.0, containers)
+
+Style > Reveal animation > Grows with the scroll (`rf_grow`). The container starts as a smaller box and grows with its
+background as the page scrolls.
+
+- **To the edges** (`edges`): widens from Starting width to both sides of the screen over "Scroll it takes", wherever it
+  sits (a narrow parent too). Done at the latest when the page ends; on the first screen it starts with the first scroll.
+- **Fills the screen** (`fill`): the page holds it while it grows to the whole screen, stays full for "Stays full for",
+  then goes on. "While it grows": everything in it gets bigger (`scale`), or it stays still and more of it shows (`window`).
+- Starting width, height, corners, scroll: per device (60/70/80% wide, 55/50/45% high). Color around it: side to side
+  behind the box. What is on it: appears when nearly full, is there all the time, or only at the start. Grows on: devices.
+- Without a background its content grows (one Image widget alone fills the screen); then nothing on it hides.
+- Together with: a Whole container reveal is left out (notice); a Scrolling Effect (`rf_door`) is left out with Fills the
+  screen (notice) and kept with To the edges; One section per scroll, Snap and Smooth work. Pages side by side: full.
+- Reduced motion, other devices, no script: full and still, no extra scrolling.
+
+How: `Pure_Grow_Settings` -> classes + `data-rf-grow`; `grow.js` writes `--rf-grow-p` (0 to 1), the CSS draws it with
+`clip-path` and `scale` (no size changes while scrolling). PHP prints a box around it (`.rf-grow-track`) that it sticks
+in, or that carries the color; scripts that list a page's sections take `.refraction-element, .rf-grow-track`. An ancestor
+with Overflow Hidden is turned to `clip`. Editor: `grow-editor.js` shows it full, or at "Show it here at", and plays it
+when a setting changes or with Play. Check: `scripts/check-grow.mjs`.
+
 ## Parallax presets (0.20.0)
 
 Scrolling Effects has a **Preset** for layered art: far layer (slow), middle layer, near layer (fast), float and turn, drift left or right, and come closer. A preset switches on its effects with fixed values (start 0, end 100) and hides the hand-made ones (`Pure_Reveal_Settings::PRESETS`, mirrored in `motion.js`). Give the pieces of an illustration different layers to make them move at different speeds.

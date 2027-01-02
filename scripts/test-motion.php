@@ -13,6 +13,7 @@ use Refraction\Modules\MotionEffects\Classes\Pure_Motion_Settings as M;
 use Refraction\Modules\MotionEffects\Classes\Pure_Sticky_Settings as S;
 use Refraction\Modules\MotionEffects\Classes\Pure_Reveal_Settings as R;
 use Refraction\Modules\MotionEffects\Classes\Pure_Page_Scroll_Settings as PS;
+use Refraction\Modules\MotionEffects\Classes\Pure_Grow_Settings as G;
 
 $devices = [ 'desktop', 'tablet', 'mobile' ];
 
@@ -234,6 +235,18 @@ t( 'page scroll: links and keys glide unless switched off, one turn goes 100%', 
 $ps = PS::normalize( [ 'rf_page_scroll' => 'snap', 'rf_page_scroll_dots' => 'yes' ] );
 t( 'page scroll: dots with snapping only when asked for there', false === $ps['dots'] && true === PS::normalize( [ 'rf_page_scroll' => 'snap', 'rf_page_scroll_snap_dots' => 'yes' ] )['dots'] );
 t( 'page scroll: dots look and side', 'dots' === $ps['look'] && 'right' === $ps['side'] && 'names' === PS::normalize( [ 'rf_page_scroll' => 'sections', 'rf_page_scroll_dots_look' => 'names' ] )['look'] && 'left' === PS::normalize( [ 'rf_page_scroll' => 'sections', 'rf_page_scroll_dots_side' => 'left' ] )['side'] );
+
+// ---- grows with the scroll
+t( 'grow: off or unknown gives no config', [] === G::normalize( [], $devices ) && [] === G::normalize( [ 'rf_grow' => 'explode' ], $devices ) && ! G::uses_grow( [ 'rf_grow' => '' ] ) );
+$g = G::normalize( [ 'rf_grow' => 'fill', 'background_background' => 'classic' ], $devices );
+t( 'grow: defaults (text at the end, grows with its frame, every device)', [ 'mode' => 'fill', 'look' => 'scale', 'text' => 'end', 'bare' => false, 'devices' => $devices ] === $g );
+$g = G::normalize( [ 'rf_grow' => 'edges', 'rf_grow_look' => 'scale', 'background_background' => 'video', 'rf_grow_text' => 'always', 'rf_grow_devices' => [ 'desktop', 'zzz' ] ], $devices );
+t( 'grow: to the edges is always a window; choices kept, devices checked', 'window' === $g['look'] && 'always' === $g['text'] && [ 'desktop' ] === $g['devices'] );
+t( 'grow: without a background its content is what grows, so it never hides', 'always' === G::normalize( [ 'rf_grow' => 'fill', 'rf_grow_text' => 'end' ], $devices )['text'] && true === G::normalize( [ 'rf_grow' => 'fill' ], $devices )['bare'] );
+t( 'grow: an unknown choice falls back', 'end' === G::normalize( [ 'rf_grow' => 'fill', 'rf_grow_text' => '<b>', 'background_background' => 'classic' ], $devices )['text'] );
+t( 'grow: classes', 'rf-grow rf-grow--fill rf-grow--scale rf-grow--text-end' === G::classes( G::normalize( [ 'rf_grow' => 'fill', 'background_background' => 'classic' ], $devices ) ) && 'rf-grow rf-grow--edges rf-grow--window rf-grow--text-always rf-grow--bare' === G::classes( G::normalize( [ 'rf_grow' => 'edges' ], $devices ) ) );
+t( 'grow: only "fills the screen" needs the page to hold it', G::pins( [ 'rf_grow' => 'fill' ] ) && ! G::pins( [ 'rf_grow' => 'edges' ] ) && ! G::pins( [] ) );
+t( 'grow: a box around it to be held in, or for a color around it (own or global)', G::has_track( [ 'rf_grow' => 'fill' ] ) && ! G::has_track( [ 'rf_grow' => 'edges' ] ) && G::has_track( [ 'rf_grow' => 'edges', 'rf_grow_around' => '#fff' ] ) && G::has_track( [ 'rf_grow' => 'edges', '__globals__' => [ 'rf_grow_around' => 'globals/colors?id=primary' ] ] ) && ! G::has_track( [ 'rf_grow_around' => '#fff' ] ) );
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

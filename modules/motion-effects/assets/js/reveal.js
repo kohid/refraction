@@ -578,6 +578,12 @@
 						s[ k ] = v && v.toJSON ? v.toJSON() : v;
 					}
 				} );
+
+				// A container that grows with the scroll leaves its whole-container reveal out (as add_attributes() in PHP).
+				if ( settingsModel.get( 'rf_grow' ) ) {
+					s.rf_reveal = '';
+				}
+
 				cfg = fromSettings( s, validDevices() );
 			}
 		}

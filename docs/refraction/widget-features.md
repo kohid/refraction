@@ -36,6 +36,7 @@ widget's element).
 | Feature | Where in the panel | Module / doc |
 |---|---|---|
 | Reveal animation (Reveal effects, classic Entrance Animation, duration, delay) | Style > Reveal animation | `settings-tabs.md`, `motion.md` |
+| Grows with the scroll (`rf_grow*`: to the edges, or fills the screen while the page waits), containers only | Style > Reveal animation | `motion.md` |
 | Hover animation (lift, pop, tilt...; the classic Quick effect at the top) | Style > Hover animation | `modules/hover-motion`, `hover-motion.md` |
 | Hover animation for each button a widget draws (arrows, page numbers, Load more, filters, close, submit, minus and plus...; 0.214.0). A new widget's buttons are added to `Hover_Parts` | Style > Hover animation > Each part | `modules/hover-motion/classes/hover-parts.php`, `hover-motion.md` |
 | Floating (Up and down, Side to side, Figure of eight, Small circles, Breathe, Rock) | Style > Floating | `modules/floating-motion`, `floating-motion.md` |

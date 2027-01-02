@@ -92,6 +92,8 @@ export const BASE_ENTRIES = {
 	'custom-css-editor': 'modules/custom-css/assets/js/editor.js',
 	'motion-effects-frontend': 'modules/motion-effects/assets/js/motion.js',
 	'reveal-frontend': 'modules/motion-effects/assets/js/reveal.js',
+	'grow-frontend': 'modules/motion-effects/assets/js/grow.js',
+	'grow-editor': 'modules/motion-effects/assets/js/grow-editor.js',
 	'page-scroll-frontend': 'modules/motion-effects/assets/js/page-scroll.js',
 	'page-scroll-editor': 'modules/motion-effects/assets/js/page-scroll-editor.js',
 	'build-scene-frontend': 'modules/build-scene/assets/js/frontend.js',

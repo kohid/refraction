@@ -142,7 +142,8 @@ class Pure_Interaction_Settings {
 	public static function scroll_effect( array $settings ): array {
 		$fx = $settings['rf_door'] ?? '';
 
-		if ( ! in_array( $fx, self::SCROLL_EFFECTS, true ) ) {
+		// "Fills the screen" (Reveal animation) already holds the container: one of the two, and that one wins.
+		if ( ! in_array( $fx, self::SCROLL_EFFECTS, true ) || 'fill' === ( $settings['rf_grow'] ?? '' ) ) {
 			return [];
 		}
 

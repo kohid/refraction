@@ -17,6 +17,9 @@
 
 	const root = document.documentElement;
 	const stage = document.querySelector( '.refraction-' + cfg.id + '[data-refraction-type]' ) || document.querySelector( '[data-refraction-id="' + cfg.id + '"]' );
+	// Side by side there is no scrolling to fill the screen with: those containers come out of their taller box.
+	stage?.querySelectorAll( ':scope > .rf-grow-track' ).forEach( ( track ) => track.replaceWith( ...track.childNodes ) );
+
 	const pages = stage ? Array.from( stage.children ).filter( ( el ) => el.classList.contains( 'refraction-element' ) ) : [];
 
 	if ( pages.length < 2 ) {

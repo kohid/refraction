@@ -43,6 +43,7 @@ The study's map of Refraction's features that make a page memorable, with the se
 
 ## Element motion and interaction (any widget or container, Advanced tab)
 
+- **Grows with the scroll** (containers): `rf_grow` "edges" (a picture section widens to the screen's edges) or "fill" (the page waits while it fills the screen), with `rf_grow_width`, `rf_grow_height`, `rf_grow_corners`, `rf_grow_around`, `rf_grow_text`. Needs a background; once per page.
 - **Reveal**: `rf_reveal` (fade-up, zoom-in, blur, rise, wipes...), `rf_reveal_text` lines / words / chars with an effect (mask), `rf_reveal_children` one after another, `rf_reveal_trigger` scroll (scrubbed with the scroll).
 - **Parallax and scroll effects**: `rf_scroll_preset` far, mid, near, float, drift-left, drift-right, depth, or each effect on its own; `rf_scroll_devices` to keep it off phones.
 - **Mouse**: `rf_mouse_track`, `rf_mouse_tilt`; **Magnetic** `rf_magnetic`; **Cursor word** `rf_cursor_label`.

@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.226.0
+Stable tag: 0.227.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.227.0 =
+* Containers: "Grows with the scroll" in Style > Reveal animation. A section starts as a smaller box and grows with its background picture, video or color as the page scrolls: to the edges of the screen, or until it fills the screen while the page waits for it. Choose the starting width, height and corners, the color around it, how much scroll it takes, and when the words on it appear. Every setting shows in the editor as you choose it, with Play.
+* It works on phones and tablets with sizes of their own, with One section per scroll, and inside containers with Overflow Hidden. With reduced motion the section is simply full.
 
 = 0.226.0 =
 * New screen: Refraction > Site Settings. Every setting of Site Settings in the WordPress dashboard: colors, fonts, buttons, images, forms, the site's name and logo, business details, layout and more, with search, tablet and phone values, and your site beside them, changing as you choose. Nothing is saved until you press Save changes. The editor's own Site Settings stay.

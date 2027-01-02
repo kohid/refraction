@@ -4,6 +4,7 @@ namespace Refraction\Modules\MotionEffects;
 use Refraction\Controls_Manager;
 use Refraction\Core\Base\Module as BaseModule;
 use Refraction\Element_Base;
+use Refraction\Modules\MotionEffects\Classes\Pure_Grow_Settings;
 use Refraction\Modules\MotionEffects\Classes\Pure_Motion_Settings;
 use Refraction\Modules\MotionEffects\Classes\Pure_Page_Scroll_Settings;
 use Refraction\Modules\MotionEffects\Classes\Pure_Reveal_Settings;
@@ -43,6 +44,8 @@ class Module extends BaseModule {
 		add_action( 'refraction/preview/enqueue_scripts', [ $this, 'enqueue_for_preview' ] );
 		add_action( 'refraction/frontend/before_render', [ $this, 'maybe_enqueue' ] );
 		add_action( 'refraction/element/after_add_attributes', [ $this, 'add_attributes' ] );
+		add_action( 'refraction/frontend/container/before_render', [ $this, 'open_grow_track' ] );
+		add_action( 'refraction/frontend/container/after_render', [ $this, 'close_grow_track' ] );
 		add_action( 'refraction/documents/register_controls', [ $this, 'register_page_scroll_controls' ] );
 		add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_page_scroll' ], 30 );
 	}
@@ -297,6 +300,10 @@ class Module extends BaseModule {
 			return [ 'terms' => [ [ 'name' => 'rf_sticky', 'operator' => 'in', 'value' => [ 'top', 'bottom' ] ] ] ];
 		}
 
+		if ( 'grow' === $kind ) {
+			return [ 'terms' => [ [ 'name' => 'rf_grow', 'operator' => 'in', 'value' => Pure_Grow_Settings::MODES ] ] ];
+		}
+
 		if ( 'reveal' === $kind ) {
 			return [
 				'relation' => 'or',
@@ -527,6 +534,189 @@ class Module extends BaseModule {
 			'frontend_available' => true,
 			'conditions' => $any,
 		] );
+
+		if ( 'container' === $element->get_type() ) {
+			$this->register_grow_controls( $element );
+		}
+	}
+
+	// ----------------------------------------------------- grows with the scroll
+
+	/** Containers only. Nothing here draws the container again: grow-editor.js shows each setting at once. */
+	private function register_grow_controls( Element_Base $element ) {
+		$quiet = [ 'render_type' => 'none' ];
+		$on = [ 'condition' => [ 'rf_grow!' => '' ] ];
+		$fill = [ 'condition' => [ 'rf_grow' => 'fill' ] ];
+
+		$element->add_control( 'rf_grow_heading', [
+			'label' => esc_html__( 'Grows with the scroll', 'refraction' ),
+			'type' => Controls_Manager::HEADING,
+			'separator' => 'before',
+		] );
+
+		$element->add_control( 'rf_grow', [
+			'label' => esc_html__( 'How far it grows', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'label_block' => true,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'None', 'refraction' ),
+				'edges' => esc_html__( 'To the edges (widens as the page scrolls)', 'refraction' ),
+				'fill' => esc_html__( 'Fills the screen (the page waits for it)', 'refraction' ),
+			],
+			'description' => esc_html__( 'The container starts as a smaller box with its background picture, video or color, and grows as the visitor scrolls.', 'refraction' ),
+		] + $quiet );
+
+		$element->add_control( 'rf_grow_bare_notice', [
+			'type' => Controls_Manager::ALERT,
+			'alert_type' => 'info',
+			'content' => esc_html__( 'This container has no background, so what is inside it grows instead. For a picture or video with text on it, set it in Style > Background.', 'refraction' ),
+			'condition' => [
+				'rf_grow!' => '',
+				'background_background' => '',
+			],
+		] );
+
+		$element->add_control( 'rf_grow_door_notice', [
+			'type' => Controls_Manager::ALERT,
+			'alert_type' => 'warning',
+			'content' => esc_html__( 'This container also has a Scrolling Effect (Layout). Both would hold the page, so only Fills the screen is used.', 'refraction' ),
+			'condition' => [
+				'rf_grow' => 'fill',
+				'rf_door!' => '',
+			],
+		] );
+
+		$element->add_control( 'rf_grow_reveal_notice', [
+			'type' => Controls_Manager::ALERT,
+			'alert_type' => 'warning',
+			'content' => esc_html__( 'The Whole container reveal above is left out while the container grows with the scroll. Its elements can still come in one after another.', 'refraction' ),
+			'condition' => [
+				'rf_grow!' => '',
+				'rf_reveal!' => '',
+			],
+		] );
+
+		$element->add_control( 'rf_grow_play', [
+			'type' => Controls_Manager::BUTTON,
+			'label' => esc_html__( 'See it here', 'refraction' ),
+			'text' => esc_html__( 'Play', 'refraction' ),
+			'event' => 'refraction:grow:play',
+		] + $on );
+
+		$element->add_control( 'rf_grow_preview', [
+			'label' => esc_html__( 'Show it here at', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ '%' ],
+			'range' => [ '%' => [ 'min' => 0, 'max' => 100 ] ],
+			'default' => [ 'unit' => '%', 'size' => '' ],
+			'description' => esc_html__( '0 is the start, 100 or empty is fully grown. Only for working here: visitors see it move with their scroll.', 'refraction' ),
+		] + $quiet + $on );
+
+		$size = function ( string $id, string $label, array $range, array $defaults, string $unit, array $selectors, array $extra ) use ( $element ) {
+			$value = static function ( $number ) use ( $unit ) {
+				return [ 'unit' => $unit, 'size' => $number ];
+			};
+
+			$element->add_responsive_control( $id, [
+				'label' => $label,
+				'type' => Controls_Manager::SLIDER,
+				'size_units' => [ $unit ],
+				'range' => [ $unit => $range ],
+				'default' => $value( $defaults[0] ),
+				'tablet_default' => $value( $defaults[1] ),
+				'mobile_default' => $value( $defaults[2] ),
+				'selectors' => $selectors,
+			] + $extra );
+		};
+
+		$size( 'rf_grow_width', esc_html__( 'Starting width', 'refraction' ), [ 'min' => 10, 'max' => 95 ], [ 60, 70, 80 ], '%', [ '{{WRAPPER}}' => '--rf-grow-w: {{SIZE}};' ], $on );
+		$size( 'rf_grow_height', esc_html__( 'Starting height', 'refraction' ), [ 'min' => 10, 'max' => 95 ], [ 55, 50, 45 ], '%', [ '{{WRAPPER}}' => '--rf-grow-h: {{SIZE}};' ], $fill );
+
+		$element->add_responsive_control( 'rf_grow_corners', [
+			'label' => esc_html__( 'Starting corners', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'size_units' => [ 'px' ],
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 200 ] ],
+			'default' => [ 'unit' => 'px', 'size' => 24 ],
+			'selectors' => [ '{{WRAPPER}}' => '--rf-grow-r: {{SIZE}}px;' ],
+		] + $on );
+
+		$element->add_control( 'rf_grow_around', [
+			'label' => esc_html__( 'Color around it', 'refraction' ),
+			'type' => Controls_Manager::COLOR,
+			'description' => esc_html__( 'Behind the starting box, from side to side. Give it the color of the next section, or leave empty to see the page.', 'refraction' ),
+			'selectors' => [ '.rf-grow-track-{{ID}}' => 'background-color: {{VALUE}};' ],
+		] + $on );
+
+		$size( 'rf_grow_scroll', esc_html__( 'Scroll it takes (% of the screen)', 'refraction' ), [ 'min' => 30, 'max' => 100 ], [ 70, 70, 70 ], 'vh', [ '{{WRAPPER}}' => '--rf-grow-scroll: {{SIZE}};' ], [ 'condition' => [ 'rf_grow' => 'edges' ] ] );
+		$size( 'rf_grow_length', esc_html__( 'Scroll it takes (% of the screen)', 'refraction' ), [ 'min' => 30, 'max' => 300 ], [ 100, 80, 80 ], 'vh', [ '.rf-grow-track-{{ID}}' => '--rf-grow-length: {{SIZE}};' ], $fill );
+		$size( 'rf_grow_hold', esc_html__( 'Stays full for (% of the screen)', 'refraction' ), [ 'min' => 0, 'max' => 150 ], [ 30, 30, 30 ], 'vh', [ '.rf-grow-track-{{ID}}' => '--rf-grow-hold: {{SIZE}};' ], $fill );
+
+		$element->add_control( 'rf_grow_look', [
+			'label' => esc_html__( 'While it grows', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'label_block' => true,
+			'default' => 'scale',
+			'options' => [
+				'scale' => esc_html__( 'Everything in it gets bigger', 'refraction' ),
+				'window' => esc_html__( 'It stays still, more of it shows', 'refraction' ),
+			],
+		] + $quiet + $fill );
+
+		$element->add_control( 'rf_grow_text', [
+			'label' => esc_html__( 'What is on it', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'label_block' => true,
+			'default' => 'end',
+			'options' => [
+				'end' => esc_html__( 'Appears when it is nearly full', 'refraction' ),
+				'always' => esc_html__( 'Is there all the time', 'refraction' ),
+				'start' => esc_html__( 'Is there at the start, then fades', 'refraction' ),
+			],
+			'condition' => [
+				'rf_grow!' => '',
+				'background_background!' => '',
+			],
+		] + $quiet );
+
+		$element->add_control( 'rf_grow_devices', [
+			'label' => esc_html__( 'Grows on', 'refraction' ),
+			'type' => Controls_Manager::SELECT2,
+			'multiple' => true,
+			'label_block' => true,
+			'options' => self::device_options(),
+			'description' => esc_html__( 'Leave empty for every device. On the others it is full from the start.', 'refraction' ),
+		] + $quiet + $on );
+	}
+
+	/**
+	 * A box as wide as the screen around the container. "Fills the screen": taller than the container, which stays in it
+	 * while the page scrolls through. "To the edges": only to carry the color around it.
+	 */
+	public function open_grow_track( $element ) {
+		$settings = $element->get_settings();
+
+		if ( ! Pure_Grow_Settings::has_track( $settings ) ) {
+			return;
+		}
+
+		$classes = [ 'rf-grow-track', 'rf-grow-track--' . $settings['rf_grow'], 'rf-grow-track-' . $element->get_id() ];
+
+		// A container hidden on a device leaves no empty room there.
+		foreach ( array_keys( self::device_options() ) as $device ) {
+			if ( ! empty( $settings[ 'hide_' . $device ] ) ) {
+				$classes[] = 'refraction-hidden-' . $device;
+			}
+		}
+
+		echo '<div class="' . esc_attr( implode( ' ', $classes ) ) . '">';
+	}
+
+	public function close_grow_track( $element ) {
+		if ( Pure_Grow_Settings::has_track( $element->get_settings() ) ) {
+			echo '</div>';
+		}
 	}
 
 	// -------------------------------------------------------------- scrolling
@@ -546,8 +736,10 @@ class Module extends BaseModule {
 					[ 'name' => 'refraction-motion-effects', 'conditions' => $this->asset_conditions( 'motion' ) ],
 					[ 'name' => 'refraction-sticky', 'conditions' => $this->asset_conditions( 'sticky' ) ],
 					[ 'name' => 'refraction-reveal', 'conditions' => $this->asset_conditions( 'reveal', $is_container ) ],
+					[ 'name' => 'refraction-grow', 'conditions' => $this->asset_conditions( 'grow' ) ],
 				],
 				'styles' => [
+					[ 'name' => 'refraction-motion-effects', 'conditions' => $this->asset_conditions( 'grow' ) ],
 					[ 'name' => 'refraction-motion-effects', 'conditions' => $this->asset_conditions( 'sticky' ) ],
 					[ 'name' => 'refraction-motion-effects', 'conditions' => $this->asset_conditions( 'reveal', $is_container ) ],
 				],
@@ -854,6 +1046,8 @@ class Module extends BaseModule {
 		wp_register_script( 'refraction-page-scroll', REFRACTION_ASSETS_URL . 'js/page-scroll-frontend' . $min . '.js', [], REFRACTION_VERSION, true );
 		wp_register_script( 'refraction-page-scroll-editor', REFRACTION_ASSETS_URL . 'js/page-scroll-editor' . $min . '.js', [ 'refraction-page-scroll' ], REFRACTION_VERSION, true );
 		wp_register_script( 'refraction-reveal', REFRACTION_ASSETS_URL . 'js/reveal-frontend' . $min . '.js', [], REFRACTION_VERSION, true );
+		wp_register_script( 'refraction-grow', REFRACTION_ASSETS_URL . 'js/grow-frontend' . $min . '.js', [], REFRACTION_VERSION, true );
+		wp_register_script( 'refraction-grow-editor', REFRACTION_ASSETS_URL . 'js/grow-editor' . $min . '.js', [ 'refraction-grow', 'refraction-anime' ], REFRACTION_VERSION, true );
 		wp_register_style( 'refraction-motion-effects', REFRACTION_ASSETS_URL . 'css/modules/motion-effects/frontend' . $min . '.css', [], REFRACTION_VERSION );
 	}
 
@@ -861,6 +1055,7 @@ class Module extends BaseModule {
 		wp_enqueue_script( 'refraction-motion-effects' );
 		wp_enqueue_script( 'refraction-sticky' );
 		wp_enqueue_script( 'refraction-reveal' );
+		wp_enqueue_script( 'refraction-grow-editor' );
 		wp_enqueue_script( 'refraction-page-scroll-editor' );
 		wp_localize_script( 'refraction-page-scroll-editor', 'refractionPageScrollText', [
 			'trying' => esc_html__( 'Trying the page\'s scrolling', 'refraction' ),
@@ -883,6 +1078,11 @@ class Module extends BaseModule {
 			wp_enqueue_style( 'refraction-motion-effects' );
 		}
 
+		if ( 'container' === $element->get_type() && Pure_Grow_Settings::uses_grow( $settings ) ) {
+			wp_enqueue_script( 'refraction-grow' );
+			wp_enqueue_style( 'refraction-motion-effects' );
+		}
+
 		if ( Pure_Sticky_Settings::uses_sticky( $settings ) ) {
 			wp_enqueue_script( 'refraction-sticky' );
 			wp_enqueue_style( 'refraction-motion-effects' );
@@ -893,6 +1093,15 @@ class Module extends BaseModule {
 	public function add_attributes( $element ) {
 		$settings = Pure_Reveal_Settings::with_preset( $element->get_settings() );
 		$devices = array_keys( self::device_options() );
+
+		$grow = 'container' === $element->get_type() ? Pure_Grow_Settings::normalize( $settings, $devices ) : [];
+
+		if ( $grow ) {
+			// Both would move and clip the whole container: growing wins (the panel says so).
+			$settings['rf_reveal'] = '';
+			$element->add_render_attribute( '_wrapper', 'data-rf-grow', wp_json_encode( $grow ) );
+			$element->add_render_attribute( '_wrapper', 'class', Pure_Grow_Settings::classes( $grow ) . ' rf-grow-wait' );
+		}
 
 		$fx = Pure_Motion_Settings::normalize( $settings, $devices );
 		$reveal = Pure_Reveal_Settings::normalize( $settings, $devices );
