@@ -76,7 +76,7 @@ Refraction repository use `node scripts/claude/refraction-mcp.mjs tools`. Elsewh
 | The hero is a heading, a line and two buttons on a gradient | Return to step 2: pick one of the hero layouts and show the subject itself |
 | Every section is a heading with three cards | Change the layout, not the colors: see "Layouts" in craft.md |
 | "Saved" is taken as "done" | Step 5. Empty bands, wraps and dead colors only show in the picture |
-| The full-page picture shows gaps | Reveals and pinned sections wait for the scroll; look.mjs scrolls first. Check pinned ones by hand |
+| The full-page picture shows gaps | Reveals and pinned sections wait for the scroll; look.mjs scrolls first, and saves the start, middle and end of each pinned one |
 | A setting has no effect | It is in `ignored_settings`, or its switch is missing (`background_background`, `typography_typography`, `border_border`) |
 | A whole page is sent again for one change | `edit_draft` with the element's id |
 | A widget is not in `list_widgets` | Its add-on is off, or it only works in its own template: save the draft, then `list_widgets` with its id |

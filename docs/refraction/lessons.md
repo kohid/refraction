@@ -1009,3 +1009,5 @@ Things that went wrong once and how to get them right the first time. Read this 
 - **A handler cannot have a method called `on`**: the base class has one, and calls to it do nothing you expect.
 - **A movement that ends with its section must be done a few pixels early**: pages scroll in whole pixels, and the last one may never come.
 - **Run the test again after tidying a formula**: a rewrite for the linter turned a ring four times too wide, and only the browser check showed it.
+- **A picture of a pinned section at one scroll position proves little** (0.228.1): an orbit ends empty, "Gather around" starts empty, a fixed header covers a title only while the section waits. Look at the start, the middle and the end; `refraction-design`'s `look.mjs` saves the three and lists covered titles.
+- **Scroll Gallery `show` and `show_mobile` are plain numbers** (`9`), not `{unit, size}`: the other form is refused as a wrong value.

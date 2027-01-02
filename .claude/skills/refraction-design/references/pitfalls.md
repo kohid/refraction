@@ -32,6 +32,13 @@
 - **A busy host** answers 500: one request at a time.
 - **A converted site** (`get_site` > `origin`) carries older settings: `copy_page` and change, do not rebuild blind.
 - **Scroll Sequence inside a container with Overflow Hidden** does not pin and leaves a blank screen: set the container's `overflow` to `''`.
+- **Sections that wait while you scroll** (Scroll Gallery, `rf_grow` `fill`, Scroll Sequence): none may be inside Overflow Hidden. Look at
+  the start, the middle and the end of each; look.mjs saves those (`<width>-pinned-...`) and lists a title that a fixed header covers.
+- **Scroll Gallery `gather`** shows no picture at its start: never the first section. `grid` has holes with fewer than nine pictures.
+  Under a fixed header give `trio` an `edge` of 112, 92 on a phone.
+- **Accordion Panels and Content Text on a dark page** use the site's Text color until you set theirs (`text_color`, `item_color`,
+  `subtitle_color`, `number_color`; Content Text `ds_text_color`, `tx_text_color`).
+- **`flex_grow` on a container does nothing**: an element that should take the rest of the room has `_flex_size: "grow"`.
 - **Price Table `currency_symbol`** is a name (`dollar`, `peso`, `euro`), not the sign. `$` is ignored.
 - **A picture of a section goes stale**: after changing a section, capture its thumbnail again on every page that shows it, and search the pictures too, not only the text, for `[Price]`.
 - **Device Showcase cards on a tablet** overlap when `card_motion_tablet` is `none` and both keep the default place: `layout_tablet: "stack"`. On a desktop leave room above and below the device for cards that go round it.

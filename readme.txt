@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.228.0
+Stable tag: 0.228.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.228.1 =
+* Claude over MCP, and Ask Claude, know the newest widgets better. Three more ready sections to start from: a hero whose pictures cross the screen (Scroll Gallery), pictures that open when pressed (Accordion Panels), and a picture that grows until it fills the screen.
+* The guide also says what went wrong in tests: which movement must not open a page, how many pictures a grid needs, what a fixed header covers, and which colors to set on a dark page.
 
 = 0.228.0 =
 * New widget, Scroll Gallery: pictures or videos that move round your text as the page scrolls. Five movements: pictures circle in and settle round the text, a grid whose first picture grows until it fills the screen, an orbit whose pictures leave one by one, a row that crosses the screen, and pictures that grow at their own speed. The text is a container for any widgets.

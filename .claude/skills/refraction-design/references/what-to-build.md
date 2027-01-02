@@ -20,6 +20,7 @@ Choose the layout from the subject, then say why:
 | Words over a full picture or video | A place or a mood. Overlay so the text stays readable at every width |
 | Uneven columns (5 to 7) with pictures that overlap | A studio, a portfolio, people |
 | A grid of real items with the headline as one tile | A shop, a collection, many services |
+| Pictures that move with the scroll beside the words (`refraction-scroll-gallery`, move `diagonal`) | Travel, food, a portfolio: many strong photos of one series |
 | A showpiece (flip book, product viewer, showcase wheel) with one line beside it | The object is the story |
 
 Headline of at most ten words that only this business could say. One main button, at most one quiet second one. The
@@ -29,6 +30,20 @@ next section shows at the bottom edge. On a phone the words come first and the b
 
 `save_draft` with type `section` to keep it for reuse, or `propose_to_page` with mode `section`. It must stand on its
 own: own padding, own background, nothing that depends on a neighbour.
+
+Which of the moving ones, when the job is:
+
+| Job | Use |
+|---|---|
+| Choose between three to five places, rooms or services | `refraction-accordion-panels`, look `pictures` (photos) or `features` (colored cards) |
+| A story in parts, each with a photo | `refraction-accordion-panels`, look `chapters`: as tall as the screen, so nothing tall next to it |
+| Long reviews or plain questions | `refraction-accordion-panels`, look `quotes` or `rows` |
+| One photo that is the whole story | A container with `rf_grow` `fill`, or `edges` when the page should not wait |
+| Five to nine photos round one sentence | `refraction-scroll-gallery`: `gather`, `orbit`, `grid`, `trio` |
+| One to three words that deserve a look | `refraction-text-effects` in place of the heading, played on `view` |
+| A heading, text and icon or photo in one card | `content-text` with its `media`, not three widgets in a container |
+
+One of these on a page (a page that shows off widgets may have more, never two that wait next to each other).
 
 ## Header
 

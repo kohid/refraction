@@ -5,7 +5,8 @@
  *
  *   node look.mjs <address> [--out folder] [--widths 1440,1024,768,390] [--only ".selector"]
  *
- * Saves <width>-NN.png (one screen after another). Exit code 1 when it lists a fault. Needs Playwright (npm i playwright).
+ * Saves <width>-NN.png (one screen after another) and, for each section that waits while the page scrolls,
+ * <width>-pinned-N-start.png, -middle.png and -end.png. Exit code 1 when it lists a fault. Needs Playwright (npm i playwright).
  */
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync } from 'node:fs';
@@ -129,6 +130,26 @@ const measure = ( [ phone, scope, width ] ) => {
 	return { faults, notes };
 };
 
+// The sections that wait while the page scrolls: where each begins and how far it goes on. Runs in the page.
+const pinned = () => [ ...document.querySelectorAll( 'body *' ) ].filter( ( e ) => {
+	if ( 'sticky' !== getComputedStyle( e ).position || e.offsetWidth < innerWidth * 0.6 || e.offsetHeight < innerHeight * 0.6 ) { return false; }
+	return e.parentElement.offsetHeight - e.offsetHeight > innerHeight * 0.4;
+} ).slice( 0, 8 ).map( ( e, i ) => {
+	e.setAttribute( 'data-look-pinned', i );
+	return { top: e.parentElement.getBoundingClientRect().top + scrollY, run: e.parentElement.offsetHeight - e.offsetHeight, id: e.closest( '[data-id]' )?.dataset.id ?? 'the theme' };
+} );
+
+// Its titles that something outside it (a fixed header) lies over. Runs in the page.
+const covered = ( i ) => {
+	const host = document.querySelector( `[data-look-pinned="${ i }"]` );
+	return [ ...host.querySelectorAll( 'h1,h2,h3' ) ].filter( ( h ) => {
+		const r = h.getBoundingClientRect();
+		if ( ! r.width || r.top < 0 || r.bottom > innerHeight || h.checkVisibility?.( { opacityProperty: true, visibilityProperty: true } ) === false ) { return false; }
+		// What lies above, also where presses pass through it.
+		return [ 0.2, 0.5, 0.8 ].some( ( at ) => { const over = document.elementFromPoint( r.left + r.width / 2, r.top + r.height * at ); return over && ! host.contains( over ) && ! over.contains( host ); } );
+	} ).map( ( h ) => h.innerText.trim().slice( 0, 40 ) );
+};
+
 // A project's Playwright may want another browser than the one installed: then take what is there.
 let browser;
 
@@ -185,6 +206,22 @@ await Promise.all( option( 'widths', '1440,1024,768,390' ).split( ',' ).map( Num
 		}
 
 		const { faults, notes, size } = await page.evaluate( measure, [ phone, root, width ] );
+		const waiting = await page.evaluate( pinned );
+
+		for ( const [ i, { top, run, id } ] of waiting.entries() ) {
+			const over = new Set();
+
+			for ( const [ name, at ] of [ [ 'start', 0 ], [ 'middle', 0.5 ], [ 'end', 1 ] ] ) {
+				await page.evaluate( ( y ) => scrollTo( { top: y, behavior: 'instant' } ), top + run * at );
+				await page.waitForTimeout( 800 );
+				await page.screenshot( { path: join( out, `${ width }-pinned-${ i + 1 }-${ name }.png` ) } );
+				( await page.evaluate( covered, i ) ).forEach( ( title ) => over.add( title ) );
+			}
+
+			over.size && faults.push( `a title under the header in the section that waits, ${ id }: "${ [ ...over ].join( '"; "' ) }"` );
+		}
+
+		waiting.length && notes.push( `sections that wait while the page scrolls (${ waiting.length }): open their start, middle and end pictures` );
 		errors.length && faults.push( `script errors (${ errors.length }): ${ errors.slice( 0, 2 ).join( '; ' ) }` );
 		failed += faults.length;
 		console.log( [ `\n${ width } wide, ${ shot } screens${ whole ? '' : ' (the page goes on: not all of it was seen)' }`, ...( size ? [ `  size  ${ size }` ] : [] ), ...faults.map( ( f ) => `  FAULT ${ f }` ), ...notes.map( ( n ) => `  look  ${ n }` ), ...( faults.length || notes.length ? [] : [ '  nothing measured is wrong' ] ) ].join( '\n' ) );
