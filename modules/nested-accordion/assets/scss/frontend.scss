@@ -66,7 +66,6 @@
 				}
 
 				&-text {
-					font-size: var(--n-accordion-title-font-size);
 					align-items: center;
 				}
 
@@ -181,6 +180,18 @@
 			}
 		}
 	}
+}
+
+// The size that comes with the Title HTML Tag weighs one class: over a theme's `h3`, under the H3 of Site Settings
+// (0.232.0) and under the widget's own Typography.
+:where(.refraction-widget-n-accordion) .e-n-accordion-item-title-text {
+	font-size: var(--n-accordion-title-font-size);
+}
+
+// A heading with only a Normal color wears it, and so does its icon, while it is hovered and open too.
+.refraction-widget-n-accordion[class*="rf-acc-tag-h"] {
+	--n-accordion-title-hover-color: var(--n-accordion-title-normal-color);
+	--n-accordion-title-active-color: var(--n-accordion-title-normal-color);
 }
 
 // Item Box: the title and its content in one box (a card for each item, or one panel for all).

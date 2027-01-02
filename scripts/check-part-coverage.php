@@ -49,7 +49,7 @@ $section_reasons = [
 	],
 	'heading' => [ 'section_rfb_swap' => 'Form Builder answer swaps are for whole widgets' ],
 	'text-editor' => [ 'section_rfb_swap' => 'Form Builder answer swaps are for whole widgets' ],
-	'icon-list' => [ 'section_rfb_swap' => 'Form Builder answer swaps are for whole widgets' ],
+	'icon-list' => [ 'section_icon' => 'each of the host\'s Icon List rows has Layout, Apply Link On, Icon View and Shape (the owner, 0.232.0)', 'section_rfb_swap' => 'Form Builder answer swaps are for whole widgets' ],
 	'icon' => [ 'section_rfb_swap' => 'Form Builder answer swaps are for whole widgets' ],
 	'image' => [ 'section_rfb_swap' => 'Form Builder answer swaps are for whole widgets' ],
 ];

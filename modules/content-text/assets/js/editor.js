@@ -60,6 +60,20 @@ function editedContainer() {
 	return view && 'content-text' === view.model.get( 'widgetType' ) ? view.getContainer() : null;
 }
 
+/** How the last Icon List row looks (its layout, link, icon and icon view): the next item of a list starts like it. */
+function likeLast( container ) {
+	const last = container.settings.get( 'blocks' ).models.filter( ( row ) => 'list' === row.get( 'type' ) ).pop();
+	const same = {};
+
+	[ 'icon', 'list_layout', 'list_link_click', 'list_icon_view', 'list_icon_shape' ].forEach( ( name ) => {
+		if ( last?.get( name ) ) {
+			same[ name ] = last.get( name );
+		}
+	} );
+
+	return JSON.parse( JSON.stringify( same ) );
+}
+
 function add( type ) {
 	const container = editedContainer();
 
@@ -72,7 +86,7 @@ function add( type ) {
 		page.activateSection( MEDIA[ type ] );
 		page._renderChildren();
 	} else if ( container ) {
-		$e.run( 'document/repeater/insert', { container, name: 'blocks', model: { ...START[ type ] } } );
+		$e.run( 'document/repeater/insert', { container, name: 'blocks', model: { ...START[ type ], ...( 'list' === type ? likeLast( container ) : {} ) } } );
 	}
 }
 

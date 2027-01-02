@@ -1,3 +1,5 @@
+import { keepToolbarsInside } from 'refraction-editor-utils/wysiwyg-toolbars';
+
 var ControlBaseDataView = require( 'refraction-controls/base-data' ),
 	ControlWysiwygItemView;
 
@@ -74,6 +76,7 @@ ControlWysiwygItemView = ControlBaseDataView.extend( {
 			selector: '#' + self.editorID,
 			setup( editor ) {
 				self.editor = editor;
+				keepToolbarsInside( editor );
 			},
 		};
 

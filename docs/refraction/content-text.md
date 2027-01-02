@@ -17,10 +17,9 @@ Editor are three widget wrappers plus their contents; here they are one widget.
 
 | Tab | Section | Settings |
 | --- | --- | --- |
-| Content | Content | Elements (repeater): Element (type), Text, HTML Tag (Auto: Heading H2, Sub Heading H4), Link (headings and Icon List items), Icon (Icon List), Space above (per screen size, not on Icon List items) |
+| Content | Content | Elements (repeater): Element (type), Text, HTML Tag (Auto: Heading H2, Sub Heading H4), Link (headings and Icon List items), Icon (Icon List), Space Above (per screen size); an Icon List row also has Layout, Apply Link On, Icon View and Shape (0.232.0) |
 | Content | Layout | Alignment, Space between elements (14 / 12 / 10 px), Text width |
 | Content | Paragraph | the Text Editor's Columns and Columns Gap (part `ds`, 0.192.0) |
-| Content | Icon List | the Icon List's Layout (default or inline) and Apply Link On (part `li`, 0.192.0) |
 | Style | Heading, Sub Heading | the Heading widget's Style settings (shared part `hd`, `sh`; Alignment is Layout's) |
 | Style | Paragraph, Text Editor | the Text Editor widget's Style settings (shared part `ds`, `tx`) |
 | Style | Icon List, Icon List Icon, Icon List Text | the Icon List widget's List, Icon and Text settings (part `li`, 0.192.0): Space Between, Divider; Icon Color Normal / Hover, Size, Gap, alignment; Typography, Shadow, Text Color Normal / Hover |
@@ -93,3 +92,22 @@ show and hide the full text, a gradient on the cut text, and a button with style
 - Fixed: a gradient on any button drawn as a shared part had no colors.
 
 Check: `scripts/check-read-more.mjs`.
+
+## Each Icon List item its own look (0.232.0)
+
+Owner's request: Space Above on Icon List items, the Icon List section's settings on each item, and Image Or Icon above
+the Elements.
+
+- **Rows**: `list_layout`, `list_link_click`, `list_icon_view`, `list_icon_shape` (`Content_Text::ROW_LIST`; labels and
+  choices come from the core Icon List). The Content > Icon List section is gone. Colors, sizes and animation stay in
+  Style, for all items; the ones for a view say so ("Stacked: Background", "Framed: Frame Width").
+- **Layout is a list's**: rows next to each other with the same Layout are one `<ul>`; another Layout starts a new one.
+- **The `<li>` is a host**: it carries `rf-part-li` and the core classes for its view, shape and link, and
+  `icon-list.scss` takes it in `$rf-il-host`.
+- **Space Above**: the first item moves its list (the `<ul>` has that row's class); a later item in a Default list gets a
+  top margin in place of Space Between. In an Inline list only the first one's counts.
+- **Saved pages**: `migrate_settings()` puts `li_view`, `li_link_click`, `li_icon_view`, `li_icon_shape` on the rows that
+  have none of their own.
+- Add Content > Icon List starts the new item like the last one.
+
+Check: `scripts/check-content-text-rows.mjs`.

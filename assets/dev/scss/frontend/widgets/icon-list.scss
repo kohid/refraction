@@ -214,8 +214,9 @@
 // working. Colors come from Style > Icon; --rf-il-icon-pad, --rf-il-frame-w and the Shape set the rest. The widget part
 // is in :where() so the panel's Frame Color and Border Radius (one class lighter) still win.
 // The host carrying the view, shape and animation classes is the widget, or (0.192.1) the list itself when another
-// widget prints the core Icon List as a part without its wrapper (Content Text's Icon List rows): :is() keeps the weight.
-$rf-il-host: ':is(.refraction-widget-icon-list, ul.refraction-icon-list-items)';
+// widget prints the core Icon List as a part without its wrapper (Content Text's Icon List rows), or (0.232.0) one item,
+// where each has its own view and shape: :is() keeps the weight.
+$rf-il-host: ':is(.refraction-widget-icon-list, ul.refraction-icon-list-items, li.refraction-icon-list-item)';
 
 :where(#{$rf-il-host}:is(.refraction-icon-list--view-stacked, .refraction-icon-list--view-framed)) .refraction-icon-list-icon > :is(i, svg) {
 	box-sizing: content-box;
@@ -237,7 +238,7 @@ $rf-il-host: ':is(.refraction-widget-icon-list, ul.refraction-icon-list-items)';
 
 // Shapes would touch the next item's at the list's default spacing (0): a small gap, which Space Between replaces.
 :where(.refraction-widget-icon-list:is(.refraction-icon-list--view-stacked, .refraction-icon-list--view-framed)) .refraction-icon-list-items:not(.refraction-inline-items) .refraction-icon-list-item:not(:first-child),
-:where(ul.refraction-icon-list-items:is(.refraction-icon-list--view-stacked, .refraction-icon-list--view-framed):not(.refraction-inline-items)) > .refraction-icon-list-item:not(:first-child) {
+:where(ul.refraction-icon-list-items:not(.refraction-inline-items)) > .refraction-icon-list-item:where(.refraction-icon-list--view-stacked, .refraction-icon-list--view-framed):not(:first-child) {
 	margin-block-start: 0.5em;
 }
 

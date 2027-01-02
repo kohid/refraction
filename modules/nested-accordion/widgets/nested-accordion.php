@@ -303,7 +303,7 @@ class Nested_Accordion extends Widget_Nested_Base {
 				'selectors_dictionary' => [
 					'h1' => '--n-accordion-title-font-size: 2.5rem;',
 					'h2' => '--n-accordion-title-font-size: 2rem;',
-					'h3' => '--n-accordion-title-font-size: 1,75rem;',
+					'h3' => '--n-accordion-title-font-size: 1.75rem;',
 					'h4' => '--n-accordion-title-font-size: 1.5rem;',
 					'h5' => '--n-accordion-title-font-size: 1rem;',
 					'h6' => '--n-accordion-title-font-size: 1rem; ',
@@ -317,7 +317,9 @@ class Nested_Accordion extends Widget_Nested_Base {
 				'default' => 'div',
 				'separator' => 'before',
 				'render_type' => 'template',
-
+				// A heading's Normal color is also its Hover and Active color until those are set (frontend.scss).
+				'prefix_class' => 'rf-acc-tag-',
+				'description' => esc_html__( 'H1 to H6 wear the color and size of that heading in Site Settings, until you choose others in Style > Header.', 'refraction' ),
 			]
 		);
 
@@ -788,7 +790,8 @@ class Nested_Accordion extends Widget_Nested_Base {
 	}
 
 	private function add_content_style_section() {
-		$low_specificity_accordion_item_selector = ":where( {{WRAPPER}}{$this->widget_container_selector} > .e-n-accordion > .e-n-accordion-item ) > .e-con";
+		// Over what every container and a card or panel start with (one class), under the item's own settings (three).
+		$low_specificity_accordion_item_selector = ":where( {{WRAPPER}}{$this->widget_container_selector} > .e-n-accordion > .e-n-accordion-item ) > .e-con.e-con";
 
 		$this->start_controls_section(
 			'section_content_style',
@@ -857,6 +860,17 @@ class Nested_Accordion extends Widget_Nested_Base {
 			]
 		);
 
+		// Shown only while an item has a Padding of its own (assets/js/editor/own-padding.js): that one wins.
+		$this->add_control(
+			'content_padding_same',
+			[
+				'type' => Controls_Manager::BUTTON,
+				'label' => esc_html__( 'Some items have their own padding, and keep it.', 'refraction' ),
+				'text' => esc_html__( 'Use this for all', 'refraction' ),
+				'event' => 'refraction:accordion:samePadding',
+			]
+		);
+
 		$this->end_controls_section();
 	}
 
@@ -882,14 +896,9 @@ class Nested_Accordion extends Widget_Nested_Base {
 			Group_Control_Typography::get_type(),
 			[
 				'name' => 'title_typography',
-				'selector' => ":where( {{WRAPPER}}{$this->widget_container_selector} > .e-n-accordion > .e-n-accordion-item > .e-n-accordion-item-title > .e-n-accordion-item-title-header ) > .e-n-accordion-item-title-text",
-				'fields_options' => [
-					'font_size' => [
-						'selectors' => [
-							'{{WRAPPER}}' => '--n-accordion-title-font-size: {{SIZE}}{{UNIT}}',
-						],
-					],
-				],
+				// On the words themselves: a title that is a heading has the site's own heading rules on it, which win
+				// over anything it would only inherit, or that weighs less (0.232.0).
+				'selector' => $this->title_selector(),
 			]
 		);
 
@@ -996,6 +1005,11 @@ class Nested_Accordion extends Widget_Nested_Base {
 		$this->end_controls_section();
 	}
 
+	/** The title's words, in the items that `$item` picks (`[open]`), of this widget only. */
+	private function title_selector( string $item = '', string $tag = '' ): string {
+		return $this->item_selector() . $item . ' > .e-n-accordion-item-title > .e-n-accordion-item-title-header > ' . $tag . '.e-n-accordion-item-title-text';
+	}
+
 	private function add_header_style( $state, $context ) {
 		$variable = '--n-accordion-' . $context . '-' . $state . '-color';
 
@@ -1021,14 +1035,22 @@ class Nested_Accordion extends Widget_Nested_Base {
 			]
 		);
 
+		$color = [ '{{WRAPPER}}' => $variable . ': {{VALUE}};' ];
+
+		// A heading has the site's heading color on it, so it does not inherit the title bar's.
+		if ( 'title' === $context ) {
+			$color[ $this->title_selector( [
+				'hover' => ':not([open]):hover',
+				'active' => '[open]',
+			][ $state ] ?? '', ':is(h1, h2, h3, h4, h5, h6)' ) ] = 'color: {{VALUE}};';
+		}
+
 		$this->add_control(
 			$state . '_' . $context . '_color',
 			[
 				'label' => esc_html__( 'Color', 'refraction' ),
 				'type' => Controls_Manager::COLOR,
-				'selectors' => [
-					'{{WRAPPER}}' => $variable . ': {{VALUE}};',
-				],
+				'selectors' => $color,
 			]
 		);
 

@@ -102,8 +102,33 @@ class Content_Text extends Widget_Base {
 		'list_typography' => 'li_icon_typography',
 	];
 
+	/**
+	 * The Icon List settings each row has (0.232.0), and the setting for the whole widget each one was (0.192.0 to
+	 * 0.231.1): name in the row => [ old name, default ].
+	 */
+	const ROW_LIST = [
+		'list_layout' => [ 'li_view', 'traditional' ],
+		'list_link_click' => [ 'li_link_click', 'full_width' ],
+		'list_icon_view' => [ 'li_icon_view', 'default' ],
+		'list_icon_shape' => [ 'li_icon_shape', 'circle' ],
+	];
+
 	protected function migrate_settings( array $settings ): array {
 		$settings = parent::migrate_settings( $settings );
+
+		foreach ( self::ROW_LIST as $name => list( $old ) ) {
+			if ( ! isset( $settings[ $old ] ) ) {
+				continue;
+			}
+
+			foreach ( (array) ( $settings['blocks'] ?? [] ) as $i => $block ) {
+				if ( is_array( $block ) && 'list' === ( $block['type'] ?? '' ) && ! isset( $block[ $name ] ) ) {
+					$settings['blocks'][ $i ][ $name ] = $settings[ $old ];
+				}
+			}
+
+			unset( $settings[ $old ] );
+		}
 
 		foreach ( $settings as $key => $value ) {
 			foreach ( self::RENAMES as $old => $new ) {
@@ -149,8 +174,8 @@ class Content_Text extends Widget_Base {
 	}
 
 	protected function register_controls() {
-		$this->register_content_controls();
 		$this->register_media_controls();
+		$this->register_content_controls();
 		$this->register_read_more_controls();
 		$this->register_box_controls();
 		$this->register_media_style_controls();
@@ -237,16 +262,20 @@ class Content_Text extends Widget_Base {
 		] );
 
 		$repeater->add_responsive_control( 'space_above', [
-			'label' => esc_html__( 'Space above', 'refraction' ),
-			'description' => esc_html__( 'Leave empty to use Space between elements.', 'refraction' ),
+			'label' => esc_html__( 'Space Above', 'refraction' ),
+			'description' => esc_html__( 'Leave empty to use Content Spacing (Style > Box), or Space Between for the items of an Icon List.', 'refraction' ),
 			'type' => Controls_Manager::SLIDER,
 			'size_units' => [ 'px', 'em', 'rem' ],
 			'range' => [ 'px' => [ 'min' => 0, 'max' => 120 ] ],
-			'selectors' => [ '{{WRAPPER}} {{CURRENT_ITEM}}' => '--rf-ctx-above: {{SIZE}}{{UNIT}};' ],
+			'selectors' => [
+				'{{WRAPPER}} {{CURRENT_ITEM}}' => '--rf-ctx-above: {{SIZE}}{{UNIT}};',
+				// An item of a list: over Icon List > Space Between. (The first one's row is also the list's.)
+				'{{WRAPPER}} .rf-ctx-list.refraction-icon-list-items > {{CURRENT_ITEM}}.refraction-icon-list-item:not(:first-child)' => 'margin-block-start: {{SIZE}}{{UNIT}};',
+			],
 			'separator' => 'before',
-			// The items of a list are spaced by Icon List > Space Between.
-			'condition' => [ 'type!' => 'list' ],
 		] );
+
+		$this->add_row_list_controls( $repeater, $is( [ 'list' ] ) );
 
 		$labels = static::type_labels();
 		$map = implode( ', ', array_map( function ( $type ) use ( $labels ) {
@@ -262,6 +291,28 @@ class Content_Text extends Widget_Base {
 		] );
 
 		$this->end_controls_section();
+	}
+
+	/** An Icon List row's Layout, Apply Link On, Icon View and Shape: the core Icon List's own settings (0.232.0). */
+	private function add_row_list_controls( Repeater $repeater, array $condition ): void {
+		$core = Part_Controls::source( 'icon-list' );
+
+		foreach ( self::ROW_LIST as $name => list( $old, $default ) ) {
+			$control = $core[ substr( $old, 3 ) ] ?? [];
+
+			if ( ! $control ) {
+				continue;
+			}
+
+			$repeater->add_control( $name, [
+				'default' => $default,
+				'condition' => $condition + ( 'list_icon_shape' === $name ? [ 'list_icon_view!' => 'default' ] : [] ),
+				'description' => [
+					'list_layout' => esc_html__( 'Icon Lists next to each other with the same Layout are one list.', 'refraction' ),
+					'list_icon_view' => esc_html__( 'Colors and sizes: Style > Icon List Icon.', 'refraction' ),
+				][ $name ] ?? '',
+			] + array_intersect_key( $control, array_flip( [ 'label', 'type', 'options', 'classes', 'separator' ] ) ) + [ 'toggle' => false ] );
+		}
 	}
 
 	/**
@@ -572,25 +623,45 @@ class Content_Text extends Widget_Base {
 	}
 
 	/**
-	 * Icon List (0.192.0): ALL the core Icon List's settings. Content: Layout (default or inline), Apply Link On, Icon
-	 * View (Default, Stacked, Framed) and Shape. Style: List (Space Between, Divider), Icon (Color with Normal and Hover,
-	 * the Stacked/Framed colours, padding, frame width and radius, Size, Gap, alignment, Icon Animation with Play,
-	 * Duration and Delay Between Icons) and Text (Typography, Shadow, Color with Normal and Hover). The core classes
-	 * (view, shape, animation) go on the `<ul>`, which the core styles and the core handler accept as the list's host.
+	 * Icon List (0.192.0): ALL the core Icon List's settings. Each Icon List row has its Content settings: Layout, Apply
+	 * Link On, Icon View and Shape (0.232.0, add_row_list_controls()). Style, for all of them: List (Space Between,
+	 * Divider), Icon (Color with Normal and Hover, the Stacked/Framed colours, padding, frame width and radius, Size,
+	 * Gap, alignment, Icon Animation with Play, Duration and Delay Between Icons) and Text (Typography, Shadow, Color
+	 * with Normal and Hover). The animation classes go on the `<ul>` and the view, shape and link classes on each
+	 * `<li>`, which the core styles and the core handler accept as the host. Since rows can differ, the Stacked and the
+	 * Framed settings are always there, each with the view it is for in its name.
 	 * Left out only Alignment (the widget's own Box > Alignment) and the core repeater (rows are the items).
 	 * Never leave out a core feature: see docs/refraction/widget-features.md.
 	 */
 	protected function register_list_style(): void {
+		$shaped = '{{WRAPPER}}.refraction-icon-list-item:is(.refraction-icon-list--view-stacked, .refraction-icon-list--view-framed)';
+
 		Part_Controls::add( $this, 'icon-list', 'li', [
-			'section_icon' => [ 'label' => esc_html__( 'Icon List', 'refraction' ), 'id' => 'section_li_content' ],
 			'section_icon_list' => [ 'label' => esc_html__( 'Icon List', 'refraction' ), 'id' => 'section_list_style' ],
 			'section_icon_style' => [ 'label' => esc_html__( 'Icon List Icon', 'refraction' ), 'id' => 'section_li_icon_style' ],
 			'section_text_style' => [ 'label' => esc_html__( 'Icon List Text', 'refraction' ), 'id' => 'section_li_text_style' ],
 		], [
 			// The `<ul>` is the part's own element (no wrapper): the core selectors' list class aims at it.
 			'root' => 'refraction-icon-list-items',
-			'exclude' => [ 'icon_list', 'icon_align' ],
-			'labels' => [ 'icons_animation' => esc_html__( 'List Icon Animation', 'refraction' ), 'icons_hover_anim' => esc_html__( 'List Icon Animation On Hover', 'refraction' ) ],
+			'exclude' => [ 'icon_list', 'icon_align', 'view', 'link_click', 'icon_view', 'icon_shape' ],
+			'labels' => [
+				'icons_animation' => esc_html__( 'List Icon Animation', 'refraction' ),
+				'icons_hover_anim' => esc_html__( 'List Icon Animation On Hover', 'refraction' ),
+				'divider_width' => esc_html__( 'Width (Default Layout)', 'refraction' ),
+				'divider_height' => esc_html__( 'Height (Inline Layout)', 'refraction' ),
+				'icon_stacked_color' => esc_html__( 'Stacked: Icon Color', 'refraction' ),
+				'icon_bg_color' => esc_html__( 'Stacked: Background', 'refraction' ),
+				'icon_frame_color' => esc_html__( 'Framed: Frame Color', 'refraction' ),
+				'icon_frame_bg_color' => esc_html__( 'Framed: Background', 'refraction' ),
+				'icon_bg_color_hover' => esc_html__( 'Stacked, Framed: Background', 'refraction' ),
+				'icon_frame_color_hover' => esc_html__( 'Framed: Frame Color', 'refraction' ),
+				'icon_frame_width' => esc_html__( 'Framed: Frame Width', 'refraction' ),
+			],
+			'selectors' => [
+				'divider_width' => [ '{{WRAPPER}}:not(.refraction-inline-items) > .refraction-icon-list-item:not(:last-child):after' => 'width: {{SIZE}}{{UNIT}}' ],
+				'divider_height' => [ '{{WRAPPER}}.refraction-inline-items > .refraction-icon-list-item:not(:last-child):after' => 'height: {{SIZE}}{{UNIT}}' ],
+				'icon_bg_color_hover' => [ $shaped . ':hover .refraction-icon-list-icon > :is(i, svg)' => 'background-color: {{VALUE}};' ],
+			],
 		] );
 	}
 
@@ -598,26 +669,27 @@ class Content_Text extends Widget_Base {
 
 	protected function render() {
 		$settings = $this->get_settings_for_display();
-		$items = '';
+		$list = []; // The Icon List rows next to each other, of one Layout.
 		$out = [];
-		$this->list_pos = 0;
 
 		foreach ( (array) ( $settings['blocks'] ?? [] ) as $index => $block ) {
 			$block = (array) $block;
 
-			// Icon List rows next to each other are the items of one list.
-			if ( 'list' === ( $block['type'] ?? '' ) && in_array( 'list', static::types(), true ) ) {
-				$items .= $this->list_items( $block, (int) $index );
-				continue;
+			$is_list = 'list' === ( $block['type'] ?? '' ) && in_array( 'list', static::types(), true );
+
+			if ( $list && ( ! $is_list || $this->row_list( $block, 'list_layout' ) !== $this->row_list( reset( $list ), 'list_layout' ) ) ) {
+				$out[] = [ 'list', $this->list_html( $list, $settings ) ];
+				$list = [];
 			}
 
-			$this->list_pos = 0;
-			$out[] = [ 'list', $this->list_html( $items, $settings ) ];
-			$out[] = [ $block['type'] ?? '', $this->block_html( $block, (int) $index ) ];
-			$items = '';
+			if ( $is_list ) {
+				$list[ (int) $index ] = $block;
+			} else {
+				$out[] = [ $block['type'] ?? '', $this->block_html( $block, (int) $index ) ];
+			}
 		}
 
-		$out[] = [ 'list', $this->list_html( $items, $settings ) ];
+		$out[] = [ 'list', $this->list_html( $list, $settings ) ];
 		$out = array_values( array_filter( $out, static fn( $element ) => '' !== $element[1] ) );
 
 		if ( 'clamp' === $this->text_display_mode( $settings ) ) {
@@ -719,19 +791,41 @@ class Content_Text extends Widget_Base {
 		return '';
 	}
 
+	/** An Icon List row's own setting (ROW_LIST), or its default. */
+	private function row_list( array $block, string $name ): string {
+		$value = (string) ( $block[ $name ] ?? '' );
+
+		return '' !== $value ? $value : self::ROW_LIST[ $name ][1];
+	}
+
 	/**
 	 * A list of Icon List rows (the core Icon List's markup, so its settings style it): the `<ul>` around the items, with
-	 * the classes the core widget would put on its own wrapper (Layout, Apply Link On).
+	 * the classes the core widget would put on its own wrapper (Layout, Icon Animation), and the first row's own class
+	 * when that row is its first item, so the row's Space Above moves the whole list.
+	 *
+	 * @param array $rows     [ index in the Elements => row ].
+	 * @param array $settings The settings for display.
 	 */
-	private function list_html( string $items, array $settings ): string {
+	private function list_html( array $rows, array $settings ): string {
+		$items = '';
+		$first = '';
+		$this->list_pos = 0;
+
+		foreach ( $rows as $index => $row ) {
+			$item = $this->list_items( $row, (int) $index );
+			$first = '' === $items && '' !== $item ? (string) ( $row['_id'] ?? '' ) : $first;
+			$items .= $item;
+		}
+
 		if ( '' === $items ) {
 			return '';
 		}
 
-		$own = Part_Controls::unprefixed( $settings, 'icon-list', 'li' );
-		$classes = array_merge( [ 'rf-ctx-b', 'rf-ctx-list', 'refraction-icon-list-items', Part_Controls::scope( 'li' ) ], Part_Controls::classes( $own, 'icon-list' ) );
+		$layout = $this->row_list( reset( $rows ), 'list_layout' );
+		$own = [ 'view' => $layout ] + Part_Controls::unprefixed( $settings, 'icon-list', 'li' );
+		$classes = array_merge( [ 'rf-ctx-b', 'rf-ctx-list', 'refraction-icon-list-items', Part_Controls::scope( 'li' ), 'refraction-repeater-item-' . $first ], Part_Controls::classes( $own, 'icon-list' ) );
 
-		if ( 'inline' === ( $own['view'] ?? '' ) ) {
+		if ( 'inline' === $layout ) {
 			$classes[] = 'refraction-inline-items';
 		}
 
@@ -756,10 +850,15 @@ class Content_Text extends Widget_Base {
 			$link = $this->get_render_attribute_string( $link );
 		}
 
-		$li = [ 'refraction-icon-list-item', 'refraction-repeater-item-' . ( $block['_id'] ?? '' ) ];
-		$inline = 'inline' === $this->get_settings( 'li_view' );
+		// The part's class here too: the core rules for a view (`{{WRAPPER}}.refraction-icon-list--view-stacked`) then aim
+		// at this item, which has its own.
+		$li = array_merge( [ 'refraction-icon-list-item', Part_Controls::scope( 'li' ), 'refraction-repeater-item-' . ( $block['_id'] ?? '' ) ], Part_Controls::classes( [
+			'link_click' => $this->row_list( $block, 'list_link_click' ),
+			'icon_view' => $this->row_list( $block, 'list_icon_view' ),
+			'icon_shape' => $this->row_list( $block, 'list_icon_shape' ),
+		], 'icon-list' ) );
 
-		if ( $inline ) {
+		if ( 'inline' === $this->row_list( $block, 'list_layout' ) ) {
 			$li[] = 'refraction-inline-item';
 		}
 

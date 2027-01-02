@@ -24,11 +24,11 @@ Facts that apply to all widgets:
   - 0.192.0: each Icon List row is one item with its own Link, every element gets its core widget's settings (Normal and Hover), and Add Content sits under the list.
   - 0.192.1: the core Icon List's Icon View, Shape and Icon Animation were put back after being left out wrongly.
 - **Content tab:**
-  - **Content:** Elements (repeater). Row fields: Element (type), Text, HTML Tag (Auto: Heading H2, Sub Heading H4), Link (headings and Icon List items), Icon (Icon List), Space above (r, not on Icon List items).
+  - **Content:** Elements (repeater). Row fields: Element (type), Text, HTML Tag (Auto: Heading H2, Sub Heading H4), Link (headings and Icon List items), Icon (Icon List), Space Above (r). An Icon List row also has Layout, Apply Link On, Icon View and Shape (0.232.0, `ROW_LIST`; classes on its `<li>`, one `<ul>` for each run of the same Layout).
   - **Read More** and **Read More Button** (0.203.0): cut by lines, height or elements; faded or colored edge; button words, look, place, opening, icon turn. The button is the core Button (part `rm`).
   - **Image Or Icon** (0.223.0): None, Image or Icon; what starts its hover settings (the box or itself); then the core Image's (part `im`) or Icon's (part `ic`) content settings.
   - **Paragraph:** Columns and Columns Gap (Text Editor part `ds`, 0.192.0).
-  - **Icon List:** Layout, Apply Link On, and since 0.192.1 Icon View and Shape (part `li`).
+  - Image Or Icon comes before Content since 0.232.0 (the owner). The Icon List section of 0.192.0 is now on each row.
 - **Style tab:** Box first (0.223.0, as on the Icon Box): Position, Vertical Alignment, Alignment, Image Or Icon Spacing, Content Spacing (14/12/10 px), Text width, and the box of the whole widget (`Box_Style`, `ctx_box`, on the widget's own element, with Hover Animation). `align`, `gap` and `max_width` were in Content > Layout before; same ids. With an image: Image (Width is a share of the widget), Shape Mask, Deco Blob, Image Caption, Image Animation. With an icon: Icon, with Width and Height (`media_icon_*`: the frame when stacked or framed, else the symbol). Heading and Sub Heading (core Heading style, parts `hd` and `sh`); Paragraph and Text Editor (parts `ds` and `tx`); Icon List (Space Between, Divider); Icon List Icon (colors Normal and Hover, stacked and framed colors, Size, Space Around The Icon, Frame Width, Border Radius, Gap, alignment, Icon Animation with Play, Duration and Delay Between Icons, duotone second color); Icon List Text (Typography, Shadow, Color Normal and Hover).
 - **Children:** none, no nested containers. A new widget starts with a Heading and a Description row. Add Content is an editor menu (Heading, Sub Heading, Paragraph, Text Editor, Icon List; Image and Icon set `media` and open its settings, they are not rows). It inserts the chosen row with starting words in one undo step through `document/repeater/insert`.
 - **Drawing:**
@@ -43,7 +43,7 @@ Facts that apply to all widgets:
   - `migrate_settings()` renames the old `list_*` keys to `li_*` (`Content_Text::RENAMES`).
   - Icon Animation is the core CSS system; on hover it can be another one (0.203.0).
 - **Phone/tablet:** every element is a wrapping block, the gap shrinks on tablet and phone, and list lines wrap beside their icon. Checked at 390 px for no horizontal overflow.
-- **Checks:** `scripts/check-content-text-media.mjs` (0.223.0: image or icon), `scripts/check-read-more.mjs` (0.203.0), `scripts/check-content-text.mjs` and `scripts/check-content-text-parts.mjs`. Together they verify:
+- **Checks:** `scripts/check-content-text-rows.mjs` (0.232.0: each Icon List row's look and Space Above), `scripts/check-content-text-media.mjs` (0.223.0: image or icon), `scripts/check-read-more.mjs` (0.203.0), `scripts/check-content-text.mjs` and `scripts/check-content-text-parts.mjs`. Together they verify:
   - the Add Content menu and rows;
   - an Icon List row's Text, Icon and Link, and that rows make one list;
   - a `tel:` link on the site and in the preview;

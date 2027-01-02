@@ -62,6 +62,13 @@ Asked for by the owner: different from Elementor, easier to read, and right in e
 - **Text editor and code box**: the code box picks its dark colours by the panel's real background (`controls/code.js`).
 - Width 320 px from 1200 px wide screens up, 280 px below.
 
+## Insert/edit link (0.232.0)
+
+WordPress draws the link box and Link options outside the panel, for its own wide editor. `wysiwyg-toolbars.js`
+(`assets/dev/js/editor/utils`) wraps the toolbar's `reposition`: at most as wide as the editor, inside it, arrow at the
+words (`--rf-mce-arrow`); Escape in it stays in it. `_panel-look.scss` gives both the panel's tokens, and they are in
+`POPUPS` (`sides.js`), so a floating panel stays open. Check: `scripts/check-text-link.mjs`.
+
 ## Not built yet
 
 - A visual margin/padding box (drag the sides of a box diagram).

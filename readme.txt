@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.231.1
+Stable tag: 0.232.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,15 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.232.0 =
+
+* Accordion, titles that are headings (H1 to H6): Color, Hover and Active color, Typography and a Global font now work on them. Before, the heading styles in Site Settings won over them.
+* Accordion, titles that are headings: with no size of their own they now take the size of that heading in Site Settings. Accordions with heading titles may change size; set Style > Header > Typography to keep another size.
+* Accordion, Content > Padding: when some items have their own padding, a note now says so, with a button to use the same padding for all of them.
+* Text Editor, Insert/edit link: the link box opens at the words, inside the panel, in the panel's colors, and Link options can be read in every theme. Esc closes the box only, not the widget's settings.
+* Content Text: each Icon List item now has Space Above, and its own Layout, Apply Link On, Icon View and Shape. Settings saved for the whole list are kept on its items.
+* Content Text: Image Or Icon is now above the Elements.
 
 = 0.231.1 =
 

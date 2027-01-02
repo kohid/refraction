@@ -1055,3 +1055,20 @@ Things that went wrong once and how to get them right the first time. Read this 
 - **The draft notice (`#refraction-toast`) is a `.dialog-widget` too** and stays for seconds: a rule "keep open while a dialog is open" must leave it out.
 - **A dragged element may not be hidden while it is dragged** (the drag ends): slide the panel away with a transform.
 - **Older checks need the panel in view**: `pinned-panel.php` in the test site's mu-plugins pins the right side.
+
+## Headings inside widgets, link box, rows with their own look (0.232.0)
+
+- **A widget's text that can be a heading has the site's own heading rules on it** (`.refraction-kit-N h3`, 0,1,1). A
+  color the widget gives its parent or a variable is only inherited, and a `:where()` selector weighs nothing, so both
+  lose. Write the color and the typography on the tag itself. Test with a kit that has its own H1 to H6.
+- **`1,75rem` is not a size**: a comma makes the whole value invalid without an error, and the fallback looks plausible.
+- **A widget setting for its items' padding loses to the item's own, and should**: do not out-weigh it (saved pages would
+  change); say so next to the setting and offer to clear the items' own.
+- **WordPress's text editor toolbars (`wptoolbar`) measure the window, not the panel.** Wrap `toolbar.reposition`; the
+  handler must be added on `init`, after the plugins that choose the toolbar.
+- **The editor's shortcuts listen on the window**: Escape in any box drawn outside the panel also leaves the widget's
+  settings unless it is stopped at the document.
+- **A core widget's classes can sit on one item** (`<li>` as host): give it the part's scope class too and add it to the
+  stylesheet's host list.
+- **Conditions of a part do not know rows**: when a switch moves from the widget to its rows, the settings that hung on it
+  must show always, with the case in their name.

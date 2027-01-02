@@ -64,7 +64,8 @@
 			justify-content: var(--rf-ctx-justify, flex-start);
 		}
 
-		&.refraction-list-item-link-full_width a {
+		// Each item has its own Apply Link On, Icon View and Shape (0.232.0).
+		.refraction-list-item-link-full_width a {
 			width: 100%;
 		}
 

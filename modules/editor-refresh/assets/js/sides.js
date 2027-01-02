@@ -28,7 +28,7 @@ const INSIDE = {
 	bottom: '.rf-er-sizebar',
 };
 // Lists and windows drawn outside the panel that belong to it.
-const POPUPS = '.select2-container--open, .pcr-app.visible, .rf-er-menu, .rf-er-sizes, .rf-er-pal, .dialog-widget:not(#refraction-toast), .media-modal, .MuiPopover-root, .MuiDialog-root, .refraction-context-menu';
+const POPUPS = '.select2-container--open, .pcr-app.visible, .rf-er-menu, .rf-er-sizes, .rf-er-pal, .dialog-widget:not(#refraction-toast), .media-modal, .MuiPopover-root, .MuiDialog-root, .refraction-context-menu, .mce-inline-toolbar-grp, .mce-floatpanel, #wp-link-wrap, .wplink-autocomplete';
 
 const stored = ( key ) => {
 	try {

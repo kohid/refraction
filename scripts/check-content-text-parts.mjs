@@ -206,7 +206,7 @@ async function main() {
 				const ul = document.querySelector( `[data-id="${ id }"] ul.rf-ctx-list` );
 				const icons = ul ? [ ...ul.querySelectorAll( '.refraction-icon-list-icon > :is(svg, i)' ) ] : [];
 				const cs = icons[ 0 ] ? getComputedStyle( icons[ 0 ] ) : {};
-				return { cls: ul ? ul.className : '', pad: cs.paddingTop, radius: cs.borderTopLeftRadius, bg: cs.backgroundColor, border: cs.borderTopStyle, anim: icons[ 0 ] ? getComputedStyle( icons[ 0 ].parentElement ).animationName : '', delay2: icons[ 1 ] ? getComputedStyle( icons[ 1 ].parentElement ).animationDelay : '' };
+				return { cls: [ ul, ul?.querySelector( 'li' ) ].map( ( n ) => n?.className || '' ).join( ' ' ), pad: cs.paddingTop, radius: cs.borderTopLeftRadius, bg: cs.backgroundColor, border: cs.borderTopStyle, anim: icons[ 0 ] ? getComputedStyle( icons[ 0 ].parentElement ).animationName : '', delay2: icons[ 1 ] ? getComputedStyle( icons[ 1 ].parentElement ).animationDelay : '' };
 			};
 			return { stk: one( 'stk' ), frm: one( 'frm' ) };
 		} );
@@ -302,17 +302,21 @@ async function main() {
 			return el ? [ getComputedStyle( el ).fill, getComputedStyle( el ).color ] : [];
 		} );
 		check( 'edit mode', 'Style > Icon List Icon colour shows at once', edIcon.includes( 'rgb(194, 24, 91)' ), JSON.stringify( edIcon ) );
-		await a.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'fresh' ), settings: { li_icon_view: 'stacked', li_icons_animation: 'spin' } } ) );
+		await a.evaluate( () => {
+			const c = refraction.getContainer( 'fresh' );
+			$e.run( 'document/elements/settings', { container: c, settings: { li_icons_animation: 'spin' } } );
+			c.repeaters.blocks.children.filter( ( row ) => 'list' === row.settings.get( 'type' ) ).forEach( ( row ) => $e.run( 'document/elements/settings', { container: row, settings: { list_icon_view: 'stacked' } } ) );
+		} );
 		await a.waitForTimeout( 1800 );
 		const edView = await frame.evaluate( () => {
 			const ul = document.querySelector( '[data-id="fresh"] ul.rf-ctx-list' );
 			const icon = ul?.querySelector( '.refraction-icon-list-icon' );
-			return { cls: ul ? ul.className : '', pad: icon?.firstElementChild ? getComputedStyle( icon.firstElementChild ).paddingTop : '', anim: icon ? getComputedStyle( icon ).animationName : '' };
+			return { cls: [ ul, ul?.querySelector( 'li' ) ].map( ( n ) => n?.className || '' ).join( ' ' ), pad: icon?.firstElementChild ? getComputedStyle( icon.firstElementChild ).paddingTop : '', anim: icon ? getComputedStyle( icon ).animationName : '' };
 		} );
 		check( 'edit mode', 'Icon View Stacked and Icon Animation Spin show in the preview at once', /refraction-icon-list--view-stacked/.test( edView.cls ) && parseFloat( edView.pad ) > 0 && 'rf-ib-spin' === edView.anim, JSON.stringify( edView ) );
 		const has = await a.evaluate( () => {
 			const c = refraction.widgetsCache[ 'content-text' ].controls;
-			return [ 'hd_title_color', 'hd_title_hover_color', 'hd_typography_typography', 'ds_text_color', 'ds_link_color', 'ds_link_hover_color', 'ds_text_columns', 'li_view', 'li_link_click', 'li_space_between', 'li_divider', 'li_icon_color', 'li_icon_color_hover', 'li_icon_size', 'li_text_indent', 'li_text_color', 'li_text_color_hover', 'li_icon_typography_typography', 'li_text_shadow_text_shadow_type', 'li_icon_view', 'li_icon_shape', 'li_icon_stacked_color', 'li_icon_bg_color', 'li_icon_frame_color', 'li_icon_frame_bg_color', 'li_icon_view_padding', 'li_icon_frame_width', 'li_icon_view_radius', 'li_icons_animation', 'li_icons_animation_trigger', 'li_icons_animation_duration', 'li_icons_animation_stagger' ].filter( ( n ) => ! c[ n ] );
+			return [ 'hd_title_color', 'hd_title_hover_color', 'hd_typography_typography', 'ds_text_color', 'ds_link_color', 'ds_link_hover_color', 'ds_text_columns', 'li_space_between', 'li_divider', 'li_icon_color', 'li_icon_color_hover', 'li_icon_size', 'li_text_indent', 'li_text_color', 'li_text_color_hover', 'li_icon_typography_typography', 'li_text_shadow_text_shadow_type', 'li_icon_stacked_color', 'li_icon_bg_color', 'li_icon_frame_color', 'li_icon_frame_bg_color', 'li_icon_view_padding', 'li_icon_frame_width', 'li_icon_view_radius', 'li_icons_animation', 'li_icons_animation_trigger', 'li_icons_animation_duration', 'li_icons_animation_stagger' ].filter( ( n ) => ! c[ n ] );
 		} );
 		check( 'panel', 'the core settings with Normal and Hover: Heading, Text Editor (Paragraph, Columns) and Icon List (Layout, Link, Icon View, Shape, List, Icon with its view colours and Icon Animation, Text)', 0 === has.length, 'missing: ' + has.join( ',' ) );
 		await a.evaluate( () => $e.run( 'document/elements/settings', { container: refraction.getContainer( 'fresh' ), settings: { ds_text_color: '#3355ff' } } ) );
