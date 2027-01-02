@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.231.0
+Stable tag: 0.231.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,10 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.231.1 =
+
+* Edit Mode, top edge: it now shows only the type of what you are editing (Page, Post, Header, Popup...) and its name, always. The breadcrumb and the screen size are gone from there; the screen sizes are at the bottom edge. Press the name for Page Settings.
 
 = 0.231.0 =
 * Edit Mode has a new layout: your page fills the whole screen and the panels float. Rest the pointer on an edge of the screen and its panel comes out; move away and it goes.

@@ -995,88 +995,41 @@ body.rf-er.rf-er-fit.refraction-device-desktop #refraction-preview-responsive-wr
 	box-shadow: var(--rf-p-shadow);
 }
 
-// The size being edited and the width the page is laid out at right now.
-.rf-er-frame-label {
-	display: inline-flex;
-	align-items: center;
-	gap: 7px;
-	height: 26px;
-	padding: 0 10px;
-	border-radius: 6px;
-	background: var(--rf-p-tip);
-	color: var(--rf-p-tip-ink);
-	font: 400 12px/1 var(--e-a-font-family);
-	font-variant-numeric: tabular-nums;
-	white-space: nowrap;
-	box-shadow: var(--rf-p-shadow);
-
-	&__icon {
-		font-size: 14px;
-		line-height: 1;
-	}
-
-	b {
-		font-weight: 600;
-	}
-
-	span {
-		color: color-mix(in srgb, var(--rf-p-tip-ink) 78%, var(--rf-p-tip));
-	}
-}
-
-// ---------- Breadcrumb ----------
-
-.rf-er-crumbs {
+// What is being edited: its type, then its name. A long name is cut, and whole in its tooltip.
+.rf-er-page {
 	display: flex;
 	min-width: 0;
+	max-width: 420px;
 	align-items: center;
-	gap: 4px;
-	overflow-x: auto;
-	scrollbar-width: none;
+	gap: 8px;
+	height: 30px;
+	padding: 0 10px;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	color: var(--rf-er-chrome-ink);
+	font: 400 13px/1.4 var(--e-a-font-family);
+	white-space: nowrap;
+	cursor: pointer;
 
-	&[hidden] {
-		display: none;
+	&:hover {
+		background: color-mix(in srgb, currentcolor 8%, transparent);
 	}
 
-	&__sep {
-		font-size: 9px;
-		color: color-mix(in srgb, var(--rf-er-chrome-ink) 75%, var(--rf-er-chrome));
+	&:focus-visible {
+		outline: 2px solid var(--rf-er-sel);
+		outline-offset: -2px;
 	}
 
-	&__item {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		height: 26px;
-		padding: 0 9px;
-		border: 1px solid var(--e-a-border-color);
-		border-radius: 6px;
-		background: var(--e-a-bg-default);
-		color: var(--e-a-color-txt);
-		font: 500 12px/1 var(--e-a-font-family);
-		white-space: nowrap;
-		cursor: pointer;
+	&__type {
+		flex: none;
+		color: color-mix(in srgb, var(--rf-er-chrome-ink) 88%, var(--rf-er-chrome));
+	}
 
-		i {
-			font-size: 13px;
-			color: var(--e-a-color-txt-muted);
-		}
-
-		&:hover,
-		&:focus-visible {
-			border-color: var(--rf-er-sel);
-			outline: none;
-		}
-
-		&.is-current {
-			border-color: var(--rf-er-sel);
-			color: var(--rf-er-sel);
-			cursor: default;
-
-			i {
-				color: inherit;
-			}
-		}
+	&__name {
+		overflow: hidden;
+		font-weight: 700;
+		text-overflow: ellipsis;
 	}
 }
 
@@ -1859,7 +1812,6 @@ body.rf-er {
 		animation: none;
 	}
 
-	.rf-er-frame-label,
 	.rf-er-tab__shackle,
 	#refraction-preview-responsive-wrapper {
 		transition: none !important;

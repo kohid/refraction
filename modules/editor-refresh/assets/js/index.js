@@ -3,7 +3,7 @@
  */
 import { paint } from './devices';
 import { initPanel, schedule } from './panel';
-import { drawRail, updateRail, drawFrame, drawCrumbs, drawSiteMenu, fitCanvas } from './chrome';
+import { drawRail, updateRail, drawPageName, drawSiteMenu, fitCanvas } from './chrome';
 import { initPalette } from './palette';
 import { initSides, onSidesChange, updateEdges } from './sides';
 import { drawTabs, updateTabs } from './tabs';
@@ -14,9 +14,8 @@ function start() {
 	paint();
 	drawRail();
 	drawTabs();
-	drawFrame();
+	drawPageName();
 	fitCanvas();
-	drawCrumbs();
 	initSides();
 	initPanel();
 	initPalette();
@@ -32,7 +31,7 @@ function start() {
 			updateRail();
 			updateTabs();
 			updateEdges();
-			drawCrumbs();
+			drawPageName();
 			drawSiteMenu();
 			schedule();
 		} );
@@ -44,7 +43,7 @@ function start() {
 	$e.routes.on( 'run:after', refresh );
 
 	refraction.channels.deviceMode.on( 'change', () => {
-		drawFrame();
+		paint();
 		fitCanvas();
 		refresh();
 	} );

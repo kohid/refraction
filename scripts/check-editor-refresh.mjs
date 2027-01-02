@@ -4,7 +4,7 @@
  * open and close: check-panel-sides.mjs):
  * - the black top bar gone, its tools in the left side (logo menu, Preview, Publish, save options); every screen size in
  *   a row at the bottom edge; the page frame wearing the size's colour and a label with the width, live while it changes;
- * - with a Heading selected: the breadcrumb, tab counts, Find a setting (jumps and flashes), section summaries, the
+ * - with a Heading selected: the page's name, tab counts, Find a setting (jumps and flashes), section summaries, the
  *   changed mark, per-screen dots, the sizes popover (bold own values, "from" for inherited ones, a size switch, reset);
  * - on a smaller size: the frame label, its size and the tinted setting follow it;
  * - Advanced: the effects in use first, the rest as chips under "Add an effect";
@@ -126,14 +126,6 @@ async function main() {
 		await p.waitForSelector( '.rf-er-rail', { timeout: 20000 } );
 		await sleep( 1500 );
 
-		// The label follows the width after the panel settles; on a cold start that takes longer than half a second.
-		await p.waitForFunction( () => {
-			const label = document.querySelector( '.rf-er-frame-label' )?.textContent || '';
-			const wrap = document.querySelector( '#refraction-preview-responsive-wrapper' );
-
-			return wrap && label.includes( `· ${ wrap.offsetWidth } px` );
-		}, null, { timeout: 5000 } ).catch( () => {} );
-
 		// ---------------------------------------------------------------- chrome
 		const chrome = await p.evaluate( () => {
 			const rect = ( q ) => document.querySelector( q )?.getBoundingClientRect();
@@ -160,10 +152,9 @@ async function main() {
 				frameWidth: wrap.offsetWidth,
 				header: [ ...document.querySelectorAll( '#refraction-panel-header button' ) ].filter( ( b ) => b.offsetParent ).map( ( b ) => b.id || b.className ),
 				switcher: !! document.querySelector( '#refraction-mode-switcher' )?.offsetParent,
-				label: document.querySelector( '.rf-er-frame-label' )?.textContent,
+				label: document.querySelector( '.rf-er-bar' )?.textContent,
 				outline: getComputedStyle( wrap ).outlineColor,
 				desktopColour: getComputedStyle( document.documentElement ).getPropertyValue( '--rf-er-c-desktop' ).trim(),
-				
 				strip: !! document.querySelector( '.rf-device-strip' )?.offsetParent,
 			};
 		} );
@@ -173,7 +164,7 @@ async function main() {
 		check( 'chrome', 'the panel sits at the right edge, beside the page (the frame ends before it)', chrome.panelRight === chrome.width && chrome.frameRight <= chrome.panelLeft + 1, JSON.stringify( chrome ) );
 		check( 'chrome', 'the page touches the sides: no padding around it', '0px' === chrome.padding && chrome.frameTop === chrome.previewTop && chrome.frameLeft === chrome.previewLeft, JSON.stringify( chrome ) );
 		check( 'chrome', 'the panel header has no dock buttons, no second close, no sliding arrow', ! chrome.switcher && ! chrome.header.some( ( h ) => /rf-panel-dock|kit-close/.test( h ) ), JSON.stringify( chrome.header ) );
-		check( 'chrome', 'the frame label says Desktop and the width the page is laid out at', chrome.label?.startsWith( `Desktop · ${ chrome.frameWidth } px` ) && /1025 px and wider/.test( chrome.label ), chrome.label );
+		check( 'chrome', 'the top edge says the type and the name, no screen size', 'PageEditor refresh' === chrome.label, chrome.label );
 		check( 'chrome', 'the frame wears the Desktop colour', 'rgb(109, 91, 245)' === chrome.outline && '#6D5BF5' === chrome.desktopColour, chrome.outline + ' ' + chrome.desktopColour );
 		// Every screen size in a row at the bottom edge, each with its icon.
 		await p.focus( '.rf-er-edge[data-side="bottom"]' );
@@ -202,14 +193,6 @@ async function main() {
 		await p.keyboard.press( 'Escape' );
 		await p.evaluate( () => refraction.changeDeviceMode( 'desktop' ) );
 		await sleep( 900 );
-
-		// The label follows the width live (a larger window).
-		await p.setViewportSize( { width: 1900, height: 900 } );
-		await sleep( 600 );
-		const live = await p.evaluate( () => ( { label: document.querySelector( '.rf-er-frame-label' ).textContent, width: document.querySelector( '#refraction-preview-responsive-wrapper' ).offsetWidth } ) );
-		check( 'chrome', 'the label\'s width follows a resize', live.label.startsWith( `Desktop · ${ live.width } px` ) && live.width !== chrome.frameWidth, JSON.stringify( live ) );
-		await p.setViewportSize( { width: 1440, height: 900 } );
-		await sleep( 600 );
 
 		// The logo menu.
 		await p.click( '[data-rail="menu"]' );
@@ -248,8 +231,8 @@ async function main() {
 			$e.run( 'panel/editor/open', { model: c.model, view: c.view } );
 		} );
 		await sleep( 900 );
-		const crumbs = await p.$$eval( '.rf-er-crumbs__item', ( n ) => n.map( ( x ) => x.textContent.trim() ) );
-		check( 'breadcrumb', 'the page title, Hero, Heading at the top edge', 'Editor refresh' === crumbs[ 0 ] && crumbs.includes( 'Hero' ) && /Heading/.test( crumbs[ crumbs.length - 1 ] ), JSON.stringify( crumbs ) );
+		const named = await p.textContent( '.rf-er-bar' );
+		check( 'top', 'the top edge says the type and the page\'s name, also with an element chosen', 'PageEditor refresh' === named, named );
 
 		const counts = await p.$$eval( '.refraction-panel-navigation-tab', ( n ) => Object.fromEntries( n.map( ( t ) => [ t.dataset.tab, t.querySelector( '.rf-er-count' )?.textContent || '0' ] ) ) );
 		check( 'tabs', 'Style counts the changed settings (alignment, size), Advanced the margin', Number( counts.style ) >= 2 && Number( counts.advanced ) >= 1, JSON.stringify( counts ) );
@@ -308,20 +291,18 @@ async function main() {
 		await sleep( 1500 );
 		const small = await p.evaluate( () => ( {
 			mode: refraction.channels.deviceMode.request( 'currentMode' ),
-			label: document.querySelector( '.rf-er-frame-label' )?.textContent,
 			outline: getComputedStyle( document.querySelector( '#refraction-preview-responsive-wrapper' ) ).outlineColor,
 			colour: getComputedStyle( document.documentElement ).getPropertyValue( '--rf-er-c-mobile' ).trim(),
 			title: getComputedStyle( document.querySelector( '.refraction-control-align_mobile .refraction-control-title' ) || document.body ).color,
 			tab: document.querySelector( '.rf-er-sizebar__item.is-on' )?.textContent.trim(),
 			railColour: getComputedStyle( document.querySelector( '.rf-er-sizebar__item.is-on' ), '::before' ).backgroundColor,
 			plain: getComputedStyle( document.querySelector( '.refraction-control-html_tag .refraction-control-title, .refraction-control-header_size .refraction-control-title' ) || document.body ).color,
-			labelIcon: !! document.querySelector( '.rf-er-frame-label i.rficon-device-mobile' ),
+			width: document.querySelector( '#refraction-preview-responsive-wrapper' ).offsetWidth,
 			settingIcon: !! document.querySelector( '.refraction-control-align_mobile .rf-er-dots i.rficon-device-mobile' ),
 		} ) );
-		check( 'sizes', 'on 768 px the frame label and the setting show the phone icon', small.labelIcon && small.settingIcon, JSON.stringify( small ) );
-		check( 'sizes', 'picking 768 px edits Mobile; the frame label says 481 to 768 px', 'mobile' === small.mode && /481 to 768 px/.test( small.label || '' ), JSON.stringify( small ) );
+		check( 'sizes', 'on 768 px the setting shows the phone icon', small.settingIcon, JSON.stringify( small ) );
+		check( 'sizes', 'picking 768 px edits Mobile, at 768 px', 'mobile' === small.mode && 768 === small.width, JSON.stringify( small ) );
 		check( 'sizes', 'the frame and its size at the bottom edge wear Mobile\'s colour, and the setting being changed is tinted with it', small.title !== small.plain && small.outline === small.railColour && '768' === small.tab && '' !== small.colour, JSON.stringify( small ) );
-		check( 'sizes', 'the label gives Mobile\'s width', /· 768 px/.test( small.label || '' ), small.label );
 		await p.screenshot( { path: join( SHOTS, '4-mobile.png' ) } );
 
 		// Reset Mobile's alignment from the popover.

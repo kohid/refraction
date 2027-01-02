@@ -1,8 +1,8 @@
 /**
- * The editor around the page: the left side's buttons, the top bar (the size, its live width, the breadcrumb), the
+ * The editor around the page: the left side's buttons, the top bar (the page's type and name), the
  * Desktop canvas that fits, and the colours and fonts on the Site Settings menu. When they show: sides.js.
  */
-import { current, reach, paint, shortName, iconOf as deviceIcon } from './devices';
+import { current } from './devices';
 import { plain } from './values';
 import { openPalette } from './palette';
 import { el } from './dom';
@@ -96,55 +96,48 @@ export function updateRail() {
 	fillLogo();
 }
 
-/* ---------- The bar at the top: the size being edited, its live width, and where the selection is ---------- */
+/* ---------- The bar at the top: what is being edited (its type) and its name, nothing else ---------- */
 
 let pageBar = null;
-let frameObserver = null;
+let page = null;
 
-function barOf() {
-	if ( ! pageBar ) {
-		pageBar = el( 'div', { class: 'rf-er-bar' } );
-		document.getElementById( 'refraction-editor-wrapper' ).append( pageBar );
+export function drawPageName() {
+	const shown = refraction.documents?.getCurrent?.();
+
+	// Site Settings is a document of its own; the page behind it keeps its name here.
+	if ( shown?.container && 'kit' !== shown.config?.type ) {
+		page = shown;
 	}
 
-	return pageBar;
-}
-
-export function drawFrame() {
-	const preview = document.getElementById( 'refraction-preview' );
-
-	if ( ! preview ) {
+	if ( ! page ) {
 		return;
 	}
 
-	const frame = document.getElementById( 'refraction-preview-responsive-wrapper' );
-	let label = document.querySelector( '.rf-er-frame-label' );
-
-	if ( ! label ) {
-		label = el( 'div', { class: 'rf-er-frame-label', role: 'status' } );
-		barOf().append( label );
+	if ( ! pageBar ) {
+		pageBar = el( 'div', { class: 'rf-er-bar' },
+			el( 'button', { type: 'button', class: 'rf-er-page', onclick: openPageSettings },
+				el( 'span', { class: 'rf-er-page__type' } ),
+				el( 'span', { class: 'rf-er-page__name' } ),
+			),
+		);
+		document.getElementById( 'refraction-editor-wrapper' ).append( pageBar );
 	}
 
-	paint();
+	const type = page.config.panel?.title || __( 'Page', 'refraction' );
+	const name = page.container.settings.get( 'post_title' ) || __( '(no title)', 'refraction' );
+	const button = pageBar.firstChild;
 
-	// The width the page is laid out at right now (the frame's own width, before any scaling to fit).
-	const id = current();
-	const width = frame?.offsetWidth || 0;
-	const name = 'desktop' === id ? shortName( id ) : refraction.config?.responsive?.activeBreakpoints?.[ id ]?.label || shortName( id );
-	const text = width ? `${ name } · ${ width } px` : name;
+	button.firstChild.textContent = type;
+	button.lastChild.textContent = name;
+	button.title = name; // A long name is cut.
+}
 
-	if ( label.dataset.text !== text ) {
-		label.dataset.text = text;
-		label.textContent = '';
-		label.append( el( 'i', { class: 'rf-er-frame-label__icon ' + deviceIcon( id ), 'aria-hidden': 'true' } ), el( 'b', { text } ), el( 'span', { text: reach( id ) } ) );
-	}
-
-	label.title = reach( id );
-
-	if ( frame && ! frameObserver && window.ResizeObserver ) {
-		frameObserver = new ResizeObserver( () => drawFrame() );
-		frameObserver.observe( frame );
-	}
+function openPageSettings() {
+	outOfSiteSettings( () => {
+		$e.run( 'document/elements/deselect-all' );
+		$e.route( 'panel/page-settings/settings' );
+		show( 'left' ); // By name, also when something was chosen.
+	} );
 }
 
 /* ---------- Desktop canvas that fits the space ---------- */
@@ -176,99 +169,6 @@ export function fitCanvas() {
 		fitObserver = new ResizeObserver( () => fitCanvas() );
 		fitObserver.observe( preview );
 	}
-}
-
-/* ---------- Breadcrumb ---------- */
-
-function nameOf( container ) {
-	const title = container.settings?.get?.( '_title' );
-
-	if ( title ) {
-		return title;
-	}
-
-	if ( 'document' === container.type ) {
-		return container.settings?.get?.( 'post_title' ) || __( 'Page', 'refraction' );
-	}
-
-	return container.label || container.model?.get?.( 'widgetType' ) || container.type;
-}
-
-function iconOf( container ) {
-	if ( 'document' === container.type ) {
-		return 'rficon-document-file';
-	}
-
-	const type = container.model?.get?.( 'widgetType' );
-
-	if ( type ) {
-		return refraction.widgetsCache?.[ type ]?.icon || 'rficon-apps';
-	}
-
-	return refraction.widgetsCache?.[ container.model?.get?.( 'elType' ) ]?.icon || 'rficon-container';
-}
-
-function select( container ) {
-	if ( 'document' === container.type ) {
-		$e.run( 'document/elements/deselect-all' );
-		$e.run( 'panel/page-settings/settings' );
-
-		return;
-	}
-
-	$e.run( 'document/elements/select', { container } ); // Opens its settings, unless a locked tab is showing
-	container.view?.el?.scrollIntoView?.( { block: 'nearest' } );
-}
-
-let crumbs = null;
-
-export function drawCrumbs() {
-	const preview = document.getElementById( 'refraction-preview' );
-
-	if ( ! preview ) {
-		return;
-	}
-
-	if ( ! crumbs ) {
-		crumbs = el( 'nav', { class: 'rf-er-crumbs', 'aria-label': __( 'Where the selection is', 'refraction' ) } );
-		barOf().prepend( crumbs );
-	}
-
-	const selected = refraction.selection?.getElements?.() || [];
-
-	crumbs.textContent = '';
-
-	if ( 1 !== selected.length ) {
-		crumbs.hidden = true;
-
-		return;
-	}
-
-	const chain = [];
-
-	for ( let c = selected[ 0 ]; c; c = c.parent ) {
-		chain.unshift( c );
-
-		if ( 'document' === c.type ) {
-			break;
-		}
-	}
-
-	chain.forEach( ( c, i ) => {
-		if ( i ) {
-			crumbs.append( el( 'i', { class: 'rficon-chevron-right rf-er-crumbs__sep', 'aria-hidden': 'true' } ) );
-		}
-
-		const last = i === chain.length - 1;
-
-		crumbs.append( el( 'button', {
-			type: 'button',
-			class: 'rf-er-crumbs__item' + ( last ? ' is-current' : '' ),
-			'aria-current': last ? 'true' : null,
-			onclick: () => ! last && select( c ),
-		}, el( 'i', { class: iconOf( c ), 'aria-hidden': 'true' } ), el( 'span', { text: nameOf( c ) } ) ) );
-	} );
-	crumbs.hidden = false;
 }
 
 /* ---------- Site Settings menu: colours and fonts shown ---------- */

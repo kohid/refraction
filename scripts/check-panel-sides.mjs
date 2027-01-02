@@ -177,6 +177,34 @@ try {
 	await away();
 	check( 'bottom', 'going back to the page closes it', clear( await now() ), await now() );
 
+	// ---------- the page's name
+	// Everything the top edge says, as it is read.
+	const top = () => p.evaluate( () => {
+		const bar = document.querySelector( '.rf-er-bar' );
+		return bar?.checkVisibility( { visibilityProperty: true } ) ? bar.innerText.replace( /\s+/g, ' ' ).trim() : '';
+	} );
+	const rename = ( title ) => p.evaluate( ( post_title ) => {
+		$e.run( 'document/elements/settings', { container: refraction.documents.getCurrent().container, settings: { post_title }, options: { external: true } } );
+	}, title );
+	await hover( 'top' );
+	check( 'top', 'hovering the top edge shows the type and the page\'s name, nothing else', 'Page Panel sides' === await top(), await top() );
+	await shot( '5b-page-name' );
+	await rename( 'A page with a very long name that says everything there is to know about the cabins above the loch and the sea beside it' );
+	await sleep( 400 );
+	const long = await p.evaluate( () => {
+		const r = document.querySelector( '.rf-er-bar' ).getBoundingClientRect();
+		const name = document.querySelector( '.rf-er-page__name' );
+		return { left: r.left, right: r.right, cut: name.scrollWidth > name.clientWidth, whole: document.querySelector( '.rf-er-page' ).title.length };
+	} );
+	check( 'top', 'a new name shows at once; a long one is cut, and whole in the tooltip', /^Page A page with/.test( await top() ) && long.left > 300 && long.right < 1140 && long.cut && long.whole > 100, long );
+	await rename( 'Panel sides' );
+	await p.click( '.rf-er-page' );
+	await sleep( 700 );
+	s = await now();
+	check( 'top', 'pressing the name opens Page Settings, where it is changed', 'left' === s.panel && /page.?settings/i.test( s.shows ), s );
+	await p.click( '[data-rail="structure"]' );
+	await away();
+
 	// ---------- choosing
 	await onPage( 'plhead1' );
 	s = await now();
@@ -188,8 +216,7 @@ try {
 	check( 'choose', 'undo and redo leave the page clear', clear( await now() ), await now() );
 	await hover( 'top' );
 	s = await now();
-	const path = await p.evaluate( () => document.querySelector( '.rf-er-crumbs' ).textContent + document.querySelector( '.rf-er-frame-label' ).textContent );
-	check( 'top', 'hovering the top edge shows where the element is and the page\'s width', s.top && /Hero.*Heading.*\d+ px/.test( path ), { s, path } );
+	check( 'top', 'with an element chosen it still shows only the type and the name', s.top && 'Page Panel sides' === await top(), await top() );
 	await shot( '7-top' );
 	await away();
 	await hover( 'right' );
@@ -295,6 +322,7 @@ try {
 	await sleep( 500 );
 	s = await now();
 	check( 'site', 'Site Settings open at the left; the right edge is off', 'left' === s.panel && s.left && await p.evaluate( () => ! document.querySelector( '.rf-er-edge[data-side="right"]' ).checkVisibility() ), s );
+	check( 'site', 'the top edge still names the page, not the site\'s kit', 'PagePanel sides' === await p.evaluate( () => document.querySelector( '.rf-er-page' ).textContent ) );
 	await shot( '11-site-settings' );
 	await p.click( '[data-rail="structure"]' );
 	await p.waitForFunction( () => 'kit' !== refraction.documents.getCurrent()?.config.type && refraction.navigator.isOpen(), null, { timeout: 30000 } );

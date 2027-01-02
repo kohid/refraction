@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   sections say what is set in them, changed settings carry a mark, and per-screen settings show a dot for every size
  *   with its own value (a click lists every size, with reset per size).
  * - An icon rail (Add, Structure, Site Settings, Templates, History, Search, Ask Claude), Structure docked where the
- *   panel is, a breadcrumb under the page, one search for everything (Ctrl K), Advanced listing the effects in use
+ *   panel is, the page's type and name at the top edge, one search for everything (Ctrl K), Advanced listing the effects in use
  *   first, and Site Settings showing the colours and fonts on its menu.
  *
  * All of it is assets/js (editor-only, vanilla over the editor's own API: hooks, $e commands, the panel's controls

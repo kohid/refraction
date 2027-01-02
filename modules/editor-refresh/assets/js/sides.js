@@ -3,7 +3,7 @@
  *
  * left   the editor's buttons and Structure; Site Settings, Page Settings, History... take Structure's place
  * right  Elements and the chosen element's settings
- * top    where the selection is, and the page's live width
+ * top    what is being edited: its type and its name
  * bottom the screen sizes
  *
  * An edge opens by hovering, pressing it or Enter; going back to the page closes it. Nothing closes while it is in use
@@ -333,7 +333,7 @@ function drawEdges( wrapper ) {
 	const names = {
 		left: __( 'Show the editor’s buttons and Structure', 'refraction' ),
 		right: __( 'Show Elements and settings', 'refraction' ),
-		top: __( 'Show where the selection is', 'refraction' ),
+		top: __( 'Show the page’s name', 'refraction' ),
 		bottom: __( 'Show the screen sizes', 'refraction' ),
 	};
 
