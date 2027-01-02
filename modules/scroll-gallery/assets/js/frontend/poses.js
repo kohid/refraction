@@ -4,9 +4,10 @@
 // (1 = as set) and how much it shows. The grid's first picture also has w and h; the trio's have `inner`, the size of
 // the picture inside its frame.
 // With `all` (Scroll Container) every one holds something to read: the grid begins whole on the screen, the trio goes on
-// past each of them, and fitting() says how much smaller they must be, or that they do not fit.
+// past each of them, and fitting() says how much smaller they must be, or that they do not fit (they move all the same then).
 // o: p (0 to 1), n pictures, W and H of the screen, w and h of a picture, gap, ring (1 = as wide as the screen), turn
-// (degrees, empty = as the movement has it), dir (1 or -1), leave (orbit), box (the text: w, h and its middle, x and y).
+// (degrees, empty = as the movement has it), dir (1 or -1), leave (orbit), box (the text: w, h and its middle, x and y),
+// own (the height of each, when they do not fit: one long one must not send the others away), full (the grid of containers: how tall the one that fills the screen is).
 const clamp = ( v, min = 0, max = 1 ) => Math.min( max, Math.max( min, v ) );
 const ease = ( t ) => t * t * ( 3 - ( 2 * t ) );
 const mix = ( a, b, t ) => a + ( ( b - a ) * t );
@@ -88,6 +89,9 @@ function seats( o ) {
 	];
 }
 
+// The options with one's own height.
+const alone = ( o, i ) => ( o.own ? { ...o, h: o.own[ i ] ?? o.h } : o );
+
 const polar = ( o, angle, r ) => ( { x: r * Math.cos( angle ), y: o.box.y + ( r * Math.sin( angle ) ) } );
 
 function gather( o ) {
@@ -95,7 +99,8 @@ function gather( o ) {
 		const q = ease( clamp( ( o.p - ( 0.3 * i / o.n ) ) / 0.7 ) );
 		const first = seat - ( o.dir * rad( o.turn ) );
 		const angle = mix( first, seat, q );
-		const r = ring( o, angle ) + ( Math.max( 0, outside( o, first ) + Math.abs( o.box.y ) - ring( o, first ) ) * ( 1 - q ) );
+		const me = alone( o, i );
+		const r = ring( me, angle ) + ( Math.max( 0, outside( me, first ) + Math.abs( o.box.y ) - ring( me, first ) ) * ( 1 - q ) );
 
 		return { ...polar( o, angle, r ), s: mix( 0.7, 1, q ), o: 1 };
 	} );
@@ -109,7 +114,7 @@ function orbit( o ) {
 		const angle = ( -Math.PI / 2 ) + ( Math.PI * 2 * i / o.n ) + ( o.dir * rad( o.turn ) * o.p );
 		const gone = o.leave ? ease( clamp( ( o.p - from - ( spread * i / Math.max( 1, o.n - 1 ) ) ) / 0.15 ) ) : 0;
 
-		return { ...polar( o, angle, ring( o, angle ) ), s: mix( 1, 0.4, gone ), o: 1 - gone };
+		return { ...polar( o, angle, ring( alone( o, i ), angle ) ), s: mix( 1, 0.4, gone ), o: 1 - gone };
 	} );
 }
 
@@ -169,7 +174,10 @@ function rows( o ) {
 	} );
 	const mine = places.findIndex( ( { col, row } ) => row === home.row && Math.floor( col ) === home.col );
 	const from = places[ mine ];
-	const big = { w: mix( o.w, o.W, q ), h: mix( o.h, o.H, q ) };
+	// One taller than the screen ends with its top at the top of the screen, where reading begins.
+	const full = Math.max( o.H, o.full || 0 );
+	const big = { w: mix( o.w, o.W, q ), h: mix( o.h, full, q ) };
+	const low = q * ( full - o.H ) / 2;
 	const f = mix( plan.fit, 1, q );
 	// The middle of the grid in the middle of the screen, until the first one fills it.
 	const shift = { x: ( from.col - ( ( cols - 1 ) / 2 ) ) * stepX * ( 1 - q ), y: ( from.row - ( ( down - 1 ) / 2 ) ) * stepY * ( 1 - q ) };
@@ -183,8 +191,8 @@ function rows( o ) {
 	} );
 
 	return [
-		{ x: shift.x * f, y: shift.y * f, s: f, o: 1, e: q, ...big },
-		...others.map( ( { x, y } ) => ( { x: ( x + shift.x ) * f, y: ( y + shift.y ) * f, s: f, o: 1 } ) ),
+		{ x: shift.x * f, y: ( shift.y * f ) + low, s: f, o: 1, e: q, ...big },
+		...others.map( ( { x, y } ) => ( { x: ( x + shift.x ) * f, y: ( ( y + shift.y ) * f ) + low, s: f, o: 1 } ) ),
 	];
 }
 
@@ -234,7 +242,10 @@ function roomOf( o ) {
 	const edge = Math.abs( o.box.y ) > 1 ? o.box.y - ( Math.sign( o.box.y ) * ( ( o.box.h / 2 ) + o.gap ) ) : 0;
 	const [ from, to ] = [ edge < 0 || o.box.y < -1 ? edge : -o.H / 2, o.box.y > 1 ? edge : o.H / 2 ];
 
-	return { from, to, fit: Math.min( 1, Math.max( o.h * 0.3, to - from - o.gap ) / o.h ) };
+	// Containers stay big enough to read; what is taller than the room then begins at its top.
+	const fit = Math.min( 1, Math.max( o.h * ( o.all ? 0.7 : 0.3 ), to - from - o.gap ) / o.h );
+
+	return { from, to, fit, low: ( i ) => ( o.all ? Math.max( 0, ( alone( o, i ).h * fit ) + o.gap - ( to - from ) ) / 2 : 0 ) };
 }
 
 // The first that is in the middle when the trio goes past all of them, or -1 when they are all on the screen anyway.
@@ -252,7 +263,7 @@ function trio( o ) {
 	const first = firstOf( o );
 	const on = first < 0 ? 0 : ease( clamp( ( o.p - GROWN ) / ( 1 - GROWN ) ) );
 	const q = ease( first < 0 ? o.p : clamp( o.p / GROWN ) );
-	const { from, to, fit } = roomOf( o );
+	const { from, to, fit, low } = roomOf( o );
 	// One is always in the middle; only two share it.
 	const still = 2 === o.n ? 0.5 : Math.floor( ( o.n - 1 ) / 2 );
 	const middle = first < 0 ? still : mix( first, o.n - 1 - first, on );
@@ -267,7 +278,7 @@ function trio( o ) {
 
 		return {
 			x: x * fit,
-			y: ( ( from + to ) / 2 ) + ( aside * mix( 0.08, 0, q ) * o.h * fit ),
+			y: ( ( from + to ) / 2 ) + low( i ) + ( aside * mix( 0.08, 0, q ) * o.h * fit ),
 			s: fit * mix( mix( 0.6, 1, q ), mix( 0.7, SIDE, q ), aside ),
 			inner: mix( mix( 1.6, 1, q ), mix( 1.35, 1.06, q ), aside ),
 			o: 1,

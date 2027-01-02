@@ -165,7 +165,7 @@ class Scroll_Container extends Scroll_Gallery {
 			'description' => esc_html__( 'The first ones of the list. Empty: all. The rest is not there for visitors on that screen.', 'refraction' ),
 		] );
 		$this->update_control( 'show_mobile', [ 'default' => '' ] );
-		$this->update_control( 'still_on', [ 'description' => esc_html__( 'The words with the containers in rows under them. Visitors who ask for less motion see it on every screen, and so does everybody where a container is taller than the screen.', 'refraction' ) ] );
+		$this->update_control( 'still_on', [ 'description' => esc_html__( 'The words with the containers in rows under them. Visitors who ask for less motion see it on every screen. A container taller than the screen cannot be read to its end while it moves: this shows all of it.', 'refraction' ) ] );
 	}
 
 	// ------------------------------------------------------------------ style
@@ -308,8 +308,6 @@ class Scroll_Container extends Scroll_Gallery {
 		<# const items = settings.items || [], middle = items.findIndex( ( item ) => 'middle' === item.role ); #>
 		<div class="rf-sg rf-sg--boxes rf-sg--{{ settings.move }} is-live">
 			<div class="rf-sg__stage">
-				<div class="rf-sg__why rf-sg__why--instead"><?php echo esc_html__( 'One after another: at this screen size the containers are too big for the movement you chose. Make them shorter or narrower to see it. This note is only here in the editor.', 'refraction' ); ?></div>
-				<div class="rf-sg__why rf-sg__why--full"><?php echo esc_html__( 'Simple grid: at this screen size the containers are too tall to move. Make them shorter. This note is only here in the editor.', 'refraction' ); ?></div>
 				<div class="rf-sg__items">
 					<# _.each( items, ( item, index ) => {
 						if ( index === middle ) { #>

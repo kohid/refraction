@@ -1099,6 +1099,9 @@ Things that went wrong once and how to get them right the first time. Read this 
   `input`, with more weight than a plain class. When a widget moves the border and background from the input to a box
   around it (Search Form, 0.236.0), add the box to the selectors in `theme-style-form-fields.php` and take the padding,
   border and background off the input with more weight still.
+- **Do not overrule a choice "for their own good".** Scroll Container swapped the movement or stood still when the
+  containers were big, with a note; the owner had it removed (0.236.1). Do what was set, help only where it costs nothing,
+  and put the advice in the setting's description.
 - **Rows of a list do not fire the widget's `change`.** A front-end script that reads a row's setting in Edit Mode
   listens to the collection (`settings.get( 'items' ).on( 'change add remove' )`), not only to the settings model.
 - **Themes paint every `<button>` and link.** A mark (clear, close) or a link row in our own panel needs more weight than

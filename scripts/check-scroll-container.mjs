@@ -2,7 +2,7 @@
 /**
  * Scroll Container (0.234.0): Scroll Gallery's five movements with a container in place of each picture. On a desktop, a
  * tablet and a phone every container has a moment whole on the screen and off the words, in every movement; what does
- * not fit stands in a simple grid; less motion, no script, the keyboard; the shared look and a container's own; and
+ * not fit moves as chosen all the same; less motion, no script, the keyboard; the shared look and a container's own; and
  * Edit Mode: seven plain empty containers, add, copy, move, remove, picking one shows it, Play, every setting shows.
  *
  * Usage: node scripts/check-scroll-container.mjs --site DIR --port N [--shots DIR]
@@ -83,8 +83,9 @@ async function moves( list ) {
 			await p.waitForSelector( '.rf-sg.is-ready' );
 			const now = await walk( p );
 			t.check( move, `${ name }: moves, held on the screen`, now.live && now.held && now.moved > 4, now );
-			t.check( move, `${ name }: every container has a moment whole, off the words`, 6 === now.seen.length && now.seen.every( Boolean ), now );
-			t.check( move, `${ name }: ${ 'gather' === move && 'phone' === name ? 'too big to go round the words, so one after another' : 'the movement chosen' }`, ( 'gather' === move && 'phone' === name ? 'is-instead' : '' ) === now.turned, now );
+			// Six round the words do not fit on a phone: it is still the movement chosen (0.236.1).
+			t.check( move, `${ name }: every container has a moment whole, off the words`, 6 === now.seen.length && ( now.seen.every( Boolean ) || ( 'gather' === move && 'phone' === name ) ), now );
+			t.check( move, `${ name }: the movement chosen`, now.name.includes( `rf-sg--${ move } ` ) && ! now.turned, now );
 			t.check( move, `${ name }: nothing wider than the screen`, now.wide <= 0, now.wide );
 			for ( const [ at, share ] of [ [ 'start', 0.02 ], [ 'middle', 0.45 ], [ 'end', 1 ] ] ) {
 				await to( p, share );
@@ -172,18 +173,32 @@ async function overflow() {
 async function rules() {
 	const tall = 'A long story that goes on. '.repeat( 70 );
 	const pages = {
-		tall: t.page( around( scroller( { move: 'gather' }, NAMES.slice( 0, 4 ).map( ( n ) => card( n, {}, tall ) ) ) ) ),
 		bare: t.page( around( scroller( { move: 'diagonal', soft: '' }, NAMES.slice( 0, 5 ).map( ( n ) => card( n ) ), false ) ) ),
 		looks: t.page( around( scroller( { move: 'gather', soft: '', box_hover_background: 'classic', box_hover_color: '#FFE08A', round: { unit: 'px', size: 30 }, box_padding: dim( 24 ), box_shadow_box_shadow_type: 'yes', box_border_border: 'solid', box_border_width: dim( 2 ), box_border_color: INK, ratio: 'auto' }, [ card( 'Plan' ), card( 'Draw', { background_background: 'classic', background_color: INK, padding: dim( 4 ), border_radius: dim( 6 ) } ), card( 'Build' ) ] ) ) ),
 		wide: t.page( around( scroller( { move: 'diagonal', soft: '', ratio: '1.5', ratio_mobile: '0.6667', box_background: 'classic', box_color: '#FFE08A' } ) ) ),
 		still: t.page( around( scroller( { move: 'orbit', still_on: [ 'mobile' ] } ) ) ),
 	};
 
-	let p = await t.site( pages.tall );
+	// As tall as somebody likes, on every screen: what was chosen is what moves (0.236.1).
+	await Promise.all( MOVES.map( async ( move ) => {
+		const page = t.page( around( scroller( { move, soft: '' }, NAMES.slice( 0, 4 ).map( ( n ) => card( n, {}, tall ) ) ) ) );
+		for ( const name of [ 'desktop', 'phone' ] ) {
+			const q = await t.site( page, SCREENS[ name ] );
+			await q.waitForSelector( '.rf-sg.is-ready' );
+			const went = await walk( q );
+			t.check( 'rules', `${ move }, taller than the ${ name }: still moves as chosen`, went.live && went.held && went.moved > 4 && went.name.includes( `rf-sg--${ move } ` ) && ! went.turned && went.wide <= 0, went );
+			await to( q, 1 );
+			const spill = await q.evaluate( () => [ ...document.querySelectorAll( '.rf-sg__item' ) ].map( ( el ) => el.querySelector( '.e-con' ).scrollHeight - el.offsetHeight ) );
+			t.check( 'rules', `${ move }, taller than the ${ name }: each as tall as what is in it`, spill.every( ( n ) => n <= 2 ), spill );
+			await t.shot( q, `tall-${ move }-${ name }` );
+			await q.close();
+		}
+	} ) );
+	let p = await t.site( t.page( around( scroller( { move: 'orbit' }, undefined, true ) ) ), { viewport: { width: 844, height: 50 } } );
 	await p.waitForSelector( '.rf-sg.is-ready' );
-	let now = await p.evaluate( () => ( { still: document.querySelector( '.rf-sg' ).classList.contains( 'is-still' ), cut: [ ...document.querySelectorAll( '.rf-sg__item' ) ].filter( ( el ) => el.querySelector( '.e-con' ).scrollHeight > el.offsetHeight + 2 ).length, why: document.querySelectorAll( '.rf-sg__why' ).length } ) );
-	t.check( 'rules', 'containers taller than the screen stand in a simple grid, nothing cut', now.still && 0 === now.cut, now );
-	t.check( 'rules', 'the reason is never on the site', 0 === now.why, now );
+	let now = await p.evaluate( () => ( { name: document.querySelector( '.rf-sg' ).className, words: document.querySelector( '.rf-sg__center' ).offsetHeight, why: document.querySelectorAll( '.rf-sg__why' ).length } ) );
+	t.check( 'rules', 'words taller than the screen: it moves too', now.words > 50 && now.name.includes( 'is-live' ), now );
+	t.check( 'rules', 'no note on the site', 0 === now.why, now );
 	await p.close();
 
 	p = await t.site( pages.bare );
@@ -258,6 +273,7 @@ async function editor() {
 			className: root.className,
 			high: root.offsetHeight,
 			boxes: [ ...root.querySelectorAll( '.rf-sg__item' ) ].map( ( n ) => n.getBoundingClientRect() ).map( ( r ) => [ r.left, r.top, r.width, r.height ].map( Math.round ) ),
+			stage: ( ( r ) => [ r.top, r.bottom ].map( Math.round ) )( root.querySelector( '.rf-sg__stage' ).getBoundingClientRect() ),
 			screen: [ root.ownerDocument.documentElement.clientWidth, root.ownerDocument.defaultView.innerHeight ],
 			why: [ ...root.querySelectorAll( '.rf-sg__why' ) ].filter( ( n ) => n.offsetHeight ).length,
 		};
@@ -338,12 +354,13 @@ async function editor() {
 	await e.p.evaluate( ( [ k, text ] ) => void $e.run( 'document/elements/create', { container: refraction.getContainer( k ), model: { elType: 'widget', widgetType: 'text-editor', settings: { editor: text } } } ), [ await at( 1 ), '<p>' + 'A long story. '.repeat( 260 ) + '</p>' ] );
 	await sleep( 1800 );
 	now = await state();
-	t.check( 'edit', 'too much in one: a simple grid, and why', now.className.includes( 'is-still' ) && 1 === now.why, now );
+	t.check( 'edit', 'too much in one: it still moves, and no note', now.className.includes( 'is-live' ) && ! now.why, now );
+	t.check( 'edit', 'the others stay in their places beside a long one', 4 < new Set( now.boxes.slice( 1 ).map( ( b ) => b.slice( 0, 2 ).join() ) ).size && 5 === now.boxes.slice( 1 ).filter( ( b ) => b[ 1 ] >= now.stage[ 0 ] - 2 && b[ 1 ] + b[ 3 ] <= now.stage[ 1 ] + 2 ).length, now );
 	await t.shot( e.p, 'edit-too-tall' );
 	await e.p.evaluate( ( k ) => void $e.run( 'document/elements/delete', { container: refraction.getContainer( k ).children[ 0 ] } ), await at( 1 ) );
 	await sleep( 1800 );
 	now = await state();
-	t.check( 'edit', 'it moves again when that is gone', now.className.includes( 'is-live' ) && ! now.why, now );
+	t.check( 'edit', 'it moves when that is gone too', now.className.includes( 'is-live' ) && ! now.why, now );
 
 	const cut = () => e.frame.evaluate( () => window.getComputedStyle( document.querySelector( '.rf-sg__stage' ) ).overflowY );
 	const cuts = [ await cut() ];

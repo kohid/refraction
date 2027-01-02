@@ -17,8 +17,8 @@ const MOVING = /^(move|turn|direction|diagonal|ring|leave|text_show|tilt)(_|$)/;
  * poses.js gives it. With less motion, and on the screens chosen, it is a plain grid under the text (.is-still).
  *
  * Scroll Container (.rf-sg--boxes) is the same with a container in place of each picture. What is in them must be read:
- * every one gets a moment whole on the screen, drawn a little smaller when that helps, and where they do not fit they
- * stand in the plain grid.
+ * every one gets a moment whole on the screen, drawn a little smaller when that is enough. Where they are too big for
+ * that they move all the same, as big as they are: the movement chosen is never changed for another one.
  *
  * In Edit Mode nothing follows the scroll: it shows the place set in "Show it here at" (empty: the place that shows the
  * most), and plays the movement when one of its settings changes or Play is pressed.
@@ -90,7 +90,7 @@ export default class ScrollGallery extends Base {
 	}
 
 	move() {
-		const move = this.instead || this.getElementSettings( 'move' );
+		const move = this.getElementSettings( 'move' );
 
 		return MOVES[ move ] ? move : 'gather';
 	}
@@ -105,8 +105,8 @@ export default class ScrollGallery extends Base {
 	still() {
 		const on = [].concat( this.getElementSettings( 'still_on' ) || [] );
 
-		// A text taller than the screen could not be read while the gallery is held.
-		return ( ! this.isEdit && this.quiet.matches ) || ( this.center?.offsetHeight || 0 ) > window.innerHeight || on.includes( this.kind() ) || !! this.root.closest( '.rf-hp-on' );
+		// A text taller than the screen could not be read while the gallery is held. In Scroll Container it is theirs to decide.
+		return ( ! this.isEdit && this.quiet.matches ) || ( ! this.boxes && ( this.center?.offsetHeight || 0 ) > window.innerHeight ) || on.includes( this.kind() ) || !! this.root.closest( '.rf-hp-on' );
 	}
 
 	// ------------------------------------------------------------------ sizes
@@ -123,8 +123,6 @@ export default class ScrollGallery extends Base {
 		const wasStill = root.classList.contains( 'is-still' );
 		const show = this.number( 'show', 0 );
 
-		this.instead = '';
-		root.classList.remove( 'is-instead', 'is-full' );
 		this.pictures.forEach( ( el, i ) => {
 			el.classList.toggle( 'is-out', show > 0 && i >= show );
 			el.classList.toggle( 'is-big', 0 === i );
@@ -135,21 +133,6 @@ export default class ScrollGallery extends Base {
 		root.classList.toggle( 'is-open', this.open );
 		this.stand( this.still() );
 		this.wide();
-
-		if ( ! this.isStill && ! this.measure() ) {
-			// Containers too big to go round the words: one after another, as the trio has them.
-			this.instead = 'trio';
-			this.stand( false );
-
-			const fits = this.measure();
-
-			root.classList.add( fits ? 'is-instead' : 'is-full' );
-			this.stand( ! fits );
-
-			if ( ! fits ) {
-				this.wide();
-			}
-		}
 
 		if ( this.isStill ) {
 			if ( ! wasStill || ! root.classList.contains( 'is-ready' ) || this.boxes ) {
@@ -166,6 +149,8 @@ export default class ScrollGallery extends Base {
 		if ( ! this.isEdit ) {
 			letStick( root );
 		}
+
+		this.measure();
 
 		const { H } = this.options;
 		const length = Math.max( 1, this.number( 'length', 200 ) );
@@ -215,7 +200,7 @@ export default class ScrollGallery extends Base {
 		root.dataset.place = this.value( 'text_place', '' ) || { diagonal: 'bottom-left', trio: 'top' }[ move ] || 'center';
 	}
 
-	/** The sizes the sums work with. False when what is in the containers could not be read in this movement. */
+	/** The sizes the sums work with. */
 	measure() {
 		const move = this.move();
 
@@ -247,25 +232,38 @@ export default class ScrollGallery extends Base {
 			box: Math.abs( text.y ) < 1 ? { ...text, y: 0 } : text,
 		};
 
-		if ( this.boxes && 'grid' !== move ) {
-			// The room a tilted one takes.
-			const lean = Math.abs( this.number( 'tilt', 0 ) ) * Math.PI / 180;
+		// The room a tilted one takes.
+		const lean = this.boxes && 'grid' !== move ? Math.abs( this.number( 'tilt', 0 ) ) * Math.PI / 180 : 0;
+
+		if ( lean ) {
 			const { w, h } = this.options;
 
 			this.options.w = ( w * Math.cos( lean ) ) + ( h * Math.sin( lean ) );
 			this.options.h = ( h * Math.cos( lean ) ) + ( w * Math.sin( lean ) );
 		}
 
+		// Too big for a moment whole on the screen: as they are.
 		this.scale = this.shown.length ? fitting( move, this.options ) : 1;
 
-		if ( ! this.scale || ( this.boxes && 'grid' === move && this.fullHeight( W ) > H + 1 ) ) {
-			return false;
+		if ( ! this.scale ) {
+			// Too long: each by its own height, and the places are those of a usual one.
+			const widest = Math.max( 1, ...this.sizes.map( ( size ) => size[ 0 ] ) );
+			const usual = Math.max( 1, this.sizes.map( ( size ) => size[ 1 ] ).sort( ( a, b ) => a - b )[ Math.floor( ( this.sizes.length - 1 ) / 2 ) ] );
+			const high = ( w, h ) => ( h * Math.cos( lean ) ) + ( w * Math.sin( lean ) );
+
+			this.scale = 1;
+			this.options.own = this.sizes.map( ( [ w, h ] ) => high( w, h ) );
+			this.options.w = ( widest * Math.cos( lean ) ) + ( usual * Math.sin( lean ) );
+
+			if ( [ 'gather', 'orbit' ].includes( move ) ) {
+				this.options.h = high( widest, usual );
+			}
 		}
 
 		this.options.w *= this.scale;
 		this.options.h *= this.scale;
-
-		return true;
+		// The one that fills the screen: the screen, or what is in it when that is taller.
+		this.options.full = this.boxes && 'grid' === move ? Math.max( H, this.fullHeight( W ) ) : H;
 	}
 
 	// How tall the container that fills the screen needs to be there.
@@ -356,7 +354,7 @@ export default class ScrollGallery extends Base {
 				grown = at.e;
 				this.shown[ i ].classList.add( 'is-sized' );
 				style.width = `${ w + ( ( this.options.W - w ) * at.e ) }px`;
-				style.height = `${ h + ( ( this.options.H - h ) * at.e ) }px`;
+				style.height = `${ h + ( ( this.options.full - h ) * at.e ) }px`;
 			} else if ( this.open && grown ) {
 				// Flown out of the grid, and nothing cuts it there: it fades, and does not make the page longer.
 				at.o *= 1 - clamp( ( grown - 0.7 ) / 0.25 );

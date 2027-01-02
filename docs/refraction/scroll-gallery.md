@@ -48,8 +48,11 @@ reaches both. What is different is under `.rf-sg--boxes`, `this.boxes` and the s
   there are only moving containers. Slots are drawn in the order of the list: the editor finds a row's container by
   counting them, so the words sit in `.rf-sg__items` here.
 - **What is in them must be read.** `fitting()` says whether each has a moment whole on the screen, off the words and off
-  the others, and how much smaller to draw them (80% at least). If not, they move as the trio does, which goes past all
-  of them; if that does not fit either (taller than the screen), the simple grid. A note in Edit Mode says so.
+  the others, and how much smaller to draw them (80% at least). If not, they
+  move as chosen, as big as they are (0.236.1, asked by the owner; until then another movement or the simple grid took
+  over, with a note in Edit Mode). In the exploding grid a taller one ends with its top at the top of the screen. The
+  trio draws them at 70% at least and begins at their top, under the words. Each is placed by its own height then
+  (`own`), so one long one does not send the others off the screen. The simple grid comes only with less motion, without scripts, and on the screens chosen in Simple Grid, No Movement, On.
 - **Movements that differ:** the grid begins with full rows, all on the screen; the orbit waits longer before they leave;
   the trio goes on to the fourth container and further.
 - **Height:** the shape is the least height (a `::before` with a padding in %), and the container grows with its content.

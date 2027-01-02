@@ -126,6 +126,21 @@ for ( const [ name, o ] of [ [ 'desktop', { ...DESK, w: 217, h: 272, all: true }
 
 	check( `${ name } all: too tall for the screen does not fit`, Object.keys( MOVES ).every( ( move ) => 0 === fitting( move, { ...o, dir: 1, leave: true, n: 5, h: o.H * 1.6 } ) ), Object.keys( MOVES ).map( ( move ) => fitting( move, { ...o, dir: 1, leave: true, n: 5, h: o.H * 1.6 } ) ) );
 	check( `${ name } all, trio: goes past every one, the first at the start of the row and the last at its end`, place( 'trio', { ...o, n: 6, p: 1 } )[ 5 ].x < o.W / 2 && whereOf( 'trio', 1, { ...o, n: 6 } ) < whereOf( 'trio', 4, { ...o, n: 6 } ) );
+	const high = { ...o, n: 5, h: o.H * 2, box: { ...o.box, h: 120, y: ( -o.H / 2 ) + 100 } };
+	check( `${ name } all, trio: one taller than the screen stays big enough to read and begins under the words`, [ 0.35, 0.7, 1 ].every( ( p ) => {
+		const mid = place( 'trio', { ...high, p } ).reduce( ( a, b ) => ( Math.abs( b.x ) < Math.abs( a.x ) ? b : a ) );
+		return mid.s > 0.55 && mid.y - ( high.h * mid.s / 2 ) >= high.box.y + ( high.box.h / 2 );
+	} ), place( 'trio', { ...high, p: 1 } ) );
+	// One of them is long: the others stay where they can be seen.
+	const mixed = { ...o, n: 5, dir: 1, own: [ o.H * 2, o.h, o.h, o.h, o.h ] };
+	for ( const move of [ 'gather', 'orbit' ] ) {
+		const [ now, usual ] = [ mixed, { ...mixed, own: undefined } ].map( ( m ) => place( move, { ...m, p: 0.9 } ).slice( 1 ) );
+		check( `${ name } all, ${ move }: one long one changes nothing for the others`, now.every( ( a, i ) => a.x === usual[ i ].x && a.y === usual[ i ].y ), now );
+	}
+	const row = place( 'trio', { ...mixed, h: o.H * 2, box: high.box, p: 1 } ).slice( 1 );
+	check( `${ name } all, trio: one long one does not push the others off the screen`, row.every( ( a ) => Math.abs( a.y ) + ( o.h * a.s / 2 ) <= ( o.H / 2 ) + 1 ), row );
+	const long = place( 'grid', { ...o, n: 5, p: 1, full: o.H * 2 } );
+	check( `${ name } all, grid: one taller than the screen ends from its top down, the others off the screen`, long[ 0 ].h === o.H * 2 && Math.abs( long[ 0 ].y - ( long[ 0 ].h / 2 ) + ( o.H / 2 ) ) < 1 && long.slice( 1 ).every( ( a ) => out( o, a ) ), long );
 	check( `${ name }: pictures are not changed by it`, 1 === fitting( 'gather', { ...o, all: false, h: 5000 } ) );
 }
 
