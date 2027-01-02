@@ -99,6 +99,76 @@ async function moves( list ) {
 	}
 }
 
+/** Overflow: Default and Hidden cut at the widget's edges, Visible does not; the page never gets wider or longer. */
+async function overflow() {
+	const beside = ( settings ) => [
+		box( id(), [], { content_width: 'full', min_height: { unit: 'px', size: 500 } } ),
+		box( id(), [
+			box( id(), [ widget( id(), 'button', { text: 'Beside', link: { url: '#beside' } } ) ], { content_width: 'full', width: { unit: '%', size: 20 }, width_mobile: { unit: '%', size: 15 }, padding: dim( 0 ) } ),
+			box( id(), [ settings.gallery ? widget( id(), 'refraction-scroll-gallery', { soft: '', full_width: '', overflow: 'visible' } ) : scroller( { soft: '', full_width: '', ...settings } ) ], { content_width: 'full', width: { unit: '%', size: 60 }, width_mobile: { unit: '%', size: 70 }, padding: dim( 0 ) } ),
+		], { content_width: 'full', flex_direction: 'row', flex_direction_mobile: 'row', flex_wrap_mobile: 'nowrap', flex_gap: { column: '0', row: '0', unit: 'px', isLinked: true }, padding: dim( 0 ) } ),
+	];
+	// Every place of the movement: what is drawn outside the widget (and can be pointed at there), and the page's size.
+	const look = ( p ) => p.evaluate( async () => {
+		const root = document.querySelector( '.rf-sg' );
+		const stage = root.querySelector( '.rf-sg__stage' );
+		const out = { sides: 0, above: 0, wide: 0, high: 0, held: true, at: [], left: Math.round( stage.getBoundingClientRect().left ), width: stage.clientWidth };
+		const top = stage.getBoundingClientRect().top + window.scrollY;
+		for ( let i = -16; i <= 20; i++ ) {
+			window.scrollTo( { top: top + ( ( root.offsetHeight - window.innerHeight ) * i / 20 ), behavior: 'instant' } );
+			for ( let f = 0; f < 3; f++ ) {
+				await new Promise( ( r ) => window.requestAnimationFrame( r ) );
+			}
+			const s = stage.getBoundingClientRect();
+			out.held = out.held && ( i < 0 || i > 19 || Math.abs( s.top ) < 2 );
+			out.wide = Math.max( out.wide, document.documentElement.scrollWidth - window.innerWidth );
+			out.high = Math.max( out.high, document.documentElement.scrollHeight );
+			root.querySelectorAll( '.rf-sg__item' ).forEach( ( el ) => {
+				const r = el.getBoundingClientRect();
+				const hit = ( x, y ) => x > 1 && y > 1 && x < window.innerWidth - 1 && y < window.innerHeight - 1 && el.contains( document.elementFromPoint( x, y ) );
+				out.sides += r.left < s.left - 8 && hit( s.left - 4, r.top + ( r.height / 2 ) ) ? 1 : 0;
+				out.sides += r.right > s.right + 8 && hit( s.right + 4, r.top + ( r.height / 2 ) ) ? 1 : 0;
+				out.above += r.top < s.top - 8 && hit( r.left + ( r.width / 2 ), s.top - 4 ) ? 1 : 0;
+				out.at.push( Math.round( r.left ), Math.round( r.top ) );
+			} );
+		}
+		return out;
+	} );
+	const seen = {};
+
+	for ( const [ name, settings ] of Object.entries( { Default: {}, Hidden: { overflow: 'hidden' }, Visible: { overflow: 'visible' }, 'Visible, grid': { move: 'grid', overflow: 'visible' }, 'Default, grid': { move: 'grid' }, 'Visible, diagonal': { move: 'diagonal', overflow: 'visible' }, 'Scroll Gallery': { gallery: true }, 'Visible, full width': { full_width: 'yes', overflow: 'visible' }, 'Visible, hidden on phones': { overflow: 'visible', overflow_mobile: 'hidden' } } ) ) {
+		const page = t.page( beside( settings ) );
+		await Promise.all( [ 'desktop', 'phone' ].map( async ( screen ) => {
+			const p = await t.site( page, SCREENS[ screen ] );
+			await p.waitForSelector( '.rf-sg.is-ready' );
+			const now = await look( p );
+			seen[ `${ name } ${ screen }` ] = now;
+			t.check( 'overflow', `${ name }, ${ screen }: held, and nothing wider than the screen`, now.held && now.wide <= 0, { ...now, at: 0 } );
+			if ( 'Visible' === name && 'desktop' === screen ) {
+				await p.evaluate( () => window.scrollTo( { top: document.querySelector( '.rf-sg' ).getBoundingClientRect().top + window.scrollY - 250, behavior: 'instant' } ) );
+				await sleep( 400 );
+				await t.shot( p, 'overflow-visible' );
+				t.check( 'overflow', 'a button beside it can still be pressed', await p.evaluate( () => {
+					const a = document.querySelector( 'a[href="#beside"]' );
+					const r = a.getBoundingClientRect();
+					return a.contains( document.elementFromPoint( r.left + ( r.width / 2 ), r.top + ( r.height / 2 ) ) );
+				} ) );
+			}
+			await p.close();
+		} ) );
+	}
+	const brief = ( key ) => ( { ...seen[ key ], at: 0 } );
+	for ( const screen of [ 'desktop', 'phone' ] ) {
+		const [ plain, hidden, open ] = [ seen[ `Default ${ screen }` ], seen[ `Hidden ${ screen }` ], seen[ `Visible ${ screen }` ] ];
+		t.check( 'overflow', `${ screen }: Default and Hidden show nothing past the edges`, ! plain.sides && ! plain.above && ! hidden.sides && ! hidden.above, [ brief( `Default ${ screen }` ), brief( `Hidden ${ screen }` ) ] );
+		t.check( 'overflow', `${ screen }: Visible shows what passes them`, open.sides + open.above > 0, brief( `Visible ${ screen }` ) );
+		t.check( 'overflow', `${ screen }: Visible moves nothing`, plain.left === open.left && plain.width === open.width && plain.at.every( ( n, i ) => Math.abs( n - open.at[ i ] ) < 3 ), [ brief( `Default ${ screen }` ), brief( `Visible ${ screen }` ) ] );
+		t.check( 'overflow', `${ screen }: the page does not get longer`, seen[ `Visible, grid ${ screen }` ].high <= seen[ `Default, grid ${ screen }` ].high + 1 && open.high <= plain.high + 1 && seen[ `Visible, diagonal ${ screen }` ].high <= plain.high + 1, [ brief( `Visible, grid ${ screen }` ), brief( `Default, grid ${ screen }` ), brief( `Visible, diagonal ${ screen }` ) ] );
+	}
+	t.check( 'overflow', 'Scroll Gallery has it too', seen[ 'Scroll Gallery desktop' ].sides + seen[ 'Scroll Gallery desktop' ].above > 0, brief( 'Scroll Gallery desktop' ) );
+	t.check( 'overflow', 'another choice on phones', seen[ 'Visible, hidden on phones desktop' ].sides + seen[ 'Visible, hidden on phones desktop' ].above > 0 && ! seen[ 'Visible, hidden on phones phone' ].sides && ! seen[ 'Visible, hidden on phones phone' ].above, brief( 'Visible, hidden on phones phone' ) );
+}
+
 async function rules() {
 	const tall = 'A long story that goes on. '.repeat( 70 );
 	const pages = {
@@ -275,6 +345,18 @@ async function editor() {
 	now = await state();
 	t.check( 'edit', 'it moves again when that is gone', now.className.includes( 'is-live' ) && ! now.why, now );
 
+	const cut = () => e.frame.evaluate( () => window.getComputedStyle( document.querySelector( '.rf-sg__stage' ) ).overflowY );
+	const cuts = [ await cut() ];
+	for ( const value of [ 'visible', 'hidden', '' ] ) {
+		await e.set( el, { overflow: value } );
+		await sleep( 500 );
+		cuts.push( await cut() );
+		if ( 'visible' === value ) {
+			await t.shot( e.p, 'edit-overflow' );
+		}
+	}
+	t.check( 'edit', 'Overflow shows at once', 'clip visible clip clip' === cuts.join( ' ' ), cuts );
+
 	await e.p.evaluate( () => refraction.changeDeviceMode( 'mobile' ) );
 	await sleep( 2500 );
 	now = await state();
@@ -283,13 +365,16 @@ async function editor() {
 }
 
 await t.run( async () => {
-	const only = process.argv.includes( '--only' ) ? process.argv[ process.argv.indexOf( '--only' ) + 1 ].split( ',' ) : [ 'moves', 'rules', 'editor' ];
+	const only = process.argv.includes( '--only' ) ? process.argv[ process.argv.indexOf( '--only' ) + 1 ].split( ',' ) : [ 'moves', 'rules', 'overflow', 'editor' ];
 	await Promise.all( [ ( async () => {
 		if ( only.includes( 'moves' ) ) {
 			await Promise.all( [ moves( MOVES.slice( 0, 2 ) ), moves( MOVES.slice( 2 ) ) ] );
 		}
 		if ( only.includes( 'rules' ) ) {
 			await rules();
+		}
+		if ( only.includes( 'overflow' ) ) {
+			await overflow();
 		}
 	} )(), only.includes( 'editor' ) ? editor() : null ] );
 } );

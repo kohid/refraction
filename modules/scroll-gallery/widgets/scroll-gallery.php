@@ -363,6 +363,17 @@ class Scroll_Gallery extends Widget_Nested_Base {
 			'default' => 'yes',
 			'description' => esc_html__( 'Also when the container it is in is narrower.', 'refraction' ),
 		] + self::live() );
+		$this->add_responsive_control( 'overflow', [
+			'label' => esc_html__( 'Overflow', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => [
+				'' => esc_html__( 'Default', 'refraction' ),
+				'hidden' => esc_html__( 'Hidden', 'refraction' ),
+				'visible' => esc_html__( 'Visible', 'refraction' ),
+			],
+			'description' => esc_html__( 'What passes the edges of the widget. Default: cut off there; on a smaller screen, the same as on the bigger one. Visible: it shows over what is around the widget, up to the sides of the screen. A container around it with Overflow Hidden still cuts it.', 'refraction' ),
+		] + self::live() );
 		$this->add_responsive_control( 'show', [
 			'label' => esc_html__( 'Pictures Shown', 'refraction' ),
 			'type' => Controls_Manager::NUMBER,

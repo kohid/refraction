@@ -1091,3 +1091,7 @@ Things that went wrong once and how to get them right the first time. Read this 
   widget that extends another and reads `$this->get_controls( 'x' )['options']` works in the editor and loses its CSS on
   the site. Hand the changed arguments in when the control is made, and check the setting on the site, not only in Edit
   Mode. `check-dom-size.mjs` catches the PHP warning.
+- **Overflow Visible on something that moves sideways** makes the page scroll sideways. Cut at the screen instead of the
+  widget: an element as wide as the screen with `overflow-x: clip; overflow-y: visible` (only `clip` allows that pair)
+  and the widget's width kept by paddings, `pointer-events: none` on it and `auto` on what moves. An invisible item
+  (`opacity: 0`) still makes the page longer: put it back at its place.

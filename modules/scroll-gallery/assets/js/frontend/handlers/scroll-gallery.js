@@ -131,13 +131,10 @@ export default class ScrollGallery extends Base {
 		} );
 		this.shown = this.pictures.filter( ( el ) => ! el.classList.contains( 'is-out' ) );
 
-		if ( 'yes' === this.getElementSettings( 'full_width' ) ) {
-			widen( root, '--rf-sg' );
-		} else {
-			[ '--rf-sg-x', '--rf-sg-vw' ].forEach( ( name ) => root.style.removeProperty( name ) );
-		}
-
+		this.open = 'visible' === this.value( 'overflow' );
+		root.classList.toggle( 'is-open', this.open );
 		this.stand( this.still() );
+		this.wide();
 
 		if ( ! this.isStill && ! this.measure() ) {
 			// Containers too big to go round the words: one after another, as the trio has them.
@@ -148,6 +145,10 @@ export default class ScrollGallery extends Base {
 
 			root.classList.add( fits ? 'is-instead' : 'is-full' );
 			this.stand( ! fits );
+
+			if ( ! fits ) {
+				this.wide();
+			}
 		}
 
 		if ( this.isStill ) {
@@ -175,6 +176,27 @@ export default class ScrollGallery extends Base {
 		this.span = Math.max( 1, ( ( root.offsetHeight - H ) * length / ( length + hold ) ) - 3 );
 		this.draw( this.isEdit ? this.at ?? this.rest() : this.target() );
 		root.classList.add( 'is-ready' );
+	}
+
+	// How wide the root is: as set, the screen, or the screen with the width set between two paddings (Overflow Visible).
+	wide() {
+		const { root } = this;
+		const full = 'yes' === this.getElementSettings( 'full_width' );
+
+		[ '-x', '-vw', '-before', '-after' ].forEach( ( name ) => root.style.removeProperty( `--rf-sg${ name }` ) );
+
+		if ( full || ( this.open && ! this.isStill ) ) {
+			const own = root.offsetWidth;
+
+			widen( root, '--rf-sg' );
+
+			if ( ! full ) {
+				const before = -parseFloat( root.style.getPropertyValue( '--rf-sg-x' ) );
+
+				root.style.setProperty( '--rf-sg-before', `${ Math.max( 0, before ) }px` );
+				root.style.setProperty( '--rf-sg-after', `${ Math.max( 0, parseFloat( root.style.getPropertyValue( '--rf-sg-vw' ) ) - own - before ) }px` );
+			}
+		}
 	}
 
 	/**
@@ -335,9 +357,14 @@ export default class ScrollGallery extends Base {
 				this.shown[ i ].classList.add( 'is-sized' );
 				style.width = `${ w + ( ( this.options.W - w ) * at.e ) }px`;
 				style.height = `${ h + ( ( this.options.H - h ) * at.e ) }px`;
+			} else if ( this.open && grown ) {
+				// Flown out of the grid, and nothing cuts it there: it fades, and does not make the page longer.
+				at.o *= 1 - clamp( ( grown - 0.7 ) / 0.25 );
 			}
 
-			style.transform = `translate(-50%, -50%) translate3d(${ at.x.toFixed( 1 ) }px, ${ at.y.toFixed( 1 ) }px, 0) rotate(${ turned.toFixed( 2 ) }deg) scale(${ ( at.s * this.scale ).toFixed( 4 ) })`;
+			const [ x, y ] = at.o < 0.01 ? [ 0, 0 ] : [ at.x, at.y ];
+
+			style.transform = `translate(-50%, -50%) translate3d(${ x.toFixed( 1 ) }px, ${ y.toFixed( 1 ) }px, 0) rotate(${ turned.toFixed( 2 ) }deg) scale(${ ( at.s * this.scale ).toFixed( 4 ) })`;
 			style.opacity = at.o.toFixed( 3 );
 			style.visibility = at.o < 0.01 ? 'hidden' : '';
 			style.setProperty( '--rf-sg-inner', ( at.inner || 1 ).toFixed( 4 ) );

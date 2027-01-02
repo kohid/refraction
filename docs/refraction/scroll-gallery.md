@@ -29,6 +29,15 @@ The reel's other two sections (zoom reveal, edge to edge) are the container sett
 - **Edit Mode:** one screen tall, shown at the point that shows the most. A new movement or a change to it plays once; Play
   plays it again; Show It Here At keeps it at any point.
 
+## Overflow (0.235.0)
+
+Content > Screens > Overflow, per screen size, in both widgets. Default and Hidden cut at the widget's edges (Default on a
+smaller screen follows the bigger one; Hidden is for a phone under a Visible desktop). Visible (`.is-open`) takes the
+cut off the stage and puts `overflow-x: clip` on the root, which the script (`wide()`) makes as wide as the screen with
+the widget's own width left between two paddings: nothing moves, and the page cannot scroll sideways. The wider root
+lets presses through to what is beside it. In the grid the ones that flew out fade, or they would lie on the next section.
+A container around the widget with Overflow Hidden still cuts.
+
 ## Scroll Container (0.234.0)
 
 Widget `refraction-scroll-container`, in the same module: Scroll Gallery with an empty container in place of each picture.
@@ -48,7 +57,7 @@ reaches both. What is different is under `.rf-sg--boxes`, `this.boxes` and the s
   are handed down as the container's defaults.
 - **Edit Mode:** a row or container that is picked is brought on the screen (`activeItemIndex`, `whereOf()`).
 
-Check: `node scripts/check-scroll-container.mjs --site DIR --port N [--only moves,rules,editor]` (run the parts side by side).
+Check: `node scripts/check-scroll-container.mjs --site DIR --port N [--only moves,rules,overflow,editor]` (run the parts side by side).
 
 ## Checks
 

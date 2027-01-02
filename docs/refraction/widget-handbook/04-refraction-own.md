@@ -563,6 +563,7 @@ Facts that apply to all widgets:
 - **Content tab:** Containers (name, what it does: moves or stays in the middle, size next to the others), Movement, Words In The Middle, Screens (as Scroll Gallery).
 - **Style tab:** Containers (width, shape or as tall as its content, space between, corners, space inside; Normal and Hover: background, opacity, filters, border, shadow, growing; shade on the big one).
 - **Nested:** one container per row, in `.rf-sg__slot`; new ones are empty and plain.
+- **Overflow** (0.235.0, Scroll Gallery too): Screens > Overflow, Default, Hidden or Visible per screen size.
 - **Always readable:** containers that do not fit in the movement come one after another (trio), else a simple grid; Edit Mode says so.
 - **Checks:** `test-scroll-gallery.mjs`, `check-scroll-container.mjs`, `check-edit-and-site.mjs --preset boxes`. Details: `scroll-gallery.md`.
 

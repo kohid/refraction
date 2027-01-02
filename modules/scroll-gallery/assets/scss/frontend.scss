@@ -99,6 +99,30 @@
 		overflow: clip;
 	}
 
+	// Overflow Visible: what passes the widget's edges shows, up to the sides of the screen (or the page would scroll
+	// sideways). The script makes the root that wide, with the widget's own width left between two paddings. An older
+	// browser without "clip" keeps the cut.
+	@supports (overflow: clip) {
+
+		&.is-open.is-live {
+			z-index: 1;
+			box-sizing: border-box;
+			padding-inline: var(--rf-sg-before, 0) var(--rf-sg-after, 0);
+			overflow-x: clip;
+			overflow-y: visible;
+			pointer-events: none;
+
+			.rf-sg__stage {
+				overflow: visible;
+			}
+
+			.rf-sg__item,
+			.rf-sg__center:not(.is-away) {
+				pointer-events: auto;
+			}
+		}
+	}
+
 	&__items {
 		position: absolute;
 		inset: 0;
