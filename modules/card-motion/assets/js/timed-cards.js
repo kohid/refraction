@@ -110,6 +110,10 @@ export function timedCards( root, cfg, parts ) {
 	let active = 0;
 	let busy = false;
 	let grow = null;
+	// Where the slider is going, and the press that came while it was still moving (it runs when the motion ends).
+	let heading = 0;
+	let queued = null;
+	let later = 0;
 
 	root.style.setProperty( '--rf-tco-speed', speed + 'ms' );
 	root.style.setProperty( '--rf-tco-interval', ( Number( cfg.interval ) || 5000 ) + 'ms' );
@@ -150,19 +154,22 @@ export function timedCards( root, cfg, parts ) {
 		} );
 	}
 
+	/** The line, the counter and the progress number: they answer at once, for the slide the slider is going to. */
 	function progress() {
 		if ( line ) {
-			line.style.width = ( ( active + 1 ) / n * 100 ) + '%';
+			line.style.width = ( ( heading + 1 ) / n * 100 ) + '%';
 		}
 
 		if ( count ) {
-			count.textContent = pad( active + 1 );
+			count.textContent = pad( heading + 1 );
 		}
 
 		if ( progressNumber ) {
-			progressNumber.textContent = progressText( progressNumber.getAttribute( 'data-format' ), active + 1, n, progressNumber.getAttribute( 'data-of' ) || undefined );
+			progressNumber.textContent = progressText( progressNumber.getAttribute( 'data-format' ), heading + 1, n, progressNumber.getAttribute( 'data-of' ) || undefined );
 		}
+	}
 
+	function currentSound() {
 		sounds.forEach( ( sound, i ) => sound && sound.classList.toggle( 'is-current', i === active ) );
 	}
 
@@ -179,7 +186,7 @@ export function timedCards( root, cfg, parts ) {
 					}
 				},
 				onEnd: () => {
-					if ( i === active && '1' === box.getAttribute( 'data-rf-yt-next' ) && n > 1 ) {
+					if ( i === active && ! busy && '1' === box.getAttribute( 'data-rf-yt-next' ) && n > 1 ) {
 						go( active + 1 );
 					}
 				},
@@ -227,11 +234,21 @@ export function timedCards( root, cfg, parts ) {
 		active = target;
 		showText( active );
 		layoutCards();
+		heading = queued ? queued[ 0 ] : active;
 		progress();
+		currentSound();
 		restartTimer();
 		syncVideos();
 		busy = false;
 		onChange( active );
+
+		if ( queued ) {
+			const wanted = queued;
+
+			queued = null;
+			// After the caller took its moving copy away.
+			later = window.setTimeout( () => go( ...wanted ), 0 );
+		}
 	}
 
 	/**
@@ -242,7 +259,14 @@ export function timedCards( root, cfg, parts ) {
 	function go( target, instant, dir = 1 ) {
 		target = ( ( target % n ) + n ) % n;
 
-		if ( busy || target === active ) {
+		if ( busy ) {
+			queued = [ target, instant, dir ];
+			heading = target;
+			progress();
+			return;
+		}
+
+		if ( target === active ) {
 			return;
 		}
 
@@ -252,6 +276,8 @@ export function timedCards( root, cfg, parts ) {
 
 		showText( -1 );
 		busy = true;
+		heading = target;
+		progress();
 
 		const effect = cfg.effect && 'grow' !== cfg.effect ? cfg.effect : 'grow';
 
@@ -372,14 +398,14 @@ export function timedCards( root, cfg, parts ) {
 		};
 	}
 
-	const next = () => go( active + 1, false, 1 );
-	const prev = () => go( active - 1, false, -1 );
+	const next = () => go( heading + 1, false, 1 );
+	const prev = () => go( heading - 1, false, -1 );
 
 	cards.forEach( ( card, i ) => listen( card, 'click', () => go( i, false, 1 ) ) );
 	listen( parts.next, 'click', next );
 	listen( parts.prev, 'click', prev );
 	listen( timerBar, 'animationend', ( e ) => {
-		if ( 'rf-tco-timer' === e.animationName ) {
+		if ( 'rf-tco-timer' === e.animationName && ! busy ) {
 			next();
 		}
 	} );
@@ -409,6 +435,7 @@ export function timedCards( root, cfg, parts ) {
 	showText( 0 );
 	layoutCards( true );
 	progress();
+	currentSound();
 	restartTimer();
 	syncVideos();
 
@@ -423,6 +450,9 @@ export function timedCards( root, cfg, parts ) {
 			if ( resizeObserver ) {
 				resizeObserver.disconnect();
 			}
+
+			window.clearTimeout( later );
+			queued = null;
 
 			if ( grow ) {
 				grow.remove();

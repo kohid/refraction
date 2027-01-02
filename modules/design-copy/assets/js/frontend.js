@@ -157,6 +157,48 @@
 		button.removeAttribute( 'aria-busy' );
 	}
 
+	// Small things to press; a whole card or picture that is a link may lie under the button.
+	const CONTROLS = 'a[href], button, input, select, textarea, [role="button"], [role="tab"]';
+
+	function covers( button ) {
+		const a = button.getBoundingClientRect();
+
+		return Array.from( button.parentElement.querySelectorAll( CONTROLS ) ).some( ( control ) => {
+			const b = control.getBoundingClientRect();
+
+			return ! control.matches( '.rf-dcopy' ) && b.width * b.height < 60000 && b.width > 0 &&
+				Math.min( a.right, b.right ) - Math.max( a.left, b.left ) > 2 &&
+				Math.min( a.bottom, b.bottom ) - Math.max( a.top, b.top ) > 2 &&
+				'visible' === window.getComputedStyle( control ).visibility;
+		} );
+	}
+
+	/**
+	 * The chosen corner, or the nearest one where the button covers nothing that can be pressed.
+	 *
+	 * @param {Element} button
+	 */
+	function place( button ) {
+		const wanted = button.dataset.wanted;
+
+		// Nearly always so, and nothing is written: a page can hold hundreds of these.
+		if ( wanted === button.dataset.place && ! covers( button ) ) {
+			return;
+		}
+
+		const [ side, end ] = wanted.split( '-' );
+		const other = 'start' === end ? 'end' : 'start';
+		const across = 'top' === side ? 'bottom' : 'top';
+
+		const corner = [ wanted, `${ side }-${ other }`, `${ across }-${ end }`, `${ across }-${ other }` ].find( ( at ) => {
+			button.dataset.place = at;
+
+			return ! covers( button );
+		} );
+
+		button.dataset.place = corner || wanted;
+	}
+
 	function setup( el ) {
 		const s = settingsOf( el );
 		let button = buttons.get( el );
@@ -182,6 +224,8 @@
 				event.stopPropagation();
 				copy( el, button );
 			} );
+			// Sliders and menus finish after the page: look again when somebody comes near.
+			el.closest( '.e-con' )?.addEventListener( 'pointerenter', () => place( button ) );
 			buttons.set( el, button );
 		}
 
@@ -197,7 +241,17 @@
 			face( button, 'copy', label );
 		}
 
-		button.dataset.place = PLACES.includes( s.rf_copy_place ) ? s.rf_copy_place : 'top-end';
+		const wanted = PLACES.includes( s.rf_copy_place ) ? s.rf_copy_place : 'top-end';
+
+		if ( wanted !== button.dataset.wanted ) {
+			button.dataset.wanted = wanted;
+			button.dataset.place = wanted;
+
+			if ( editing ) {
+				place( button );
+			}
+		}
+
 		button.dataset.show = 'hover' === s.rf_copy_show ? 'hover' : 'always';
 
 		[ [ '--rf-dcopy-bg', s.rf_copy_background ], [ '--rf-dcopy-ink', s.rf_copy_color ] ].forEach( ( [ name, value ] ) => {
@@ -219,6 +273,14 @@
 		scan( document );
 
 		if ( ! editing ) {
+			const settle = () => buttons.forEach( ( button ) => place( button ) );
+
+			if ( 'complete' === document.readyState ) {
+				settle();
+			} else {
+				window.addEventListener( 'load', settle );
+			}
+
 			return;
 		}
 

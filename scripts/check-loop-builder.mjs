@@ -282,20 +282,21 @@ async function main() {
 			// ---- REST endpoint ---------------------------------------------------------------------------------
 			page = await html( url( 'grid' ) );
 			const token = ( page.match( /data-token="([^"]+)"/ ) || [] )[ 1 ];
-			const nonce = ( page.match( /"nonce":"([a-z0-9]+)"/ ) || [] )[ 1 ];
-			const rest = async ( body, headers = { 'X-Refraction-Nonce': nonce } ) => {
+			const rest = async ( body, headers = {} ) => {
 				const res = await fetch( `${ BASE }/?rest_route=/refraction/v1/loop-page`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify( body ) } );
 				let json = null;
 				try { json = await res.json(); } catch { /* not json */ }
 				return { status: res.status, json };
 			};
-			check( A, 'rest: token and nonce are on the page', !! token && !! nonce, '' );
+			check( A, 'rest: the token is on the page', !! token, '' );
 			let r = await rest( { token, page: 2 } );
 			check( A, 'rest: page 2 returns posts 5-8 and the new pagination', r.status === 200 && same( gridTitles( r.json.items ), nums( 5, 8 ) ) && r.json.page === 2 && r.json.total === 4 && r.json.has_more === true && /page-numbers current"[^>]*>2</.test( r.json.pagination ), JSON.stringify( r.json ).slice( 0, 200 ) );
+			// The signed token is the permission. A nonce would only break lists: a cached page outlives it, and one printed
+			// for a signed-in person never matches over REST, where they are nobody (0.228.2).
 			r = await rest( { token, page: 2 }, {} );
-			check( A, 'rest: no nonce is refused (403)', r.status === 403, String( r.status ) );
+			check( A, 'rest: a page from a cache (no nonce, or an old one) still gets its next posts', r.status === 200 && same( gridTitles( r.json.items ), nums( 5, 8 ) ), String( r.status ) );
 			r = await rest( { token, page: 2 }, { 'X-Refraction-Nonce': 'abcdef1234' } );
-			check( A, 'rest: wrong nonce is refused (403)', r.status === 403, String( r.status ) );
+			check( A, 'rest: an old nonce header changes nothing', r.status === 200, String( r.status ) );
 			r = await rest( { token: `${ token }x`, page: 1 } );
 			check( A, 'rest: tampered token is refused (400)', r.status === 400, String( r.status ) );
 			r = await rest( { token: `${ token.split( '.' )[ 0 ] }.AAAA`, page: 1 } );
@@ -322,6 +323,13 @@ async function main() {
 			wp( [ 'post', 'update', String( T.grid ), '--post_status=draft' ] );
 			r = await rest( { token, page: 1 } );
 			check( A, 'rest: a document that is a draft is not served (404)', r.status === 404, String( r.status ) );
+			// Someone who may look at the draft is given a token that says so: paging works in a preview too.
+			await admin.page.goto( `${ BASE }/?page_id=${ T.grid }&preview=true` );
+			const draftToken = await admin.page.$eval( '.refraction-loop', ( e ) => e.dataset.token );
+			r = await rest( { token: draftToken, page: 2 } );
+			check( A, 'rest: the token of a previewed draft gets its next posts', r.status === 200 && same( gridTitles( r.json.items ), nums( 5, 8 ) ), String( r.status ) );
+			await admin.page.click( '.refraction-pagination a[data-page="3"]' );
+			check( A, 'browser: page numbers change in the preview of a draft', await admin.page.waitForFunction( () => '3' === document.querySelector( '.refraction-pagination .current' ).textContent, null, { timeout: 8000 } ).then( () => true, () => false ), '' );
 			wp( [ 'post', 'update', String( T.grid ), '--post_status=publish' ] );
 			wp( [ 'post', 'update', String( T.grid ), '--post_password=pw' ] );
 			r = await rest( { token, page: 1 } );
@@ -353,6 +361,18 @@ async function main() {
 			await vp.waitForFunction( () => /current[^>]*>2</.test( document.querySelector( '.refraction-loop-pagination' ).innerHTML ), null, { timeout: 15000 } );
 			check( A, 'browser: numbered link loads page 2 without leaving the document', same( await itemTitles(), nums( 5, 8 ) ) && await vp.evaluate( () => window.__marker ) === 'same-document', ( await itemTitles() ).join( ',' ) );
 			check( A, 'browser: loaded items run their widget handlers (image/heading markup intact)', await vp.$$eval( '.refraction-loop-item .refraction-widget-heading', ( e ) => e.length ) === 4, '' );
+			await admin.page.goto( BASE + url( 'grid' ) );
+			await admin.page.click( '.refraction-pagination a[data-page="2"]' );
+			check( A, 'browser: page numbers change for someone who is signed in', await admin.page.waitForFunction( () => '2' === document.querySelector( '.refraction-pagination .current' ).textContent, null, { timeout: 8000 } ).then( () => true, () => false ), '' );
+			const refused = await visitor.newPage();
+			await refused.route( /loop-page/, ( route ) => route.fulfill( { status: 403, contentType: 'application/json', body: '{}' } ) );
+			await refused.goto( BASE + url( 'grid' ) );
+			await refused.click( '.refraction-pagination a[data-page="2"]' );
+			check( A, 'browser: when the server refuses, the page number works as the link it is', await refused.waitForFunction( () => /rpage-/.test( location.search ) && '2' === document.querySelector( '.refraction-pagination .current' )?.textContent, null, { timeout: 8000 } ).then( () => true, () => false ), refused.url() );
+			await refused.goto( BASE + url( 'grid_filter' ) );
+			await refused.click( '.refraction-taxonomy-filter__item:has-text("Other")' );
+			check( A, 'browser: a filter that could not load says so', await refused.waitForSelector( '.refraction-loop-error', { timeout: 5000 } ).then( async ( e ) => ( await e.innerText() ).length > 10, () => false ), '' );
+			await refused.close();
 			await vp.setViewportSize( { width: 400, height: 800 } );
 			await vp.waitForTimeout( 300 );
 			check( A, 'browser: one column on a phone', await vp.$eval( '.refraction-loop-items', ( e ) => getComputedStyle( e ).gridTemplateColumns.split( ' ' ).length ) === 1, '' );

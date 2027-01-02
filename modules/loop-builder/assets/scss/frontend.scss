@@ -13,10 +13,6 @@
 		opacity: 0.55;
 		transition: opacity 0.15s ease;
 	}
-
-	&.has-error::after {
-		content: "";
-	}
 }
 
 .refraction-loop-items:not(.swiper-wrapper) {
@@ -39,6 +35,14 @@
 	padding: 24px 0;
 	text-align: center;
 	opacity: 0.88;
+}
+
+.refraction-loop-error {
+	margin: 24px 0 0;
+	padding: 12px 16px;
+	border: 1px solid var(--refraction-loop-line);
+	border-radius: 8px;
+	text-align: center;
 }
 
 .refraction-loop-notice {

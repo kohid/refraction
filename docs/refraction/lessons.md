@@ -1013,3 +1013,14 @@ Things that went wrong once and how to get them right the first time. Read this 
 - **Scroll Gallery `show` and `show_mobile` are plain numbers** (`9`), not `{unit, size}`: the other form is refused as a wrong value.
 
 - **A full page is a reason to trim, never to open a second page (showcase, January 2027).** New widgets were put on a page of their own because their family pages were near the 600-element limit; the owner wants each widget on the page where it belongs. Room was there: a heading, a text and the row around them are one Content Text; a container round one label and its grid can go; a tile that holds one widget can be that widget with a background and padding of its own (Advanced); the sample text of an effect can be its own name instead of a second heading; an Arrow Link joins two Text Editors by CSS ID, without containers round them. 149 elements of Text Effects became 39 with nothing lost.
+
+## Lists and sliders that answer every press (0.228.2)
+
+- **A public, read-only REST call must not ask for a nonce.** WordPress treats a cookie request without `X-WP-Nonce` as a visitor, so a nonce the page printed for a signed-in person never matches; a cached page prints an old one. Every page number, Load More and filter answered 403 for the owner, and worked for a visitor in a test. Test such a call three ways: visitor, signed in, and an old page.
+- **Press the controls on a draft's preview too**: the call looked for a published page, so a preview answered 404. The signed token now says "preview" for a day.
+- **A list that fails in silence looks half working.** The script removed its loading state and said nothing. Each control has a real link: follow it when the request fails, and show words when there is none.
+- **A draft page opens with `?page_id=ID&preview=true`**; `?p=ID` answers 404.
+- **A slider's number answers the press, not the end of the move** (Timed Slides waited over a second), and a press during the move must count.
+- **Checking a live site's controls**: wait for the answer (`aria-busy` gone), not a fixed time. Each new choice cancels the one before, so short waits made a working shop look broken. `[class*=fraction]` also matches `refraction`, and `[class*=next]` also matches `swiper-slide-next`.
+- **A widget is dead until its script arrives.** Widget scripts are fetched after the page; on a slow host that took 3.5 seconds, in which a phone's Menu button did nothing and said nothing. `elements-handlers-manager.js` keeps the last press of a widget whose script is on its way and makes it again (not a real link, not a submit button, not one that another script answered). Nothing to do in a handler. Check: `check-early-press.mjs`.
+- **Something the plugin lays over a design can cover a control of it**: the Copy Button sat on Code Highlight's own Copy. `design-copy` takes the nearest corner that is free.

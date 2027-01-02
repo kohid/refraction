@@ -245,6 +245,19 @@ async function main() {
 		await sleep( 900 );
 		s = await state( p, 'wa' );
 		check( 'site', 'arrow keys move', '1' === s.shown.join(), JSON.stringify( s.shown ) );
+		await p.click( '[data-id="wa"] .rf-tco__next' );
+		await sleep( 120 );
+		s = await state( p, 'wa' );
+		check( 'site', 'the number changes as soon as Next is pressed, not after the motion', '03' === s.count, s.count );
+		await sleep( 1000 );
+		await p.evaluate( () => {
+			const next = document.querySelector( '[data-id="wa"] .rf-tco__next' );
+			next.click();
+			next.click();
+		} );
+		await sleep( 2300 );
+		s = await state( p, 'wa' );
+		check( 'site', 'a press during the motion counts: two presses go two slides on', '1' === s.shown.join() && '02' === s.count, JSON.stringify( [ s.shown, s.count ] ) );
 		await ctx.close();
 
 		// ------------------------------------------------------------ separate placement and styles

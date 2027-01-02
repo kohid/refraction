@@ -78,24 +78,25 @@ The autocomplete control `refraction_autocomplete` (search box with chips) fetch
   private and password protected posts are never listed for anyone. (A visitor sees nothing the post itself would hide.)
 * Lookup endpoint `admin-ajax.php?action=refraction_query_lookup`: needs a valid nonce **and** `edit_posts`; returns
   published posts the user may read, public taxonomy terms, and authors who have published.
-* REST endpoint `POST refraction/v1/loop-page`: needs the `X-Refraction-Nonce` header and a signed token (HMAC of the
+* REST endpoint `POST refraction/v1/loop-page`: needs a signed token (HMAC of the
   document, widget, current post and archive variables). The client only chooses a page number (clamped) and one term
   of a public taxonomy; the widget is rebuilt from the saved, published document, so settings sent by the client are
-  ignored. Draft and password protected documents are not served.
+  ignored. Password protected documents are not served, and a draft only with a token printed in its own preview
+  (`preview`, good for a day). There is no nonce (until 0.228.1 there was): see Limits.
 * All output is escaped (`esc_html`, `esc_url`, `wp_kses_post` for titles and excerpts); loop item markup is the normal
   builder output.
 
 ## Limits
 
-* The REST nonce and token are printed in the page. A full page cache that serves a page for longer than the nonce
-  life (12 to 24 hours) makes load more and the filter fail (HTTP 403); the pagination links keep working as links.
+* The token does not expire, so a page from a cache keeps its load more and filter. When the server can not be asked,
+  numbers, Load More and Blog Archive's tools open their address instead; the Taxonomy Filter says it could not load.
 * "Avoid duplicates" only knows posts printed earlier in the same request; it does not carry over to load more or REST
   pages.
 * Archive Posts pagination uses its own `rpage-<id>` parameter, not WordPress `paged`, so it does not change the
   theme's own pagination; it shows the first N posts of the archive and pages through all of them.
 * The Taxonomy Filter filters Loop Grid and Posts widgets (not the Portfolio, which filters client side, and not the
   carousel). A grid is addressed by its CSS ID (Advanced tab); empty means the first filterable list of the page.
-* The Portfolio filter acts on the tiles that are already on the page; combine it with a high posts-per-page.
+* The Portfolio filter acts on the tiles that are on the page (Load More's too); combine it with a high posts-per-page.
 * In "Related posts" the current post comes from a singular page or from a loop item; on archives it finds nothing.
 * Dynamic CSS inside a Loop Item uses the template's preview post (see dynamic-tags.md).
 * The loop widgets are never cached by the element cache (their output depends on the database).

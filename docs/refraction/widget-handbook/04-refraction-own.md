@@ -410,6 +410,7 @@ Facts that apply to all widgets:
   - Text padding needs the container padding variable (`--padding-right`), not the property, or the slide container's own Padding is overridden (lesson 194; 0.177.2 fix).
   - Highlight Words inside a slide must keep their own mark: `Heading_Dual_Style` gives each setting the section's condition (0.79.0).
   - Keep the engine shared: Slides' "Timed cards" layout uses the same file.
+- The number, the line and the counter change when the move starts (`heading` in `card-motion/assets/js/timed-cards.js`, 0.228.2); a press during the move waits and runs after it, and the last press wins. The timer's own move is skipped while a move runs.
 
 ### Showcase Wheel `refraction-showcase-wheel` — showcase-wheel
 - **What it is:** a product slider after the owner's reference (Pinterest pin 847802698619661911) and sketch. A frosted card over a blurred picture, thumbnails below, and pictures that swing along a large wheel.

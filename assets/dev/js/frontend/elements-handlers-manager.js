@@ -132,6 +132,45 @@ module.exports = function( $ ) {
 		} );
 	};
 
+	// A widget's script comes after the page. A press made before it is there is kept, and made again once it is.
+	const waiting = new Map();
+
+	const keepPress = ( event ) => {
+		const control = event.target.closest?.( 'button, [role="button"], [role="tab"]' );
+		const wait = control && waiting.get( control.closest( '.refraction-widget' ) );
+
+		// Links and the buttons that send a form work without the script.
+		if ( ! wait || control.matches( 'a[href]:not([href="#"])' ) || ( control.form && 'submit' === control.type ) ) {
+			return;
+		}
+
+		wait.press = { control, event };
+	};
+
+	const startWaiting = ( widget ) => {
+		if ( refractionFrontend.isEditMode() || ! widget?.matches( '.refraction-widget' ) ) {
+			return () => {};
+		}
+
+		const wait = waiting.get( widget ) || { scripts: 0, press: null };
+
+		wait.scripts++;
+		waiting.set( widget, wait );
+
+		return () => {
+			if ( --wait.scripts ) {
+				return;
+			}
+
+			waiting.delete( widget );
+
+			// A press that somebody else answered meanwhile is not made twice.
+			if ( wait.press?.control.isConnected && ! wait.press.event.defaultPrevented ) {
+				wait.press.control.click();
+			}
+		};
+	};
+
 	const isClassHandler = ( Handler ) => Handler.prototype?.getUniqueHandlerID;
 
 	const addHandlerWithHook = ( elementBaseName, Handler, skin = 'default' ) => {
@@ -150,9 +189,11 @@ module.exports = function( $ ) {
 				}
 
 				if ( handlerValue instanceof Promise ) {
+					const ready = startWaiting( $element[ 0 ] );
+
 					handlerValue.then( ( { default: dynamicHandler } ) => {
 						this.addHandler( dynamicHandler, { $element, elementName }, true );
-					} );
+					} ).finally( ready );
 				} else {
 					this.addHandler( handlerValue, { $element, elementName }, true );
 				}
@@ -251,6 +292,8 @@ module.exports = function( $ ) {
 	};
 
 	this.init = () => {
+		document.addEventListener( 'click', keepPress );
+
 		addGlobalHandlers();
 
 		addElementsHandlers();

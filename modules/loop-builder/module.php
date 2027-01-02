@@ -91,12 +91,13 @@ class Module extends BaseModule {
 			'refractionLoop',
 			[
 				'restUrl' => esc_url_raw( rest_url( Rest_Controller::ROUTE_NAMESPACE . Rest_Controller::ROUTE ) ),
-				'nonce' => wp_create_nonce( Rest_Controller::NONCE ),
+				// Only for who is signed in, so that what depends on the person stays the same on the next page.
+				'userNonce' => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
 				'i18n' => [
 					'loading' => esc_html__( 'Loading…', 'refraction' ),
 					'loaded' => esc_html__( 'More posts loaded.', 'refraction' ),
 					'filtered' => esc_html__( 'The list was updated.', 'refraction' ),
-					'error' => esc_html__( 'Could not load the posts.', 'refraction' ),
+					'error' => esc_html__( 'Could not load the posts. Reload the page and try again.', 'refraction' ),
 				],
 			]
 		);

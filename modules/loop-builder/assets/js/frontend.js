@@ -109,21 +109,8 @@
 			return;
 		}
 
-		bar.addEventListener( 'click', ( event ) => {
-			const button = event.target.closest( '.refraction-portfolio-filter__item' );
-
-			if ( ! button ) {
-				return;
-			}
-
-			const term = button.getAttribute( 'data-filter-term' );
-
-			bar.querySelectorAll( '.refraction-portfolio-filter__item' ).forEach( ( item ) => {
-				const active = item === button;
-
-				item.classList.toggle( 'is-active', active );
-				item.setAttribute( 'aria-pressed', active ? 'true' : 'false' );
-			} );
+		const filterTiles = () => {
+			const term = bar.querySelector( '.is-active' )?.getAttribute( 'data-filter-term' );
 
 			loop.querySelectorAll( '.refraction-portfolio-item' ).forEach( ( item ) => {
 				const terms = ( item.getAttribute( 'data-terms' ) || '' ).split( ' ' );
@@ -132,17 +119,43 @@
 			} );
 
 			layoutMasonry( loop );
+		};
+
+		bar.addEventListener( 'click', ( event ) => {
+			const button = event.target.closest( '.refraction-portfolio-filter__item' );
+
+			if ( ! button ) {
+				return;
+			}
+
+			bar.querySelectorAll( '.refraction-portfolio-filter__item' ).forEach( ( item ) => {
+				const active = item === button;
+
+				item.classList.toggle( 'is-active', active );
+				item.setAttribute( 'aria-pressed', active ? 'true' : 'false' );
+			} );
+
+			filterTiles();
 		} );
+
+		// Load More brings tiles of every term: the chosen one still counts.
+		loop.addEventListener( 'refraction:loop:loaded', filterTiles );
 	};
 
 	// --- Server driven lists -------------------------------------------------------------------------
 	const request = ( loop, page ) => {
 		const current = stateOf( loop );
 
+		const headers = { 'Content-Type': 'application/json' };
+
+		if ( config.userNonce ) {
+			headers[ 'X-WP-Nonce' ] = config.userNonce;
+		}
+
 		return fetch( config.restUrl, {
 			method: 'POST',
 			credentials: 'same-origin',
-			headers: { 'Content-Type': 'application/json', 'X-Refraction-Nonce': config.nonce },
+			headers,
 			body: JSON.stringify( { token: loop.getAttribute( 'data-token' ), page, filter: current.filter, sort: current.sort, search: current.search } ),
 		} ).then( ( response ) => {
 			if ( ! response.ok ) {
@@ -194,13 +207,35 @@
 		loop.dispatchEvent( new CustomEvent( 'refraction:loop:loaded', { detail: { nodes: nodes.filter( ( node ) => 1 === node.nodeType ), append, result } } ) );
 	};
 
-	const load = ( loop, page, append ) => {
+	const showError = ( loop, text ) => {
+		loop.querySelector( '.refraction-loop-error' )?.remove();
+
+		if ( text ) {
+			const error = document.createElement( 'p' );
+
+			error.className = 'refraction-loop-error';
+			error.setAttribute( 'role', 'alert' );
+			error.textContent = text;
+			loop.querySelector( '.refraction-loop-pagination' )?.before( error );
+		}
+	};
+
+	/**
+	 * Loads a page of the list. When the server can not be asked, `fallback` is the address that shows the same: a press
+	 * always does something. Without one (the Taxonomy Filter, infinite load) the list says that it failed.
+	 *
+	 * @param {HTMLElement} loop     The list.
+	 * @param {number}      page     Page to load.
+	 * @param {boolean}     append   Add the posts, or put them in place of the ones shown.
+	 * @param {string}      fallback Address to open instead.
+	 */
+	const load = ( loop, page, append, fallback = '' ) => {
 		const current = stateOf( loop );
 
 		if ( current.busy ) {
 			// A filter chosen while the last one still loads is the one the visitor wants: it runs next.
 			if ( ! append ) {
-				current.next = page;
+				current.next = { page, fallback };
 			}
 
 			return Promise.resolve();
@@ -210,6 +245,7 @@
 		// Load More / infinite scroll keep the cards shown: Skeleton loading adds cards after them, not over them.
 		loop.classList.toggle( 'is-appending', !! append );
 		loop.classList.add( 'is-loading' );
+		showError( loop, '' );
 		loop.setAttribute( 'aria-busy', 'true' );
 
 		return request( loop, page )
@@ -218,8 +254,23 @@
 				announce( loop, append ? i18n.loaded : i18n.filtered );
 			} )
 			.catch( () => {
-				announce( loop, i18n.error );
-				loop.classList.add( 'has-error' );
+				loop.querySelectorAll( '.rf-sk-ghost' ).forEach( ( ghost ) => ghost.remove() );
+
+				// Something newer was asked for while this failed: that one answers.
+				if ( current.next ) {
+					return;
+				}
+
+				if ( fallback ) {
+					// The same address, perhaps with a #: only a reload opens it again.
+					if ( fallback.split( '#' )[ 0 ] === window.location.href.split( '#' )[ 0 ] ) {
+						window.location.reload();
+					} else {
+						window.location.assign( fallback );
+					}
+				} else {
+					showError( loop, i18n.error );
+				}
 			} )
 			.finally( () => {
 				current.busy = false;
@@ -230,7 +281,7 @@
 					const next = current.next;
 
 					current.next = null;
-					load( loop, next, false );
+					load( loop, next.page, false, next.fallback );
 				}
 			} );
 	};
@@ -268,10 +319,10 @@
 
 			if ( more ) {
 				event.preventDefault();
-				load( loop, parseInt( more.getAttribute( 'data-page' ), 10 ), true );
+				load( loop, parseInt( more.getAttribute( 'data-page' ), 10 ), true, more.href );
 			} else if ( link ) {
 				event.preventDefault();
-				load( loop, parseInt( link.getAttribute( 'data-page' ), 10 ), false ).then( () => {
+				load( loop, parseInt( link.getAttribute( 'data-page' ), 10 ), false, link.href ).then( () => {
 					const top = loop.getBoundingClientRect().top;
 
 					if ( top < 0 ) {
@@ -382,7 +433,7 @@
 			}
 
 			remember();
-			load( loop, 1, false );
+			load( loop, 1, false, window.location.href );
 		};
 
 		read();

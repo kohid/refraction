@@ -481,6 +481,11 @@ abstract class Base_Loop_Widget extends Widget_Base {
 			'url' => esc_url_raw( $this->get_current_url() ),
 		];
 
+		// Whoever this page is printed for may see it, so its lists work before it is published too.
+		if ( 'publish' !== get_post_status( $data['doc'] ) ) {
+			$data['preview'] = time() + DAY_IN_SECONDS;
+		}
+
 		if ( $this->uses_archive_query() ) {
 			$data['archive'] = Query_Runner::archive_vars();
 		}

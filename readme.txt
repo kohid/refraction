@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.228.1
+Stable tag: 0.228.2
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,14 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.228.2 =
+* Fixed: page numbers, Previous and Next, Load More, topic filters, search and sorting in Blog Posts, Blog Archive, Posts, Archive Posts, Loop Grid, Portfolio and Taxonomy Filter did nothing for people who were signed in, in the preview of a draft, and on pages kept by a cache. They work for everyone now.
+* When a list cannot load, it opens the page's own link instead, or says so. Before, nothing happened.
+* Portfolio: tiles added by Load More follow the topic that is chosen.
+* Timed Slides, and the Timed cards layout of Slides: the slide number and the line change as soon as you press, and a press during the move counts.
+* Menus, tabs, accordions and other widgets on a slow website: a press made before the widget is ready is kept and done as soon as it is. Before, it was lost.
+* Copy Button: it moves to another corner when it would cover a button of the design.
 
 = 0.228.1 =
 * Claude over MCP, and Ask Claude, know the newest widgets better. Three more ready sections to start from: a hero whose pictures cross the screen (Scroll Gallery), pictures that open when pressed (Accordion Panels), and a picture that grows until it fills the screen.
