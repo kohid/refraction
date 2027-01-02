@@ -28,7 +28,7 @@ class Widget_Picks {
 			'Prices' => [ 'refraction-price-table', 'refraction-price-list', 'refraction-countdown' ],
 			'Answer questions' => [ 'nested-accordion', 'refraction-dynamic-tabs', 'refraction-accordion-panels' ],
 			'News and projects' => [ 'blog-posts', 'blog-archive', 'loop-grid', 'loop-carousel', 'portfolio', 'taxonomy-filter' ],
-			'Act: ask, book, buy, sign in' => [ 'rfb-form-canvas', 'refraction-booking-calendar', 'refraction-events-list', 'refraction-store-grid', 'refraction-login-register', 'refraction-animated-button' ],
+			'Act: ask, book, buy, sign in' => [ 'rfb-form-canvas', 'refraction-booking-calendar', 'refraction-events-list', 'refraction-store-grid', 'refraction-login-register', 'refraction-animated-button', 'refraction-dual-button' ],
 			'Find the way on a long page' => [ 'refraction-table-of-contents', 'refraction-progress-tracker', 'refraction-off-canvas', 'google_maps' ],
 		],
 		'form' => [
@@ -82,13 +82,13 @@ class Widget_Picks {
 		'header' => [
 			'Who it is' => [ 'theme-site-logo', 'theme-site-title' ],
 			'The menu' => [ 'refraction-nav-menu', 'refraction-tabbed-menu', 'refraction-mega-menu', 'refraction-off-canvas' ],
-			'Act' => [ 'refraction-animated-button', 'refraction-store-cart-button', 'refraction-store-search', 'theme-search-form', 'refraction-profile-menu', 'refraction-login-register' ],
+			'Act' => [ 'refraction-animated-button', 'refraction-dual-button', 'refraction-store-cart-button', 'refraction-store-search', 'theme-search-form', 'refraction-profile-menu', 'refraction-login-register' ],
 			'A line of news' => [ 'refraction-marquee', 'refraction-countdown' ],
 		],
 		'footer' => [
 			'Who and where' => [ 'theme-site-logo', 'content-text', 'google_maps', 'social-icons' ],
 			'The pages' => [ 'refraction-nav-menu', 'theme-sitemap', 'nested-accordion' ],
-			'One last step' => [ 'rfb-form-canvas', 'refraction-animated-button', 'refraction-marquee', 'refraction-text-effects' ],
+			'One last step' => [ 'rfb-form-canvas', 'refraction-animated-button', 'refraction-dual-button', 'refraction-marquee', 'refraction-text-effects' ],
 		],
 		'post' => [
 			'The story' => [ 'theme-post-title', 'theme-post-info', 'theme-featured-image', 'theme-post-content', 'theme-breadcrumbs' ],
@@ -133,7 +133,7 @@ class Widget_Picks {
 		'icon-box' => [ 3, 'a row of things to choose from', [ 'refraction-accordion-panels', 'refraction-dynamic-container', 'refraction-flip-box', 'refraction-connector-steps' ] ],
 		'image-box' => [ 3, 'a row of things to choose from', [ 'refraction-accordion-panels', 'refraction-dynamic-container', 'refraction-focus-stack', 'refraction-showcase-wheel' ] ],
 		'icon-list' => [ 3, 'steps, hours or prices', [ 'refraction-connector-steps', 'refraction-timeline', 'refraction-price-list' ] ],
-		'button' => [ 2, 'the main action', [ 'refraction-animated-button' ] ],
+		'button' => [ 2, 'two side by side are one pair, and the main action can move', [ 'refraction-dual-button', 'refraction-animated-button' ] ],
 		'testimonial' => [ 1, 'what people say', [ 'refraction-reviews', 'refraction-testimonial-carousel' ] ],
 		'image-carousel' => [ 1, 'pictures that move', [ 'refraction-media-carousel', 'refraction-timed-slides', 'refraction-showcase-wheel' ] ],
 		'image-gallery' => [ 1, 'a gallery', [ 'refraction-gallery', 'refraction-scroll-gallery' ] ],

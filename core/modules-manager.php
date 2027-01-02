@@ -155,6 +155,7 @@ class Modules_Manager {
 			'image-stack',
 			'dynamic-tabs',
 			'animated-button',
+			'dual-button',
 			'ring-diagram',
 			'texture',
 			'glass',

@@ -36,7 +36,7 @@ The study's map of Refraction's features that make a page memorable, with the se
 
 - **Flip Book** (`refraction-flip-book`): pages that turn, from containers or a PDF. **Showcase Wheel**, **Focus Stack**, **Pin Board**, **Before and After**, **Connector** (an arrow between two elements).
 - **Device Showcase** and **Floating Container**: screens and containers that float, orbit or fly in, set per screen size.
-- **Dynamic Tabs**, **Dynamic Container** (a grid that becomes a swiped row on phones), **Content Text**, **Blog Posts**, **Tabbed Menu**, **Login And Registration**, **Animated Button**.
+- **Dynamic Tabs**, **Dynamic Container** (a grid that becomes a swiped row on phones), **Content Text**, **Blog Posts**, **Tabbed Menu**, **Login And Registration**, **Animated Button**, **Dual Button** (two buttons as one pair: joined, a slanted cut, a ticket, a highlight that slides over, app badges, "or" between).
 - **Glass** (`rf_glass`) on a menu bar or on controls over a picture; gradients that turn on a phone (`background_gradient_angle_mobile`).
 - **Accordion** as cards or one panel (`item_look`), with numbers (`item_numbers`); **Marquee** with names under the pictures (`image_names`) and a pause button; **Copy Button** (`rf_copy`) for designs people may take.
 - **Live Background** (`rf_live`) on a container or the whole page; **page scrolling** (`rf_page_scroll` smooth, sections, snap).

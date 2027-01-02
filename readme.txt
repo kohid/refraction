@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.232.0
+Stable tag: 0.233.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,13 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.233.0 =
+
+* New widget: Dual Button. Two whole Buttons as one pair, with 26 looks in three groups: two buttons (filled and outline, gradient, glass, glow, raised, app badges, a pill and a round arrow...), in one piece (joined, a slanted cut, an arrow, a ticket, overlapping...) and moving (a highlight that slides to the button pointed at, color poured in, a light that follows the pointer, a pair that opens).
+* Dual Button: a word, an icon or a line between the two, beside them or over the seam; a small text above or below each text; side by side or stacked, widths, alignment, order and space for each screen size; both hovers together (grow, dim, move apart, swap colors).
+* Dual Button: each button keeps all the settings of the Button widget, and what you set there wins over the look.
+* Refraction MCP and Ask Claude know Dual Button and suggest it where a page has two buttons side by side.
 
 = 0.232.0 =
 

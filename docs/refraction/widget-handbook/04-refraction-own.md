@@ -313,6 +313,13 @@ Facts that apply to all widgets:
   - A drawn-again widget loses classes another script gave it, so it announces itself with an event.
 - 0.219.0: words no longer break inside a word on a phone (`overflow-wrap: break-word`); the designs with a plane and with space keep their own minimum width.
 
+### Dual Button `refraction-dual-button` — dual-button
+- **What it is:** two whole core Buttons as one pair, 26 looks (two buttons, in one piece, moving). Introduced 0.233.0 at the owner's request. Full description: [dual-button.md](../dual-button.md).
+- **Parts:** Button twice (`btn`, `btn2`), without Alignment. A new setting of the core Button reaches both by itself.
+- **Order of strength:** look, Both Buttons, the button's own Style. Keep look colors at (0,4,0) with hovers in `:where()`.
+- **Handler:** only for the looks `slide` and `light`.
+- **Check:** `scripts/check-dual-button.mjs`; `buttons` preset of `check-edit-and-site.mjs`. After a look changes: `scripts/make-dual-button-pictures.mjs`.
+
 ### Arrow Link `refraction-connector` (the Connector module) — connector
 - **What it is:** draws an arrow from one element to another, as an SVG inside a zero-size widget.
 - **Introduced:** 0.140.0; 0.141.0 made it work like a diagram tool. Connector Steps (below) took the panel name "Connector", and this one became "Arrow Link".

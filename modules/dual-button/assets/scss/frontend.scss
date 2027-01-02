@@ -1,0 +1,1097 @@
+// Dual Button (0.233.0): two core Buttons (.rf-db__item.is-1 and .is-2) drawn as a pair.
+//
+// Weight: a look's colors are (0,4,0) and its sizes (0,3,0), its hovers in :where(): above Site Settings > Buttons and
+// themes, below every Style setting of a button ({{WRAPPER}} .rf-part-btn .refraction-button is (0,5,0)).
+//
+// What the settings write to .rf-db:
+//   --rf-db-v      0 side by side, 1 stacked        --rf-db-first  1: the first button leads, 0: the second
+//   --rf-db-dir, -across, -cols, -display, -width, -flex, -align, -gap-set     the layout
+// and each button works out --rf-db-l: 1 when it is the leading one (left, or on top), 0 when it is the other.
+// So one formula draws a cut or a corner for side by side, stacked, either order and right-to-left.
+
+$q: '.rf-db.rf-db .refraction-button.refraction-button'; // colors
+$dark: #16181d;
+
+// The button is pointed at with a mouse, reached with the keyboard or pressed.
+@mixin on {
+	@media (hover: hover) {
+		&:where(:hover) {
+			@content;
+		}
+	}
+
+	&:where(:focus-visible, :active) {
+		@content;
+	}
+}
+
+// One of the two is pointed at: $n is the one.
+@mixin one-on($n) {
+	@media (hover: hover) {
+		&:where(:has(> .is-#{$n}:hover)) {
+			@content;
+		}
+	}
+
+	&:where(:has(> .is-#{$n} :focus-visible), :has(> .is-#{$n}:active)) {
+		@content;
+	}
+}
+
+// A color with black in it; $part is how much of the color is left.
+@function deep($color, $part) {
+	@return color-mix(in oklab, #{$color} #{$part}, #000);
+}
+
+@function thin($color, $part) {
+	@return color-mix(in srgb, #{$color} #{$part}, transparent);
+}
+
+// Black or white, whichever reads better on a color.
+@function reads-on($color) {
+	@return #{'oklch(from ' + $color + ' clamp(0, (0.565 - l) * 1000, 1) 0 0 / 1)'};
+}
+
+.rf-db {
+	--rf-db-m: var(--rf-db-main, var(--e-global-color-accent, #61ce70));
+	--rf-db-on: var(--rf-db-on-set, #fff);
+	// The second button's color as a fill, and as words and lines.
+	--rf-db-s: var(--rf-db-second, var(--rf-db-s-own, #{deep(var(--rf-db-m), 62%)}));
+	--rf-db-on-s: var(--rf-db-on-second-set, #fff);
+	--rf-db-ink: var(--rf-db-second, currentcolor);
+	--rf-db-edge: var(--rf-db-edge-set, var(--rf-db-edge-own, currentcolor));
+	--rf-db-line: var(--rf-db-line-set, 1px);
+	--rf-db-gap: var(--rf-db-gap-set, var(--rf-db-gap-own, 12px));
+	--rf-db-r: var(--rf-db-round-set, var(--rf-db-r-own, 999px));
+	--rf-db-c: var(--rf-db-cut-set, var(--rf-db-c-own, 18px));
+	--rf-db-depth: var(--rf-db-depth-set, 5px);
+	--rf-db-time: var(--rf-db-ms, 250ms);
+	--rf-db-rtl: 0;
+	// The pair of colors: the first button's and the second's.
+	--rf-db-1-bg: var(--rf-db-m);
+	--rf-db-1-fg: var(--rf-db-on);
+	--rf-db-1-line: transparent;
+	--rf-db-1-over: #{deep(var(--rf-db-m), 84%)};
+	--rf-db-1-fg-over: var(--rf-db-1-fg);
+	--rf-db-2-bg: var(--rf-db-s);
+	--rf-db-2-fg: var(--rf-db-on-s);
+	--rf-db-2-line: transparent;
+	--rf-db-2-over: #{deep(var(--rf-db-s), 84%)};
+	--rf-db-2-fg-over: var(--rf-db-2-fg);
+
+	@supports (color: oklch(from red l c h)) {
+		--rf-db-on: var(--rf-db-on-set, #{reads-on(var(--rf-db-m))});
+		--rf-db-on-s: var(--rf-db-on-second-set, #{reads-on(var(--rf-db-s))});
+	}
+
+	display: flex;
+	justify-content: var(--rf-db-align, flex-start);
+	width: 100%;
+
+	&:dir(rtl) {
+		--rf-db-rtl: 1;
+	}
+
+	&__row {
+		position: relative;
+		display: var(--rf-db-display, flex);
+		flex-flow: var(--rf-db-dir, row) wrap;
+		grid-template-columns: var(--rf-db-cols, minmax(0, 1fr) minmax(0, 1fr));
+		justify-content: var(--rf-db-align, flex-start);
+		align-items: stretch;
+		gap: var(--rf-db-gap);
+		width: var(--rf-db-width, auto);
+		max-width: 100%;
+	}
+
+	// In one piece, and with something between: they stay together, long words wrap inside.
+	&.is-joined &__row,
+	&.is-tray &__row,
+	&.has-mid &__row,
+	&--round &__row {
+		flex-wrap: nowrap;
+	}
+
+	&.has-mid &__row {
+		grid-template-columns: var(--rf-db-cols, minmax(0, 1fr) auto minmax(0, 1fr));
+	}
+
+	&.is-alone &__row {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	&__item {
+		--rf-db-l: var(--rf-db-first, 1);
+		position: relative;
+		display: flex;
+		flex: var(--rf-db-flex, 0 1 auto);
+		order: calc(2 - (2 * var(--rf-db-l)));
+		transition: scale var(--rf-db-time), translate var(--rf-db-time), opacity var(--rf-db-time);
+
+		&.is-2 {
+			--rf-db-l: calc(1 - var(--rf-db-first, 1));
+		}
+	}
+
+	&.is-alone &__item {
+		--rf-db-l: 1;
+	}
+
+	// ------------------------------------------------------------ a button
+	.refraction-button-wrapper {
+		display: flex;
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	.refraction-button.refraction-button {
+		position: relative;
+		display: flex;
+		flex: 1 1 auto;
+		align-items: center;
+		justify-content: center;
+		min-width: 0;
+		overflow-wrap: break-word;
+
+		@media (pointer: coarse) {
+			min-height: 44px;
+		}
+	}
+
+	.refraction-button-content-wrapper {
+		position: relative;
+		z-index: 1;
+		width: 100%;
+	}
+
+	&__words {
+		display: inline-flex;
+		flex-direction: column;
+		gap: 3px;
+	}
+
+	&__note {
+		font-size: 0.75em;
+		font-weight: 400;
+		line-height: 1.2;
+	}
+
+	&__label {
+		display: block;
+	}
+
+	.is-1 {
+		--rf-db-bg: var(--rf-db-1-bg);
+		--rf-db-fg: var(--rf-db-1-fg);
+		--rf-db-bd: var(--rf-db-1-line);
+		--rf-db-bg-over: var(--rf-db-1-over);
+		--rf-db-fg-over: var(--rf-db-1-fg-over);
+	}
+
+	.is-2 {
+		--rf-db-bg: var(--rf-db-2-bg);
+		--rf-db-fg: var(--rf-db-2-fg);
+		--rf-db-bd: var(--rf-db-2-line);
+		--rf-db-bg-over: var(--rf-db-2-over);
+		--rf-db-fg-over: var(--rf-db-2-fg-over);
+	}
+}
+
+#{$q} {
+	border: var(--rf-db-line) solid var(--rf-db-bd);
+	background-color: var(--rf-db-bg);
+	color: var(--rf-db-fg);
+	fill: currentcolor;
+	text-decoration: none;
+	transition: color var(--rf-db-time), background-color var(--rf-db-time), border-color var(--rf-db-time), border-radius var(--rf-db-time), box-shadow var(--rf-db-time), translate var(--rf-db-time), opacity var(--rf-db-time), transform 0.3s;
+
+	@include on {
+		background-color: var(--rf-db-bg-over);
+		color: var(--rf-db-fg-over);
+	}
+
+	&:where(:focus-visible) {
+		outline: 2px solid currentcolor;
+		outline: 2px solid var(--rf-db-focus, var(--rf-db-m));
+		outline-offset: 3px;
+		z-index: 2;
+	}
+}
+
+// ---------------------------------------------------------------- corners and cuts
+// One piece: round outside, square where they meet. --rf-db-o: 1 when they stand open.
+.rf-db.is-joined .refraction-button.refraction-button {
+	$v: var(--rf-db-v, 0);
+	$l: var(--rf-db-l);
+
+	@function r($part) {
+		@return calc(var(--rf-db-r) * max(#{$part}, var(--rf-db-o, 0)));
+	}
+
+	border-start-start-radius: r(#{$l});
+	border-start-end-radius: r('((1 - #{$l}) * (1 - #{$v}) + #{$l} * #{$v})');
+	border-end-start-radius: r('(#{$l} * (1 - #{$v}) + (1 - #{$l}) * #{$v})');
+	border-end-end-radius: r('(1 - #{$l})');
+	outline-offset: -5px;
+	outline-color: currentcolor;
+}
+
+.rf-db.is-joined,
+.rf-db.is-tray {
+	--rf-db-gap-own: 0px;
+	// A pill side by side; on top of each other round corners, not a ball.
+	--rf-db-r-own: min(999px, 1.5em + 999px * (1 - var(--rf-db-v, 0)));
+	--rf-db-focus: currentcolor;
+}
+
+// A point of a polygon: $x and $y as parts of the size (0 to 1), plus $dx and $dy in lengths. Turned round for
+// right-to-left.
+@function pt($x, $dx, $y, $dy) {
+	$rtl: var(--rf-db-rtl);
+
+	@return calc(100% * (#{$rtl} + (1 - 2 * #{$rtl}) * #{$x}) + (1 - 2 * #{$rtl}) * #{$dx}) calc(100% * #{$y} + #{$dy});
+}
+
+$v: var(--rf-db-v, 0);
+$l: var(--rf-db-l);
+$lead: 'var(--rf-db-c) * #{$l}'; // what is cut off the leading button
+$last: 'var(--rf-db-c) * (1 - #{$l})'; // and off the other
+
+// Cut buttons lie over each other by the cut, less the space between.
+.rf-db--slant .rf-db__item,
+.rf-db--arrow .rf-db__item {
+	margin-inline-start: calc((var(--rf-db-gap) - var(--rf-db-c)) * (1 - #{$l}) * (1 - #{$v}));
+	margin-block-start: calc((var(--rf-db-gap) - var(--rf-db-c)) * (1 - #{$l}) * #{$v});
+}
+
+.rf-db.rf-db--slant,
+.rf-db.rf-db--arrow {
+	--rf-db-gap-own: 4px;
+	--rf-db-r-own: 8px;
+
+	.rf-db__row {
+		gap: 0;
+	}
+
+	.refraction-button-content-wrapper {
+		// The words in the middle of what is left.
+		padding-inline: calc(#{$last} * (1 - #{$v}) * 0.6) calc(#{$lead} * (1 - #{$v}) * 0.6);
+		padding-block: calc(#{$last} * #{$v} * 0.6) calc(#{$lead} * #{$v} * 0.6);
+	}
+}
+
+.rf-db--slant .refraction-button.refraction-button {
+	clip-path: polygon(
+		pt(0, '#{$last} * (1 - #{$v})', 0, '#{$last} * #{$v}'),
+		pt(1, 0px, 0, 0px),
+		pt(1, '-1 * #{$lead} * (1 - #{$v})', 1, '-1 * #{$lead} * #{$v}'),
+		pt(0, 0px, 1, 0px)
+	);
+}
+
+.rf-db--arrow {
+	--rf-db-c-own: 16px;
+
+	.refraction-button.refraction-button {
+		$side: '-1 * #{$lead} * (1 - #{$v})';
+		$foot: '-1 * #{$lead} * #{$v}';
+
+		clip-path: polygon(
+			pt(0, 0px, 0, 0px),
+			pt(0.5, 0px, 0, '#{$last} * #{$v}'),
+			pt(1, $side, 0, 0px),
+			pt(1, 0px, 0.5, '0.5 * #{$foot}'),
+			pt(1, $side, 1, $foot),
+			pt(0.5, 0px, 1, 0px),
+			pt(0, 0px, 1, $foot),
+			pt(0, '#{$last} * (1 - #{$v})', 0.5, 0px)
+		);
+	}
+}
+
+.rf-db--cut-corners {
+	--rf-db-c-own: 12px;
+	--rf-db-2-bg: #{thin(var(--rf-db-m), 16%)};
+	--rf-db-2-fg: var(--rf-db-ink);
+	--rf-db-2-over: #{thin(var(--rf-db-m), 30%)};
+
+	.refraction-button.refraction-button {
+		border-radius: 0;
+		clip-path: polygon(var(--rf-db-c) 0, 100% 0, 100% calc(100% - var(--rf-db-c)), calc(100% - var(--rf-db-c)) 100%, 0 100%, 0 var(--rf-db-c));
+		outline-offset: -5px;
+		outline-color: currentcolor;
+	}
+}
+
+.rf-db--overlap {
+	--rf-db-c-own: 26px;
+	--rf-db-s-own: color-mix(in oklab, var(--rf-db-m) 24%, #fff);
+
+	// The leading one, round on every side, lies over the other.
+	.rf-db__item {
+		z-index: var(--rf-db-l);
+		margin-inline-start: calc(-1 * #{$last} * (1 - #{$v}));
+		margin-block-start: calc(-1 * #{$last} * #{$v});
+	}
+
+	.refraction-button-content-wrapper {
+		margin-inline-start: calc(#{$last} * (1 - #{$v}));
+		margin-block-start: calc(#{$last} * #{$v});
+	}
+
+	&.rf-db .refraction-button.refraction-button {
+		border-radius: min(var(--rf-db-r), 2em);
+	}
+}
+
+// Round bites at the seam, and a torn line.
+.rf-db.rf-db--ticket {
+	--rf-db-r-own: 10px;
+	--rf-db-c-own: 8px;
+	--rf-db-s-own: var(--rf-db-m);
+	--rf-db-line: var(--rf-db-line-set, 2px);
+	--rf-db-edge-own: #{thin(currentcolor, 55%)};
+
+	.refraction-button.refraction-button {
+		$x: '(#{$l} * (1 - #{$v}) + (1 - #{$l}) * #{$v})';
+		$y: '(#{$l} * #{$v} + (1 - #{$l}) * (1 - #{$v}))';
+		$rtl: var(--rf-db-rtl);
+
+		@function bite($x, $y) {
+			@return radial-gradient(circle at calc(100% * (#{$rtl} + (1 - 2 * #{$rtl}) * #{$x})) calc(100% * #{$y}), transparent calc(var(--rf-db-c) - 0.5px), #000 var(--rf-db-c));
+		}
+
+		mask: bite($l, $l), bite($x, $y);
+		mask-composite: intersect;
+		border-width: 0;
+
+		// The torn line, on the leading edge of the other button.
+		&::after {
+			content: "";
+			position: absolute;
+			inset-block: calc((var(--rf-db-c) + 4px) * (1 - #{$v})) auto;
+			inset-inline: calc((var(--rf-db-c) + 4px) * #{$v}) auto;
+			width: calc((100% - 2 * (var(--rf-db-c) + 4px)) * #{$v});
+			height: calc((100% - 2 * (var(--rf-db-c) + 4px)) * (1 - #{$v}));
+			border: 0 dashed var(--rf-db-edge);
+			border-inline-start-width: calc(var(--rf-db-line) * (1 - #{$v}));
+			border-block-start-width: calc(var(--rf-db-line) * #{$v});
+			opacity: calc(1 - #{$l});
+			pointer-events: none;
+		}
+	}
+}
+
+// ---------------------------------------------------------------- the other looks
+.rf-db--outline {
+	--rf-db-2-bg: transparent;
+	--rf-db-2-fg: var(--rf-db-ink);
+	--rf-db-2-line: var(--rf-db-ink);
+	--rf-db-2-over: #{thin(var(--rf-db-ink), 12%)};
+}
+
+.rf-db--tint {
+	--rf-db-2-bg: #{thin(var(--rf-db-m), 16%)};
+	--rf-db-2-fg: var(--rf-db-ink);
+	--rf-db-2-over: #{thin(var(--rf-db-m), 32%)};
+}
+
+.rf-db--outlines,
+.rf-db--fill,
+.rf-db--light {
+	--rf-db-line: var(--rf-db-line-set, 2px);
+	--rf-db-1-bg: transparent;
+	--rf-db-1-fg: currentcolor;
+	--rf-db-1-line: var(--rf-db-m);
+	--rf-db-1-over: #{thin(var(--rf-db-m), 20%)};
+	--rf-db-2-bg: transparent;
+	--rf-db-2-fg: var(--rf-db-ink);
+	--rf-db-2-line: var(--rf-db-second, #{thin(currentcolor, 40%)});
+	--rf-db-2-over: #{thin(var(--rf-db-ink), 12%)};
+}
+
+// A line under the words, drawn from their start.
+.rf-db--link :where(.is-2),
+.rf-db--links {
+	.refraction-button.refraction-button {
+		padding-inline: 0.5em;
+	}
+
+	.rf-db__label {
+		padding-block: 0.25em;
+		background: linear-gradient(currentcolor, currentcolor) 0 100% / 0 var(--rf-db-under) no-repeat;
+		transition: background-size var(--rf-db-time);
+
+		&:dir(rtl) {
+			background-position-x: 100%;
+		}
+	}
+
+	.refraction-button:where(:focus-visible, :active) .rf-db__label {
+		background-size: 100% var(--rf-db-under);
+	}
+
+	@media (hover: hover) {
+		.refraction-button:where(:hover) .rf-db__label {
+			background-size: 100% var(--rf-db-under);
+		}
+	}
+}
+
+.rf-db--link,
+.rf-db--links {
+	--rf-db-under: var(--rf-db-line-set, 2px);
+	--rf-db-line: 0px;
+	--rf-db-2-bg: transparent;
+	--rf-db-2-fg: var(--rf-db-ink);
+	--rf-db-2-over: transparent;
+}
+
+.rf-db--links {
+	--rf-db-1-bg: transparent;
+	--rf-db-1-fg: currentcolor;
+	--rf-db-1-over: transparent;
+
+	// The first one's line is always there, in the main color.
+	.is-1 .rf-db__label.rf-db__label {
+		background: linear-gradient(var(--rf-db-m), var(--rf-db-m)) 0 100% / 100% var(--rf-db-under) no-repeat;
+		transition: background-size var(--rf-db-time), translate var(--rf-db-time);
+	}
+
+	@media (hover: hover) {
+		.is-1 .refraction-button:where(:hover) .rf-db__label.rf-db__label {
+			background-size: 100% calc(var(--rf-db-under) * 3);
+		}
+	}
+}
+
+.rf-db--gradient {
+	--rf-db-r-own: 999px;
+	--rf-db-line: var(--rf-db-line-set, 2px);
+	--rf-db-g2: var(--rf-db-second, #{deep(var(--rf-db-m), 60%)});
+	--rf-db-grad: linear-gradient(var(--rf-db-angle, 100deg), var(--rf-db-m), var(--rf-db-g2));
+	--rf-db-2-bg: transparent;
+	--rf-db-2-fg: currentcolor;
+	--rf-db-2-over: #{thin(var(--rf-db-m), 16%)};
+
+	@supports (color: oklch(from red l c h)) {
+		--rf-db-g2: var(--rf-db-second, #{'oklch(from var(--rf-db-m) l c calc(h + 55))'});
+	}
+
+	.refraction-button.refraction-button {
+		border-radius: var(--rf-db-r);
+	}
+
+	.is-2 .refraction-button::before {
+		content: "";
+		// A border of its own (Style > Border) takes its place.
+		display: var(--rf-db-ring, block);
+		position: absolute;
+		inset: calc(-1 * var(--rf-db-line));
+		padding: var(--rf-db-line);
+		border-radius: inherit;
+		background: var(--rf-db-grad);
+		mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+		pointer-events: none;
+	}
+}
+
+.rf-db.rf-db--gradient .is-1 .refraction-button {
+	border-width: 0;
+	background-image: var(--rf-db-grad);
+	background-size: 160% 100%;
+	transition: background-position calc(var(--rf-db-time) * 2), color var(--rf-db-time), box-shadow var(--rf-db-time), transform 0.3s;
+
+	@include on {
+		background-position: 100% 0;
+	}
+}
+
+.rf-db--glass {
+	--rf-db-1-bg: #{thin(var(--rf-db-m), 86%)};
+	--rf-db-1-line: #{thin(#fff, 40%)};
+	--rf-db-1-over: var(--rf-db-m);
+	--rf-db-2-bg: #{thin(var(--rf-db-ink), 10%)};
+	--rf-db-2-fg: var(--rf-db-ink);
+	--rf-db-2-line: #{thin(var(--rf-db-ink), 28%)};
+	--rf-db-2-over: #{thin(var(--rf-db-ink), 20%)};
+
+	.refraction-button.refraction-button {
+		border-radius: var(--rf-db-r);
+		backdrop-filter: blur(12px) saturate(1.4);
+		box-shadow: inset 0 1px 0 thin(#fff, 35%), 0 6px 20px thin(#000, 10%);
+	}
+}
+
+.rf-db--glow {
+	--rf-db-2-bg: transparent;
+	--rf-db-2-fg: var(--rf-db-ink);
+	--rf-db-2-line: var(--rf-db-m);
+	--rf-db-2-over: #{thin(var(--rf-db-m), 14%)};
+
+	.refraction-button.refraction-button {
+		border-radius: var(--rf-db-r);
+	}
+
+	.is-1 .refraction-button {
+		box-shadow: 0 0.5em 1.8em -0.3em thin(var(--rf-db-m), 75%);
+
+		@include on {
+			box-shadow: 0 0.6em 2.6em 0 var(--rf-db-m);
+		}
+	}
+
+	.is-2 .refraction-button {
+		box-shadow: inset 0 0 0.9em thin(var(--rf-db-m), 30%);
+
+		@include on {
+			box-shadow: inset 0 0 1.4em thin(var(--rf-db-m), 70%), 0 0 1.6em thin(var(--rf-db-m), 40%);
+		}
+	}
+}
+
+.rf-db--raised {
+	--rf-db-r-own: 12px;
+	--rf-db-s-own: color-mix(in oklab, var(--rf-db-m) 22%, #fff);
+	--rf-db-line: 0px;
+	padding-bottom: var(--rf-db-depth);
+
+	.refraction-button.refraction-button {
+		border-radius: var(--rf-db-r);
+		box-shadow: 0 var(--rf-db-depth) 0 deep(var(--rf-db-bg), 68%);
+
+		@include on {
+			translate: 0 calc(var(--rf-db-depth) * 0.4);
+			box-shadow: 0 calc(var(--rf-db-depth) * 0.6) 0 deep(var(--rf-db-bg), 68%);
+		}
+
+		&:where(:active) {
+			translate: 0 var(--rf-db-depth);
+			box-shadow: 0 0 0 deep(var(--rf-db-bg), 68%);
+		}
+	}
+}
+
+.rf-db--hard-shadow {
+	--rf-db-r-own: 0px;
+	--rf-db-gap-own: 18px;
+	--rf-db-s-own: #fff;
+	--rf-db-edge-own: #{$dark};
+	--rf-db-line: var(--rf-db-line-set, 2px);
+	--rf-db-1-line: var(--rf-db-edge);
+	--rf-db-1-over: var(--rf-db-m);
+	--rf-db-2-line: var(--rf-db-edge);
+	--rf-db-2-over: var(--rf-db-s);
+	padding-inline-end: var(--rf-db-depth);
+	padding-bottom: var(--rf-db-depth);
+
+	.refraction-button.refraction-button {
+		border-radius: var(--rf-db-r);
+		box-shadow: var(--rf-db-depth) var(--rf-db-depth) 0 var(--rf-db-edge);
+
+		@include on {
+			translate: calc(var(--rf-db-depth) * 0.6) calc(var(--rf-db-depth) * 0.6);
+			box-shadow: calc(var(--rf-db-depth) * 0.4) calc(var(--rf-db-depth) * 0.4) 0 var(--rf-db-edge);
+		}
+
+		&:where(:active) {
+			translate: var(--rf-db-depth) var(--rf-db-depth);
+			box-shadow: 0 0 0 var(--rf-db-edge);
+		}
+	}
+}
+
+// The badges of app stores: an icon as tall as two lines.
+.rf-db--store {
+	--rf-db-r-own: 10px;
+	--rf-db-s-own: var(--rf-db-m);
+	--rf-db-edge-own: #{thin(currentcolor, 35%)};
+	--rf-db-1-line: var(--rf-db-edge);
+	--rf-db-2-line: var(--rf-db-edge);
+
+	.refraction-button.refraction-button {
+		min-height: 3.6em;
+		padding: 0.6em 1.3em;
+		border-radius: var(--rf-db-r);
+	}
+
+	.refraction-button-content-wrapper {
+		gap: 0.7em;
+	}
+
+	.refraction-button-icon {
+		font-size: 1.7em;
+	}
+
+	.rf-db__words {
+		align-items: flex-start;
+		text-align: start;
+	}
+
+	.rf-db__label {
+		font-size: 1.1em;
+	}
+}
+
+.rf-db.rf-db--round {
+	--rf-db-gap-own: 6px;
+	--rf-db-s-own: var(--rf-db-m);
+	--rf-db-tall: var(--rf-db-height, 3.4em);
+
+	.refraction-button.refraction-button {
+		min-height: max(44px, var(--rf-db-tall));
+		border-radius: var(--rf-db-r);
+	}
+
+	.is-2 {
+		flex: 0 0 auto;
+		align-self: center;
+
+		.refraction-button.refraction-button {
+			width: max(44px, var(--rf-db-tall));
+			height: max(44px, var(--rf-db-tall));
+			padding: 0;
+		}
+
+		.refraction-button-text {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+
+		.refraction-button-icon {
+			font-size: 1.15em;
+			transition: rotate var(--rf-db-time);
+		}
+
+		@media (hover: hover) {
+			.refraction-button:where(:hover) .rf-db__arrow {
+				rotate: -45deg;
+			}
+		}
+	}
+
+	.rf-db__arrow {
+		transition: rotate var(--rf-db-time);
+
+		&:dir(rtl) {
+			scale: -1 1;
+		}
+	}
+}
+
+// Stacked, the round one goes under, where the words of the first one start.
+.rf-db--round .rf-db__row {
+	grid-template-columns: var(--rf-db-cols, minmax(0, 1fr) auto);
+}
+
+.rf-db--joined,
+.rf-db--open {
+	--rf-db-line: 0px;
+}
+
+.rf-db--open {
+	.is-1,
+	.is-2 {
+		$apart: calc((1 - 2 * #{$l}) * 5px * var(--rf-db-o, 0));
+
+		translate: calc(#{$apart} * (1 - #{$v}) * (1 - 2 * var(--rf-db-rtl))) calc(#{$apart} * #{$v});
+	}
+
+	.rf-db__row {
+		@include one-on(1) {
+			--rf-db-o: 1;
+		}
+
+		@include one-on(2) {
+			--rf-db-o: 1;
+		}
+	}
+}
+
+.rf-db.rf-db--framed {
+	--rf-db-r-own: 12px;
+	--rf-db-edge-own: #{thin(currentcolor, 45%)};
+	--rf-db-1-bg: transparent;
+	--rf-db-1-fg: currentcolor;
+	--rf-db-1-over: var(--rf-db-m);
+	--rf-db-1-fg-over: var(--rf-db-on);
+	--rf-db-2-bg: transparent;
+	--rf-db-2-fg: var(--rf-db-ink);
+	--rf-db-2-over: var(--rf-db-m);
+	--rf-db-2-fg-over: var(--rf-db-on);
+
+	.rf-db__row {
+		border: var(--rf-db-line) solid var(--rf-db-edge);
+		border-radius: min(var(--rf-db-r), 2.5em);
+	}
+
+	.refraction-button.refraction-button {
+		border-width: 0;
+		border-radius: calc(min(var(--rf-db-r), 2.5em) - var(--rf-db-line) - 1px);
+	}
+}
+
+// The line in the middle of One outline and Between two lines.
+.rf-db--framed,
+.rf-db.rf-db--rules {
+	&:not(.has-mid, .is-alone) .is-2::before {
+		content: "";
+		position: absolute;
+		z-index: 1;
+		inset: 0;
+		border: 0 solid var(--rf-db-edge);
+		border-inline-start-width: calc(var(--rf-db-line) * (1 - #{$v}) * (1 - #{$l}));
+		border-inline-end-width: calc(var(--rf-db-line) * (1 - #{$v}) * #{$l});
+		border-block-start-width: calc(var(--rf-db-line) * #{$v} * (1 - #{$l}));
+		border-block-end-width: calc(var(--rf-db-line) * #{$v} * #{$l});
+		pointer-events: none;
+	}
+}
+
+.rf-db--rules {
+	--rf-db-r-own: 0px;
+	--rf-db-edge-own: #{thin(currentcolor, 45%)};
+	--rf-db-1-bg: transparent;
+	--rf-db-1-fg: currentcolor;
+	--rf-db-1-over: #{thin(var(--rf-db-m), 24%)};
+	--rf-db-2-bg: transparent;
+	--rf-db-2-fg: var(--rf-db-ink);
+	--rf-db-2-over: #{thin(var(--rf-db-m), 24%)};
+
+	.rf-db__row {
+		border: 0 solid var(--rf-db-edge);
+		border-block-width: var(--rf-db-line);
+	}
+
+	.refraction-button.refraction-button {
+		border-width: 0;
+	}
+}
+
+.rf-db.is-tray {
+	--rf-db-line: 0px;
+	--rf-db-2-bg: transparent;
+	--rf-db-2-fg: var(--rf-db-ink);
+	--rf-db-2-over: #{thin(var(--rf-db-ink), 10%)};
+
+	.rf-db__row {
+		padding: 5px;
+		border-radius: min(var(--rf-db-r), 2.5em);
+		background-color: thin(currentcolor, 9%);
+	}
+
+	.refraction-button.refraction-button {
+		border-radius: calc(min(var(--rf-db-r), 2.5em) - 5px);
+	}
+}
+
+// The highlight is a block of its own that goes to the button pointed at (dual-button.js). Until the script is there,
+// the button it rests on has the color itself.
+.rf-db--slide {
+	--rf-db-1-bg: transparent;
+	--rf-db-1-fg: currentcolor;
+	--rf-db-1-over: transparent;
+	--rf-db-2-bg: transparent;
+	--rf-db-2-over: transparent;
+
+	.rf-db__thumb {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 0;
+		height: 0;
+		border-radius: calc(min(var(--rf-db-r), 2.5em) - 5px);
+		background-color: var(--rf-db-m);
+	}
+
+	&.rests-1:not(.is-live) .is-1,
+	&.rests-2:not(.is-live) .is-2 {
+		--rf-db-bg: var(--rf-db-m);
+		--rf-db-bg-over: var(--rf-db-m);
+	}
+
+	&.rests-1:not(.is-live) .is-1,
+	&.rests-2:not(.is-live) .is-2,
+	&.is-live .rf-db__item.is-at {
+		--rf-db-fg: var(--rf-db-on);
+		--rf-db-fg-over: var(--rf-db-on);
+	}
+}
+
+// The color comes out of the middle of the pair.
+.rf-db--fill {
+	--rf-db-1-over: transparent;
+	--rf-db-1-fg-over: var(--rf-db-on);
+	--rf-db-2-over: transparent;
+	--rf-db-2-fg-over: var(--rf-db-on);
+
+	.refraction-button.refraction-button {
+		overflow: hidden;
+
+		&::before {
+			$to: '(#{$l} * (1 - 2 * var(--rf-db-rtl)) + var(--rf-db-rtl))';
+
+			content: "";
+			position: absolute;
+			inset: -1px;
+			background-color: var(--rf-db-pour, var(--rf-db-m));
+			transform-origin: calc(100% * (#{$to} * (1 - #{$v}) + 0.5 * #{$v})) calc(100% * (#{$l} * #{$v} + 0.5 * (1 - #{$v})));
+			transform: scale(var(--rf-db-v, 0), calc(1 - #{$v}));
+			transition: transform calc(var(--rf-db-time) * 1.4) cubic-bezier(0.22, 0.7, 0.2, 1);
+		}
+
+		&:where(:focus-visible, :active)::before {
+			transform: none;
+		}
+
+		@media (hover: hover) {
+			&:where(:hover)::before {
+				transform: none;
+			}
+		}
+	}
+}
+
+.rf-db--light {
+	--rf-db-1-bg: #{thin(var(--rf-db-m), 8%)};
+	--rf-db-1-over: #{thin(var(--rf-db-m), 8%)};
+	--rf-db-2-over: transparent;
+
+	.refraction-button.refraction-button {
+		overflow: hidden;
+
+		&::before {
+			content: "";
+			position: absolute;
+			inset: 0;
+			background: radial-gradient(circle 5em at var(--rf-db-x, 50%) var(--rf-db-y, 50%), thin(var(--rf-db-m), 34%), transparent);
+			opacity: 0;
+			transition: opacity var(--rf-db-time);
+		}
+
+		&:where(:focus-visible, :active)::before {
+			opacity: 1;
+		}
+
+		@media (hover: hover) {
+			&:where(:hover)::before {
+				opacity: 1;
+			}
+		}
+	}
+}
+
+// ---------------------------------------------------------------- what is between
+.rf-db__mid {
+	position: relative;
+	order: 1;
+	display: flex;
+	flex-direction: var(--rf-db-across, column);
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	flex: 0 0 auto;
+
+	&::before,
+	&::after {
+		content: none;
+		flex: 1 1 0.5em;
+		border: 0 var(--rf-db-mid-style, solid) var(--rf-db-mid-color, #{thin(currentcolor, 35%)});
+		border-inline-start-width: calc(var(--rf-db-mid-line, 1px) * (1 - #{$v}));
+		border-block-start-width: calc(var(--rf-db-mid-line, 1px) * #{$v});
+	}
+
+	&.has-line::before,
+	&.has-line::after,
+	&.is-line::before {
+		content: "";
+	}
+
+	&.has-line,
+	&.is-line {
+		$short: '(1 - var(--rf-db-mid-length, 1))';
+
+		&::before,
+		&::after {
+			scale: calc(1 - #{$short} * #{$v}) calc(1 - #{$short} * (1 - #{$v}));
+		}
+
+		&::before {
+			transform-origin: 100% 100%;
+		}
+
+		&::after {
+			transform-origin: 0 0;
+		}
+	}
+
+	&.is-line::before {
+		transform-origin: center;
+	}
+
+	// Over the seam: it takes no room, and the space between the buttons stays what it is.
+	&.is-seam {
+		$half: calc(var(--rf-db-gap) * -0.5);
+
+		z-index: 3;
+		flex: 0 0 0;
+		width: calc(100% * #{$v});
+		height: calc(0px * #{$v});
+		margin-inline: calc(#{$half} * (1 - #{$v}));
+		margin-block: calc(#{$half} * #{$v});
+		align-self: center;
+		pointer-events: none;
+
+		.rf-db__badge {
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			translate: -50% -50%;
+			background-color: #fff;
+			color: $dark;
+			box-shadow: 0 1px 4px thin(#000, 25%);
+		}
+	}
+
+	.rf-db--slant &.is-seam,
+	.rf-db--arrow &.is-seam {
+		margin: 0;
+
+		.rf-db__badge {
+			$mid: calc((var(--rf-db-c) - var(--rf-db-gap)) * -0.5);
+
+			margin-inline-start: calc(#{$mid} * (1 - #{$v}) * (1 - 2 * var(--rf-db-rtl)));
+			margin-block-start: calc(#{$mid} * #{$v});
+		}
+	}
+
+	.rf-db--overlap &.is-seam .rf-db__badge {
+		// Where the leading button ends: nothing to move.
+		margin: 0;
+	}
+}
+
+.rf-db__badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 2em;
+	font-size: 14px;
+	line-height: 1;
+	white-space: nowrap;
+
+	svg {
+		width: 1em;
+		height: 1em;
+		fill: currentcolor;
+	}
+
+	.is-seam & {
+		min-height: 2em;
+		padding: 0.3em 0.55em;
+		border-radius: 999px;
+		font-size: 12px;
+	}
+}
+
+// Room for it beside the words.
+.rf-db.has-seam .refraction-button-content-wrapper {
+	$room: 0.6em;
+
+	padding-inline: calc(#{$room} * (1 - #{$l}) * (1 - #{$v})) calc(#{$room} * #{$l} * (1 - #{$v}));
+	padding-block: calc(#{$room} * (1 - #{$l}) * #{$v}) calc(#{$room} * #{$l} * #{$v});
+}
+
+// ---------------------------------------------------------------- hover together
+.rf-db--pair-grow .rf-db__row {
+	@include one-on(1) {
+		.is-1 {
+			z-index: 1;
+			scale: calc(1 + 0.06 * var(--rf-db-amount, 1));
+		}
+
+		.is-2 {
+			scale: calc(1 - 0.06 * var(--rf-db-amount, 1));
+		}
+	}
+
+	@include one-on(2) {
+		.is-2 {
+			z-index: 1;
+			scale: calc(1 + 0.06 * var(--rf-db-amount, 1));
+		}
+
+		.is-1 {
+			scale: calc(1 - 0.06 * var(--rf-db-amount, 1));
+		}
+	}
+}
+
+.rf-db--pair-dim .rf-db__row {
+	@include one-on(1) {
+		.is-2 {
+			opacity: calc(1 - min(0.9, 0.5 * var(--rf-db-amount, 1)));
+		}
+	}
+
+	@include one-on(2) {
+		.is-1 {
+			opacity: calc(1 - min(0.9, 0.5 * var(--rf-db-amount, 1)));
+		}
+	}
+}
+
+.rf-db--pair-part .rf-db__row {
+	@mixin apart {
+		.is-1,
+		.is-2 {
+			$far: calc((1 - 2 * #{$l}) * 6px * var(--rf-db-amount, 1));
+
+			translate: calc(#{$far} * (1 - #{$v}) * (1 - 2 * var(--rf-db-rtl))) calc(#{$far} * #{$v});
+		}
+	}
+
+	@include one-on(1) {
+		@include apart;
+	}
+
+	@include one-on(2) {
+		@include apart;
+	}
+}
+
+.rf-db--pair-swap .rf-db__row {
+	@include one-on(2) {
+		.is-1 {
+			--rf-db-bg: var(--rf-db-2-bg);
+			--rf-db-fg: var(--rf-db-2-fg);
+			--rf-db-bd: var(--rf-db-2-line);
+		}
+
+		.is-2 {
+			--rf-db-bg-over: var(--rf-db-1-bg);
+			--rf-db-fg-over: var(--rf-db-1-fg);
+			--rf-db-bd: var(--rf-db-1-line);
+		}
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rf-db.rf-db.rf-db,
+	.rf-db.rf-db.rf-db * {
+		transition: none;
+
+		&::before {
+			transition: none;
+		}
+	}
+
+	.rf-db.rf-db.rf-db .rf-db__item {
+		scale: none;
+		translate: none;
+	}
+}

@@ -1072,3 +1072,11 @@ Things that went wrong once and how to get them right the first time. Read this 
   stylesheet's host list.
 - **Conditions of a part do not know rows**: when a switch moves from the widget to its rows, the settings that hung on it
   must show always, with the case in their name.
+- **A full-page screenshot turns a phone page's touch screen off** (Playwright): after it `(pointer: coarse)` no longer
+  matches. Measure first, take the picture last.
+- **A look and the part's own settings**: write a look's hover in `:where(:hover)`, or it beats the color someone set for
+  the button at rest. A look that draws with `background-image` must be taken away by the part's Background Color
+  (`selectors` of `Part_Controls::add`).
+- **One formula for side by side, stacked, either order and right-to-left**: let the settings write 0 or 1 into custom
+  properties and multiply; no class per screen size, so every device setting works.
+- **A radius of 999px on a joined pair is a ball when it is stacked**: give the stacked one a radius in em.
