@@ -1040,3 +1040,9 @@ Things that went wrong once and how to get them right the first time. Read this 
 - **The cursor, page transitions and skeletons are Site Settings**: no MCP tool changes them; `get_site` > `site_effects` tells their state so Claude can ask the owner.
 - **WP-CLI does not see all settings** (`Performance::should_optimize_controls()`): check setting names over MCP, or with `--exec="define('REST_REQUEST', true);"`.
 - **The preview link of a dashboard is seen signed out**, so a greeting or records are missing there on purpose. Use `open_editor`.
+
+## Locked panel tabs (0.230.0)
+
+- **Opening an element's settings because it was chosen and because it was asked for are two things.** The first goes through the selection (`updatePanelPage()`); only that one may be held back by a lock. Code that selects an element must not also run `panel/editor/open`: the selection does it, and a second call goes around the lock (the breadcrumb and Ctrl K did).
+- **`refraction.hooks.addFilter( name, callback )` has no namespace argument** (it is not `wp.hooks`): a name in second place makes the filter do nothing, with no error.
+- **In a browser check, a command that returns a container must not be the last expression of `evaluate()`**: Playwright then says "Execution context was destroyed", which looks like the page navigated.

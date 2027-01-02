@@ -151,7 +151,11 @@ BaseElementView = BaseContainer.extend( {
 						/* Translators: %s: Element Name. */
 						title: () => sprintf( __( 'Edit %s', 'refraction' ), refraction.selection.isMultiple() ? '' : this.options.model.getTitle() ),
 						isEnabled: () => ! refraction.selection.isMultiple(),
-						callback: () => $e.run( 'document/elements/select', { container: this.getContainer() } ),
+						callback: () => {
+							$e.run( 'document/elements/select', { container: this.getContainer() } );
+							// Asked for by name, so also over a locked panel tab.
+							refraction.hooks.doAction( 'panel/settings-requested', this.getContainer() );
+						},
 					}, {
 						name: 'duplicate',
 						icon: 'rficon-clone',

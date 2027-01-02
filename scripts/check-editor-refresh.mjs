@@ -434,7 +434,7 @@ async function main() {
 		check( 'structure', 'a second click closes it and the panel comes back', await p.evaluate( () => ! refraction.navigator.isOpen() && !! document.querySelector( '#refraction-panel' ).offsetParent ) );
 
 		// The panel's × hides it only (no preview mode); a rail button brings it back.
-		await p.click( '#refraction-panel-header .rf-panel-hide' );
+		await p.click( '.rf-er-tabs__close' );
 		await sleep( 500 );
 		const hidden = await p.evaluate( () => ( { panel: !! document.querySelector( '#refraction-panel' ).offsetParent, preview: document.body.classList.contains( 'refraction-editor-preview' ), frameRight: Math.round( document.querySelector( '#refraction-preview-responsive-wrapper' ).getBoundingClientRect().right ), width: window.innerWidth } ) );
 		check( 'panel', 'the panel\'s × hides the panel only, the page takes the room, editing stays on', ! hidden.panel && ! hidden.preview && hidden.frameRight === hidden.width, JSON.stringify( hidden ) );

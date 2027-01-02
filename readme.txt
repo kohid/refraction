@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.229.0
+Stable tag: 0.230.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,12 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.230.0 =
+* Edit Mode: Elements and Structure are now two tabs at the top of the panel. The tabs stay while you edit an element's settings, so going back is one click.
+* Each tab has a lock. With Structure locked, choosing an element in Structure or on the page selects it and Structure stays open. With Elements locked, you can add widget after widget without the settings taking its place.
+* With a lock on, the settings are one click away: "Edit Heading" (or whatever is selected) at the foot of the panel, or in the right-click menu. Locks are remembered in your browser.
+* Fixed: the button in Structure that opens and closes every element now says which of the two it will do.
 
 = 0.229.0 =
 * Claude over MCP, and Ask Claude, now choose from all of Refraction's widgets. For a page, form, event, dashboard, profile, store, header, footer or post they get the jobs of that kind with the widgets made for each job.

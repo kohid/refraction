@@ -6,6 +6,7 @@ import { initPanel, schedule } from './panel';
 import { drawRail, updateRail, drawFrame, drawCrumbs, drawSiteMenu, structureOpen, fitCanvas } from './chrome';
 import { initPalette } from './palette';
 import { initDock, onDockChange } from './dock';
+import { drawTabs, updateTabs } from './tabs';
 
 function start() {
 	document.body.classList.add( 'rf-er' );
@@ -13,6 +14,7 @@ function start() {
 	paint();
 	initDock();
 	drawRail();
+	drawTabs();
 	drawFrame();
 	fitCanvas();
 	drawCrumbs();
@@ -28,6 +30,7 @@ function start() {
 		pending = requestAnimationFrame( () => {
 			pending = 0;
 			updateRail();
+			updateTabs();
 			drawCrumbs();
 			drawSiteMenu();
 			schedule();
@@ -55,6 +58,7 @@ function start() {
 			if ( open !== structureOpen() ) {
 				document.body.classList.toggle( 'rf-er-structure', open );
 				updateRail();
+				updateTabs();
 			}
 		};
 

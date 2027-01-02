@@ -244,8 +244,7 @@ function select( container ) {
 		return;
 	}
 
-	$e.run( 'document/elements/select', { container } );
-	$e.run( 'panel/editor/open', { model: container.model, view: container.view } );
+	$e.run( 'document/elements/select', { container } ); // Opens its settings, unless a locked tab is showing
 	container.view?.el?.scrollIntoView?.( { block: 'nearest' } );
 }
 

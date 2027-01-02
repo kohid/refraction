@@ -102,7 +102,6 @@ function addWidget( type ) {
 
 	if ( created ) {
 		$e.run( 'document/elements/select', { container: created } );
-		$e.run( 'panel/editor/open', { model: created.model, view: created.view } );
 		created.view?.el?.scrollIntoView?.( { block: 'center' } );
 	}
 }

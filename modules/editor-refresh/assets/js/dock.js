@@ -5,7 +5,43 @@
  * the right edge: opening one closes the other. The panel's × only hides it (body.rf-er-panel-off); it no longer
  * switches the editor to preview mode, which also hid the editing handles. The rail's buttons bring it back, and so
  * does choosing an element on the page.
+ *
+ * Elements and Structure are two tabs over that place (tabs.js), each with a lock (0.230.0): choosing an element then
+ * selects it and the tab stays, until its settings are asked for by name (the button at the foot, the right-click menu).
  */
+
+const LOCKS = 'refraction-panel-locks';
+let locks = {};
+
+try {
+	locks = JSON.parse( localStorage.getItem( LOCKS ) ) || {};
+} catch ( e ) {}
+
+export const isLocked = ( tab ) => !! locks[ tab ];
+
+export function toggleLock( tab ) {
+	locks = { ...locks, [ tab ]: ! locks[ tab ] };
+
+	try {
+		localStorage.setItem( LOCKS, JSON.stringify( locks ) );
+	} catch ( e ) {}
+
+	changed();
+}
+
+// Which of the two tabs is showing: 'elements', 'structure' or ''.
+export function shownTab() {
+	if ( structureOpen() ) {
+		return 'structure';
+	}
+
+	return ! panelHidden() && $e.routes.isPartOf( 'panel/elements' ) ? 'elements' : '';
+}
+
+export function openSettings( container ) {
+	showPanel();
+	$e.run( 'panel/editor/open', { model: container.model, view: container.view } );
+}
 
 let changed = () => {};
 
@@ -110,6 +146,9 @@ export function initDock() {
 		nameClicked = event.target.closest?.( '#refraction-navigator .refraction-navigator__element__title__text' ) ? Date.now() : 0;
 	}, true );
 
+	refraction.hooks.addFilter( 'panel/selection/opens-settings', ( opens ) => opens && ! ( 'elements' === shownTab() && isLocked( 'elements' ) ) );
+	refraction.hooks.addAction( 'panel/settings-requested', openSettings );
+
 	// Any panel page opening (a rail button, choosing an element, Site Settings...) shows the panel, in place of
 	// Structure.
 	$e.routes.on( 'run:after', ( component, route ) => {
@@ -118,6 +157,11 @@ export function initDock() {
 		}
 
 		clearTimeout( waiting );
+
+		// Locked: the settings of what is chosen wait behind Structure. Page Settings, History... still open.
+		if ( structureOpen() && isLocked( 'structure' ) && /^panel\/(editor|elements)\//.test( route ) ) {
+			return;
+		}
 
 		if ( structureOpen() && Date.now() - nameClicked < DOUBLE_CLICK ) {
 			waiting = setTimeout( () => {
