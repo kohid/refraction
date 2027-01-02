@@ -175,7 +175,7 @@ Do not read `modules/*` as proof for a rule that is only in lessons.md. Read bot
 
 ### Hotspot `refraction-hotspot` — widgets/hotspot.php (nested)
 - What it is: an image with markers at percentage positions. It is the one pro widget that is a **nested widget** (since 0.182.0, class extends `Widget_Nested_Base`, not `Pro_Widget`; the section helpers are private copies).
-- Settings: Image; Hotspots (repeater `hotspots`: Name, Marker Text, **Container Instead Of Text** (`tip_container`), Tooltip Text, Link and Link Text, Tooltip Side, Horizontal and Vertical Position in % with separate tablet and phone positions). Style: Marker, Tooltip. Trigger is click, hover/focus or always visible; optional pulse.
+- Settings: Image; Hotspots (repeater `hotspots`: Name, Marker Text, **Container Instead Of Text** (`tip_container`), Tooltip Text, Link and Link Text, Tooltip Side, Horizontal and Vertical Position in % with separate tablet and phone positions). Style: Image (0.236.0: Width, Max Width, Height, Object Fit, Object Position, Alignment per screen size, with the picture's border, corners and shadow), Marker, Tooltip. Width goes on `.refraction-hotspot`, the box the markers are a share of, so they stay on their spots; Height goes on the picture (cover by default). Check: `check-hotspot-size.mjs`. Trigger is click, hover/focus or always visible; optional pulse.
 - Nested details:
   - The repeater is the plain `REPEATER` control, not `Control_Nested_Repeater`.
   - `tip_container()` builds each item's child: an empty, plain container (0.192.3; until then a white card with padding 16, radius 8, shadow); `get_default_children_container_placeholder_selector()` is `.refraction-hotspot__slot`; `new_items_like_defaults()` is true.

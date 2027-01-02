@@ -11,6 +11,7 @@ use Refraction\Modules\ThemeBuilder\Classes\Conditions_Ajax;
 use Refraction\Modules\ThemeBuilder\Classes\Conditions_Manager;
 use Refraction\Modules\ThemeBuilder\Classes\Conditions_Store;
 use Refraction\Modules\ThemeBuilder\Classes\Header_Rows;
+use Refraction\Modules\ThemeBuilder\Classes\Live_Search;
 use Refraction\Modules\ThemeBuilder\Classes\Environment;
 use Refraction\Modules\ThemeBuilder\Classes\Locations_Manager;
 use Refraction\Modules\ThemeBuilder\Classes\Preview_Ajax;
@@ -115,6 +116,8 @@ class Module extends BaseModule {
 		add_action( 'added_post_meta', [ $this, 'default_conditions_for_new_template' ], 10, 4 );
 		add_action( 'refraction/editor/before_enqueue_scripts', [ $this, 'enqueue_editor_assets' ] );
 		add_action( 'refraction/editor-one/menu/register', [ $this, 'register_menu' ] );
+
+		add_action( 'rest_api_init', [ Live_Search::class, 'register_route' ] );
 
 		// Built on first use below; the admin page registers its own hooks.
 		$this->get_admin_page();

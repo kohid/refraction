@@ -81,7 +81,6 @@ class Parts {
 				'section_style' => [ 'arrow' => [ esc_html__( 'Arrow', 'refraction' ), '.refraction-theme-nav__arrow', [ 'font' ] ] ],
 				'section_style_label' => [ 'label' => [ esc_html__( 'Text', 'refraction' ), '.refraction-theme-nav__label', [ 'font' ] ] ],
 			],
-			'theme-search-form' => [ 'section_style_button' => [ 'button' => [ esc_html__( 'Button box', 'refraction' ), 'button.refraction-theme-search__button', [ 'font', 'border', 'corners' ] ] ] ],
 
 			// Carousels.
 			'refraction-nested-carousel' => [ 'section_style_arrows' => $arrows( '.refraction-nc__arrow' ), 'section_style_pagination' => $dots ],
@@ -128,9 +127,7 @@ class Parts {
 				'marker' => [ esc_html__( 'Marker shape', 'refraction' ), 'button.refraction-hotspot__marker', $box ],
 				'number' => [ esc_html__( 'Number or word', 'refraction' ), '.refraction-hotspot__marker-text', [ 'font' ] ],
 			],
-			'after:section_tooltip_style' => [ 'picture' => [ 'label' => esc_html__( 'Picture', 'refraction' ), 'parts' => [
-				'picture' => [ esc_html__( 'Picture', 'refraction' ), '.refraction-hotspot__image img', [ 'border', 'corners', 'shadow' ] ],
-			] ] ] ],
+			'section_picture_style' => [ 'picture' => [ esc_html__( 'Box', 'refraction' ), '.refraction-hotspot__image img', [ 'border', 'corners', 'shadow' ] ] ] ],
 			'build-scene' => [
 				'section_progress_style' => [ 'steps' => [ esc_html__( 'Shape', 'refraction' ), '.rf3d-progress li', [ 'corners' ] ] ],
 				'section_tools_style' => [ 'tools' => [ esc_html__( 'Button border', 'refraction' ), '.rf3d-tools button', [ 'border' ] ] ],

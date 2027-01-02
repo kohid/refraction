@@ -93,13 +93,14 @@ abstract class PageBase extends Document {
 			[
 				'label' => esc_html__( 'Overflow', 'refraction' ),
 				'type' => Controls_Manager::SELECT,
-				'default' => '',
+				// Hidden from the start since 0.236.0; '' leaves it to the theme, as every page did before.
+				'default' => 'hidden',
 				'options' => [
-					'' => esc_html__( 'Default', 'refraction' ),
 					'hidden' => esc_html__( 'Hidden', 'refraction' ),
 					'auto' => esc_html__( 'Auto', 'refraction' ),
+					'' => esc_html__( 'Not set', 'refraction' ),
 				],
-				'description' => esc_html__( 'Sideways. Hidden: anything wider than the screen is cut off, so the page never scrolls sideways.', 'refraction' ),
+				'description' => esc_html__( 'Sideways. Hidden: anything wider than the screen is cut off, so the page never scrolls sideways. Not set: the theme decides.', 'refraction' ),
 				'selectors_dictionary' => [
 					'hidden' => 'overflow-x: hidden; overflow-x: clip;',
 					'auto' => 'overflow-x: auto;',

@@ -1,0 +1,710 @@
+//
+// Search Form (0.236.0): layouts, looks, the dropdown of results, the full screen.
+// The looks only set variables; what somebody sets in Style writes the property itself and wins.
+//
+.refraction-theme-search {
+	--sf-fill: #fff;
+	--sf-ink: inherit;
+	--sf-line: rgba(128, 128, 128, 0.5);
+	--sf-round: 4px;
+	--sf-button: #1d2327;
+	--sf-button-ink: #fff;
+	--sf-panel: #fff;
+	--sf-panel-ink: #1d2327;
+	--sf-panel-line: rgba(128, 128, 128, 0.3);
+	--sf-tint: rgba(128, 128, 128, 0.14);
+	position: relative;
+	box-sizing: border-box;
+	width: var(--sf-width, 100%);
+	max-width: 100%;
+
+	*,
+	*::before {
+		box-sizing: border-box;
+	}
+
+	[hidden] {
+		display: none !important;
+	}
+
+	&.has-panel {
+		z-index: 60;
+	}
+
+	&__form {
+		position: relative;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--sf-gap, 8px);
+		margin: 0;
+	}
+
+	&__label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
+	}
+
+	&__field {
+		display: flex;
+		flex: 1 1 0;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+		min-height: var(--sf-height, 42px);
+		padding: 8px 12px;
+		border: 1px solid var(--sf-line);
+		border-radius: var(--sf-round);
+		background-color: var(--sf-fill);
+		color: var(--sf-ink);
+
+		&:focus-within {
+			outline: 2px solid var(--sf-ring, currentColor);
+			outline-offset: 1px;
+		}
+	}
+
+	// The field draws the box: whatever the theme and Site Settings > Form Fields give an input is taken off.
+	&__form &__field &__input.refraction-theme-search__input.refraction-theme-search__input {
+		flex: 1 1 0;
+		width: 100%;
+		min-width: 0;
+		height: auto;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		outline: 0;
+		background: none;
+		box-shadow: none;
+		color: inherit;
+		appearance: none;
+
+		&::-webkit-search-cancel-button,
+		&::-webkit-search-decoration {
+			display: none;
+		}
+	}
+
+	&__input {
+		font: inherit;
+
+		&::placeholder {
+			color: inherit;
+			opacity: 0.68;
+		}
+	}
+
+	&__icon {
+		display: inline-flex;
+		flex: none;
+		font-size: 18px;
+
+		svg {
+			width: 1em;
+			height: 1em;
+		}
+	}
+
+	// The Button widget's box stands aside: the button itself is the one beside the field.
+	.rf-part-btn,
+	.refraction-button-wrapper {
+		display: contents;
+	}
+
+	&__button .refraction-button-content-wrapper {
+		align-items: center;
+	}
+
+	&__label-words {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5em;
+
+		svg {
+			flex: none;
+			font-size: 1.2em;
+		}
+	}
+
+	&__button {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		min-height: var(--sf-height, 42px);
+		padding: 8px 18px;
+		border: 0;
+		border-radius: var(--sf-round);
+		background-color: var(--sf-button);
+		color: var(--sf-button-ink);
+		fill: var(--sf-button-ink);
+		font: inherit;
+		line-height: 1.2;
+		cursor: pointer;
+
+		&.is-icon {
+			min-width: var(--sf-height, 42px);
+			padding: 8px;
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--sf-ring, currentColor);
+			outline-offset: 2px;
+		}
+	}
+
+	// Plain marks, whatever the theme does to a <button>.
+	&__clear#{&}__clear#{&}__clear#{&}__clear#{&}__clear,
+	&__close#{&}__close#{&}__close#{&}__close#{&}__close {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		width: 2em;
+		height: 2em;
+		min-height: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: none;
+		box-shadow: none;
+		color: var(--sf-mark, inherit);
+		cursor: pointer;
+
+		&:hover {
+			background: var(--sf-tint);
+		}
+
+		&:focus-visible {
+			outline: 2px solid currentColor;
+			outline-offset: 1px;
+		}
+	}
+
+	&__clear {
+		font-size: 16px;
+	}
+
+	// Nothing typed: nothing to clear. It keeps its place, so the field does not jump.
+	&__input:placeholder-shown ~ &__clear {
+		visibility: hidden;
+	}
+
+	// -------------------------------------------------------- the dropdown
+
+	&__panel {
+		position: absolute;
+		z-index: 2;
+		top: calc(var(--sf-from, 100%) + var(--sf-panel-gap, 8px));
+		left: 0;
+		width: var(--sf-panel-width, 100%);
+		max-width: calc(100vw - 24px);
+		max-height: min(var(--sf-panel-height, 440px), var(--sf-room, 100vh));
+		padding: 8px;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		border: 1px solid var(--sf-panel-line);
+		border-radius: min(var(--sf-round), 18px);
+		background-color: var(--sf-panel);
+		box-shadow: 0 14px 34px rgba(15, 20, 30, 0.16);
+		color: var(--sf-panel-ink);
+		text-align: start;
+	}
+
+	&__hits,
+	&__group {
+		display: grid;
+		gap: var(--sf-hit-gap, 2px);
+	}
+
+	&__group + &__group {
+		margin-block-start: 8px;
+	}
+
+	&__group-name {
+		grid-column: 1 / -1;
+		padding: 8px 8px 4px;
+		font-size: 0.8125em;
+		font-weight: 600;
+		opacity: 0.75;
+	}
+
+	&__hit {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		min-width: 0;
+		min-height: 44px;
+		padding: 8px;
+		border-radius: 6px;
+		text-decoration: none;
+
+		&:hover,
+		&.is-on {
+			background-color: var(--sf-tint);
+		}
+
+		&.is-on {
+			outline: 2px solid currentColor;
+			outline-offset: -2px;
+		}
+
+		mark {
+			padding: 0 0.1em;
+			border-radius: 2px;
+			background-color: var(--sf-tint);
+			color: inherit;
+			font-weight: 700;
+		}
+	}
+
+	&__image {
+		display: flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		width: var(--sf-image, 44px);
+		height: var(--sf-image, 44px);
+		overflow: hidden;
+		border-radius: 6px;
+		background-color: var(--sf-tint);
+		font-weight: 600;
+
+		img {
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+		}
+	}
+
+	&__words {
+		display: grid;
+		flex: 1 1 0;
+		gap: 2px;
+		min-width: 0;
+	}
+
+	&__title {
+		overflow-wrap: anywhere;
+		font-weight: 600;
+		line-height: 1.3;
+	}
+
+	&__small,
+	&__excerpt {
+		font-size: 0.875em;
+		line-height: 1.4;
+		opacity: 0.78;
+	}
+
+	&__small {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 12px;
+	}
+
+	&__price {
+		flex: none;
+		font-weight: 600;
+	}
+
+	&__hits.is-lines &__hit {
+		border-radius: 0;
+	}
+
+	&__hits.is-lines &__hit + &__hit {
+		border-top: 1px solid var(--sf-panel-line);
+	}
+
+	&__hits.is-cards:not(:has(.refraction-theme-search__group)),
+	&__hits.is-cards &__group {
+		grid-template-columns: repeat(var(--sf-cols, 3), minmax(0, 1fr));
+		gap: var(--sf-hit-gap, 8px);
+	}
+
+	&__hits.is-cards &__hit {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 8px;
+	}
+
+	&__hits.is-cards &__words {
+		flex: 1 0 auto;
+		align-content: start;
+	}
+
+	&__hits.is-cards &__image {
+		width: 100%;
+		height: var(--sf-image, 110px);
+	}
+
+	// Site Settings' link color is for text; a row wears the dropdown's own.
+	&__hit#{&}__hit,
+	&__all#{&}__all,
+	&__try-word#{&}__try-word {
+		color: inherit;
+	}
+
+	&__none {
+		margin: 0;
+		padding: 12px 8px;
+	}
+
+	&__all {
+		display: block;
+		margin: 6px 0 0;
+		padding: 10px 8px;
+		border-radius: 6px;
+		font-weight: 600;
+		text-align: center;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+
+		&:hover {
+			background-color: var(--sf-tint);
+		}
+	}
+
+	&__count:not(:empty)::before {
+		content: " ";
+	}
+
+	// Waiting for the site: the old rows step back.
+	&__form.is-busy &__hits {
+		opacity: 0.5;
+	}
+
+	// -------------------------------------------------------- searches to try
+
+	&__try {
+		display: flex;
+		flex: 1 0 100%;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+	}
+
+	&__panel &__try {
+		padding: 8px;
+	}
+
+	&__try-title {
+		flex: 0 0 auto;
+		font-size: 0.875em;
+	}
+
+	&__panel &__try-title {
+		flex: 1 0 100%;
+	}
+
+	&__try-word {
+		display: inline-flex;
+		align-items: center;
+		min-height: 36px;
+		padding: 6px 14px;
+		border: 1px solid var(--sf-panel-line);
+		border-radius: 999px;
+		font-size: 0.9375em;
+		line-height: 1.2;
+		text-decoration: none;
+
+		&:hover {
+			background-color: var(--sf-tint);
+		}
+	}
+}
+
+// ------------------------------------------------------------ layouts
+
+.refraction-theme-search-flip-yes .refraction-theme-search {
+
+	&__field {
+		order: 1;
+	}
+
+	&__try,
+	&__panel {
+		order: 2;
+	}
+
+	&__field .refraction-theme-search__button {
+		order: -1;
+	}
+}
+
+.refraction-theme-search--joined {
+
+	.refraction-theme-search__form {
+		gap: 0;
+	}
+
+	.refraction-theme-search__try {
+		margin-block-start: 10px;
+	}
+
+	&:not(.refraction-theme-search-flip-yes) .refraction-theme-search__field:not(:only-child):has(+ .rf-part-btn),
+	&.refraction-theme-search-flip-yes .refraction-theme-search .refraction-theme-search__form .refraction-theme-search__button {
+		border-start-end-radius: 0;
+		border-end-end-radius: 0;
+	}
+
+	&:not(.refraction-theme-search-flip-yes) .refraction-theme-search .refraction-theme-search__form .refraction-theme-search__button,
+	&.refraction-theme-search-flip-yes .refraction-theme-search__field:has(+ .rf-part-btn) {
+		border-start-start-radius: 0;
+		border-end-start-radius: 0;
+	}
+}
+
+.refraction-theme-search--inside,
+.refraction-theme-search--minimal,
+.refraction-theme-search--line {
+
+	.refraction-theme-search__field {
+		padding-block: 4px;
+	}
+
+	.refraction-theme-search__button {
+		min-height: calc(var(--sf-height, 42px) - 10px);
+		margin-inline-end: -8px;
+		border-radius: max(var(--sf-round) - 2px, 0px);
+
+		&.is-icon {
+			min-width: calc(var(--sf-height, 42px) - 10px);
+		}
+	}
+
+	&.refraction-theme-search-flip-yes .refraction-theme-search__button {
+		margin-inline: -8px 0;
+	}
+}
+
+// The icon is part of the field: no box of its own until it is given one.
+.refraction-theme-search--minimal,
+.refraction-theme-search--line {
+
+	.refraction-theme-search {
+		--sf-button: transparent;
+		--sf-button-ink: currentColor;
+	}
+}
+
+.refraction-theme-search--line .refraction-theme-search__field {
+	padding-inline: 0;
+	border-width: 0 0 2px;
+	border-color: currentColor;
+	border-radius: 0;
+	background-color: transparent;
+}
+
+.refraction-theme-search--line .refraction-theme-search__button {
+	margin-inline-end: 0;
+}
+
+.refraction-theme-search--stacked .refraction-theme-search__form > .refraction-theme-search__field,
+.refraction-theme-search--stacked .refraction-theme-search__form > .rf-part-btn .refraction-theme-search__button {
+	flex: 1 0 100%;
+}
+
+// An icon; the field opens beside it, or under it where there is no room (the script says where).
+.refraction-theme-search--expand,
+.refraction-theme-search--overlay {
+
+	.refraction-theme-search {
+		width: fit-content;
+	}
+}
+
+.refraction-theme-search--expand {
+
+	.refraction-theme-search__form {
+		position: absolute;
+		z-index: 1;
+		top: 50%;
+		right: calc(100% + 8px);
+		width: var(--sf-width, 280px);
+		max-width: calc(100vw - 24px);
+		translate: 0 -50%;
+		visibility: hidden;
+	}
+
+	.is-open .refraction-theme-search__form {
+		visibility: visible;
+	}
+
+	[data-side="right"] .refraction-theme-search__form {
+		right: auto;
+		left: calc(100% + 8px);
+	}
+
+	[data-side="under"] .refraction-theme-search__form {
+		top: calc(100% + 8px);
+		right: auto;
+		left: 0;
+		translate: none;
+	}
+
+	.is-open {
+		z-index: 60;
+	}
+}
+
+// The full screen: a <dialog>, over everything whatever container it is in.
+.refraction-theme-search__screen {
+	width: 100%;
+	max-width: none;
+	height: 100%;
+	max-height: none;
+	margin: 0;
+	padding: var(--sf-top, 18vh) 24px 24px;
+	overflow-y: auto;
+	border: 0;
+	background-color: var(--sf-panel);
+	color: var(--sf-panel-ink);
+
+	&::backdrop {
+		background: rgba(0, 0, 0, 0.5);
+	}
+
+	.refraction-theme-search__close {
+		position: absolute;
+		top: 16px;
+		inset-inline-end: 16px;
+		font-size: var(--sf-close, 24px);
+	}
+
+	.refraction-theme-search__middle {
+		width: var(--sf-screen, 720px);
+		max-width: 100%;
+		margin: 0 auto;
+	}
+
+	.refraction-theme-search__heading {
+		margin-block-end: 20px;
+		padding-inline-end: 24px;
+		font-size: clamp(1.5rem, 4vw, 2.25rem);
+		font-weight: 600;
+		line-height: 1.2;
+		text-wrap: balance;
+	}
+
+	// In its own screen the results are part of the page, not a box over it.
+	.refraction-theme-search__panel {
+		position: static;
+		width: 100%;
+		max-width: none;
+		max-height: none;
+		margin-block-start: var(--sf-panel-gap, 8px);
+		padding: 0;
+		border: 0;
+		box-shadow: none;
+	}
+}
+
+.refraction-theme-search--overlay .is-editing {
+	width: 100%;
+
+	.refraction-theme-search__screen[open] {
+		position: relative;
+		height: auto;
+		margin-block-start: 12px;
+		padding-block: 64px 32px;
+	}
+}
+
+// ------------------------------------------------------------ looks
+
+// A look chosen on the widget comes before Site Settings > Form Fields and Buttons; its own Style before both.
+[class*="refraction-theme-search-look-"]:not(.refraction-theme-search--line) .refraction-theme-search .refraction-theme-search__field {
+	border-color: var(--sf-line);
+	border-radius: var(--sf-round);
+	background-color: var(--sf-fill);
+	color: var(--sf-ink);
+}
+
+[class*="refraction-theme-search-look-"] .refraction-theme-search .refraction-theme-search__button {
+	background-color: var(--sf-button);
+	color: var(--sf-button-ink);
+	fill: var(--sf-button-ink);
+}
+
+[class*="refraction-theme-search-look-"]:not(.refraction-theme-search--inside):not(.refraction-theme-search--minimal):not(.refraction-theme-search--line):not(.refraction-theme-search--joined) .refraction-theme-search__button {
+	border-radius: var(--sf-round);
+}
+
+.refraction-theme-search-look-pill .refraction-theme-search {
+	--sf-round: 999px;
+}
+
+.refraction-theme-search-look-pill .refraction-theme-search__field {
+	padding-inline: 18px;
+}
+
+.refraction-theme-search-look-soft .refraction-theme-search {
+	--sf-fill: rgba(128, 128, 128, 0.16);
+	--sf-line: transparent;
+	--sf-round: 10px;
+	--sf-button: var(--e-global-color-primary, #1d2327);
+}
+
+.refraction-theme-search-look-raised .refraction-theme-search {
+	--sf-line: transparent;
+	--sf-round: 12px;
+	--sf-ink: #1d2327;
+	--sf-button: var(--e-global-color-primary, #1d2327);
+}
+
+.refraction-theme-search-look-raised .refraction-theme-search__field {
+	box-shadow: 0 1px 2px rgba(15, 20, 30, 0.12), 0 10px 28px rgba(15, 20, 30, 0.14);
+}
+
+.refraction-theme-search-look-glass .refraction-theme-search {
+	--sf-fill: rgba(255, 255, 255, 0.16);
+	--sf-line: rgba(255, 255, 255, 0.45);
+	--sf-round: 14px;
+	--sf-ink: #fff;
+	--sf-button: #fff;
+	--sf-button-ink: #14181f;
+	--sf-panel: rgba(18, 22, 32, 0.9);
+	--sf-panel-ink: #fff;
+	--sf-panel-line: rgba(255, 255, 255, 0.22);
+	--sf-tint: rgba(255, 255, 255, 0.16);
+}
+
+.refraction-theme-search-look-glass .refraction-theme-search__field,
+.refraction-theme-search-look-glass .refraction-theme-search__panel {
+	backdrop-filter: blur(14px) saturate(1.3);
+}
+
+.refraction-theme-search-look-dark .refraction-theme-search {
+	--sf-fill: #20242e;
+	--sf-line: #454c5c;
+	--sf-round: 8px;
+	--sf-ink: #fff;
+	--sf-button: #fff;
+	--sf-button-ink: #14181f;
+	--sf-panel: #20242e;
+	--sf-panel-ink: #fff;
+	--sf-panel-line: #454c5c;
+	--sf-tint: rgba(255, 255, 255, 0.14);
+}
+
+// Over a picture the words need more than elsewhere.
+.refraction-theme-search-look-glass .refraction-theme-search__input::placeholder {
+	opacity: 0.9;
+}
+
+// A bare icon on the dark and glass looks stays in the field's own ink.
+.refraction-theme-search--minimal[class*="search-look-"] .refraction-theme-search,
+.refraction-theme-search--line[class*="search-look-"] .refraction-theme-search {
+	--sf-button: transparent;
+	--sf-button-ink: currentColor;
+}

@@ -87,7 +87,7 @@ Hook patterns: the shared stacks are `common` (widgets), `container`, `section`,
 - Buttons driven by a script are still the Button's markup: `Records_View::part_button()` uses `Part_Render::markup()`; fill clones of a `<template>` (`lessons.md`).
 - Style sections hold controls with `responsive` keys and device copies already: replaying them with `add_control()` keeps them (`lessons.md`).
 - Style controls that write CSS live in `get_stack()['style_controls']` on the site (`Performance::should_optimize_controls()`), so code reading controls on the site must merge `['controls']` and `['style_controls']` (`lessons.md`).
-- Not yet converted to parts: Form Builder buttons, Image Box/Icon Box buttons, Phone Showcase, Login, Search Form, triggers, Event Button, Link in Bio, Floating Bars, Share Buttons, Gallery filters, Mega Menu toggles, plus heading/text/container phases (`shared-parts.md`).
+- Not yet converted to parts: Form Builder buttons, Image Box/Icon Box buttons, Phone Showcase, Login, triggers, Event Button, Link in Bio, Floating Bars, Share Buttons, Gallery filters, Mega Menu toggles, plus heading/text/container phases (`shared-parts.md`).
 
 **Phones, Edit Mode, motion**
 - Phones first-class: reflowing layouts with per-device `tablet_default`/`mobile_default`, sizes that fit, touch that works (tap, swipe), no hover-only features, nothing wider than the screen; the widget's `check-*.mjs` checks the 390 px view and screenshots it (CLAUDE.md "Mobile view rule").

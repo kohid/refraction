@@ -128,7 +128,7 @@ heading), Post Title, Post Content (T), Post Excerpt (T), Featured Image, Post I
 comments, terms, custom text; each with link, prefix and icon), Author Box (T), Post Comments (T, the theme's comments
 template), Post Navigation (T, previous / next, optionally in the same term), Breadcrumbs (home, parents, current),
 Archive Title (T, optional prefix removal), Sitemap (pages, posts, custom post types and term lists, columns, depth),
-Search Form (classic or minimal, optional post type restriction).
+Search Form (eight layouts, six looks, results while typing; `search-form.md`).
 
 All are dynamic: never cached, never written into the saved post content, text escaped. In the editor they are
 rendered by the server, like every other server widget.

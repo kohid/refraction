@@ -143,6 +143,7 @@ class Floating_Container extends Widget_Nested_Base {
 		] );
 
 		$this->item_fields( $repeater );
+		self::own_float_fields( $repeater );
 
 		$this->add_control( 'items', [
 			'label' => esc_html__( 'Items', 'refraction' ),
@@ -249,17 +250,9 @@ class Floating_Container extends Widget_Nested_Base {
 	protected function register_float_controls() {
 		$this->start_controls_section( 'section_float', [ 'label' => esc_html__( 'Floating', 'refraction' ) ] );
 
-		// Read by the front-end script only: no CSS, no new render.
-		$js = [ 'frontend_available' => true, 'render_type' => 'none' ];
+		$js = self::FOR_SCRIPT;
 		$on = [ 'float!' => [ '', 'none' ] ];
-		$motions = [
-			'' => esc_html__( 'None (still)', 'refraction' ),
-			'bob' => esc_html__( 'Up and down', 'refraction' ),
-			'sway' => esc_html__( 'Side to side', 'refraction' ),
-			'drift' => esc_html__( 'Figure of eight', 'refraction' ),
-			'orbit' => esc_html__( 'Small circles', 'refraction' ),
-			'mixed' => esc_html__( 'Each its own way', 'refraction' ),
-		];
+		$motions = [ '' => esc_html__( 'None (still)', 'refraction' ) ] + self::motions();
 
 		$this->add_responsive_control( 'float', $js + [
 			'label' => esc_html__( 'Motion', 'refraction' ),
@@ -267,33 +260,10 @@ class Floating_Container extends Widget_Nested_Base {
 			'default' => 'bob',
 			'options' => $motions,
 			'device_args' => Per_Device::choice( $motions ),
-			'description' => esc_html__( 'Plays in the editor too. Visitors who ask for less motion see the items still.', 'refraction' ),
+			'description' => esc_html__( 'Plays in the editor too. Visitors who ask for less motion see the items still. An item can have its own: open it in the list of items.', 'refraction' ),
 		] );
 
-		$this->add_responsive_control( 'float_distance', $js + [
-			'label' => esc_html__( 'Distance (px)', 'refraction' ),
-			'type' => Controls_Manager::SLIDER,
-			'range' => [ 'px' => [ 'min' => 1, 'max' => 80 ] ],
-			'default' => [ 'unit' => 'px', 'size' => 12 ],
-			'condition' => $on,
-		] );
-
-		$this->add_responsive_control( 'float_tilt', $js + [
-			'label' => esc_html__( 'Rock (deg)', 'refraction' ),
-			'type' => Controls_Manager::SLIDER,
-			'range' => [ 'px' => [ 'min' => 0, 'max' => 15, 'step' => 0.5 ] ],
-			'default' => [ 'unit' => 'px', 'size' => 1.5 ],
-			'description' => esc_html__( 'A little turn back and forth while floating. 0: none.', 'refraction' ),
-			'condition' => $on,
-		] );
-
-		$this->add_responsive_control( 'float_duration', $js + [
-			'label' => esc_html__( 'Time For One Float (s)', 'refraction' ),
-			'type' => Controls_Manager::SLIDER,
-			'range' => [ 'px' => [ 'min' => 1, 'max' => 30, 'step' => 0.5 ] ],
-			'default' => [ 'unit' => 'px', 'size' => 6 ],
-			'condition' => $on,
-		] );
+		self::float_sizes( $this, 'float', $on );
 
 		$this->add_responsive_control( 'float_out_of_step', $js + [
 			'label' => esc_html__( 'Out Of Step', 'refraction' ),
@@ -312,7 +282,63 @@ class Floating_Container extends Widget_Nested_Base {
 			'condition' => $on,
 		] );
 
-		$this->add_responsive_control( 'float_pause_hover', $js + [
+		self::float_pause( $this, 'float', $on );
+
+		$this->end_controls_section();
+	}
+
+	/** Read by the front-end script only: no CSS, no new render. */
+	const FOR_SCRIPT = [ 'frontend_available' => true, 'render_type' => 'none' ];
+
+	/** An item's own Floating settings, by the name of the widget's setting each stands in for. */
+	const OWN_FLOAT = [ 'float', 'float_distance', 'float_tilt', 'float_duration', 'float_pause_hover' ];
+
+	private static function motions(): array {
+		return [
+			'bob' => esc_html__( 'Up and down', 'refraction' ),
+			'sway' => esc_html__( 'Side to side', 'refraction' ),
+			'drift' => esc_html__( 'Figure of eight', 'refraction' ),
+			'orbit' => esc_html__( 'Small circles', 'refraction' ),
+			'mixed' => esc_html__( 'Each its own way', 'refraction' ),
+		];
+	}
+
+	/**
+	 * How far, how much and how long: the same settings for the whole widget and for one item.
+	 *
+	 * @param \Refraction\Controls_Stack $to   The widget, or its list of items.
+	 * @param string                     $name The motion's setting; these are named after it.
+	 * @param array                      $on   When they show.
+	 */
+	private static function float_sizes( $to, string $name, array $on ): void {
+		$to->add_responsive_control( $name . '_distance', self::FOR_SCRIPT + [
+			'label' => esc_html__( 'Distance (px)', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 1, 'max' => 80 ] ],
+			'default' => [ 'unit' => 'px', 'size' => 12 ],
+			'condition' => $on,
+		] );
+
+		$to->add_responsive_control( $name . '_tilt', self::FOR_SCRIPT + [
+			'label' => esc_html__( 'Rock (deg)', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 0, 'max' => 15, 'step' => 0.5 ] ],
+			'default' => [ 'unit' => 'px', 'size' => 1.5 ],
+			'description' => esc_html__( 'A little turn back and forth while floating. 0: none.', 'refraction' ),
+			'condition' => $on,
+		] );
+
+		$to->add_responsive_control( $name . '_duration', self::FOR_SCRIPT + [
+			'label' => esc_html__( 'Time For One Float (s)', 'refraction' ),
+			'type' => Controls_Manager::SLIDER,
+			'range' => [ 'px' => [ 'min' => 1, 'max' => 30, 'step' => 0.5 ] ],
+			'default' => [ 'unit' => 'px', 'size' => 6 ],
+			'condition' => $on,
+		] );
+	}
+
+	private static function float_pause( $to, string $name, array $on ): void {
+		$to->add_responsive_control( $name . '_pause_hover', self::FOR_SCRIPT + [
 			'label' => esc_html__( 'Stop Floating Under The Mouse', 'refraction' ),
 			'type' => Controls_Manager::SWITCHER,
 			'device_args' => Per_Device::toggle(),
@@ -320,8 +346,58 @@ class Floating_Container extends Widget_Nested_Base {
 			'description' => esc_html__( 'The item holds still while pointed at, so its links are easy to click.', 'refraction' ),
 			'condition' => $on,
 		] );
+	}
 
-		$this->end_controls_section();
+	/** An item's own Floating (0.236.0), in its row of the list. */
+	private static function own_float_fields( Repeater $repeater ): void {
+		$same = [ '' => esc_html__( 'As the other items', 'refraction' ) ];
+		$motions = [ 'none' => esc_html__( 'None (still)', 'refraction' ) ] + self::motions();
+		unset( $motions['mixed'] );
+		$on = [ 'item_float!' => [ '', 'none' ] ];
+
+		$repeater->add_control( 'item_float_heading', [
+			'label' => esc_html__( 'Floating', 'refraction' ),
+			'type' => Controls_Manager::HEADING,
+			'separator' => 'before',
+		] );
+
+		$repeater->add_responsive_control( 'item_float', self::FOR_SCRIPT + [
+			'label' => esc_html__( 'Motion', 'refraction' ),
+			'type' => Controls_Manager::SELECT,
+			'default' => '',
+			'options' => $same + $motions,
+			'device_args' => Per_Device::choice( $same + $motions ),
+			'description' => esc_html__( 'Of this item only. As the other items: the Floating section of the widget.', 'refraction' ),
+		] );
+
+		self::float_sizes( $repeater, 'item_float', $on );
+		self::float_pause( $repeater, 'item_float', $on );
+	}
+
+	/** For the script on the site: the items with a motion of their own, and only their settings. Nothing when none has. */
+	protected function own_floats(): string {
+		$own = [];
+
+		foreach ( array_values( (array) $this->get_settings( 'items' ) ) as $index => $row ) {
+			$names = array_merge( ...array_map( static fn( $name ) => Per_Device::keys( 'item_' . $name ), self::OWN_FLOAT ) );
+			$motions = array_filter( array_intersect_key( (array) $row, array_flip( Per_Device::keys( 'item_float' ) ) ) );
+
+			if ( $motions ) {
+				$own[ $index ] = array_filter( array_map(
+					static fn( $value ) => is_array( $value ) ? ( $value['size'] ?? '' ) : $value,
+					array_intersect_key( (array) $row, array_flip( $names ) )
+				), static fn( $value ) => '' !== $value && null !== $value );
+			}
+		}
+
+		return $own ? (string) wp_json_encode( (object) $own ) : '';
+	}
+
+	/** The canvas's attributes in both widgets' markup. */
+	protected function print_canvas_attributes(): void {
+		$own = $this->own_floats();
+
+		echo 'class="rf-fc" data-move-label="' . esc_attr( $this->move_label() ) . '"' . ( '' === $own ? '' : ' data-own-floats="' . esc_attr( $own ) . '"' );
 	}
 
 	protected function register_hover_controls() {
@@ -399,7 +475,7 @@ class Floating_Container extends Widget_Nested_Base {
 
 	protected function render() {
 		?>
-		<div class="rf-fc" data-move-label="<?php echo esc_attr( $this->move_label() ); ?>">
+		<div <?php $this->print_canvas_attributes(); ?>>
 			<?php foreach ( $this->get_children() as $child ) {
 				$child->print_element();
 			} ?>

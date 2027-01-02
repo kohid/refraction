@@ -1095,3 +1095,11 @@ Things that went wrong once and how to get them right the first time. Read this 
   widget: an element as wide as the screen with `overflow-x: clip; overflow-y: visible` (only `clip` allows that pair)
   and the widget's width kept by paddings, `pointer-events: none` on it and `auto` on what moves. An invisible item
   (`opacity: 0`) still makes the page longer: put it back at its place.
+- **A widget's box around an input takes over what Site Settings gave the input.** Site Settings > Form Fields writes on
+  `input`, with more weight than a plain class. When a widget moves the border and background from the input to a box
+  around it (Search Form, 0.236.0), add the box to the selectors in `theme-style-form-fields.php` and take the padding,
+  border and background off the input with more weight still.
+- **Rows of a list do not fire the widget's `change`.** A front-end script that reads a row's setting in Edit Mode
+  listens to the collection (`settings.get( 'items' ).on( 'change add remove' )`), not only to the settings model.
+- **Themes paint every `<button>` and link.** A mark (clear, close) or a link row in our own panel needs more weight than
+  `button:not(:hover):not(:active)`; hand its color setting to it through a variable, or the setting loses as well.

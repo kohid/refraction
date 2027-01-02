@@ -309,6 +309,97 @@ class Hotspot extends Widget_Nested_Base {
 
 		$this->end_section();
 
+		// The widget's box is the picture's box: the markers' places are a share of it, so they stay on the same spots.
+		$box = '{{WRAPPER}} .refraction-hotspot';
+		$img = '{{WRAPPER}} .refraction-hotspot__image img';
+
+		$this->style_section( 'section_picture_style', esc_html__( 'Image', 'refraction' ) );
+
+		foreach ( [
+			'image_width' => [ esc_html__( 'Width', 'refraction' ), 'width', $box, [ '%', 'px', 'em', 'rem', 'vw', 'custom' ] ],
+			'image_max_width' => [ esc_html__( 'Max Width', 'refraction' ), 'max-width', $box, [ '%', 'px', 'em', 'rem', 'vw', 'custom' ] ],
+			'image_height' => [ esc_html__( 'Height', 'refraction' ), 'height', $img, [ 'px', 'vh', 'em', 'rem', 'custom' ] ],
+		] as $id => [ $label, $property, $selector, $units ] ) {
+			$this->add_responsive_control(
+				$id,
+				[
+					'label' => $label,
+					'type' => Controls_Manager::SLIDER,
+					'size_units' => $units,
+					'default' => [ 'unit' => $units[0] ],
+					'range' => [
+						'%' => [ 'min' => 1, 'max' => 100 ],
+						'px' => [ 'min' => 50, 'max' => 1600 ],
+						'vw' => [ 'min' => 1, 'max' => 100 ],
+						'vh' => [ 'min' => 1, 'max' => 100 ],
+					],
+					'selectors' => [ $selector => $property . ': {{SIZE}}{{UNIT}};' ],
+				]
+			);
+		}
+
+		$this->add_responsive_control(
+			'image_fit',
+			[
+				'label' => esc_html__( 'Object Fit', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'Default', 'refraction' ),
+					'cover' => esc_html__( 'Cover', 'refraction' ),
+					'contain' => esc_html__( 'Contain', 'refraction' ),
+					'fill' => esc_html__( 'Fill', 'refraction' ),
+					'scale-down' => esc_html__( 'Scale Down', 'refraction' ),
+				],
+				'description' => esc_html__( 'How the image fills a height of your own. Default: Cover, so it is never stretched. Check the markers after changing the height: parts of the image may be cut off.', 'refraction' ),
+				'selectors' => [ $img => 'object-fit: {{VALUE}};' ],
+			]
+		);
+
+		$this->add_responsive_control(
+			'image_position',
+			[
+				'label' => esc_html__( 'Object Position', 'refraction' ),
+				'type' => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => [
+					'' => esc_html__( 'Default', 'refraction' ),
+					'center center' => esc_html__( 'Center Center', 'refraction' ),
+					'center left' => esc_html__( 'Center Left', 'refraction' ),
+					'center right' => esc_html__( 'Center Right', 'refraction' ),
+					'top center' => esc_html__( 'Top Center', 'refraction' ),
+					'top left' => esc_html__( 'Top Left', 'refraction' ),
+					'top right' => esc_html__( 'Top Right', 'refraction' ),
+					'bottom center' => esc_html__( 'Bottom Center', 'refraction' ),
+					'bottom left' => esc_html__( 'Bottom Left', 'refraction' ),
+					'bottom right' => esc_html__( 'Bottom Right', 'refraction' ),
+				],
+				'selectors' => [ $img => 'object-position: {{VALUE}};' ],
+			]
+		);
+
+		$this->add_responsive_control(
+			'image_align',
+			[
+				'label' => esc_html__( 'Alignment', 'refraction' ),
+				'type' => Controls_Manager::CHOOSE,
+				'options' => [
+					'left' => [ 'title' => esc_html__( 'Left', 'refraction' ), 'icon' => 'rficon-h-align-left' ],
+					'center' => [ 'title' => esc_html__( 'Center', 'refraction' ), 'icon' => 'rficon-h-align-center' ],
+					'right' => [ 'title' => esc_html__( 'Right', 'refraction' ), 'icon' => 'rficon-h-align-right' ],
+				],
+				'description' => esc_html__( 'Where an image narrower than the widget sits.', 'refraction' ),
+				'selectors_dictionary' => [
+					'left' => 'margin-left: 0; margin-right: auto;',
+					'center' => 'margin-left: auto; margin-right: auto;',
+					'right' => 'margin-left: auto; margin-right: 0;',
+				],
+				'selectors' => [ $box => '{{VALUE}}' ],
+			]
+		);
+
+		$this->end_section();
+
 		$this->style_section( 'section_marker_style', esc_html__( 'Marker', 'refraction' ) );
 
 		$this->add_responsive_control(

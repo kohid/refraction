@@ -42,12 +42,15 @@ class Theme_Style_Form_Fields extends Tab_Base {
 			'{{WRAPPER}} input:not([type="button"]):not([type="submit"])',
 			'{{WRAPPER}} textarea',
 			'{{WRAPPER}} .refraction-field-textual',
+			// The Search Form's box holds an icon and buttons besides the input, so the box is the field.
+			'{{WRAPPER}} .refraction-theme-search__field',
 		];
 
 		$input_focus_selectors = [
 			'{{WRAPPER}} input:focus:not([type="button"]):not([type="submit"])',
 			'{{WRAPPER}} textarea:focus',
 			'{{WRAPPER}} .refraction-field-textual:focus',
+			'{{WRAPPER}} .refraction-theme-search__field:focus-within',
 		];
 
 		$label_selector = implode( ',', $label_selectors );

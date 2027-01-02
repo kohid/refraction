@@ -1063,7 +1063,7 @@ class Device_Showcase extends Floating_Container {
 				<?php if ( $n > 1 && Per_Device::any( $s, 'dots' ) ) {
 					echo $this->dots_html( $n ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped while built.
 				} ?>
-				<div class="rf-fc" data-move-label="<?php echo esc_attr( $this->move_label() ); ?>">
+				<div <?php $this->print_canvas_attributes(); ?>>
 					<?php foreach ( $this->get_children() as $i => $child ) {
 						// A card of another slide than the first starts hidden (no flash before the script runs).
 						$slide = $cards[ $i ] ?? 0;

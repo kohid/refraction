@@ -444,6 +444,21 @@ const PRESETS = {
 			];
 		},
 	},
+	// 0.236.0: Search Form's layouts, a Hotspot of its own size, a Floating Container with an item's own motion.
+	search: {
+		type: 'page',
+		elements: () => {
+			const card = ( n ) => ( { id: id(), elType: 'container', isInner: true, settings: { _title: `Floating #${ n }`, content_width: 'full' }, elements: [
+				{ id: id(), elType: 'widget', widgetType: 'heading', settings: { title: `Float ${ n }`, header_size: 'h3' }, elements: [] },
+			] } );
+			return [
+				...[ 'classic', 'joined', 'inside', 'minimal', 'line', 'stacked' ].map( ( skin ) => widget( 'theme-search-form', { skin, field_icon: 'yes' }, '.refraction-theme-search__field' ) ),
+				...[ 'expand', 'overlay' ].map( ( skin ) => widget( 'theme-search-form', { skin }, '.refraction-theme-search__button' ) ),
+				widget( 'refraction-hotspot', { image_width: { unit: '%', size: 60 }, image_height: { unit: 'px', size: 240 }, image_align: 'center' }, '.refraction-hotspot__marker' ),
+				widget( 'refraction-floating-container', { items: [ { _id: id(), item_title: 'One' }, { _id: id(), item_title: 'Two', item_float: 'none' } ] }, '.refraction-heading-title', [ card( 1 ), card( 2 ) ], [ 'Float 1', 'Float 2' ] ),
+			];
+		},
+	},
 	// 0.204.0: the User Profile widgets, two looks of those that have them.
 	profile: {
 		type: 'page',

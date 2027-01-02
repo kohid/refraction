@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.235.0
+Stable tag: 0.236.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,15 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.236.0 =
+
+* Page Settings, Overflow: Hidden from the start, so a page never scrolls sideways. This also counts for pages where it was never chosen. "Not set" leaves it to the theme, as before.
+* Search Form: eight layouts (joined, button or icon inside the field, only a line, button under the field, an icon that opens the field or a full screen) and six looks (rounded, soft, raised, glass, dark).
+* Search Form: results in a dropdown while somebody types, as a list or cards, with image, kind, date, excerpt and price. Off until you turn it on in Results While Typing. Searches To Try offers words to press.
+* Search Form: the button has all the settings of the Button widget, and the field, the dropdown and each part of a result can be styled. Forms saved before keep their colors.
+* Hotspot, Style > Image: Width, Max Width, Height, Object Fit, Object Position and Alignment, for each screen size. The markers stay on their spots when the width changes.
+* Floating Container and Device Showcase: each item can have its own Floating (motion, distance, rock, time), for each screen size.
 
 = 0.235.0 =
 

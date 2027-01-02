@@ -72,7 +72,6 @@ class Hover_Parts {
 
 			// Theme parts.
 			'theme-post-navigation' => [ 'section_style' => [ 'links' => $one( esc_html__( 'Links', 'refraction' ), '.refraction-theme-nav a' ) ] ],
-			'theme-search-form' => [ 'section_style_button' => [ 'button' => $one( esc_html__( 'Search button', 'refraction' ), 'button.refraction-theme-search__button' ) ] ],
 
 			// Menus and panels.
 			'refraction-nav-menu' => [

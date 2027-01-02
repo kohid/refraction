@@ -315,6 +315,7 @@ async function main() {
 				check( 'widgets', `${ theme }: Page Title on 404`, ( await text( `${ w( 'page-title' ) } .refraction-theme-text` ) ) === 'Page not found' );
 				check( 'widgets', `${ theme }: Sitemap on the 404 page lists pages`, /About/.test( await text( w( 'sitemap' ) ) ) );
 				const http = await fetch( BASE + U.notFound );
+				await http.text(); // Left unread, Node's fetch stops the whole check when the server closes the connection.
 				check( '404', `${ theme }: the 404 status is kept`, http.status === 404, http.status );
 				await vp.screenshot( { path: join( SHOTS, `404-${ theme }.png` ), fullPage: true } );
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Overflow (0.181.0), SQLite test site, Chromium.
- * - Page Settings > Overflow: Default lets a too-wide element scroll the page sideways; Hidden stops it (desktop and
- *   phone), and sticky still works; chosen in Edit Mode it applies to the preview at once.
+ * - Page Settings > Overflow: Hidden unless something else is chosen (0.236.0), also for a page saved before it was so:
+ *   a too-wide element does not scroll the page sideways (desktop and phone), and sticky still works. Not set leaves
+ *   it to the theme; chosen in Edit Mode it applies to the preview at once.
  * - Dynamic Container > Layout > Overflow: Default cuts a badge sticking out above an item in the scrolling row;
  *   Visible shows it (the items do not move); Hidden cuts it in the grid too; changed in Edit Mode it shows at once.
  *
@@ -101,8 +102,8 @@ async function main() {
 			{ id: 'ovstick', elType: 'widget', widgetType: 'heading', settings: { title: 'Sticky', rf_sticky: 'top', rf_sticky_on: [ 'desktop', 'tablet', 'mobile' ] }, elements: [] },
 		] } ];
 		const plain = page( 'Overflow default', wide() );
-		const hidden = page( 'Overflow hidden', wide() );
-		pageSettings( hidden.id, { rf_page_overflow_x: 'hidden' } );
+		pageSettings( plain.id, { rf_page_overflow_x: '' } );
+		const hidden = page( 'Overflow never chosen', wide() );
 
 		const item = ( k, badge ) => ( { id: id( 'ovi' ), elType: 'container', isInner: true, settings: { content_width: 'full', min_height: { unit: 'px', size: 160 }, padding: { unit: 'px', top: '20', right: '20', bottom: '20', left: '20', isLinked: true }, border_border: 'solid', border_width: { unit: 'px', top: '1', right: '1', bottom: '1', left: '1', isLinked: true }, border_color: '#D5D8DC' }, elements: [
 			badge ? { id: 'ovbadge', elType: 'widget', widgetType: 'heading', settings: { title: 'Monday', _position: 'absolute', _offset_x: { unit: 'px', size: 20 }, _offset_y: { unit: 'px', size: -22 }, _background_background: 'classic', _background_color: '#29ABE1' }, elements: [] } : { id: id( 'ovt' ), elType: 'widget', widgetType: 'text-editor', settings: { editor: `<p>Item ${ k }</p>` }, elements: [] },
@@ -135,7 +136,7 @@ async function main() {
 			await p.evaluate( () => window.scrollTo( 0, 700 ) );
 			await sleep( 400 );
 			const stickTop = await p.evaluate( () => Math.round( document.querySelector( '.refraction-element-ovstick' ).getBoundingClientRect().top ) );
-			check( `page ${ label }`, 'Default: a too-wide element scrolls the page sideways; Hidden: it does not', before > 100 && after <= 0, JSON.stringify( { before, after } ) );
+			check( `page ${ label }`, 'Not set: a too-wide element scrolls the page sideways; never chosen: Hidden, it does not', before > 100 && after <= 0, JSON.stringify( { before, after } ) );
 			check( `page ${ label }`, 'with Hidden, a sticky element still sticks', stickTop >= -1 && stickTop < 60, stickTop );
 			if ( 'desktop' === label ) {
 				await p.evaluate( () => window.scrollTo( 0, 0 ) );

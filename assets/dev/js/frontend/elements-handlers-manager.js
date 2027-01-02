@@ -61,6 +61,7 @@ module.exports = function( $ ) {
 	// Login And Registration (0.204.0).
 	this.elementsHandlers[ 'refraction-login-register.default' ] = () => import( /* webpackChunkName: 'login-register' */ 'refraction/modules/login-register/assets/js/frontend/handlers/login-register' );
 	// Tabbed Menu (0.210.0).
+	this.elementsHandlers[ 'theme-search-form.default' ] = () => import( /* webpackChunkName: 'theme-search-form' */ 'refraction/modules/theme-builder/assets/js/frontend/search-form' );
 	this.elementsHandlers[ 'refraction-tabbed-menu.default' ] = () => import( /* webpackChunkName: 'tabbed-menu' */ 'refraction/modules/tabbed-menu/assets/js/frontend/handlers/tabbed-menu' );
 	// Blog Posts and Blog Archive: how the posts arrive, and the picture that follows the pointer.
 	[ 'blog-posts', 'blog-archive' ].forEach( ( name ) => {

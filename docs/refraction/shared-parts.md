@@ -30,7 +30,7 @@ Never write a button's, heading's or text's controls by hand again: use a part, 
 Buttons (Button widget):
 
 - Form Builder buttons (`modules/form-builder/classes/form-buttons.php`: Submit, Steps Back / Next / Submit, Repeater Add / Remove) are a hand-made copy of the Button's settings: replace with parts and migrate.
-- Image Box, Icon Box (their buttons), Phone Showcase (`button_html`), Login, Search Form, Off-Canvas and Sidebar Panel triggers, Event Button and event fields, Link in Bio, Floating Bars and Contact Buttons (keep their special floating looks as extra settings), Share Buttons and Facebook Button (keep their network looks), Gallery filters and Blockquote's tweet button (buttons in a row: style part only), Mega Menu / Nav Menu toggles.
+- Image Box, Icon Box (their buttons), Phone Showcase (`button_html`), Login, Off-Canvas and Sidebar Panel triggers, Event Button and event fields, Link in Bio, Floating Bars and Contact Buttons (keep their special floating looks as extra settings), Share Buttons and Facebook Button (keep their network looks), Gallery filters and Blockquote's tweet button (buttons in a row: style part only), Mega Menu / Nav Menu toggles.
 
 Headings (Heading widget, a `render_part()` to add): Call to Action, Flip Box, Price Table, Slides, Price List, Testimonial, Counter, Alert, Accordion / Toggle titles, Posts and archive titles, Phone Showcase, Pin Board, Table of Contents, Image Box, Icon Box, and the widgets with "Title" sections in `widget-settings-map.md`.
 

@@ -198,7 +198,7 @@ Facts that apply to all widgets:
   - Items placed anywhere, including past the edges.
   - 0.183.0: new items have no Width or Min Height, and nothing moves on hover until set.
 - **Content tab:**
-  - **Floating Containers:** Items.
+  - **Floating Containers:** Items. Each row has its own Floating since 0.236.0 (`item_float`: as the others, none, or a motion, with Distance, Rock, Time, Stop Under The Mouse, per screen size), in Device Showcase too. Same helpers as the widget's section (`float_sizes()`, `float_pause()`). On the site `data-own-floats` carries only the rows that have one; in Edit Mode the handler reads the `items` collection and listens to it. Check: `check-item-float.mjs`.
   - **Canvas:** Items (r): "Where I put them" or "One under another" (phone default), Canvas Height, Past The Edges (show or cut), stack Space Between, Item Width and Align.
   - **Floating:**
     - Motion: Up and down, Side to side, Figure of eight, Small circles, Each its own way.

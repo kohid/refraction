@@ -25,6 +25,9 @@ const PATHS = {
 
 const MIXED = [ 'bob', 'drift', 'sway', 'orbit' ];
 
+// What an item can have of its own (its settings are named `item_float`, `item_float_distance`...).
+const OWN = [ 'float', 'float_distance', 'float_tilt', 'float_duration', 'float_pause_hover' ];
+
 const GRIP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3 9 6m3-3 3 3m-3 15-3-3m3 3 3-3M3 12l3-3m-3 3 3 3m15-3-3-3m3 3-3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const reduced = () => !! ( window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches );
@@ -57,17 +60,58 @@ export default class FloatingContainer extends Base {
 	 * are a choice's None and a switch turned off on a smaller screen, see Per_Device in PHP).
 	 *
 	 * @param {string[]} names The settings to read.
+	 * @param {Object}   all   Where to read them: the widget's settings, or an item's own.
 	 * @return {Object} Their values (a slider's: its number).
 	 */
-	deviceSettings( names ) {
-		const all = this.getElementSettings();
+	deviceSettings( names, all = this.getElementSettings() ) {
 		const read = refractionFrontend.utils.controls;
 
 		return Object.fromEntries( names.map( ( name ) => [ name, read.getResponsiveControlValue( all, name, 'size' ) ] ) );
 	}
 
 	options() {
-		const s = this.deviceSettings( [ 'float', 'float_distance', 'float_tilt', 'float_duration', 'float_out_of_step', 'float_own_speed', 'float_pause_hover' ] );
+		return this.optionsOf( this.deviceSettings( [ ...OWN, 'float_out_of_step', 'float_own_speed' ] ) );
+	}
+
+	/**
+	 * The items' own Floating settings (0.236.0), by place in the list: from the page on the site, from the panel's
+	 * settings in the editor, so a change shows at once.
+	 *
+	 * @return {Object} An item's place => its settings.
+	 */
+	ownSettings() {
+		const rows = this.isEdit && this.editor()?.refraction.getContainer( this.getID() )?.settings.get( 'items' );
+
+		if ( ! rows ) {
+			return JSON.parse( this.canvas()?.dataset.ownFloats || '{}' );
+		}
+
+		return Object.fromEntries( ( rows.toJSON ? rows.toJSON() : rows ).map( ( row ) => {
+			// A size is { size, unit } here, its number on the site.
+			return Object.entries( row ).filter( ( [ key ] ) => 0 === key.indexOf( 'item_float' ) ).map( ( [ key, value ] ) => [ key, value?.sizes || value?.unit ? value.size : value ] );
+		} ).map( ( pairs, i ) => [ i, Object.fromEntries( pairs ) ] ) );
+	}
+
+	/**
+	 * How one item floats: its own way, or as all of them.
+	 *
+	 * @param {Object}           all How the widget's items float.
+	 * @param {Object|undefined} own The item's own settings.
+	 * @return {Object} The same kind of options.
+	 */
+	optionsFor( all, own ) {
+		if ( ! own ) {
+			return all;
+		}
+
+		const read = refractionFrontend.utils.controls;
+		const s = Object.fromEntries( OWN.map( ( name ) => [ name, read.getResponsiveControlValue( own, 'item_' + name ) ] ) );
+
+		// Its own time is its own speed; where it starts stays with the others.
+		return s.float ? { ...this.optionsOf( s ), outOfStep: all.outOfStep, ownSpeed: false } : all;
+	}
+
+	optionsOf( s ) {
 		const num = ( v, d, lo, hi ) => {
 			const n = parseFloat( v );
 
@@ -90,13 +134,20 @@ export default class FloatingContainer extends Base {
 	startFloat() {
 		this.stopFloat();
 
-		const o = this.options();
-
-		if ( ! o.motion || reduced() ) {
+		if ( reduced() ) {
 			return;
 		}
 
+		const all = this.options();
+		const own = this.ownSettings();
+
 		this.floats = this.items().map( ( el, i ) => {
+			const o = this.optionsFor( all, own[ i ] );
+
+			if ( ! o.motion ) {
+				return null;
+			}
+
 			const path = PATHS[ 'mixed' === o.motion ? MIXED[ i % MIXED.length ] : o.motion ];
 			const phase = o.outOfStep ? spread( i, 0.381966 ) : 0;
 			const duration = o.ownSpeed ? o.duration * ( 0.82 + ( 0.36 * spread( i, 0.618034 ) ) ) : o.duration;
@@ -135,7 +186,7 @@ export default class FloatingContainer extends Base {
 			}
 
 			return float;
-		} );
+		} ).filter( Boolean );
 
 		if ( this.offScreen ) {
 			this.floats.forEach( ( f ) => f.anim.pause() );
@@ -480,6 +531,11 @@ export default class FloatingContainer extends Base {
 			}
 		};
 		this.settingsModel.on( 'change', this.onSettings );
+
+		// An item's own Floating: the list hears its rows.
+		this.rows = this.settingsModel.get( 'items' );
+		this.onRows = () => this.restartSoon();
+		this.rows?.on?.( 'change add remove', this.onRows );
 	}
 
 	/** Another screen size (a phone turned, a window resized, the editor's switcher): its own settings apply. */
@@ -522,6 +578,7 @@ export default class FloatingContainer extends Base {
 		this.mo?.disconnect();
 		window.removeEventListener( 'resize', this.onResize );
 		this.settingsModel?.off( 'change', this.onSettings );
+		this.rows?.off?.( 'change add remove', this.onRows );
 		super.onDestroy();
 	}
 
