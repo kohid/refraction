@@ -1,11 +1,11 @@
 /**
- * The black top bar is gone (hidden, its React app still runs): what it held lives on the rail.
+ * The black top bar is gone (hidden, its React app still runs): what it held lives in the left side's two rows (sides.js).
  *
  * - The logo opens the top bar's own menu, less Site Settings (a rail button already): Theme Builder, User
  *   Preferences, Keyboard Shortcuts, then Help Center and Exit to WordPress.
  * - The screen size being edited is one button (its icon, colour and width); pressing it opens every size in a row
- *   beside the rail, each with its icon (0.186.0-ui.4).
- * - Preview, Publish and the save options (Save draft, Save as template, View page) sit at the rail's foot. Publish
+ *   at the bottom edge, each with its icon.
+ * - Preview, Publish and the save options (Save draft, Save as template, View page) sit in the left side's foot row. Publish
  *   presses the hidden top bar's own button, and copies its label (Publish / Update / Submit) and whether it can be
  *   pressed, so saving works exactly as before.
  */
@@ -30,7 +30,7 @@ function viewPage() {
 	$e.run( 'editor/documents/view', { id: doc()?.id } );
 }
 
-/* ---------- A small menu beside the rail ---------- */
+/* ---------- A small menu at a button ---------- */
 
 let openMenu = null;
 
@@ -57,7 +57,7 @@ function onKey( event ) {
 	}
 }
 
-// Opens a popup (a menu, the screen sizes) beside the rail, next to the button that opened it. Pressing the same
+// Opens a menu at the button that opened it. Pressing the same
 // button again closes it.
 function openPopup( from, node ) {
 	if ( openMenu?.from === from ) {
@@ -72,11 +72,13 @@ function openPopup( from, node ) {
 	openMenu = node;
 	from.setAttribute( 'aria-expanded', 'true' );
 
+	// Under its button, or above it at the foot; never off the screen.
 	const r = from.getBoundingClientRect();
-	const top = Math.min( r.top + ( ( r.height - node.offsetHeight ) / 2 ), window.innerHeight - node.offsetHeight - 8 );
+	const below = r.bottom + 6;
+	const top = below + node.offsetHeight > window.innerHeight - 8 ? r.top - node.offsetHeight - 6 : below;
 
 	node.style.top = Math.max( 8, top ) + 'px';
-	node.style.insetInlineStart = ( r.right + 8 ) + 'px';
+	node.style.left = Math.max( 8, Math.min( r.left, window.innerWidth - node.offsetWidth - 8 ) ) + 'px';
 	document.addEventListener( 'pointerdown', outside, true );
 	document.addEventListener( 'keydown', onKey, true );
 
@@ -108,10 +110,6 @@ function showMenu( from, items ) {
 	} );
 
 	if ( openPopup( from, menu ) ) {
-		// A menu opened from the top of the rail starts at its button rather than centred on it.
-		const r = from.getBoundingClientRect();
-
-		menu.style.top = Math.max( 8, Math.min( r.top, window.innerHeight - menu.offsetHeight - 8 ) ) + 'px';
 		menu.querySelector( '.rf-er-menu__item' )?.focus();
 	}
 }
@@ -167,88 +165,64 @@ export function railLogo() {
 const widthOf = ( id, value ) => ( 'desktop' === id || 'widescreen' === id ? '' : String( value ) );
 
 let sizes = null;
+let drawn = '';
 
-export function railSizes() {
-	sizes = el( 'div', { class: 'rf-er-rail__sizes', role: 'group', 'aria-label': __( 'Screen size', 'refraction' ) } );
-	updateSizes();
-
-	return sizes;
-}
-
-// The rail shows the size being edited; its button opens all of them in a row.
-export function updateSizes() {
-	if ( ! sizes ) {
-		return;
-	}
-
-	const now = current();
-	const size = devices().find( ( d ) => d.id === now ) || { id: now, value: 0 };
-	const width = widthOf( size.id, size.value );
-	const tip = reach( size.id ) + ' · ' + __( 'Change screen size', 'refraction' );
-	const button = el( 'button', {
-		type: 'button',
-		class: 'rf-er-size is-on',
-		'data-device': size.id,
-		'data-menu-open': '',
-		style: `--c: var(--rf-er-c-${ size.id })`,
-		'aria-haspopup': 'true',
-		'aria-expanded': 'false',
-		'aria-label': tip,
-		'data-tip': tip,
-		onclick: () => showSizes( button ),
-	}, el( 'i', { class: iconOf( size.id ), 'aria-hidden': 'true' } ), width ? el( 'b', { text: width } ) : null, el( 'span', { class: 'rf-er-size__more', 'aria-hidden': 'true' } ) );
-
-	const wasOpen = openMenu?.from && sizes.contains( openMenu.from );
-
-	sizes.textContent = '';
-	sizes.append( button );
-
-	if ( wasOpen ) {
-		closeMenu();
-	}
-}
-
-// Every screen size in a row beside the rail, largest first, each with its icon and the width it starts at.
-function showSizes( from ) {
-	const now = current();
-	const row = el( 'div', { class: 'rf-er-sizebar', role: 'toolbar', 'aria-label': __( 'Screen size', 'refraction' ) } );
-
-	devices().forEach( ( { id, value } ) => {
-		const width = widthOf( id, value );
-
-		row.append( el( 'button', {
-			type: 'button',
-			class: 'rf-er-sizebar__item' + ( id === now ? ' is-on' : '' ),
-			'data-device': id,
-			style: `--c: var(--rf-er-c-${ id })`,
-			'aria-pressed': id === now ? 'true' : 'false',
-			'aria-label': reach( id ),
-			'data-tip': reach( id ),
-			onclick: () => {
-				closeMenu();
-				refraction.changeDeviceMode( id );
-				from.focus();
-			},
-		}, el( 'i', { class: iconOf( id ), 'aria-hidden': 'true' } ), width ? el( 'b', { text: width } ) : null ) );
-	} );
+// Every screen size in a row, largest first, each with its icon and the width it starts at.
+export function drawSizes( wrapper ) {
+	sizes = el( 'div', { class: 'rf-er-sizebar', role: 'toolbar', 'aria-label': __( 'Screen size', 'refraction' ) } );
 
 	// Left and right arrows move along the row.
-	row.addEventListener( 'keydown', ( event ) => {
+	sizes.addEventListener( 'keydown', ( event ) => {
 		if ( 'ArrowRight' !== event.key && 'ArrowLeft' !== event.key ) {
 			return;
 		}
 
 		event.preventDefault();
-		const items = [ ...row.querySelectorAll( 'button' ) ];
-		const at = items.indexOf( row.ownerDocument.activeElement );
+		const items = [ ...sizes.querySelectorAll( 'button' ) ];
+		const at = items.indexOf( event.target );
 		const step = ( 'ArrowRight' === event.key ) === ! document.dir?.includes( 'rtl' ) ? 1 : -1;
 
 		items[ ( at + step + items.length ) % items.length ]?.focus();
 	} );
+	wrapper.append( sizes );
+	updateSizes();
+}
 
-	if ( openPopup( from, row ) ) {
-		( row.querySelector( '.is-on' ) || row.querySelector( 'button' ) )?.focus();
+export function updateSizes() {
+	if ( ! sizes ) {
+		return;
 	}
+
+	const all = devices();
+	const key = JSON.stringify( all.map( ( { id, value } ) => [ id, value ] ) );
+
+	// Drawn again only when the sizes themselves changed, so the one pressed keeps the focus.
+	if ( key !== drawn ) {
+		drawn = key;
+		sizes.textContent = '';
+		all.forEach( ( { id, value } ) => {
+			const width = widthOf( id, value );
+
+			sizes.append( el( 'button', {
+				type: 'button',
+				class: 'rf-er-sizebar__item',
+				'data-device': id,
+				style: `--c: var(--rf-er-c-${ id })`,
+				'aria-label': reach( id ),
+				'data-tip': reach( id ),
+				onclick: () => refraction.changeDeviceMode( id ),
+			}, el( 'i', { class: iconOf( id ), 'aria-hidden': 'true' } ), width ? el( 'b', { text: width } ) : null ) );
+		} );
+	}
+
+	const now = current();
+
+	[ ...sizes.children ].forEach( ( item ) => {
+		const on = item.dataset.device === now;
+
+		item.classList.toggle( 'is-on', on );
+		item.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
+	} );
 }
 
 /* ---------- Preview, Publish, save options ---------- */

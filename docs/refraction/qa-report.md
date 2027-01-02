@@ -61,7 +61,7 @@ advisories that have no fix without a new major version.
 ## Checks that need something
 
 - `check-answer-text.mjs` needs `photon.komoot.io`, blocked on the test machine.
-- `check-panel-dock.mjs` tests docking left and floating, removed in 0.186.0. It can go.
+- `check-panel-dock.mjs` tests docking left and floating, removed in 0.186.0. It went in 0.231.0.
 - `check-product-viewer.mjs`, `check-copy-paste.mjs`, `check-live-background.mjs` and `check-editor-speed.mjs` need a quiet machine:
   run them alone.
 - Not covered: a real phone, a real screen reader, Safari and Firefox, a site with many visitors.

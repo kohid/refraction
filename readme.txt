@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.230.0
+Stable tag: 0.231.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,16 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.231.0 =
+* Edit Mode has a new layout: your page fills the whole screen and the panels float. Rest the pointer on an edge of the screen and its panel comes out; move away and it goes.
+* Left edge: Structure, Site Settings, Page Settings and History, with Templates, Search, Preview and Publish at the foot. Right edge: Elements, and the Settings of what you chose. Bottom edge: the screen sizes. Top edge: where you are in the page, and its width.
+* Choosing an element does not cover your page: the right edge lights up, and its settings are behind it. "Edit" in the right-click menu opens them right away.
+* A panel stays while you type, pick a color or drag in it. Drag a widget and the panel slides out of the way.
+* Each side has a pin: pinned, it stays open beside the page, as before. Elements keeps its lock for adding widget after widget.
+* The Position choice in User Preferences is gone: the pin does its job.
+* Works by keyboard (Tab to an edge, Enter, Esc) and by touch.
+* Fixed: the editor's short notes could not be read on their dark background.
 
 = 0.230.0 =
 * Edit Mode: Elements and Structure are now two tabs at the top of the panel. The tabs stay while you edit an element's settings, so going back is one click.

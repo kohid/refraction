@@ -45,6 +45,15 @@ fi
 mkdir -p "$SITE/wordpress/wp-content/mu-plugins"
 echo "<?php add_filter( 'enable_login_autofocus', '__return_false' );" > "$SITE/wordpress/wp-content/mu-plugins/no-login-focus.php"
 
+# The editor's panels wait behind the edges of the screen; the checks work in them, so the right side is pinned open
+# unless a check sets it otherwise (check-panel-sides.mjs).
+cat > "$SITE/wordpress/wp-content/mu-plugins/pinned-panel.php" <<'PHP'
+<?php
+add_action( 'refraction/editor/wp_head', function () {
+	echo "<script>if ( null === localStorage.getItem( 'refraction-sides' ) ) { localStorage.setItem( 'refraction-sides', '{\"right\":true}' ); localStorage.setItem( 'refraction-sides-seen', '1' ); }</script>";
+} );
+PHP
+
 # (Re)install the plugin from the zip exactly as a user would.
 WP plugin deactivate refraction >/dev/null 2>&1 || true
 rm -rf "$SITE/wordpress/wp-content/plugins/refraction"

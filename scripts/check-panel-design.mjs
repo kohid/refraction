@@ -57,6 +57,11 @@ const errors = [];
 const context = await browser.newContext( { viewport: { width: 1440, height: 950 } } );
 {
 	const p = await context.newPage();
+	// Both sides pinned open, so every part can be measured.
+	await p.addInitScript( () => {
+		localStorage.setItem( 'refraction-sides', '{"left":true,"right":true}' );
+		localStorage.setItem( 'refraction-sides-seen', '1' );
+	} );
 	await p.goto( `${ BASE }/wp-login.php` );
 	await p.fill( '#user_login', 'admin' );
 	await p.fill( '#user_pass', 'admin' );
@@ -204,7 +209,7 @@ const section = async ( p, tab, name ) => {
 	}, name );
 	await p.waitForTimeout( 500 );
 };
-const PANEL = '#refraction-panel, .rf-er-rail, .rf-er-bar';
+const PANEL = '#refraction-panel, .rf-er-rail, .rf-er-tabs, .rf-er-bar, .rf-er-sizebar';
 
 const scenes = {
 	content: async ( p ) => {
@@ -294,7 +299,7 @@ const scenes = {
 		await p.waitForTimeout( 400 );
 	},
 	structure: async ( p ) => {
-		await p.evaluate( () => window.$e.route( 'navigator' ) );
+		await p.evaluate( () => window.$e.run( 'navigator/open' ) );
 		await p.waitForTimeout( 600 );
 	},
 	site: async ( p ) => {
@@ -312,7 +317,6 @@ names.forEach( ( n, i ) => groups[ i % 4 ].push( n ) );
 await Promise.all( groups.filter( ( g ) => g.length ).map( async ( group ) => {
 	const p = await editor();
 	const side = await p.evaluate( async () => {
-		document.body.classList.remove( 'rf-er-panel-off' );
 		window.$e.route( 'panel/elements/categories' );
 		await new Promise( ( r ) => setTimeout( r, 400 ) );
 		return Math.round( innerWidth - document.querySelector( '#refraction-panel' ).getBoundingClientRect().right );
@@ -336,6 +340,7 @@ await Promise.all( groups.filter( ( g ) => g.length ).map( async ( group ) => {
 					} ).filter( ( i ) => i.needs > i.has || i.arrows ) );
 					check( name, `${ theme }: no number is cut off`, ! cut.length, cut );
 				}
+				await p.evaluate( () => document.body.classList.add( 'rf-er-open-top', 'rf-er-open-bottom' ) ); // the two bars wait behind their edges
 				const got = await measure( p, EXTRA[ name ] ? `${ EXTRA[ name ] }, .rf-er-rail` : PANEL );
 				await p.screenshot( { path: join( SHOTS, `${ name }-${ theme }.png` ) } );
 				if ( 'dirty' === name ) {

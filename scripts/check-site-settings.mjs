@@ -218,7 +218,7 @@ async function main() {
 			const panel = document.querySelector( '#refraction-panel' );
 			return { panel: [ Math.round( r( '#refraction-panel' ).left ), Math.round( r( '#refraction-panel' ).width ) ], preview: [ Math.round( r( '#refraction-preview' ).left ), Math.round( r( '#refraction-preview' ).width ) ], position: getComputedStyle( panel ).position, shadow: getComputedStyle( panel ).boxShadow, window: window.innerWidth, navigatorDocked: document.body.classList.contains( 'refraction-navigator-docked' ) };
 		} );
-		check( 'panel', 'the settings panel waits out of sight until something is chosen, the page takes the room', 0 === layout.panel[ 1 ] && layout.preview[ 1 ] > 1000, JSON.stringify( layout ) );
+		check( 'panel', 'pinned (the test site does that), the panel stands beside the page and covers nothing', layout.panel[ 1 ] > 250 && layout.preview[ 0 ] + layout.preview[ 1 ] <= layout.panel[ 0 ], JSON.stringify( layout ) );
 
 		await p.screenshot( { path: join( SHOTS, 'editor-floating-panel.png' ) } );
 		await p.evaluate( () => refraction.changeEditMode( 'preview' ) );
@@ -240,21 +240,6 @@ async function main() {
 			return { left: Math.round( panel.left ), right: Math.round( panel.right ), previewRight: Math.round( preview.right ), window: window.innerWidth };
 		} );
 		check( 'panel', 'an element\'s settings open at the right edge, beside the page', beside.right === beside.window && Math.abs( beside.left - beside.previewRight ) <= 1, JSON.stringify( beside ) );
-		// Editor Preferences > Panel > Position: float over the page.
-		wp( [ 'eval', "$u = get_user_by( 'login', 'admin' ); update_user_meta( $u->ID, 'refraction_preferences', [ 'panel_position' => 'float' ] );" ] );
-		await p.reload();
-		await p.waitForFunction( () => window.refraction?.documents?.getCurrent?.()?.container?.children?.length > 0, null, { timeout: 120000 } );
-		await sleep( 2500 );
-		await p.evaluate( () => $e.run( 'document/elements/select', { container: refraction.documents.getCurrent().container.children[ 0 ] } ) );
-		await sleep( 800 );
-		const float = await p.evaluate( () => {
-			const panel = document.querySelector( '#refraction-panel' ).getBoundingClientRect();
-			const preview = document.querySelector( '#refraction-preview' ).getBoundingClientRect();
-			return { panelRight: Math.round( panel.right ), panelWidth: Math.round( panel.width ), previewRight: Math.round( preview.right ), window: window.innerWidth };
-		} );
-		check( 'panel', 'set to float in Editor Preferences, the page keeps the full width under it', float.panelWidth > 250 && float.panelRight === float.window && float.previewRight === float.window, JSON.stringify( float ) );
-		wp( [ 'eval', "$u = get_user_by( 'login', 'admin' ); delete_user_meta( $u->ID, 'refraction_preferences' );" ] );
-
 		// Buttons > Use as the default, in Edit Mode: as on the site, and switched in the preview at once.
 		const preview = () => p.frameLocator( '#refraction-preview-iframe' ).locator( 'body' );
 		const inEditor = () => preview().evaluate( readButtons );

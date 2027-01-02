@@ -151,7 +151,8 @@ async function main() {
 		await sleep( 2500 );
 		// The screen sizes are on the rail since 0.186.0: one button that opens the row of sizes.
 		const openSizes = async () => {
-			await p.click( '.rf-er-size' );
+			await p.focus( '.rf-er-edge[data-side="bottom"]' );
+			await p.keyboard.press( 'Enter' );
 			await p.waitForSelector( '.rf-er-sizebar__item' );
 		};
 		await openSizes();

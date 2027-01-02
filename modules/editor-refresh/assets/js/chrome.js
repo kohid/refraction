@@ -1,73 +1,50 @@
 /**
- * The editor around the panel: the icon rail, the bar under the page (the size, its live width, the breadcrumb),
- * the Desktop canvas that fits, and the colours and fonts on the Site Settings menu.
+ * The editor around the page: the left side's buttons, the top bar (the size, its live width, the breadcrumb), the
+ * Desktop canvas that fits, and the colours and fonts on the Site Settings menu. When they show: sides.js.
  */
 import { current, reach, paint, shortName, iconOf as deviceIcon } from './devices';
 import { plain } from './values';
 import { openPalette } from './palette';
 import { el } from './dom';
-import { structureOpen, toggleStructure, panelHidden, hidePanel, showPanel } from './dock';
-import { railLogo, railSizes, railFoot, updateSizes, fillLogo } from './topbar';
-
-export { structureOpen };
+import { atLeft, isOpen, outOfSiteSettings, show, showStructure } from './sides';
+import { railLogo, railFoot, drawSizes, updateSizes, fillLogo } from './topbar';
+import { pinButton } from './tabs';
 
 const { __ } = wp.i18n;
 
 const routeStarts = ( prefix ) => ( $e.routes.getCurrent?.( 'panel' ) || '' ).startsWith( prefix );
 
-/* ---------- Rail ---------- */
+/* ---------- The left side's buttons ---------- */
 
-// A rail button that opens a panel page closes the panel when pressed again (its page is already showing).
+// A button that opens a panel page brings Structure back when pressed again (its page is already showing).
 const panelItem = ( id, icon, label, open, on ) => ( {
 	id,
 	icon,
 	label,
-	on: () => ! panelHidden() && ! structureOpen() && on(),
+	on,
 	run: () => {
-		if ( ! panelHidden() && ! structureOpen() && on() ) {
-			hidePanel();
-
-			return;
+		if ( on() && isOpen( 'left' ) ) {
+			showStructure();
+		} else if ( 'site' === id ) {
+			open();
+		} else {
+			outOfSiteSettings( open );
 		}
-
-		showPanel();
-
-		// Site Settings is a document of its own; its close button is gone, so leaving it for another panel closes it,
-		// and the other panel opens once the page is back (opening it during the switch fails).
-		if ( 'site' !== id && routeStarts( 'panel/global' ) ) {
-			leaveSiteSettings().then( open );
-
-			return;
-		}
-
-		open();
 	},
 } );
 
-function leaveSiteSettings() {
-	try {
-		return Promise.resolve( $e.run( 'panel/global/close' ) ).catch( () => {} );
-	} catch ( e ) {
-		return Promise.resolve();
-	}
-}
-
-const RAIL = () => [
-	panelItem( 'add', 'rficon-plus', __( 'Add elements', 'refraction' ), () => $e.route( 'panel/elements/categories' ), () => routeStarts( 'panel/elements' ) ),
-	{ id: 'structure', icon: 'rficon-navigator', label: __( 'Structure', 'refraction' ), run: () => {
-		if ( ! structureOpen() && routeStarts( 'panel/global' ) ) {
-			leaveSiteSettings().then( () => toggleStructure( true ) );
-
-			return;
-		}
-
-		toggleStructure();
-	}, on: structureOpen },
-	panelItem( 'site', 'rficon-adjust', __( 'Site Settings', 'refraction' ), () => $e.run( 'panel/global/open' ), () => routeStarts( 'panel/global' ) ),
+const HEAD = [
+	{ id: 'structure', icon: 'rficon-navigator', label: __( 'Structure', 'refraction' ), run: showStructure, on: () => ! atLeft() },
+	panelItem( 'site', 'rficon-adjust', __( 'Site Settings', 'refraction' ), () => {
+		show( 'left' ); // It takes a moment to load.
+		$e.run( 'panel/global/open' );
+	}, () => routeStarts( 'panel/global' ) ),
 	panelItem( 'page', 'rficon-cog', __( 'Page settings', 'refraction' ), () => $e.route( 'panel/page-settings/settings' ), () => routeStarts( 'panel/page-settings' ) ),
-	{ id: 'templates', icon: 'rficon-folder', label: __( 'Templates', 'refraction' ), run: () => $e.run( 'library/open' ), on: () => false },
 	panelItem( 'history', 'rficon-history', __( 'History', 'refraction' ), () => $e.route( 'panel/history/actions' ), () => routeStarts( 'panel/history' ) ),
-	{ id: 'search', icon: 'rficon-search', label: __( 'Search everything (Ctrl K)', 'refraction' ), run: () => openPalette(), on: () => false },
+];
+const FOOT = [
+	{ id: 'templates', icon: 'rficon-folder', label: __( 'Templates', 'refraction' ), run: () => $e.run( 'library/open' ) },
+	{ id: 'search', icon: 'rficon-search', label: __( 'Search everything (Ctrl K)', 'refraction' ), run: () => openPalette() },
 ];
 
 let rail = null;
@@ -93,13 +70,13 @@ export function drawRail() {
 		return;
 	}
 
-	// Top to bottom: the logo menu, the panels, the screen sizes, then Preview and Publish at the foot.
+	// Structure (or a panel page) sits between the two rows.
 	rail = el( 'nav', { class: 'rf-er-rail', 'aria-label': __( 'Editor', 'refraction' ) },
-		el( 'div', { class: 'rf-er-rail__group' }, railLogo(), RAIL().map( railButton ) ),
-		railSizes(),
-		el( 'div', { class: 'rf-er-rail__group rf-er-rail__foot' }, railFoot() ) );
+		el( 'div', { class: 'rf-er-rail__row rf-er-rail__head' }, railLogo(), HEAD.map( railButton ), pinButton( 'left' ) ),
+		el( 'div', { class: 'rf-er-rail__row rf-er-rail__foot' }, FOOT.map( railButton ), railFoot() ) );
 
 	wrapper.prepend( rail );
+	drawSizes( wrapper );
 	updateRail();
 }
 
@@ -108,13 +85,8 @@ export function updateRail() {
 		return;
 	}
 
-	RAIL().forEach( ( item ) => {
+	HEAD.forEach( ( item ) => {
 		const b = rail.querySelector( `[data-rail="${ item.id }"]` );
-
-		if ( ! b ) {
-			return;
-		}
-
 		const on = !! item.on();
 
 		b.classList.toggle( 'is-on', on );
@@ -124,15 +96,15 @@ export function updateRail() {
 	fillLogo();
 }
 
-/* ---------- The bar under the page: the size being edited, its live width, and where the selection is ---------- */
+/* ---------- The bar at the top: the size being edited, its live width, and where the selection is ---------- */
 
 let pageBar = null;
 let frameObserver = null;
 
-function barOf( preview ) {
+function barOf() {
 	if ( ! pageBar ) {
 		pageBar = el( 'div', { class: 'rf-er-bar' } );
-		preview.append( pageBar );
+		document.getElementById( 'refraction-editor-wrapper' ).append( pageBar );
 	}
 
 	return pageBar;
@@ -146,11 +118,11 @@ export function drawFrame() {
 	}
 
 	const frame = document.getElementById( 'refraction-preview-responsive-wrapper' );
-	let label = preview.querySelector( '.rf-er-frame-label' );
+	let label = document.querySelector( '.rf-er-frame-label' );
 
 	if ( ! label ) {
 		label = el( 'div', { class: 'rf-er-frame-label', role: 'status' } );
-		barOf( preview ).prepend( label );
+		barOf().append( label );
 	}
 
 	paint();
@@ -177,8 +149,8 @@ export function drawFrame() {
 
 /* ---------- Desktop canvas that fits the space ---------- */
 
-// The Desktop canvas is kept at least as wide as the desktop breakpoint, so desktop styles apply. With the rail and
-// Structure open there is often less room than that, and upstream simply cuts the page off on the right. Instead the
+// The Desktop canvas is kept at least as wide as the desktop breakpoint, so desktop styles apply. With a side
+// pinned there is often less room than that, and upstream simply cuts the page off on the right. Instead the
 // whole canvas is scaled down to fit: the page still lays out at desktop width, just drawn smaller.
 let fitObserver = null;
 
@@ -259,7 +231,7 @@ export function drawCrumbs() {
 
 	if ( ! crumbs ) {
 		crumbs = el( 'nav', { class: 'rf-er-crumbs', 'aria-label': __( 'Where the selection is', 'refraction' ) } );
-		barOf( preview ).append( crumbs );
+		barOf().prepend( crumbs );
 	}
 
 	const selected = refraction.selection?.getElements?.() || [];

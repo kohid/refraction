@@ -1,7 +1,7 @@
 /**
  * What Publish shows while the page is being saved (0.198.0). The thin line at the top of the window was the only sign.
  *
- * - Saving: a line runs around the button, its arrow keeps leaving upwards, and a note beside it says "Publishing…".
+ * - Saving: a line runs around the button, its arrow keeps leaving upwards, and a note at the foot of the screen says "Publishing…".
  * - Done: the button turns green, a tick is drawn, the note says "Published"; both go by themselves.
  * - Refused: the button turns red, the note says "Not saved" (the editor's own message gives the reason).
  *
@@ -181,5 +181,8 @@ export function withProgress( publish, synced ) {
 	note = el( 'span', { class: 'rf-er-publish-note', role: 'status' } );
 	follow();
 
-	return el( 'div', { class: 'rf-er-publish-wrap' }, button, note );
+	// On the screen itself: Ctrl S saves while the button's side is closed.
+	document.body.append( note );
+
+	return el( 'div', { class: 'rf-er-publish-wrap' }, button );
 }

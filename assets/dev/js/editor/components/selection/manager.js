@@ -179,7 +179,7 @@ export default class Manager extends refractionModules.editor.utils.Module {
 	updatePanelPage() {
 		const elements = this.getElements();
 
-		// A locked panel tab keeps its place (modules/editor-refresh, dock.js, 0.230.0).
+		// A locked panel tab keeps its place (modules/editor-refresh, sides.js).
 		if ( ! refraction.hooks.applyFilters( 'panel/selection/opens-settings', true, elements ) ) {
 			return;
 		}

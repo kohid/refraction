@@ -1,17 +1,15 @@
 #!/usr/bin/env node
 /**
- * Edit Mode refresh (branch claude/editor-ui-refresh), SQLite test site, Chromium, in the editor:
- * - the black top bar gone, its tools on the rail (logo menu, a size button opening every size in a row, Preview,
- *   Publish, save options); the
- *   panel at the right edge beside the page; the page frame wearing the size's colour, no padding around it, and
- *   a label with the width the page is laid out at, live while it changes;
+ * Edit Mode refresh (modules/editor-refresh), SQLite test site, Chromium, in the editor with both sides pinned (how they
+ * open and close: check-panel-sides.mjs):
+ * - the black top bar gone, its tools in the left side (logo menu, Preview, Publish, save options); every screen size in
+ *   a row at the bottom edge; the page frame wearing the size's colour and a label with the width, live while it changes;
  * - with a Heading selected: the breadcrumb, tab counts, Find a setting (jumps and flashes), section summaries, the
  *   changed mark, per-screen dots, the sizes popover (bold own values, "from" for inherited ones, a size switch, reset);
- * - on a smaller size: the frame label, the rail's size and the tinted setting follow it;
+ * - on a smaller size: the frame label, its size and the tinted setting follow it;
  * - Advanced: the effects in use first, the rest as chips under "Add an effect";
  * - Ctrl K: grouped results with the match marked, Enter adds the widget under the selection, Esc closes;
- * - one panel at a time: Structure takes the panel's place at the right edge; the panel's × only hides it;
- *   Site Settings shows the colours on its menu;
+ * - Site Settings shows the colours on its menu; Publish shows its work;
  * - no script errors; screenshots of each.
  *
  * Usage: node scripts/check-editor-refresh.mjs [--site /tmp/rf-tl-site] [--port 8981] [--shots /tmp/editor-refresh-shots]
@@ -112,6 +110,12 @@ async function main() {
 	try {
 		const ctx = await browser.newContext( { viewport: { width: 1440, height: 900 } } );
 		const p = await ctx.newPage();
+		// Both sides pinned: how they open and close is check-panel-sides.mjs.
+		await p.addInitScript( () => {
+			localStorage.setItem( 'refraction-sides', '{"left":true,"right":true}' );
+			localStorage.setItem( 'refraction-sides-seen', '1' );
+			localStorage.removeItem( 'refraction-panel-locks' );
+		} );
 		p.on( 'pageerror', ( e ) => errors.push( e.message ) );
 		await p.goto( `${ BASE }/wp-login.php` );
 		await p.fill( '#user_login', 'admin' );
@@ -122,10 +126,6 @@ async function main() {
 		await p.waitForSelector( '.rf-er-rail', { timeout: 20000 } );
 		await sleep( 1500 );
 
-		// Structure keeps its last state between visits; the first checks are about the panel.
-		const structureAtStart = await p.evaluate( () => ( refraction.navigator.isOpen() ? document.body.classList.contains( 'rf-er-structure' ) && ! document.querySelector( '#refraction-panel' ).offsetParent : null ) );
-		await p.evaluate( () => refraction.navigator.isOpen() && $e.run( 'navigator/close' ) );
-		await sleep( 500 );
 		// The label follows the width after the panel settles; on a cold start that takes longer than half a second.
 		await p.waitForFunction( () => {
 			const label = document.querySelector( '.rf-er-frame-label' )?.textContent || '';
@@ -163,58 +163,48 @@ async function main() {
 				label: document.querySelector( '.rf-er-frame-label' )?.textContent,
 				outline: getComputedStyle( wrap ).outlineColor,
 				desktopColour: getComputedStyle( document.documentElement ).getPropertyValue( '--rf-er-c-desktop' ).trim(),
-				sizes: [ ...document.querySelectorAll( '.rf-er-size' ) ].map( ( t ) => ( { id: t.dataset.device, text: t.textContent.trim(), on: t.classList.contains( 'is-on' ) } ) ),
+				
 				strip: !! document.querySelector( '.rf-device-strip' )?.offsetParent,
 			};
 		} );
-		check( 'chrome', 'the refresh is on, with the rail (Add, Structure, Site Settings, Page settings, Templates, History, Search)', chrome.on && [ 'add', 'structure', 'site', 'page', 'templates', 'history', 'search' ].every( ( r ) => chrome.rail.includes( r ) ), JSON.stringify( chrome.rail ) );
-		check( 'chrome', 'the black top bar is gone; the rail starts at the top with the logo, and ends with Preview, Publish and the save options', ! chrome.topBar && 0 === chrome.railTop && chrome.logo && [ 'menu', 'preview', 'publish', 'save-options' ].every( ( r ) => chrome.rail.includes( r ) ), JSON.stringify( chrome ) );
+		check( 'chrome', 'the refresh is on, with its buttons (Structure, Site Settings, Page settings, Templates, History, Search)', chrome.on && [ 'structure', 'site', 'page', 'templates', 'history', 'search' ].every( ( r ) => chrome.rail.includes( r ) ), JSON.stringify( chrome.rail ) );
+		check( 'chrome', 'the black top bar is gone; the left side starts at the top with the logo, and ends with Preview, Publish and the save options', ! chrome.topBar && 0 === chrome.railTop && chrome.logo && [ 'menu', 'preview', 'publish', 'save-options' ].every( ( r ) => chrome.rail.includes( r ) ), JSON.stringify( chrome ) );
 		check( 'chrome', 'Publish copies the hidden top bar\'s button: nothing to save on a fresh page', 'Publish' === chrome.publish && true === chrome.publishDisabled, JSON.stringify( chrome ) );
 		check( 'chrome', 'the panel sits at the right edge, beside the page (the frame ends before it)', chrome.panelRight === chrome.width && chrome.frameRight <= chrome.panelLeft + 1, JSON.stringify( chrome ) );
-		check( 'chrome', 'no padding around the page: the frame fills its area', '0px' === chrome.padding && chrome.frameTop === chrome.previewTop && chrome.frameLeft === chrome.previewLeft, JSON.stringify( chrome ) );
+		check( 'chrome', 'the page touches the sides: no padding around it', '0px' === chrome.padding && chrome.frameTop === chrome.previewTop && chrome.frameLeft === chrome.previewLeft, JSON.stringify( chrome ) );
 		check( 'chrome', 'the panel header has no dock buttons, no second close, no sliding arrow', ! chrome.switcher && ! chrome.header.some( ( h ) => /rf-panel-dock|kit-close/.test( h ) ), JSON.stringify( chrome.header ) );
 		check( 'chrome', 'the frame label says Desktop and the width the page is laid out at', chrome.label?.startsWith( `Desktop · ${ chrome.frameWidth } px` ) && /1025 px and wider/.test( chrome.label ), chrome.label );
 		check( 'chrome', 'the frame wears the Desktop colour', 'rgb(109, 91, 245)' === chrome.outline && '#6D5BF5' === chrome.desktopColour, chrome.outline + ' ' + chrome.desktopColour );
-		const active = chrome.sizes.find( ( t ) => t.on );
-		check( 'chrome', 'the rail shows one size button: Desktop, the size being edited, with its icon', 'desktop' === active?.id && 1 === chrome.sizes.length && !! ( await p.$( '.rf-er-size.is-on i.rficon-device-desktop' ) ), JSON.stringify( chrome.sizes ) );
-
-		// 0.186.0-ui.4: the size button opens every size in a row beside the rail, each with its icon.
-		await p.click( '.rf-er-size' );
-		await sleep( 250 );
+		// Every screen size in a row at the bottom edge, each with its icon.
+		await p.focus( '.rf-er-edge[data-side="bottom"]' );
+		await p.keyboard.press( 'Enter' );
+		await sleep( 500 );
 		const row = await p.evaluate( () => {
-			const bar = document.querySelector( '.rf-er-sizebar' );
-			const items = bar ? [ ...bar.querySelectorAll( '.rf-er-sizebar__item' ) ] : [];
-			const rail = document.querySelector( '.rf-er-rail' ).getBoundingClientRect();
+			const items = [ ...document.querySelectorAll( '.rf-er-sizebar__item' ) ];
 			const tops = items.map( ( i ) => Math.round( i.getBoundingClientRect().top ) );
 			return {
 				ids: items.map( ( i ) => i.dataset.device ),
 				icons: items.filter( ( i ) => i.querySelector( 'i[class*="rficon-device"]' ) ).length,
 				oneLine: tops.length > 1 && tops.every( ( t ) => t === tops[ 0 ] ),
-				beside: bar ? bar.getBoundingClientRect().left >= rail.right : false,
-				on: items.find( ( i ) => i.classList.contains( 'is-on' ) )?.dataset.device,
+				on: items.filter( ( i ) => i.classList.contains( 'is-on' ) ).map( ( i ) => i.dataset.device ).join(),
 				focus: document.querySelector( ':focus' )?.dataset?.device,
-				expanded: document.querySelector( '.rf-er-size' ).getAttribute( 'aria-expanded' ),
 			};
 		} );
-		check( 'chrome', 'the size button opens every size in one row beside the rail, each with its icon, Desktop marked', row.ids.length >= 4 && row.icons === row.ids.length && row.oneLine && row.beside && 'desktop' === row.on && 'true' === row.expanded, JSON.stringify( row ) );
-		await p.screenshot( { path: join( SHOTS, '0-sizebar.png' ), clip: { x: 0, y: 300, width: 700, height: 360 } } );
+		check( 'chrome', 'the bottom edge opens every size in one row, each with its icon, Desktop marked', row.ids.length >= 4 && row.icons === row.ids.length && row.oneLine && 'desktop' === row.on, JSON.stringify( row ) );
+		await p.screenshot( { path: join( SHOTS, '0-sizebar.png' ) } );
 		await p.keyboard.press( 'ArrowRight' );
 		const moved = await p.evaluate( () => document.querySelector( ':focus' )?.dataset?.device );
 		check( 'chrome', 'arrow keys move along the row', moved && moved !== row.focus, JSON.stringify( { from: row.focus, moved } ) );
-		await p.keyboard.press( 'Escape' );
-		await sleep( 150 );
-		check( 'chrome', 'Esc closes the row', ! ( await p.$( '.rf-er-sizebar' ) ) );
-		await p.click( '.rf-er-size' );
-		await sleep( 200 );
 		await p.click( '.rf-er-sizebar__item[data-device="tablet"]' );
 		await sleep( 900 );
-		const picked = await p.evaluate( () => ( { mode: refraction.channels.deviceMode.request( 'currentMode' ), rail: document.querySelector( '.rf-er-size' )?.dataset.device, bar: !! document.querySelector( '.rf-er-sizebar' ) } ) );
-		check( 'chrome', 'choosing Tablet in the row switches to Tablet, closes the row, and the rail button shows Tablet', 'tablet' === picked.mode && 'tablet' === picked.rail && ! picked.bar, JSON.stringify( picked ) );
+		const picked = await p.evaluate( () => ( { mode: refraction.channels.deviceMode.request( 'currentMode' ), on: document.querySelector( '.rf-er-sizebar__item.is-on' )?.dataset.device, focus: document.querySelector( ':focus' )?.dataset?.device } ) );
+		check( 'chrome', 'choosing Tablet in the row switches to Tablet and marks it', 'tablet' === picked.mode && 'tablet' === picked.on && 'tablet' === picked.focus, JSON.stringify( picked ) );
+		await p.keyboard.press( 'Escape' );
 		await p.evaluate( () => refraction.changeDeviceMode( 'desktop' ) );
 		await sleep( 900 );
 
-		// The label follows the width live (a smaller window).
-		await p.setViewportSize( { width: 1300, height: 900 } );
+		// The label follows the width live (a larger window).
+		await p.setViewportSize( { width: 1900, height: 900 } );
 		await sleep( 600 );
 		const live = await p.evaluate( () => ( { label: document.querySelector( '.rf-er-frame-label' ).textContent, width: document.querySelector( '#refraction-preview-responsive-wrapper' ).offsetWidth } ) );
 		check( 'chrome', 'the label\'s width follows a resize', live.label.startsWith( `Desktop · ${ live.width } px` ) && live.width !== chrome.frameWidth, JSON.stringify( live ) );
@@ -259,7 +249,7 @@ async function main() {
 		} );
 		await sleep( 900 );
 		const crumbs = await p.$$eval( '.rf-er-crumbs__item', ( n ) => n.map( ( x ) => x.textContent.trim() ) );
-		check( 'breadcrumb', 'the page title, Hero, Heading under the page', 'Editor refresh' === crumbs[ 0 ] && crumbs.includes( 'Hero' ) && /Heading/.test( crumbs[ crumbs.length - 1 ] ), JSON.stringify( crumbs ) );
+		check( 'breadcrumb', 'the page title, Hero, Heading at the top edge', 'Editor refresh' === crumbs[ 0 ] && crumbs.includes( 'Hero' ) && /Heading/.test( crumbs[ crumbs.length - 1 ] ), JSON.stringify( crumbs ) );
 
 		const counts = await p.$$eval( '.refraction-panel-navigation-tab', ( n ) => Object.fromEntries( n.map( ( t ) => [ t.dataset.tab, t.querySelector( '.rf-er-count' )?.textContent || '0' ] ) ) );
 		check( 'tabs', 'Style counts the changed settings (alignment, size), Advanced the margin', Number( counts.style ) >= 2 && Number( counts.advanced ) >= 1, JSON.stringify( counts ) );
@@ -322,15 +312,15 @@ async function main() {
 			outline: getComputedStyle( document.querySelector( '#refraction-preview-responsive-wrapper' ) ).outlineColor,
 			colour: getComputedStyle( document.documentElement ).getPropertyValue( '--rf-er-c-mobile' ).trim(),
 			title: getComputedStyle( document.querySelector( '.refraction-control-align_mobile .refraction-control-title' ) || document.body ).color,
-			tab: document.querySelector( '.rf-er-size.is-on' )?.textContent.trim(),
-			railColour: getComputedStyle( document.querySelector( '.rf-er-size.is-on' ), '::before' ).backgroundColor,
+			tab: document.querySelector( '.rf-er-sizebar__item.is-on' )?.textContent.trim(),
+			railColour: getComputedStyle( document.querySelector( '.rf-er-sizebar__item.is-on' ), '::before' ).backgroundColor,
 			plain: getComputedStyle( document.querySelector( '.refraction-control-html_tag .refraction-control-title, .refraction-control-header_size .refraction-control-title' ) || document.body ).color,
 			labelIcon: !! document.querySelector( '.rf-er-frame-label i.rficon-device-mobile' ),
 			settingIcon: !! document.querySelector( '.refraction-control-align_mobile .rf-er-dots i.rficon-device-mobile' ),
 		} ) );
 		check( 'sizes', 'on 768 px the frame label and the setting show the phone icon', small.labelIcon && small.settingIcon, JSON.stringify( small ) );
 		check( 'sizes', 'picking 768 px edits Mobile; the frame label says 481 to 768 px', 'mobile' === small.mode && /481 to 768 px/.test( small.label || '' ), JSON.stringify( small ) );
-		check( 'sizes', 'the frame and the rail\'s size wear Mobile\'s colour, and the setting being changed is tinted with it', small.title !== small.plain && small.outline === small.railColour && '768' === small.tab && '' !== small.colour, JSON.stringify( small ) );
+		check( 'sizes', 'the frame and its size at the bottom edge wear Mobile\'s colour, and the setting being changed is tinted with it', small.title !== small.plain && small.outline === small.railColour && '768' === small.tab && '' !== small.colour, JSON.stringify( small ) );
 		check( 'sizes', 'the label gives Mobile\'s width', /· 768 px/.test( small.label || '' ), small.label );
 		await p.screenshot( { path: join( SHOTS, '4-mobile.png' ) } );
 
@@ -392,60 +382,6 @@ async function main() {
 		await sleep( 200 );
 		check( 'palette', 'Esc closes it', ! ( await p.$( '.rf-er-pal' ) ) );
 
-		// One panel at a time: Structure takes the panel's place at the right edge.
-		if ( null !== structureAtStart ) {
-			check( 'structure', 'Structure open from the last visit takes the panel\'s place', structureAtStart );
-		}
-		// Structure keeps its last state between visits: start from closed.
-		if ( await p.evaluate( () => refraction.navigator.isOpen() ) ) {
-			await p.click( '[data-rail="structure"]' );
-			await sleep( 500 );
-		}
-		await p.click( '[data-rail="structure"]' );
-		await sleep( 800 );
-		const nav = await p.evaluate( () => {
-			const r = document.querySelector( '#refraction-navigator' ).getBoundingClientRect();
-			const frame = document.querySelector( '#refraction-preview-responsive-wrapper' ).getBoundingClientRect();
-			return { open: refraction.navigator.isOpen(), top: Math.round( r.top ), right: Math.round( r.right ), left: Math.round( r.left ), width: window.innerWidth, frameRight: Math.round( frame.right ), panel: !! document.querySelector( '#refraction-panel' ).offsetParent, on: document.querySelector( '[data-rail="structure"]' ).classList.contains( 'is-on' ) };
-		} );
-		check( 'structure', 'Structure opens at the right edge, from the top, in the panel\'s place; the panel is hidden', nav.open && nav.on && nav.right === nav.width && 0 === nav.top && ! nav.panel && nav.frameRight <= nav.left + 1, JSON.stringify( nav ) );
-		await p.screenshot( { path: join( SHOTS, '7-structure.png' ) } );
-		// Clicking an element in Structure shows its settings, in place of Structure.
-		await p.click( '#refraction-navigator .refraction-navigator__element-widget .refraction-navigator__item >> nth=0' );
-		await sleep( 700 );
-		check( 'structure', 'clicking an element in Structure opens its settings; Structure closes', await p.evaluate( () => 'editor' === refraction.getPanelView().getCurrentPageName() && !! document.querySelector( '#refraction-panel-page-editor' )?.offsetParent && ! refraction.navigator.isOpen() ) );
-
-		// Double-clicking a name renames it: the first click must not close Structure before the second.
-		await p.click( '[data-rail="structure"]' );
-		await sleep( 500 );
-		const name = await p.locator( '#refraction-navigator .refraction-navigator__element-container .refraction-navigator__element__title__text >> nth=0' ).boundingBox();
-		await p.mouse.dblclick( name.x + 8, name.y + ( name.height / 2 ), { delay: 40 } );
-		await sleep( 700 );
-		await p.keyboard.type( 'Renamed here' );
-		await p.keyboard.press( 'Enter' );
-		await sleep( 300 );
-		check( 'structure', 'double-clicking a name in Structure renames it, Structure stays open', await p.evaluate( () => refraction.navigator.isOpen() && [ ...document.querySelectorAll( '#refraction-navigator .refraction-navigator__element__title__text' ) ].some( ( x ) => 'Renamed here' === x.textContent.trim() ) ) );
-		await p.keyboard.press( 'Control+z' ); // back to its name; undo also shows the element's settings, in Structure's place
-		await sleep( 500 );
-		await p.click( '[data-rail="structure"]' );
-		await sleep( 500 );
-		await p.click( '[data-rail="structure"]' );
-		await sleep( 500 );
-		check( 'structure', 'a second click closes it and the panel comes back', await p.evaluate( () => ! refraction.navigator.isOpen() && !! document.querySelector( '#refraction-panel' ).offsetParent ) );
-
-		// The panel's × hides it only (no preview mode); a rail button brings it back.
-		await p.click( '.rf-er-tabs__close' );
-		await sleep( 500 );
-		const hidden = await p.evaluate( () => ( { panel: !! document.querySelector( '#refraction-panel' ).offsetParent, preview: document.body.classList.contains( 'refraction-editor-preview' ), frameRight: Math.round( document.querySelector( '#refraction-preview-responsive-wrapper' ).getBoundingClientRect().right ), width: window.innerWidth } ) );
-		check( 'panel', 'the panel\'s × hides the panel only, the page takes the room, editing stays on', ! hidden.panel && ! hidden.preview && hidden.frameRight === hidden.width, JSON.stringify( hidden ) );
-		await p.screenshot( { path: join( SHOTS, '7b-hidden.png' ) } );
-		await p.click( '[data-rail="add"]' );
-		await sleep( 600 );
-		check( 'panel', 'a rail button brings it back', await p.evaluate( () => !! document.querySelector( '#refraction-panel' ).offsetParent ) );
-		await p.click( '[data-rail="add"]' );
-		await sleep( 400 );
-		check( 'panel', 'pressing the lit rail button again hides it', await p.evaluate( () => ! document.querySelector( '#refraction-panel' ).offsetParent ) );
-
 		// Site Settings.
 		await p.click( '[data-rail="site"]' );
 		await sleep( 2500 );
@@ -458,15 +394,15 @@ async function main() {
 		check( 'site settings', 'the menu shows the colours and fonts, group titles in sentence case', site.swatches > 0 && site.fonts > 0 && site.on && site.caps.every( ( c ) => 'none' === c ), JSON.stringify( site ) );
 		await p.screenshot( { path: join( SHOTS, '8-site.png' ) } );
 
-		// Add panel.
-		await p.click( '[data-rail="add"]' );
+		// Elements again.
+		await p.click( '[data-rail="structure"]' );
 		await sleep( 2000 );
 		const tiles = await p.evaluate( () => {
 			const items = [ ...document.querySelectorAll( '#refraction-panel-category-basic .refraction-element-wrapper' ) ].slice( 0, 3 ).map( ( n ) => n.getBoundingClientRect().top );
 			return { across: items.length, sameRow: items.every( ( t ) => Math.abs( t - items[ 0 ] ) < 2 ) };
 		} );
 		check( 'add', 'widget tiles three across', 3 === tiles.across && tiles.sameRow, JSON.stringify( tiles ) );
-		check( 'add', 'leaving Site Settings from the rail closes it (the page is edited again, no back arrow)', await p.evaluate( () => 'kit' !== refraction.documents.getCurrent().config.type && ! document.querySelector( '#refraction-panel-header-kit-back' )?.offsetParent ) );
+		check( 'add', 'the Structure button closes Site Settings (the page is edited again, no back arrow)', await p.evaluate( () => 'kit' !== refraction.documents.getCurrent().config.type && ! document.querySelector( '#refraction-panel-header-kit-back' )?.offsetParent ) );
 		await p.screenshot( { path: join( SHOTS, '9-add.png' ) } );
 
 		// 0.198.0: Publish shows that it is working, then that it is done (or not), beside and on the button.
@@ -481,10 +417,10 @@ async function main() {
 				bg: getComputedStyle( b ).backgroundColor,
 				note: note?.textContent || '',
 				role: note?.getAttribute( 'role' ),
-				noteShown: !! note && Number( getComputedStyle( note ).opacity ) > 0.9 && note.getBoundingClientRect().left >= b.getBoundingClientRect().right,
+				noteShown: !! note && Number( getComputedStyle( note ).opacity ) > 0.9 && note.getBoundingClientRect().bottom <= b.getBoundingClientRect().top,
 				ring: b.querySelector( '.rf-er-publish__ring rect' )?.style.strokeDashoffset || '',
 				arrow: arrow ? getComputedStyle( arrow ).transform : '',
-				iconOnTop: b.querySelector( '.rf-er-publish__art' )?.getBoundingClientRect().bottom <= b.querySelector( '.rf-er-publish__label' ).getBoundingClientRect().top + 1,
+				iconFirst: b.querySelector( '.rf-er-publish__art' )?.getBoundingClientRect().right <= b.querySelector( '.rf-er-publish__label' ).getBoundingClientRect().left + 1,
 				height: b.offsetHeight,
 				fits: b.querySelector( '.rf-er-publish__label' ).scrollWidth <= b.querySelector( '.rf-er-publish__label' ).clientWidth,
 			};
@@ -520,7 +456,7 @@ async function main() {
 		await p.screenshot( { path: join( SHOTS, '11-publishing.png' ), clip: PUB } );
 		await sleep( 230 );
 		const busy2 = await pub();
-		check( 'publish', 'while it saves the button is busy and a note beside it says so', 'saving' === busy1.state && 'true' === busy1.busy && busy1.noteShown && 'status' === busy1.role && /^Publishing/.test( busy1.note ) && busy1.fits && busy1.iconOnTop, JSON.stringify( busy1 ) );
+		check( 'publish', 'while it saves the button is busy and a note beside it says so', 'saving' === busy1.state && 'true' === busy1.busy && busy1.noteShown && 'status' === busy1.role && /^Publishing/.test( busy1.note ) && busy1.fits && busy1.iconFirst, JSON.stringify( busy1 ) );
 		check( 'publish', 'the line around the button and its arrow keep moving', '' !== busy1.ring && busy1.ring !== busy2.ring && busy1.arrow !== busy2.arrow, JSON.stringify( [ busy1, busy2 ] ) );
 		await release();
 		await until( 'done' );

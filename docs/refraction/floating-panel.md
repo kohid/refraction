@@ -16,7 +16,7 @@ The whole panel floats and docks like Structure (`assets/dev/js/editor/regions/p
   width and the arrow is not shown: hide it with its Hide button, Ctrl+P or the top bar's **Panel** button
   (`packages/.../editor-app-bar/src/extensions/panel-toggle`, which listens to `refraction/panel/visibility`).
 
-Check: `node scripts/check-panel-dock.mjs --site DIR --port N`.
+Replaced by the four sides in 0.231.0 (`editor-refresh.md`). Check: `node scripts/check-panel-sides.mjs --site DIR --port N`.
 
 ## Staying within reach (0.82.0)
 

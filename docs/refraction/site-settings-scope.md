@@ -21,12 +21,10 @@
 
 Check: `node scripts/check-site-settings.mjs --site DIR --port N`.
 
-## Panel position (0.42.1)
+## Panel position
 
-Editor Preferences > Panel > **Position** (`panel_position`): *Float over the page* (default, the above) or *Beside the
-page*: `body.refraction-panel--beside` puts the panel back in the layout (`position: relative`, no shadow) and the
-preview takes what is left (`--e-preview-width: calc(100% - panel width)`), so the page's left side is never under the
-panel. Set live by the editor preferences manager (`onPanelPositionChanged`).
+The Position preference went in 0.231.0: the panels float over the page and a pin puts one beside it (`editor-refresh.md`,
+"How the sides work").
 
 ## Fields and Global Colors in Edit Mode (0.204.0-foundation.10)
 

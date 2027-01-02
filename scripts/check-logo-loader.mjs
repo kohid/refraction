@@ -232,7 +232,10 @@ async function main() {
 			const screen = await p.evaluate( CONTRAST, [ '#refraction-loading .refraction-loader__lines', '#refraction-loading .refraction-loader__word', '#refraction-loading .refraction-loading-title' ] );
 			await loading.screenshot( { path: join( SHOTS, `look-${ look }-loading.png` ) } );
 			go();
-			await p.waitForSelector( '.rf-er-rail__logo svg', { timeout: 60000 } );
+			await p.waitForSelector( '.rf-er-rail__logo svg', { state: 'attached', timeout: 60000 } );
+			await p.focus( '.rf-er-edge[data-side="left"]' );
+			await p.keyboard.press( 'Enter' );
+			await p.waitForTimeout( 500 );
 			await p.waitForFunction( () => 'none' === getComputedStyle( document.getElementById( 'refraction-loading' ) ).display, null, { timeout: 60000 } );
 			const rail = await p.evaluate( CONTRAST, [ '.rf-er-rail__logo svg path' ] );
 			const mark = await p.evaluate( ( d ) => !! document.querySelector( `.rf-er-rail__logo svg path[d="${ d }"]` ), small );

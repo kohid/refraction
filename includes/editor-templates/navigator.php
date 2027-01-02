@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 <script type="text/template" id="tmpl-refraction-navigator">
 	<div id="refraction-navigator__header">
-		<button id="refraction-navigator__toggle-all" data-refraction-action="expand">
+		<button id="refraction-navigator__toggle-all" data-refraction-action="expand" title="<?php echo esc_attr__( 'Expand or collapse all', 'refraction' ); ?>">
 			<i class="rficon-expand" aria-hidden="true"></i>
 			<span><?php echo esc_html__( 'Expand all elements', 'refraction' ); ?></span>
 		</button>

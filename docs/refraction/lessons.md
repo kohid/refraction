@@ -1046,3 +1046,12 @@ Things that went wrong once and how to get them right the first time. Read this 
 - **Opening an element's settings because it was chosen and because it was asked for are two things.** The first goes through the selection (`updatePanelPage()`); only that one may be held back by a lock. Code that selects an element must not also run `panel/editor/open`: the selection does it, and a second call goes around the lock (the breadcrumb and Ctrl K did).
 - **`refraction.hooks.addFilter( name, callback )` has no namespace argument** (it is not `wp.hooks`): a name in second place makes the filter do nothing, with no error.
 - **In a browser check, a command that returns a container must not be the last expression of `evaluate()`**: Playwright then says "Execution context was destroyed", which looks like the page navigated.
+
+## Panels behind the edges (0.231.0)
+
+- **A route that is already current does not run**: pressing "Elements" while Elements is the current page tells nobody. To hear "asked for by name", wrap `$e.routes.to` as `sides.js` does, or open the side in the button's own click.
+- **A selection opens its panel page in the same tick.** A "do not open by itself" mark set by the selection is still on when a command asks for the settings right after: clear it there.
+- **The page's frame swallows the mouse**: while a button is held over it, moves and the release never reach the editor, so a panel cannot be resized over the page. `rf-er-held` lets the pointer through while a button pressed outside is down; not during an HTML5 drag, which needs the frame.
+- **The draft notice (`#refraction-toast`) is a `.dialog-widget` too** and stays for seconds: a rule "keep open while a dialog is open" must leave it out.
+- **A dragged element may not be hidden while it is dragged** (the drag ends): slide the panel away with a transform.
+- **Older checks need the panel in view**: `pinned-panel.php` in the test site's mu-plugins pins the right side.
