@@ -429,6 +429,7 @@ Skeleton loading uses `.is-loading` and `.rf-sk-ghost` copies of loop cards, whi
 - Dynamic content, with `render_plain_content()` empty.
 
 Pitfalls (loop-builder.md "Limits"):
+- A press before `loop-builder-frontend.js` is there is kept by `classes/early-press.php` (inline, printed once with the first list or Taxonomy Filter) and made again by `answerEarly()`; without a script the link is followed 1.5 s after `load`. A request ends after 12 s and is asked once more on no answer, a 5xx, or a 403 with a stale nonce (0.228.3).
 - No nonce since 0.228.2 (it refused signed-in people, previews and cached pages with a 403, without a word). `loop-page` is public and read-only, guarded by the signed token; a draft's token works for a day. When a request fails the list opens its own link (`?rpage-<id>=`), or says so in `.refraction-loop-error`.
 - "Avoid duplicates" only knows posts printed earlier in the same request.
 - "Related posts" finds nothing on archives.

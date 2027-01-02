@@ -75,8 +75,19 @@
 @media (hover: hover) {
 	.rf-fc > .e-con:hover {
 		--rf-fc-lift-now: calc(-1 * var(--rf-fc-lift));
-		--rf-fc-scale-now: var(--rf-fc-grow);
+		// Never under 90%: an item that shrinks away from under the mouse lets go, comes back, and so on (0.228.3).
+		--rf-fc-scale-now: clamp(0.9, var(--rf-fc-grow), 2);
 		--rf-fc-turn-now: var(--rf-fc-turn);
+	}
+
+	// The strip a lifted item leaves below itself (and a shrunk one all around) still counts as the item, for the same
+	// reason.
+	.rf-fc > .e-con:hover::after {
+		--rf-fc-slip: calc(-60% * max(0, 1 - max(0.9, var(--rf-fc-grow))));
+		content: "";
+		position: absolute;
+		inset: var(--rf-fc-slip) var(--rf-fc-slip) calc(var(--rf-fc-slip) - (1.2 * var(--rf-fc-lift)));
+		z-index: -1;
 	}
 
 	.rf-fc-front-yes .rf-fc > .e-con:hover {

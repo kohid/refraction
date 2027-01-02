@@ -349,6 +349,7 @@ class Floating_Container extends Widget_Nested_Base {
 			'type' => Controls_Manager::SLIDER,
 			'range' => [ 'px' => [ 'min' => 90, 'max' => 125 ] ],
 			'default' => [ 'unit' => 'px', 'size' => 100 ],
+			'description' => esc_html__( 'The size while pointed at. 100: the same size, 106: a little bigger.', 'refraction' ),
 			'selectors' => [ '{{WRAPPER}} .rf-fc' => '--rf-fc-grow: calc({{SIZE}} / 100);' ],
 		] );
 

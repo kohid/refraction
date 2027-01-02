@@ -121,6 +121,7 @@ export default class Connector extends Base {
 	onElementChange( name ) {
 		if ( 'animation' === name ) {
 			this.drawn = false;
+			this.shown = '';
 		}
 
 		this.schedule();
@@ -252,12 +253,13 @@ export default class Connector extends Base {
 		this.outlineLinked();
 
 		const old = box.querySelector( ':scope > .rf-cn__svg' );
-
-		if ( old ) {
-			old.remove();
-		}
+		const erase = () => {
+			old?.remove();
+			this.shown = '';
+		};
 
 		if ( ! from || ! to || from === to ) {
+			erase();
 			return;
 		}
 
@@ -266,6 +268,7 @@ export default class Connector extends Base {
 		const a = shift( from.getBoundingClientRect() );
 
 		if ( ! a.width && ! a.height ) {
+			erase();
 			return;
 		}
 
@@ -279,6 +282,18 @@ export default class Connector extends Base {
 		const p = Connector.point( a, fromSide, v.fromAt, v.gap );
 		const q = Connector.point( b, toSide, v.toAt, v.gap );
 		const d = this.pathData( p, q, fromSide, toSide, v );
+		const reduced = window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+
+		// The page changes size in every frame while an accordion opens. An arrow whose ends kept their places is left
+		// alone: a new one makes the browser style the whole page again, for each arrow (0.228.3).
+		const shown = JSON.stringify( [ d.replace( /\d+\.\d+/g, ( n ) => Number( n ).toFixed( 1 ) ), v, s.head_start, s.head_end, s.animation, reduced ] );
+
+		if ( old && shown === this.shown ) {
+			return;
+		}
+
+		erase();
+		this.shown = shown;
 
 		const svg = el( 'svg', { class: 'rf-cn__svg', 'aria-hidden': 'true', focusable: 'false' } );
 		const defs = el( 'defs' );
@@ -311,7 +326,6 @@ export default class Connector extends Base {
 
 		const length = line.getTotalLength ? line.getTotalLength() : 0;
 		const motion = s.animation || '';
-		const reduced = window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
 
 		box.classList.toggle( 'rf-cn--flow', 'flow' === motion );
 		// Drawn once: later redraws (a new width) show it at once.

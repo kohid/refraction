@@ -5,6 +5,7 @@ use Refraction\Controls_Manager;
 use Refraction\Group_Control_Typography;
 use Refraction\Modules\DynamicTags\Classes\Context;
 use Refraction\Modules\LoopBuilder\Classes\Context_Token;
+use Refraction\Modules\LoopBuilder\Classes\Early_Press;
 use Refraction\Modules\LoopBuilder\Classes\Pagination;
 use Refraction\Modules\LoopBuilder\Classes\Query_Runner;
 use Refraction\Modules\LoopBuilder\Controls\Group_Control_Query;
@@ -515,6 +516,10 @@ abstract class Base_Loop_Widget extends Widget_Base {
 
 		if ( ! $is_edit ) {
 			$this->add_render_attribute( 'loop', 'data-token', $this->get_context_token() );
+		}
+
+		if ( ! $is_edit ) {
+			Early_Press::print_once();
 		}
 
 		?>

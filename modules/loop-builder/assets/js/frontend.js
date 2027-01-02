@@ -143,28 +143,51 @@
 	};
 
 	// --- Server driven lists -------------------------------------------------------------------------
-	const request = ( loop, page ) => {
-		const current = stateOf( loop );
+	const WAIT = 12000;
 
+	const ask = ( loop, page, nonce ) => {
+		const current = stateOf( loop );
+		const stop = new AbortController();
+		const timer = setTimeout( () => stop.abort(), WAIT );
 		const headers = { 'Content-Type': 'application/json' };
 
-		if ( config.userNonce ) {
-			headers[ 'X-WP-Nonce' ] = config.userNonce;
+		if ( nonce ) {
+			headers[ 'X-WP-Nonce' ] = nonce;
 		}
 
 		return fetch( config.restUrl, {
 			method: 'POST',
 			credentials: 'same-origin',
+			signal: stop.signal,
 			headers,
 			body: JSON.stringify( { token: loop.getAttribute( 'data-token' ), page, filter: current.filter, sort: current.sort, search: current.search } ),
 		} ).then( ( response ) => {
 			if ( ! response.ok ) {
-				throw new Error( 'http ' + response.status );
+				throw Object.assign( new Error( 'http ' + response.status ), { status: response.status } );
 			}
 
 			return response.json();
-		} );
+		} ).finally( () => clearTimeout( timer ) );
 	};
+
+	/**
+	 * Asks for a page of the list, and once more when the host stumbled or did not answer. A sign-in key that ran out
+	 * (a page left open, or kept by a cache) is refused: the list's own token is enough, so the second time goes without.
+	 *
+	 * @param {HTMLElement} loop The list.
+	 * @param {number}      page Page to load.
+	 */
+	const request = ( loop, page ) => ask( loop, page, config.userNonce ).catch( ( error ) => {
+		const refused = 403 === error.status && config.userNonce;
+
+		if ( refused ) {
+			config.userNonce = '';
+		} else if ( error.status && error.status < 500 ) {
+			throw error;
+		}
+
+		return new Promise( ( resolve ) => setTimeout( resolve, refused ? 0 : 500 ) ).then( () => ask( loop, page, config.userNonce ) );
+	} );
 
 	const toNodes = ( html ) => {
 		const template = document.createElement( 'template' );
@@ -438,6 +461,17 @@
 
 		read();
 
+		// Words typed or an order chosen before this script was there: the list does not show them yet.
+		if ( sort ) {
+			current.sort = ( sort.querySelector( 'option[selected]' ) || sort.options[ 0 ] )?.value || '';
+		}
+
+		if ( search ) {
+			current.search = search.defaultValue.trim();
+		}
+
+		update();
+
 		tools.addEventListener( 'click', ( event ) => {
 			const chip = event.target.closest( '.rf-blog-chip' );
 
@@ -478,6 +512,15 @@
 		} );
 	};
 
+	// A press made before this script was there (Early_Press prints what keeps it): made again once the page's lists and
+	// filters are all wired.
+	let answering = 0;
+	const answerEarly = () => {
+		if ( window.rfLoopEarly && ! answering ) {
+			answering = setTimeout( () => window.rfLoopEarly.answer(), 0 );
+		}
+	};
+
 	// --- Wiring ----------------------------------------------------------------------------------------
 	const register = () => {
 		const frontend = window.refractionFrontend;
@@ -495,6 +538,7 @@
 				initServerList( loop );
 				initPortfolioFilter( loop );
 				watchMasonry( loop );
+				answerEarly();
 			} );
 		} );
 
@@ -503,6 +547,7 @@
 
 			if ( bar ) {
 				initTaxonomyFilter( bar );
+				answerEarly();
 			}
 		} );
 

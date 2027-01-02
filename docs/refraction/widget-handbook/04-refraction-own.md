@@ -222,6 +222,7 @@ Facts that apply to all widgets:
   - Write motion to CSS variables and individual transform properties so it adds to Scrolling Effects (lessons 178, 205).
   - Playwright `click()` and `hover()` time out on floating elements, so use `force: true` (lesson 203).
   - The Edge setting (container Style > Floating) is a separate, container-level feature (0.180.0 and 0.184.0).
+- Grow (`hover_grow`) is a size in percent: 100 the same, 106 a little bigger; the stylesheet keeps it from 90% to 200%, and a hovered item keeps the strip it leaves (`::after`), so it never comes and goes under the mouse (0.228.3).
 
 ### Device Showcase `refraction-device-showcase` — floating-container
 - **What it is:** a laptop, tablet or phone showing a screenshot with floating cards around it. It is Phone Showcase without the steps, text and buttons, and `Device_Showcase extends Floating_Container` (same module).
@@ -335,6 +336,7 @@ Facts that apply to all widgets:
 - **Pitfalls:**
   - `max-width: 100%` on an absolutely placed child of a zero-size box makes it zero wide (lesson).
   - A widget that is not on the page gets controls a moment later in the editor (lesson 199).
+- `draw()` measures first and leaves the drawing alone while the path, settings and motion are the same (`this.shown`): the observer on `body` fires in every frame while anything on the page opens (0.228.3).
 
 ### Connector `refraction-connector-steps` — connector-steps
 - **What it is:** a nested widget of steps in order, each a container, with an arrow from each step to the next.

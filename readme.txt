@@ -4,7 +4,7 @@ Tags: page builder, drag-and-drop, editor, landing page
 Requires at least: 6.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.228.2
+Stable tag: 0.228.3
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,13 @@ Embeds you add yourself. These are not requested unless you place the widget on 
 Other things you may notice that are not Refraction's own services: the editor loads Google Fonts when you pick a Google font, and some documentation "learn more" links point to third-party websites. They are only requested when you use them.
 
 == Changelog ==
+
+= 0.228.3 =
+* Fixed: on a page that was still loading, pressing a topic, a page number or Load More in a post list opened the whole page again at its top. The press is now kept, the list shows that it is working, and it changes in place.
+* Post lists ask once more when the website stumbles, does not answer, or refuses a sign-in that ran out, before they give up.
+* Fixed: on a page with Arrow Links, an Accordion stood still for almost a second before it opened. Arrows whose ends keep their place are no longer drawn again.
+* Floating Container: an item no longer comes and goes under the mouse when Grow is set very low or the item lifts. Grow says what its number means.
+* Claude over MCP, and Ask Claude, are told between which numbers a slider without units runs.
 
 = 0.228.2 =
 * Fixed: page numbers, Previous and Next, Load More, topic filters, search and sorting in Blog Posts, Blog Archive, Posts, Archive Posts, Loop Grid, Portfolio and Taxonomy Filter did nothing for people who were signed in, in the preview of a draft, and on pages kept by a cache. They work for everyone now.

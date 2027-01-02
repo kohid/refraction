@@ -178,6 +178,21 @@ async function main() {
 		check( 'desktop', '3 > 5 draws itself in view, then keeps its dashes', a3 && /is-drawn/.test( a3.box ) && a3.dash && ! /^0\.01/.test( a3.dash ) && near( a3.end[ 1 ], c[ 5 ].t - 4 ), JSON.stringify( a3 ) );
 		await d.evaluate( () => window.scrollTo( { top: 0, behavior: 'instant' } ) );
 		await d.locator( '[data-id="grid0001"]' ).screenshot( { path: join( SHOTS, 'connector-1200.png' ) } );
+		// 0.228.3: something else on the page opening (an accordion) changes the page's height in every frame.
+		const redrawn = await d.evaluate( async () => {
+			let times = 0;
+			const seen = new MutationObserver( ( all ) => all.forEach( ( m ) => m.removedNodes.forEach( ( n ) => n.classList?.contains( 'rf-cn__svg' ) && times++ ) ) );
+			const grow = document.body.appendChild( document.createElement( 'div' ) );
+			seen.observe( document.body, { childList: true, subtree: true } );
+			for ( let i = 1; i <= 12; i++ ) {
+				grow.style.height = `${ i * 20 }px`;
+				await new Promise( ( r ) => requestAnimationFrame( () => requestAnimationFrame( r ) ) );
+			}
+			seen.disconnect();
+			grow.remove();
+			return times;
+		} );
+		check( 'desktop', 'the page growing elsewhere draws no arrow again (it made an accordion stand still)', 0 === redrawn, `${ redrawn } redraws` );
 		// Elbow between offset elements: rounded corners (quadratic curves at the bends).
 		await d.evaluate( () => {
 			document.getElementById( 'c2' ).style.marginTop = '60px';

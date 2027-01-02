@@ -3,7 +3,9 @@ namespace Refraction\Modules\LoopBuilder\Widgets;
 
 use Refraction\Controls_Manager;
 use Refraction\Group_Control_Typography;
+use Refraction\Modules\LoopBuilder\Classes\Early_Press;
 use Refraction\Modules\LoopBuilder\Classes\Query_Lookup;
+use Refraction\Plugin;
 use Refraction\Widget_Base;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -258,6 +260,10 @@ class Taxonomy_Filter extends Widget_Base {
 		}
 
 		$target = preg_replace( '/[^A-Za-z0-9_\-]/', '', (string) $settings['target_id'] );
+
+		if ( ! Plugin::$instance->editor->is_edit_mode() ) {
+			Early_Press::print_once();
+		}
 
 		?>
 		<div class="refraction-taxonomy-filter" role="group" aria-label="<?php echo esc_attr__( 'Filter', 'refraction' ); ?>" data-taxonomy="<?php echo esc_attr( $taxonomy ); ?>" data-target="<?php echo esc_attr( $target ); ?>">

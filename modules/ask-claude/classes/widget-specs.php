@@ -206,6 +206,9 @@ class Widget_Specs {
 
 				if ( ! empty( $control['size_units'] ) ) {
 					$row['units'] = array_values( (array) $control['size_units'] );
+				} elseif ( isset( $control['range']['px']['min'], $control['range']['px']['max'] ) ) {
+					// A bare number says nothing of what it counts: Grow from 90 to 125 is a size in percent, not 6% more (0.228.3).
+					$row['range'] = [ $control['range']['px']['min'], $control['range']['px']['max'] ];
 				}
 
 				if ( isset( $control['default'] ) && '' !== $control['default'] && [] !== $control['default'] && strlen( (string) wp_json_encode( $control['default'] ) ) < 160 ) {

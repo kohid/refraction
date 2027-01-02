@@ -105,6 +105,8 @@ async function main() {
 	const sway = page( 'Floating container sway', canvas( { float: 'sway', float_tilt: { unit: 'px', size: 0 } } ) );
 	const still = page( 'Floating container still', canvas( { float: '' } ) );
 	const dim = page( 'Floating container dim', canvas( { hover_dim: { unit: 'px', size: 40 }, float_pause_hover: 'yes', hover_lift: { unit: 'px', size: 8 }, hover_grow: { unit: 'px', size: 103 } } ) );
+	// 0.228.3: 6 meant as "6% bigger". As a size it is 6%: the item shrank away from the mouse and came back, for ever.
+	const tiny = page( 'Floating container tiny grow', canvas( { float: '', hover_lift: { unit: 'px', size: 16 }, hover_grow: { unit: 'px', size: 6 } } ) );
 	// As a new item starts (0.183.0): no Width, no Min Height.
 	const unsized = ( n ) => {
 		const it = item( n );
@@ -215,6 +217,31 @@ async function main() {
 		check( 'hover', 'The Others Fade To 40%: the other items fade', near( parseFloat( s.items[ 0 ].opacity ), 0.4, 0.02 ) && '1' === s.items[ 1 ].opacity, JSON.stringify( s.items.map( ( i ) => i.opacity ) ) );
 		const dlift = parseFloat( s.items[ 1 ].translate.split( ' ' )[ 1 ] ) - parseFloat( s.items[ 1 ].y || '0' );
 		check( 'hover', 'Lift 8px and Grow 103% set: the item under the mouse lifts 8px and grows to 103%', near( dlift, -8, 0.6 ) && near( parseFloat( s.items[ 1 ].scale ), 1.03, 0.005 ), JSON.stringify( s.items[ 1 ] ) );
+		await ctx.close();
+
+		( { pg, ctx } = await at( tiny.url, 1280 ) );
+		const edge = await pg.locator( '.rf-fc > .e-con' ).nth( 1 ).boundingBox();
+		const flicker = async ( x, y ) => {
+			await pg.mouse.move( 2, 2 );
+			await pg.waitForTimeout( 500 );
+			await pg.evaluate( () => {
+				window.rfIn = 0;
+				window.rfMin = 1;
+				document.querySelectorAll( '.rf-fc > .e-con' )[ 1 ].onpointerenter = () => window.rfIn++;
+			} );
+			await pg.mouse.move( x, y );
+			for ( let i = 0; i < 20; i++ ) {
+				await pg.waitForTimeout( 60 );
+				// A hand is never quite still.
+				await pg.mouse.move( x + ( i % 2 ), y );
+				await pg.evaluate( () => ( window.rfMin = Math.min( window.rfMin, parseFloat( getComputedStyle( document.querySelectorAll( '.rf-fc > .e-con' )[ 1 ] ).scale ) ) ) );
+			}
+			return pg.evaluate( () => [ window.rfIn, window.rfMin ] );
+		};
+		const inside = await flicker( edge.x + 20, edge.y + 20 );
+		check( 'hover', 'a Grow far under 100% shrinks the item to 90% at most, and it does not come and go under the mouse', 1 === inside[ 0 ] && inside[ 1 ] >= 0.9, JSON.stringify( inside ) );
+		const low = await flicker( edge.x + ( edge.width / 2 ), edge.y + edge.height - 3 );
+		check( 'hover', 'pointed at on its lower edge, a lifted item does not come and go either', 1 === low[ 0 ], JSON.stringify( low ) );
 		await ctx.close();
 
 		( { pg, ctx } = await at( bare.url, 1280 ) );

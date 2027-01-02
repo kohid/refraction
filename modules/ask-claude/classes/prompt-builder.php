@@ -89,6 +89,12 @@ class Prompt_Builder {
 			$out .= '(' . implode( '|', array_slice( $options, 0, 25 ) ) . ( count( $options ) > 25 ? '|... ' . ( count( $options ) - 25 ) . ' more' : '' ) . ')';
 		}
 
+		// A slider without units: a bare number says nothing of what it counts. Grow from 90 to 125 is a size in percent, not
+		// 6% more (0.228.3).
+		if ( 'slider' === $type && empty( $control['size_units'] ) && isset( $control['range']['px']['min'], $control['range']['px']['max'] ) ) {
+			$out .= '(' . $control['range']['px']['min'] . '..' . $control['range']['px']['max'] . ')';
+		}
+
 		if ( in_array( $type, [ 'repeater', 'nested-elements-repeater' ], true ) && ! empty( $control['fields'] ) ) {
 			$fields = [];
 
@@ -325,7 +331,7 @@ class Prompt_Builder {
 			'# Build page content for Refraction',
 			self::INTRO . ' Everything you need is below (no tools are needed): your answer is checked and inserted into the editor as it is.',
 			"WIDGET CATALOG (name - title (keywords))\n" . $specs->catalog(),
-			"CONTROLS (setting:type(allowed options); * = also has _tablet and _mobile copies; 12=Summer card: the value is \"12\", the rest says what it is)\n" . self::controls( $specs ),
+			"CONTROLS (setting:type(allowed options, or 90..125: what the number runs between); * = also has _tablet and _mobile copies; 12=Summer card: the value is \"12\", the rest says what it is)\n" . self::controls( $specs ),
 			$images ? "IMAGES IN THE MEDIA LIBRARY (use only these ids in media settings; never invent image URLs)\n" . wp_json_encode( $images ) : "IMAGES\nThe media library has no images yet: leave image settings out and say in the summary which pictures to add.",
 			self::FORMAT . "\n- Use only setting names and option values listed under CONTROLS; anything else is dropped.",
 			self::design(),

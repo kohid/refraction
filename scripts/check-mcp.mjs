@@ -80,6 +80,9 @@ try {
 	// What may be used where, and what a phone may be set to.
 	const widgets = ( await call( 'list_widgets' ) ).text;
 	check( 'widgets', 'an ordinary page is offered the widgets that work there, in groups', /refraction-flip-book - /.test( widgets ) && /theme-site-logo/.test( widgets ) && ! /refraction-record-field-|refraction-records-table|rfb-field-text/.test( widgets ) && /^Advanced$/m.test( widgets ), widgets.slice( 0, 400 ) );
+	// A slider without units tells what its number runs between (0.228.3: 6 was read as "6% bigger", the item became 6%).
+	const sizes = ( await call( 'get_widget_controls', { widgets: [ 'refraction-floating-container' ] } ) ).text;
+	check( 'catalog', 'get_widget_controls gives the range of a slider without units', /hover_grow:slider\(90\.\.125\)/.test( sizes ), ( sizes.match( /hover_grow[^;]{0,60}/ ) || [ sizes.slice( 0, 200 ) ] )[ 0 ] );
 	const controls = ( await call( 'get_widget_controls', { widgets: [ 'refraction-device-showcase' ] } ) ).text;
 	check( 'widgets', 'the settings say what only a phone or tablet can be set to', /dots:switcher\*\[(tablet|mobile)[^\]]*no/.test( controls ), controls.match( /; dots:[^;]*/ )?.[ 0 ] );
 
